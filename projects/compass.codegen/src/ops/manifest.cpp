@@ -18,6 +18,7 @@
  *
  */
 #include "compass.codegen/ops/manifest.hpp"
+#include "compass.model/ops/load.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -26,15 +27,15 @@ namespace compass::codegen::ops {
 
 namespace {
 
-constexpr std::string_view codegen_types[] = {
-    "ores.codegen.entity", "ores.codegen.field_group",
-    "ores.codegen.junction", "ores.codegen.lookup_entity",
-    "ores.codegen.operation", "ores.codegen.family",
-    "ores.codegen.service_registry", "ores.codegen.component",
-    "ores.codegen.asset_class_catalogue", "ores.codegen.trade_type_catalogue",
-    "ores.codegen.outcome_catalogue", "masd.codegen.entity",
-    "masd.codegen.schema", "masd.codegen.component",
-    "masd.codegen.operation"};
+/**
+ * @brief Whether @p type declares a model that regenerate --all reaches:
+ * a type compass loads, or ORE Studio's lookup entity, which ores.codegen
+ * regenerates and compass does not load.
+ */
+bool is_codegen_type(std::string_view type) {
+    return compass::model::ops::model_type_of(type).has_value() ||
+        type == "ores.codegen.lookup_entity";
+}
 
 std::string_view strip(std::string_view s) {
     while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front())))
@@ -168,8 +169,7 @@ std::set<std::string, std::less<>> regenerated_models(
                 continue;
             if (parent(path) == dir) {
                 const auto type = type_of(path);
-                if (std::ranges::find(codegen_types, type) ==
-                    std::end(codegen_types))
+                if (!is_codegen_type(type))
                     continue;
                 const auto short_type = std::string_view(type).substr(13);
                 if (std::ranges::find(c.excluded_types, short_type) !=

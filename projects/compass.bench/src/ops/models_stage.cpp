@@ -119,7 +119,7 @@ void write_models_report(std::ostream& os, const models_result& r) {
         if (r.by_type[i] == 0)
             continue;
         os << "  " << r.by_type[i] << " "
-           << compass::model::types::name_of(
+           << compass::model::types::declared_name_of(
                compass::model::types::model_types[i]);
         if (r.errors[i] != 0)
             os << " (" << r.errors[i] << " refused)";

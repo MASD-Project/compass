@@ -25,16 +25,19 @@
 #include <string>
 #include <vector>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_exception.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include "compass.codegen/ops/compile.hpp"
 #include "compass.codegen/ops/context.hpp"
 #include "compass.codegen/ops/output.hpp"
+#include "compass.model/ops/load.hpp"
 
 namespace {
 
 namespace mtypes = compass::model::types;
 using namespace compass::codegen;
 using Catch::Matchers::ContainsSubstring;
+using compass::model::ops::model_error;
 
 mtypes::masd_column column(std::string name, std::string type) {
     mtypes::masd_column c;
@@ -61,6 +64,16 @@ mtypes::masd_entity table(std::string schema, std::string entity) {
 std::string library_template(const std::string& name) {
     std::ifstream is(std::string(COMPASS_MASD_TEMPLATES_DIR) + "/" + name,
         std::ios::binary);
+    REQUIRE(is);
+    return {std::istreambuf_iterator<char>(is), {}};
+}
+
+/**
+ * @brief The bytes of the expected output @p name under data/masd.
+ */
+std::string golden(const std::string& name) {
+    std::ifstream is(std::string(COMPASS_CODEGEN_TEST_DATA_DIR) + "/masd/" +
+        name, std::ios::binary);
     REQUIRE(is);
     return {std::istreambuf_iterator<char>(is), {}};
 }
@@ -151,8 +164,9 @@ TEST_CASE("schema.sql creates each table after the tables it references",
     auto attached = table("activity", "attached");
     attached.columns = {column("run", "bigint")};
     attached.foreign_keys = {{"run", "activity.run", true}};
-    const std::vector tables{attached, run(), campaign(),
-        table("other", "ignored")};
+    auto bookkeeping = table("other", "ignored");
+    bookkeeping.bookkeeping = true;
+    const std::vector tables{attached, run(), campaign(), bookkeeping};
     const auto sql = rendered("masd_sql_schema.sql.mustache",
         [&](auto& b, auto library) {
             return ops::masd_schema_context(b, library, s, tables);
@@ -191,7 +205,68 @@ TEST_CASE("schema.sql refuses tables that reference each other",
     mtypes::model_tables t;
     compass::model::ops::builder b(t);
     CHECK_THROWS_AS(ops::masd_schema_context(b, b.detached_object(), s,
-        tables), std::runtime_error);
+        tables), model_error);
+}
+
+TEST_CASE("schema.sql refuses a table in a schema it does not list unless "
+    "the table is bookkeeping", "[codegen][masd]") {
+    mtypes::masd_schema s;
+    s.schemas = {"activity"};
+    auto misspelt = campaign();
+    misspelt.schema = "activty";
+    mtypes::model_tables t;
+    compass::model::ops::builder b(t);
+    const std::vector tables{run(), misspelt};
+    CHECK_THROWS_MATCHES(ops::masd_schema_context(b, b.detached_object(), s,
+        tables), model_error, Catch::Matchers::MessageMatches(
+        ContainsSubstring("the table activty.campaign is in the schema "
+            "activty, which the schema model does not list")));
+    misspelt.bookkeeping = true;
+    const std::vector kept{campaign(), misspelt};
+    CHECK_NOTHROW(ops::masd_schema_context(b, b.detached_object(), s, kept));
+}
+
+TEST_CASE("schema.sql and a row's headers render whole as the fixture "
+    "states them", "[codegen][masd]") {
+    mtypes::masd_schema s;
+    s.schemas = {"corpus", "activity"};
+    s.functions = {"CREATE FUNCTION activity.f() RETURNS int "
+        "LANGUAGE sql AS $$ SELECT 1 $$;\n"};
+    auto attached = table("activity", "attached");
+    attached.columns = {column("run", "bigint")};
+    attached.foreign_keys = {{"run", "activity.run", true}};
+    const std::vector tables{attached, run(), campaign(), heading()};
+    CHECK(rendered("masd_sql_schema.sql.mustache", [&](auto& b, auto library) {
+        return ops::masd_schema_context(b, library, s, tables);
+    }) == golden("schema.sql"));
+
+    const compass::model::ops::custom_types custom{
+        {"store::types::blob_id", "\"compass.store/types/blob_id.hpp\""}};
+    const auto make = [&](auto& b, auto library) {
+        return ops::masd_entity_context(b, library, heading(), custom, {});
+    };
+    CHECK(rendered("masd_cpp_row.hpp.mustache", make) ==
+        golden("heading_row.hpp"));
+    CHECK(rendered("masd_cpp_copy.hpp.mustache", make) ==
+        golden("heading_copy.hpp"));
+    CHECK(rendered("masd_cpp_copy.cpp.mustache", make) ==
+        golden("heading_copy.cpp"));
+}
+
+TEST_CASE("a custom type's header is included for that type, not for a "
+    "longer name it begins", "[codegen][masd]") {
+    auto e = table("geo", "site");
+    auto where = column("location", "bytea");
+    where.cpp_type = "geo::pointer";
+    e.columns = {where};
+    const compass::model::ops::custom_types custom{
+        {"geo::point", "\"geo/point.hpp\""}};
+    const auto row = rendered("masd_cpp_row.hpp.mustache",
+        [&](auto& b, auto library) {
+            return ops::masd_entity_context(b, library, e, custom, {});
+        });
+    CHECK(row.find("geo/point.hpp") == std::string::npos);
+    CHECK_THAT(row, ContainsSubstring("    geo::pointer location;\n"));
 }
 
 TEST_CASE("a composite key, a partial index and a value list render as "
@@ -257,8 +332,10 @@ TEST_CASE("a SQL type with no C++ type is refused unless the model states "
     e.columns = {column("tsv", "tsvector")};
     mtypes::model_tables t;
     compass::model::ops::builder b(t);
-    CHECK_THROWS_AS(ops::masd_entity_context(b, b.detached_object(), e, {}, {}),
-        std::runtime_error);
+    CHECK_THROWS_MATCHES(ops::masd_entity_context(b, b.detached_object(), e,
+        {}, {}), model_error, Catch::Matchers::MessageMatches(
+        ContainsSubstring("the column 'tsv' of corpus.section is of SQL type "
+            "tsvector")));
     e.columns[0].writer = mtypes::written_by::writer;
     CHECK_NOTHROW(ops::masd_entity_context(b, b.detached_object(), e, {}, {}));
 }
@@ -470,4 +547,16 @@ TEST_CASE("a row's JSON codec states the row's members and the text form "
     const auto impl = rendered("masd_cpp_json.cpp.mustache", make);
     CHECK_THAT(impl, ContainsSubstring(
         "return object::read_json<compass::db::types::heading_row>(text);"));
+}
+
+TEST_CASE("an operation whose messages hold each other is a diagnostic "
+    "about the model", "[codegen][masd]") {
+    auto op = writes_model();
+    op.messages = {message("a", {message_field("b", "b")}),
+        message("b", {message_field("a", "std::optional<a>")})};
+    mtypes::model_tables t;
+    compass::model::ops::builder b(t);
+    CHECK_THROWS_MATCHES(ops::masd_operation_context(b, b.detached_object(),
+        op, "compass", "db"), model_error, Catch::Matchers::MessageMatches(
+        ContainsSubstring("hold each other in a cycle")));
 }

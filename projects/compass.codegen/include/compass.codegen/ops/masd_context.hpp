@@ -35,8 +35,8 @@ namespace compass::codegen::ops {
  * wire fields @p e implies. @p custom gives the header of each C++ type the
  * standard library does not have, and @p text_forms the header that states
  * the text form of each such type the codec writes.
- * @throws std::runtime_error when a column of the row has a SQL type with
- * no C++ type and the model states none.
+ * @throws compass::model::ops::model_error when a column of the row has a
+ * SQL type with no C++ type and the model states none.
  */
 [[nodiscard]] compass::model::types::value_id masd_entity_context(
     compass::model::ops::builder& b, compass::model::types::value_id library,
@@ -81,8 +81,8 @@ struct sibling_operation {
  * query_fields and body_fields.
  * @throws compass::model::ops::model_error when two fields list different
  * values for one enumeration, here or in a sibling of the same namespace,
- * or a field lists :values: on a type that names no enumeration.
- * @throws std::runtime_error when the messages hold each other in a cycle.
+ * or a field lists :values: on a type that names no enumeration, or the
+ * messages hold each other in a cycle.
  */
 [[nodiscard]] compass::model::types::value_id masd_operation_context(
     compass::model::ops::builder& b, compass::model::types::value_id library,
@@ -95,10 +95,11 @@ struct sibling_operation {
  * schema from: the library values and, under masd_schema, each schema of
  * @p s with the tables of @p tables in it, in an order where every table
  * follows the tables it references, ties broken by name, then the
- * functions. A table of a schema @p s does not list is left out, as the
- * bookkeeping schema the migration runner creates is.
- * @throws std::runtime_error when a foreign key references a table
- * schema.sql does not create, or the references form a cycle.
+ * functions. A bookkeeping table, which the migration runner creates, is
+ * left out.
+ * @throws compass::model::ops::model_error when any other table is in a
+ * schema @p s does not list, a foreign key references a table schema.sql
+ * does not create, or the references form a cycle.
  */
 [[nodiscard]] compass::model::types::value_id masd_schema_context(
     compass::model::ops::builder& b, compass::model::types::value_id library,

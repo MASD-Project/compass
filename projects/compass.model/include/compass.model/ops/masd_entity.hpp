@@ -25,29 +25,41 @@
 
 namespace compass::model::ops {
 
+/*
+ * Each reader parses a model once for the bytes the finder hands out and
+ * keeps it in @p cache, so a run that loads a model and then builds its
+ * context, or reads it again beside another model, parses it once.
+ */
+
 /**
  * @brief Reads @p d, a model of #+type: masd.codegen.entity, and the
  * profile page its * Flags drawer binds, which @p find gives.
  * @throws model_error naming what the model says that the format does not
- * have: an unknown property, profile, profile feature, section or table
- * header, a value outside a property's list, or a column that a foreign
- * key, index or unique constraint names and the model lacks.
+ * have: an unknown top-level section, property, profile, profile feature,
+ * section or table header, a value outside a property's list, a value
+ * list entry that cannot name an enumerator or a default outside it, an
+ * index with no name or columns or with an opclass on several columns, or
+ * a column that a foreign key, index or unique constraint names and the
+ * model lacks.
  */
-[[nodiscard]] types::masd_entity read_masd_entity(const document& d,
-    const document_finder& find);
+[[nodiscard]] const types::masd_entity& read_masd_entity(const document& d,
+    const document_finder& find, load_cache& cache);
 
 /**
  * @brief Reads @p d, a model of #+type: masd.codegen.schema.
  * @throws model_error as read_masd_entity does.
  */
-[[nodiscard]] types::masd_schema read_masd_schema(const document& d);
+[[nodiscard]] const types::masd_schema& read_masd_schema(const document& d,
+    load_cache& cache);
 
 /**
  * @brief Reads @p d, a model of #+type: masd.codegen.component.
- * @throws model_error when its * Flags drawer states a property other than
- * product and component, or leaves one of them out.
+ * @throws model_error when it has a top-level section the format does not
+ * have, or its * Flags drawer states a property other than product and
+ * component, or leaves one of them out.
  */
-[[nodiscard]] types::masd_component read_masd_component(const document& d);
+[[nodiscard]] const types::masd_component& read_masd_component(
+    const document& d, load_cache& cache);
 
 /**
  * @brief Reads @p d, a model of #+type: masd.codegen.operation: its
@@ -63,7 +75,8 @@ namespace compass::model::ops {
  * :required: false or a GET states a body field; and when a message states
  * one of :http_method: and :http_path: without the other.
  */
-[[nodiscard]] types::masd_operation read_masd_operation(const document& d);
+[[nodiscard]] const types::masd_operation& read_masd_operation(
+    const document& d, load_cache& cache);
 
 }
 

@@ -22,9 +22,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <map>
 #include <set>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -55,17 +55,23 @@ constexpr std::pair<std::string_view, std::string_view> sql_to_cpp[] = {
     {"timestamptz", "std::chrono::sys_time<std::chrono::microseconds>"}};
 
 /**
- * @brief The standard header each standard name needs, the first of a
- * name's spellings that a type mentions winning.
+ * @brief A standard name and the header it needs. A prefix names a family
+ * of names, such as std::int32_t and std::int64_t.
  */
-constexpr std::pair<std::string_view, std::string_view> std_headers[] = {
+struct std_header {
+    std::string_view name;
+    std::string_view header;
+    bool prefix = false;
+};
+
+constexpr std_header std_headers[] = {
     {"std::string_view", "<string_view>"},
     {"std::string", "<string>"},
     {"std::optional", "<optional>"},
     {"std::vector", "<vector>"},
     {"std::chrono", "<chrono>"},
-    {"std::int", "<cstdint>"},
-    {"std::uint", "<cstdint>"},
+    {"std::int", "<cstdint>", true},
+    {"std::uint", "<cstdint>", true},
     {"std::size_t", "<cstddef>"}};
 
 bool is_word(char c) {
@@ -74,13 +80,14 @@ bool is_word(char c) {
 
 /**
  * @brief Whether @p type mentions @p name as a whole name, so
- * std::string does not match std::string_view.
+ * std::string does not match std::string_view, or, when @p prefix, as the
+ * start of one.
  */
-bool mentions(std::string_view type, std::string_view name) {
+bool mentions(std::string_view type, std::string_view name,
+    bool prefix = false) {
     for (auto at = type.find(name); at != std::string_view::npos;
          at = type.find(name, at + 1)) {
         const auto end = at + name.size();
-        const bool prefix = name.ends_with("int");
         if (prefix || end == type.size() || !is_word(type[end]))
             return true;
     }
@@ -95,21 +102,35 @@ std::string upper(std::string_view s) {
     return out;
 }
 
-bool in_row(const masd_column& c) {
-    return c.writer == written_by::row && (c.key == key_kind::none ||
-        c.key == key_kind::natural);
+/**
+ * @brief What a column is to the row type and the COPY writer: a member
+ * of the row, a parameter the writer takes beside the row, or neither,
+ * when the database or the writer's own SQL writes it.
+ */
+enum class column_role : std::uint8_t { member, parameter, none };
+
+column_role role_of(const masd_column& c) {
+    switch (c.writer) {
+    case written_by::row: break;
+    case written_by::database:
+    case written_by::writer: return column_role::none;
+    }
+    switch (c.key) {
+    case key_kind::none:
+    case key_kind::natural: return column_role::member;
+    case key_kind::content_hash:
+    case key_kind::owner:
+    case key_kind::ord: return column_role::parameter;
+    case key_kind::identity: return column_role::none;
+    }
+    return column_role::none;
 }
 
-bool in_copy(const masd_column& c) {
-    return c.writer == written_by::row && c.key != key_kind::identity;
+std::string qualified(const masd_entity& e) {
+    return e.schema + "." + e.entity;
 }
 
-bool is_parameter(const masd_column& c) {
-    return c.writer == written_by::row && !in_row(c) &&
-        c.key != key_kind::identity;
-}
-
-std::string base_type(const masd_column& c) {
+std::string base_type(const masd_entity& e, const masd_column& c) {
     if (!c.cpp_type.empty())
         return c.cpp_type;
     if (!c.enum_name.empty())
@@ -117,13 +138,13 @@ std::string base_type(const masd_column& c) {
     for (const auto& [sql, cpp] : sql_to_cpp)
         if (sql == c.sql_type)
             return std::string(cpp);
-    throw std::runtime_error("codegen: the column '" + c.name + "' is of "
-        "SQL type " + c.sql_type + ", which has no C++ type; state one with "
-        ":cpp_type:");
+    throw compass::model::ops::model_error("the column '" + c.name +
+        "' of " + qualified(e) + " is of SQL type " + c.sql_type +
+        ", which has no C++ type; state one with :cpp_type:");
 }
 
-std::string member_type(const masd_column& c) {
-    const auto t = base_type(c);
+std::string member_type(const masd_entity& e, const masd_column& c) {
+    const auto t = base_type(e, c);
     return c.nullable ? "std::optional<" + t + ">" : t;
 }
 
@@ -136,10 +157,10 @@ bool is_arithmetic(std::string_view t) {
  * @brief The value a member starts with: zero, false, or the value of its
  * enumeration the column defaults to, else the first.
  */
-std::string initializer(const masd_column& c) {
+std::string initializer(const masd_entity& e, const masd_column& c) {
     if (c.nullable)
         return {};
-    const auto t = base_type(c);
+    const auto t = base_type(e, c);
     if (!c.enum_name.empty() && c.cpp_type.empty()) {
         auto value = c.values.front();
         const auto& d = c.default_value;
@@ -164,9 +185,9 @@ void add_includes(builder& b, value_id parent,
     std::set<std::string> project) {
     std::set<std::string> system;
     for (const auto& t : types) {
-        for (const auto& [name, header] : std_headers)
-            if (mentions(t, name))
-                system.emplace(header);
+        for (const auto& h : std_headers)
+            if (mentions(t, h.name, h.prefix))
+                system.emplace(h.header);
         for (const auto& [name, header] : custom)
             if (mentions(t, name))
                 project.insert(header);
@@ -244,11 +265,11 @@ void add_codec(builder& b, value_id m, const masd_entity& e,
     std::set<std::string> headers;
     const auto fields = b.list(m, "wire_fields");
     for (const auto& c : e.columns) {
-        if (!in_row(c))
+        if (role_of(c) != column_role::member)
             continue;
         b.set(b.append_object(fields), "member", c.member);
         for (const auto& [name, header] : text_forms)
-            if (mentions(member_type(c), name))
+            if (mentions(member_type(e, c), name))
                 headers.insert(header);
     }
     const auto list = b.list(m, "codec_includes");
@@ -256,9 +277,13 @@ void add_codec(builder& b, value_id m, const masd_entity& e,
         b.set(b.append_object(list), "include", h);
 }
 
-std::string parameter_of(const masd_column& c) {
-    const auto t = c.key == key_kind::ord ? std::string("std::size_t")
-        : base_type(c);
+std::string parameter_type(const masd_entity& e, const masd_column& c) {
+    return c.key == key_kind::ord ? std::string("std::size_t")
+        : base_type(e, c);
+}
+
+std::string parameter_of(const masd_entity& e, const masd_column& c) {
+    const auto t = parameter_type(e, c);
     return (is_arithmetic(t) ? t + " " : "const " + t + "& ") + c.member;
 }
 
@@ -267,13 +292,18 @@ void add_copy(builder& b, value_id m, const masd_entity& e) {
     const auto parameters = b.list(m, "copy_parameters");
     const auto fields = b.list(m, "copy_fields");
     for (const auto& c : e.columns) {
-        if (!in_copy(c))
-            continue;
+        switch (role_of(c)) {
+        case column_role::none: continue;
+        case column_role::member:
+            b.set(b.append_object(fields), "expression", "r." + c.member);
+            break;
+        case column_role::parameter:
+            b.set(b.append_object(parameters), "declaration",
+                parameter_of(e, c));
+            b.set(b.append_object(fields), "expression", c.member);
+            break;
+        }
         columns.push_back(c.name);
-        if (is_parameter(c))
-            b.set(b.append_object(parameters), "declaration", parameter_of(c));
-        b.set(b.append_object(fields), "expression",
-            is_parameter(c) ? c.member : "r." + c.member);
     }
     const auto lines = wrapped(columns, 68);
     const auto list = b.list(m, "copy_column_lines");
@@ -322,10 +352,6 @@ std::string joined(const std::vector<std::string>& names) {
     return out;
 }
 
-std::string qualified(const masd_entity& e) {
-    return e.schema + "." + e.entity;
-}
-
 void add_table(builder& b, value_id list, const masd_entity& e) {
     const auto t = b.append_object(list);
     b.set(t, "table", qualified(e));
@@ -369,6 +395,9 @@ void add_table(builder& b, value_id list, const masd_entity& e) {
 /**
  * @brief The tables of @p schema among @p tables, each after the tables it
  * references, ties broken by name.
+ * @throws compass::model::ops::model_error when a table references one no
+ * listed schema creates before it, or the tables reference each other in
+ * a cycle.
  */
 std::vector<const masd_entity*> ordered(std::string_view schema,
     std::span<const masd_entity> tables, std::set<std::string>& created) {
@@ -386,7 +415,7 @@ std::vector<const masd_entity*> ordered(std::string_view schema,
                 });
         });
         if (ready == pending.end())
-            throw std::runtime_error("codegen: the tables of the schema " +
+            throw compass::model::ops::model_error("the tables of the schema " +
                 std::string(schema) + " reference a table no listed schema "
                 "creates before them, or each other in a cycle: " +
                 pending.begin()->first);
@@ -427,8 +456,8 @@ value_id masd_entity_context(builder& b, value_id library,
     b.set(m, "brief", e.brief);
     std::vector<std::string> row_types;
     for (const auto& c : e.columns) {
-        if (in_row(c))
-            row_types.push_back(member_type(c));
+        if (role_of(c) == column_role::member)
+            row_types.push_back(member_type(e, c));
         if (!c.values.empty())
             row_types.insert(row_types.end(),
                 {"std::optional", "std::string_view", "std::uint8_t"});
@@ -438,18 +467,17 @@ value_id masd_entity_context(builder& b, value_id library,
     add_codec(b, m, e, text_forms);
     const auto members = b.list(m, "members");
     for (const auto& c : e.columns) {
-        if (!in_row(c))
+        if (role_of(c) != column_role::member)
             continue;
         const auto member = b.append_object(members);
         b.set(member, "member", c.member);
-        b.set(member, "cpp_type", member_type(c));
-        b.set(member, "initializer", initializer(c));
+        b.set(member, "cpp_type", member_type(e, c));
+        b.set(member, "initializer", initializer(e, c));
     }
     std::vector<std::string> parameter_types{"std::string_view"};
     for (const auto& c : e.columns)
-        if (is_parameter(c))
-            parameter_types.push_back(c.key == key_kind::ord
-                ? "std::size_t" : base_type(c));
+        if (role_of(c) == column_role::parameter)
+            parameter_types.push_back(parameter_type(e, c));
     const auto copy = b.object(m, "copy");
     add_includes(b, copy, parameter_types, custom,
         {"\"" + component + "/ops/copy_text.hpp\"",
@@ -475,7 +503,8 @@ std::string held_type(std::string_view cpp_type) {
 /**
  * @brief @p messages, each after the messages of the same model its
  * fields hold, ties kept in model order.
- * @throws std::runtime_error when the messages hold each other in a cycle.
+ * @throws compass::model::ops::model_error when the messages hold each
+ * other in a cycle.
  */
 std::vector<const mtypes::masd_message*> declaration_order(
     const std::vector<mtypes::masd_message>& messages) {
@@ -496,7 +525,7 @@ std::vector<const mtypes::masd_message*> declaration_order(
             });
         });
         if (ready == pending.end())
-            throw std::runtime_error("codegen: the messages " +
+            throw compass::model::ops::model_error("the messages " +
                 (*pending.begin())->name + " and others hold each other in "
                 "a cycle");
         declared.insert((*ready)->name);
@@ -734,6 +763,14 @@ value_id masd_schema_context(builder& b, value_id library,
     const mtypes::masd_schema& s, std::span<const masd_entity> tables) {
     const auto context = with_library(b, library);
     const auto m = b.object(context, "masd_schema");
+    for (const auto& e : tables)
+        if (!e.bookkeeping &&
+            std::ranges::find(s.schemas, e.schema) == s.schemas.end())
+            throw compass::model::ops::model_error("the table " +
+                qualified(e) + " is in the schema " + e.schema + ", which "
+                "the schema model does not list; list it under * Schemas, "
+                "or bind the profile bookkeeping when the migration runner "
+                "creates the table");
     const auto schemas = b.list(m, "schemas");
     std::set<std::string> created;
     for (const auto& name : s.schemas) {
