@@ -8,7 +8,7 @@
 #+filetags: :own_the_masd_meta_model:sprint_01:v0:
 #+owner: marco
 #+branch: feature/generator-review-fixes
-#+pr:
+#+pr: 201
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -133,7 +133,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/201][#201]] | [codegen] Close the review of the MASD generator |
 
 * Review
 
