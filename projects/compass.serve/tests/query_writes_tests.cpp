@@ -175,6 +175,7 @@ struct campaign final {
         req.target = target;
         req.body = body;
         req.body_bytes = body.size();
+        req.headers["host"] = "localhost";
         if (!by.view.empty())
             req.headers["compass-view"] = by.view;
         if (!by.subject.empty())
