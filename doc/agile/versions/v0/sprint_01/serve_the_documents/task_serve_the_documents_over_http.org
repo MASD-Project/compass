@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :serve_the_documents:sprint_01:v0:
 #+owner: marco
-#+branch: feature/serve-http-reads
+#+branch: feature/serve-http-writes
 #+pr: 202
 #+blocked_on:
 #+blocked_since:
@@ -34,9 +34,9 @@ and every write records its subject and actor in =activity.action=. See
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | The read half is in review: =compass serve=, the twelve read routes, views compiled to SQL, the gateway's secret and the local caller. |
-| Waiting on   | Review of the read half.               |
-| Next         | The writes: the campaign write handlers, the caller headers on writes and =activity.action=. |
+| Now          | Both halves are in review: the reads in #202, the writes, =activity.action= and the note kinds in the pull request built on it. |
+| Waiting on   | Review of both halves.                 |
+| Next         | Close the task once both merge.        |
 | Last touched | 2026-11-28                             |
 
 * Acceptance
@@ -53,8 +53,8 @@ and every write records its subject and actor in =activity.action=. See
 
 * Plan
 
-The task lands in two pull requests: the reads, then the writes. This
-records the reads.
+The task lands in two pull requests: the reads, then the writes. Steps 1
+to 4 are the reads; 5 to 8 the writes.
 
 1. *Routes from the models.* The =masd.cpp.http-routes= facet writes, per
    routed request of an operation model, a handler type, a binder and an
@@ -84,6 +84,34 @@ records the reads.
    =reads.cpp= through the router against the throwaway =initdb= cluster.
    The cluster's socket moves under =/tmp= when =TMPDIR= is too long for a
    socket path, and is named by port 54329, never 5432.
+5. *=activity.action=.* An entity model, =compass.db.action=, with the
+   =activity-record= profile, generates the table into =schema.sql= and the
+   row =action_row=; migration 3 creates the same table by hand, because
+   migrations 1 and 2 shipped in v0.0.13 and are frozen. One row per write:
+   =at=, =operation=, =subject=, a nullable =actor=, and the =run=, =note=,
+   =step_ord= and =attachment= it touched, each a foreign key, so nothing a
+   write touched can be deleted under its record.
+6. *The writes move to the messages.* The six writes leave
+   =compass.db/query/campaign.hpp= for =compass.serve/query/writes.hpp=, and
+   take the generated message and the caller, never a =tester= field.
+   =compass.db/types/campaign.hpp= is deleted: every struct of it but
+   =note_kinds= was a message's twin, and =compass.db= cannot see
+   =compass::serve::messages=, or the caller, without depending on the
+   component above it. Each write refuses a blank subject, sees only rows
+   of its environment inside the caller's view, as the reads do, and adds
+   its =activity.action= row in its own transaction. =compass-bench
+   campaign= and the tests call the new writes.
+7. *The handlers.* =service::add_write_routes= wires each write to its
+   generated route. A =rejected_write= answers =invalid= 400, =not_found=
+   404 or =conflict= 409, as =compass.serve.errors= maps them; an unknown
+   environment answers =unknown_environment= 404; a request with no
+   =Compass-Subject= is refused =no_subject= 401 before it binds.
+8. *Note kinds and the export.* =compass serve= reads the =* Note kinds=
+   table of =.compass.org=, one kind a row, and refuses a blank or repeated
+   kind. =compass test export= writes an =Agents= row on each run and note
+   an agent touched, the actors of its =activity.action= rows that differ
+   from their subject, and no row where the person acted, so a page with no
+   agent is byte for byte what it was.
 
 * Measurements
 
@@ -109,6 +137,27 @@ task and name that file in the Command column.
 | =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at the merge base | the command | =9ef83a75= |
 
 * Notes
+
+- *=run.tester=, =note.author= and =note.addressed_by= stay, filled from the
+  caller's subject.* They are the subject of the write that made or
+  addressed the row, which =get_run=, =list_notes= and the export already
+  read. Dropping them would make every reader join =activity.action=, and
+  the three tables are retained: the migration guard refuses to lose a
+  column of one without a recorded decision, and nothing here would justify
+  losing values a released database holds.
+- *The writes live in =compass.serve=, not =compass.db=.* The alignment
+  design put the =caller= type in =compass.db/types/campaign.hpp=; the
+  caller is now generated in =compass.serve= and the messages are its, so
+  the writes moved up to them rather than each taking a copy. =compass.db=
+  keeps the tables, the outcome rule and the export.
+- *A write goes through the caller's view.* A run, a campaign or a note the
+  view does not see is not found to a write, as it is to a read, so a
+  narrower view cannot write to what it cannot read.
+- =evidence/service_model_struct_check.py= no longer pins the six requests'
+  loss of =tester=: their structs are gone, and the ten write messages are
+  pinned new. Four failures it reports, =environment_summary=,
+  =run_summary=, =run_finish= and =campaign_snapshot=, predate this branch:
+  they are on the read half's tree too.
 
 - A freshly synced database has no planner statistics until autovacuum
   analyses it, and =get_document= takes about 20 times as long until then;
@@ -141,6 +190,7 @@ via its "Verifies task" field.
 | PR | Title |
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/202][#202]] | [serve] Serve the documents' read routes over HTTP |
+| PR_WRITES | [serve] Serve the campaign writes over HTTP |
 
 * Review
 
