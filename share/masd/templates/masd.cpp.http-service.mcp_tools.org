@@ -1,0 +1,133 @@
+:PROPERTIES:
+:ID: 2CC7789E-B095-485A-A023-33F1736EA48C
+:END:
+#+title: masd.cpp.http-service.mcp_tools
+#+description: tool, tool_result and tool_provider: a tool as tools/list states it, what a call answers, and the seam a provider of tools fills. Output projects/{component_dir}/include/{component_dir}/mcp/tools.hpp.
+#+type: archetype
+#+output: projects/{component_dir}/include/{component_dir}/mcp/tools.hpp
+#+facet: masd.cpp.http-service
+#+level: cross
+#+filetags: :codegen:templates:literate:archetype:masd:mcp:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
+one file of compass's MCP transport, rendered into the component that switches
+the facet on.
+
+* Origin
+
+Written by compass, not copied: ORE Studio's transport is not on main. It
+follows the behaviour table of the alignment design and the structure, names
+and messages of ORE Studio's uncommitted transport, read on 2026-11-28, so a
+later diff against ORE Studio's merged files is small. Its counterpart is
+ORE Studio's =projects/ores.http/api/include/ores.http.api/mcp/tools.hpp=.
+
+A tool states all three of MCP's hints, readOnlyHint, destructiveHint and
+idempotentHint, where ORE Studio's states readOnlyHint. A tool's schema has
+no default text: the endpoint writes any object when it is empty.
+tool_result has structured, a JSON text answered as structuredContent too.
+call takes the tool's name by value.
+
+* Context
+
+The context is the library's values and =masd_component=:
+=component_namespace=, =component_root=, the directory the component's
+headers are included from, =guard_prefix=, and =wire_namespace= and
+=wire_root=, the JSON codec runtime's namespace and include directory. The
+template switches the delimiters to =<% %>=, because the C++ it holds has
+braces of its own.
+
+* Template
+
+The template source. compass's =tangle= codec writes it to
+=masd_cpp_http_service_mcp_tools.hpp.mustache= beside this page.
+
+#+begin_src mustache :tangle masd_cpp_http_service_mcp_tools.hpp.mustache
+{{! GENERATED FILE — tangled from share/masd/templates/masd.cpp.http-service.mcp_tools.org. Edit the org source. }}
+{{=<% %>=}}
+<%& cpp_license%>
+<%#masd_component%>
+#ifndef <%guard_prefix%>MCP_TOOLS_HPP
+#define <%guard_prefix%>MCP_TOOLS_HPP
+
+#include "<%component_root%>/domain/http_request.hpp"
+#include "<%wire_root%>/json_document.hpp"
+#include <boost/asio/awaitable.hpp>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace <%component_namespace%>::mcp {
+
+/**
+ * @brief A tool as MCP's tools/list states it.
+ *
+ * The input schema is a JSON Schema object, as text, so a tool can take its
+ * schema from a route's declared input without a second description of it.
+ * Empty, the tool takes an object of any shape. The three hints are MCP's
+ * annotations, each always stated, because MCP reads a hint left out as the
+ * cautious value.
+ */
+struct tool final {
+    std::string name;
+    std::string title;
+    std::string description;
+    std::string input_schema;
+    bool read_only = true;
+    bool destructive = false;
+    bool idempotent = true;
+};
+
+/**
+ * @brief What a tool answers: text for the model, and whether the call failed.
+ *
+ * A failure the model can act on, such as a refused write, is a result with
+ * is_error set, not a protocol error, so the model sees why. When structured
+ * is set the text is a JSON object, answered as structuredContent too.
+ */
+struct tool_result final {
+    std::string text;
+    bool is_error = false;
+    bool structured = false;
+};
+
+/**
+ * @brief The tools one MCP endpoint serves.
+ *
+ * Both calls take the request that carries the call, so a provider answers
+ * for the caller its headers name.
+ */
+class tool_provider {
+public:
+    tool_provider() = default;
+    tool_provider(const tool_provider&) = delete;
+    tool_provider& operator=(const tool_provider&) = delete;
+    tool_provider(tool_provider&&) = delete;
+    tool_provider& operator=(tool_provider&&) = delete;
+    virtual ~tool_provider() = default;
+
+    [[nodiscard]] virtual std::vector<tool> list(const domain::http_request& caller) const = 0;
+
+    /**
+     * @brief Calls a tool by name. Answers nothing when no tool has the name.
+     *
+     * The arguments are a view, taken by value, so the coroutine holds no
+     * reference to a value that dies before it resumes.
+     */
+    virtual boost::asio::awaitable<std::optional<tool_result>>
+    call(const domain::http_request& caller,
+         std::string name,
+         <%wire_namespace%>::json_value arguments) const = 0;
+};
+
+}
+
+#endif
+<%/masd_component%>
+#+end_src
+
+* See also
+
+- Parent facet: [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]]

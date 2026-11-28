@@ -89,6 +89,7 @@ int run_serve(const types::invocation& i, std::ostream& out,
         serve::app::service service(s->service, pool);
         serve::net::router router;
         service.add_read_routes(router);
+        service.add_mcp_routes(router);
         serve::app::http_server server(router,
             [&service](serve::domain::http_request& r) {
                 return service.admit(r);
@@ -108,7 +109,8 @@ int run_serve(const types::invocation& i, std::ostream& out,
             << server.port() << (s->service.gateway_secret.empty()
                 ? ", for local callers through the team view"
                 : ", behind the gateway")
-            << "\n" << std::flush;
+            << "\ncompass: MCP at http://" << s->server.address << ":"
+            << server.port() << "/mcp\n" << std::flush;
         server.run();
         signals.cancel();
         signals_io.stop();

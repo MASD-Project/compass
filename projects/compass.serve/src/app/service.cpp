@@ -19,6 +19,7 @@
  */
 #include "compass.serve/app/service.hpp"
 
+#include <memory>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -29,6 +30,8 @@
 #include "compass.ingest/org/parser.hpp"
 #include "compass.org/types/tables.hpp"
 #include "compass.serve/domain/refusal.hpp"
+#include "compass.serve/mcp/endpoint.hpp"
+#include "compass.serve/mcp/route_tools.hpp"
 #include "compass.serve/net/answer.hpp"
 #include "compass.serve/ops/views.hpp"
 #include "compass.serve/query/convert.hpp"
@@ -298,6 +301,16 @@ void service::add_read_routes(net::router& r) {
                          })
                          .build();
     r.add_route(catalogue);
+}
+
+void service::add_mcp_routes(net::router& r) const {
+    auto tools = std::make_shared<const mcp::route_tools>(r);
+    auto served = std::make_shared<const mcp::endpoint>(
+        std::move(tools), mcp::endpoint_options{.server_name = "compass serve",
+                                                .server_version = settings_.version,
+                                                .instructions = {},
+                                                .allowed_origins = {}});
+    mcp::register_routes(served, r);
 }
 
 std::string catalogue_json(const net::router& r) {

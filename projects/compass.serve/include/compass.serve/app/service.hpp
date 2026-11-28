@@ -90,6 +90,13 @@ public:
     void add_read_routes(net::router& r);
 
     /**
+     * @brief Serves MCP's Streamable HTTP transport at /mcp on @p r: one
+     * direct tool per route @p r holds when a client asks, each calling its
+     * route's handler. @p r must outlive the routes.
+     */
+    void add_mcp_routes(net::router& r) const;
+
+    /**
      * @brief What a request must pass before any route sees it, as the
      * gateway position needs: its secret when one is set, and a view this
      * service serves. A request without the gateway's headers takes the local
