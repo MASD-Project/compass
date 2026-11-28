@@ -19,8 +19,13 @@
  */
 #include "compass.serve/app/service.hpp"
 
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
+#include <boost/asio/ip/address.hpp>
 #include "compass.db/codec/json_document.hpp"
 #include "compass.db/query/search.hpp"
 #include "compass.db/query/testing.hpp"
@@ -57,6 +62,52 @@ auto refusing(Read&& read) {
     } catch (const db::query::unknown_sprint& e) {
         throw refusal(http_status::not_found, "unknown_sprint", e.what());
     }
+}
+
+constexpr std::uint32_t max_limit = 100;
+
+/// @throws refusal invalid when @p limit is above max_limit.
+std::uint32_t within_ceiling(std::uint32_t limit) {
+    if (limit > max_limit)
+        throw refusal::invalid("The parameter limit is at most " + std::to_string(max_limit) +
+                               ", not " + std::to_string(limit) + ".");
+    return limit;
+}
+
+/// Whether @p given is @p secret, in a time that does not depend on where they differ.
+bool same_secret(std::string_view given, std::string_view secret) {
+    const auto n = std::max(given.size(), secret.size());
+    unsigned diff = given.size() ^ secret.size();
+    for (std::size_t i = 0; i < n; ++i) {
+        const auto a = i < given.size() ? static_cast<unsigned char>(given[i]) : 0U;
+        const auto b = i < secret.size() ? static_cast<unsigned char>(secret[i]) : 0U;
+        diff |= a ^ b;
+    }
+    return diff == 0;
+}
+
+/**
+ * @brief Whether @p host, a Host header, names this machine: localhost or a
+ * loopback address, with or without a port. A page that reaches a local
+ * service by DNS rebinding sends its own name.
+ */
+bool names_loopback(std::string_view host) {
+    if (host.starts_with('[')) {
+        const auto close = host.find(']');
+        if (close == std::string_view::npos)
+            return false;
+        host = host.substr(1, close - 1);
+    } else if (const auto colon = host.find(':');
+               colon != std::string_view::npos && host.find(':', colon + 1) == std::string_view::npos) {
+        host = host.substr(0, colon);
+    }
+    std::string name(host);
+    std::ranges::transform(name, name.begin(), [](unsigned char c) { return std::tolower(c); });
+    if (name == "localhost")
+        return true;
+    boost::system::error_code ec;
+    const auto address = boost::asio::ip::make_address(name, ec);
+    return !ec && address.is_loopback();
 }
 
 std::string method_name(domain::http_method m) {
@@ -119,6 +170,8 @@ connection_pool::lease::lease(connection_pool& pool, std::unique_ptr<db::io::con
     , c_(std::move(c)) {}
 
 connection_pool::lease::~lease() {
+    if (c_->broken())
+        return;
     const std::lock_guard lock(pool_.mutex_);
     pool_.idle_.push_back(std::move(c_));
 }
@@ -132,7 +185,14 @@ connection_pool::lease connection_pool::acquire() {
             return {*this, std::move(c)};
         }
     }
-    return {*this, std::make_unique<db::io::connection>(conninfo_)};
+    auto c = std::make_unique<db::io::connection>(conninfo_);
+    c->exec("SET statement_timeout = " + std::to_string(statement_timeout_ms));
+    return {*this, std::move(c)};
+}
+
+void connection_pool::discard_idle() {
+    const std::lock_guard lock(mutex_);
+    idle_.clear();
 }
 
 service::service(types::settings s, connection_pool& pool)
@@ -154,9 +214,14 @@ const db::types::view_filter& service::view_of(const domain::caller& c) const {
 
 std::optional<domain::http_response> service::admit(domain::http_request& request) const {
     if (!settings_.gateway_secret.empty() &&
-        request.get_header("Compass-Secret") != settings_.gateway_secret)
+        !same_secret(request.get_header("Compass-Secret"), settings_.gateway_secret))
         return domain::http_response::api_error(http_status::forbidden, "forbidden",
                                                 "The request does not carry the gateway's secret.");
+    if (settings_.gateway_secret.empty() && !names_loopback(request.get_header("Host")))
+        return domain::http_response::api_error(
+            http_status::forbidden, "forbidden",
+            "A service with no gateway answers only a Host of localhost or a loopback "
+            "address.");
     if (settings_.local_view && request.get_header("Compass-View").empty()) {
         request.headers["compass-view"] = *settings_.local_view;
         if (request.get_header("Compass-Subject").empty())
@@ -175,49 +240,55 @@ std::optional<domain::http_response> service::admit(domain::http_request& reques
 
 void service::add_read_routes(net::router& r) {
     namespace m = messages;
+    using db::io::connection;
     routes::add_search_documents(r, [this](const domain::caller& c, const m::search_request& q) {
+        within_ceiling(q.limit);
         return refusing([&] {
-            const auto lease = pool_.acquire();
-            return query::to_message(db::query::search(*lease, view_of(c), query::to_db(q)));
+            return pool_.read([&](connection& conn) {
+                return query::to_message(db::query::search(conn, view_of(c), query::to_db(q)));
+            });
         });
     });
     routes::add_list_facets(r, [this](const domain::caller& c, const m::facets_request& q) {
         return refusing([&] {
-            const auto lease = pool_.acquire();
-            return query::to_message(db::query::facets(*lease, view_of(c), query::to_db(q)));
+            return pool_.read([&](connection& conn) {
+                return query::to_message(db::query::facets(conn, view_of(c), query::to_db(q)));
+            });
         });
     });
     routes::add_list_documents(
         r, [this](const domain::caller& c, const m::list_documents_request& q) {
+            within_ceiling(q.limit);
             return refusing([&] {
-                const auto lease = pool_.acquire();
-                return query::list_documents(*lease, view_of(c), q);
+                return pool_.read(
+                    [&](connection& conn) { return query::list_documents(conn, view_of(c), q); });
             });
         });
     routes::add_get_document(r, [this](const domain::caller& c,
                                        const m::get_document_request& q) {
         return refusing([&] {
             const auto& view = view_of(c);
-            const auto lease = pool_.acquire();
-            const auto d = query::read_document(*lease, view, q);
-            if (!d)
-                throw refusal::not_found("The environment " + q.environment +
-                                         " has no document " + q.id + " in this view.");
-            m::get_document_response out;
-            out.document = d->summary;
-            out.format = q.format;
-            out.synced_at = d->synced_at;
-            out.body = query::text_of(q.format) == "org"
-                ? d->source
-                : render_html(*d, settings_, *lease, view);
-            return out;
+            return pool_.read([&](connection& conn) {
+                const auto d = query::read_document(conn, view, q);
+                if (!d)
+                    throw refusal::not_found("The environment " + q.environment +
+                                             " has no document " + q.id + " in this view.");
+                m::get_document_response out;
+                out.document = d->summary;
+                out.format = q.format;
+                out.synced_at = d->synced_at;
+                out.body = query::text_of(q.format) == "org"
+                    ? d->source
+                    : render_html(*d, settings_, conn, view);
+                return out;
+            });
         });
     });
     routes::add_list_backlinks(r, [this](const domain::caller& c,
                                          const m::backlinks_request& q) {
         return refusing([&] {
-            const auto lease = pool_.acquire();
-            auto out = query::backlinks(*lease, view_of(c), q);
+            auto out = pool_.read(
+                [&](connection& conn) { return query::backlinks(conn, view_of(c), q); });
             if (!out)
                 throw refusal::not_found("The environment " + q.environment +
                                          " has no document " + q.id + " in this view.");
@@ -226,9 +297,8 @@ void service::add_read_routes(net::router& r) {
     });
     routes::add_list_environments(
         r, [this](const domain::caller& c, const m::list_environments_request&) {
-            static_cast<void>(view_of(c));
-            const auto lease = pool_.acquire();
-            return query::list_environments(*lease);
+            const auto& view = view_of(c);
+            return pool_.read([&](connection& conn) { return query::list_environments(conn, view); });
         });
     routes::add_get_version(r, [this](const domain::caller& c, const m::version_request&) {
         static_cast<void>(view_of(c));
@@ -237,24 +307,25 @@ void service::add_read_routes(net::router& r) {
     routes::add_get_sprint_state(
         r, [this](const domain::caller& c, const m::sprint_state_request& q) {
             return refusing([&] {
-                const auto lease = pool_.acquire();
-                return query::to_message(
-                    db::query::sprint_state(*lease, view_of(c), query::to_db(q)));
+                return pool_.read([&](connection& conn) {
+                    return query::to_message(
+                        db::query::sprint_state(conn, view_of(c), query::to_db(q)));
+                });
             });
         });
     routes::add_list_scenarios_to_test(
         r, [this](const domain::caller& c, const m::what_needs_testing_request& q) {
             return refusing([&] {
-                const auto lease = pool_.acquire();
-                return query::to_message(
-                    db::query::what_needs_testing(*lease, view_of(c), query::to_db(q)));
+                return pool_.read([&](connection& conn) {
+                    return query::to_message(
+                        db::query::what_needs_testing(conn, view_of(c), query::to_db(q)));
+                });
             });
         });
     routes::add_get_run(r, [this](const domain::caller& c, const m::get_run_request& q) {
         return refusing([&] {
             const auto& view = view_of(c);
-            const auto lease = pool_.acquire();
-            auto out = query::get_run(*lease, view, q);
+            auto out = pool_.read([&](connection& conn) { return query::get_run(conn, view, q); });
             if (!out)
                 throw refusal::not_found("The environment " + q.environment + " has no run " +
                                          std::to_string(q.run) + " in this view.");
@@ -264,8 +335,7 @@ void service::add_read_routes(net::router& r) {
     routes::add_list_notes(r, [this](const domain::caller& c, const m::list_notes_request& q) {
         return refusing([&] {
             const auto& view = view_of(c);
-            const auto lease = pool_.acquire();
-            auto out = query::list_notes(*lease, view, q);
+            auto out = pool_.read([&](connection& conn) { return query::list_notes(conn, view, q); });
             if (!out)
                 throw refusal::not_found("The environment " + q.environment +
                                          " has no campaign " + std::to_string(q.campaign) +

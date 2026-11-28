@@ -86,6 +86,47 @@ std::vector<std::pair<std::string, std::string>> query_parameters(std::string_vi
     return out;
 }
 
+bool is_text(std::string_view text) {
+    const auto* p = reinterpret_cast<const unsigned char*>(text.data());
+    const auto* const end = p + text.size();
+    while (p < end) {
+        const unsigned c = *p++;
+        if (c == 0)
+            return false;
+        if (c < 0x80)
+            continue;
+        std::size_t more = 0;
+        unsigned point = 0;
+        unsigned least = 0;
+        if ((c & 0xE0) == 0xC0) {
+            more = 1;
+            point = c & 0x1F;
+            least = 0x80;
+        } else if ((c & 0xF0) == 0xE0) {
+            more = 2;
+            point = c & 0x0F;
+            least = 0x800;
+        } else if ((c & 0xF8) == 0xF0) {
+            more = 3;
+            point = c & 0x07;
+            least = 0x10000;
+        } else {
+            return false;
+        }
+        if (static_cast<std::size_t>(end - p) < more)
+            return false;
+        for (; more > 0; --more) {
+            const unsigned next = *p++;
+            if ((next & 0xC0) != 0x80)
+                return false;
+            point = (point << 6) | (next & 0x3F);
+        }
+        if (point < least || point > 0x10FFFF || (point >= 0xD800 && point <= 0xDFFF))
+            return false;
+    }
+    return true;
+}
+
 binding::binding(const domain::http_request& request)
     : request_(request)
     , parameters_(query_parameters(request.target))
