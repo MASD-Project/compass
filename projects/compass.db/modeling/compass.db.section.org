@@ -10,7 +10,7 @@
 #+entity_singular: section
 #+entity_plural: sections
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-11-28
 
 One section per heading, and one for the preamble when the preamble has prose.
 The text is the heading's own section as plain text, without drawers,
@@ -68,7 +68,7 @@ The section's text as plain text. A link becomes its description, or the link as
 ** tsv
 :PROPERTIES:
 :type:      tsvector
-:computed:  writer
+:written_by:  writer
 :END:
 
 The search vector. The writer computes it in the insert: the document's title
@@ -83,7 +83,7 @@ setweight(to_tsvector($1::regconfig, s.text), 'D')
 #+end_src
 
 A generated column could not compute it, because it reads another table's
-row and a setting. =:computed: writer= leaves it out of the row type and the
+row and a setting. =:written_by: writer= leaves it out of the row type and the
 =COPY= column list.
 
 * Foreign keys

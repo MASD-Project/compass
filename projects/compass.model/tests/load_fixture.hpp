@@ -116,8 +116,9 @@ public:
      * other document of the checkout visible to it.
      */
     [[nodiscard]] types::masd_entity masd_entity(std::string_view path) const {
+        ops::load_cache cache;
         return ops::read_masd_entity(document_of(*index_.at(std::string(path))),
-            finder());
+            finder(), cache);
     }
 
     /**
@@ -125,8 +126,9 @@ public:
      */
     [[nodiscard]] types::masd_operation masd_operation(
         std::string_view path) const {
+        ops::load_cache cache;
         return ops::read_masd_operation(
-            document_of(*index_.at(std::string(path))));
+            document_of(*index_.at(std::string(path))), cache);
     }
 
     /**
@@ -134,8 +136,9 @@ public:
      */
     [[nodiscard]] types::masd_component masd_component(
         std::string_view path) const {
+        ops::load_cache cache;
         return ops::read_masd_component(
-            document_of(*index_.at(std::string(path))));
+            document_of(*index_.at(std::string(path))), cache);
     }
 
     /**

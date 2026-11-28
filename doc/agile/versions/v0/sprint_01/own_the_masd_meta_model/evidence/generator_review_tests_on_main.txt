@@ -1,0 +1,24 @@
+The new [masd] tests of compass.model.tests and compass.codegen.tests, built
+against main's sources (7d66278e), run with --reporter compact. The cases
+that set the bookkeeping field, which main lacks, were removed for the run.
+
+projects/compass.model/tests/ops_load_masd_entity_tests.cpp:396: failed: has(error(schema_model("", "description", "\n* Function\n")), "the model has the section '* Function', " "which a masd.codegen.
+projects/compass.model/tests/ops_load_masd_entity_tests.cpp:433: failed: has(c.load_error(path), "the model has the section " "'* Physical spaces', which a masd.codegen.component model does not " "hav
+projects/compass.model/tests/ops_load_masd_entity_tests.cpp:252: failed: has(entity_error(R"org(
+projects/compass.model/tests/ops_load_masd_entity_tests.cpp:262: failed: has(entity_error(R"org(
+projects/compass.model/tests/ops_load_masd_entity_tests.cpp:310: failed: has(entity_error(R"org(
+projects/compass.model/tests/ops_load_masd_entity_tests.cpp:321: failed: has(entity_error(R"org(
+projects/compass.model/tests/ops_load_masd_entity_tests.cpp:343: failed: has(entity_error({}, ":computed:  writer\n"), "has the property 'computed'") for: false
+projects/compass.model/tests/ops_load_masd_entity_tests.cpp:352: failed: has(column_error(R"org(** state
+projects/compass.model/tests/ops_load_masd_entity_tests.cpp:358: failed: has(entity_error({}, ":default:  'passed'\n"), "the column 'outcome' defaults to 'passed', which is not among " "its values") f
+test cases: 13 | 10 passed | 3 failed
+assertions: 86 | 77 passed | 9 failed
+
+projects/compass.codegen/tests/ops_masd_context_tests.cpp:207: failed: unexpected exception with message: 'codegen: the tables of the schema activity reference a table no listed schema creates before 
+projects/compass.codegen/tests/ops_masd_context_tests.cpp:334: failed: unexpected exception with message: 'codegen: the column 'tsv' is of SQL type tsvector, which has no C++ type; state one with :cpp
+projects/compass.codegen/tests/ops_masd_context_tests.cpp:557: failed: unexpected exception with message: 'codegen: the messages a and others hold each other in a cycle'; expression was: ops::masd_ope
+projects/compass.codegen/tests/ops_masd_context_tests.cpp:222: failed: unexpected exception with message: 'codegen: the tables of the schema activity reference a table no listed schema creates before 
+projects/compass.codegen/tests/ops_masd_context_tests.cpp:264: failed: row.find("geo/point.hpp") == std::string::npos for: 328 (0x148)
+test cases: 13 |  8 passed | 5 failed
+assertions: 76 | 71 passed | 5 failed
+

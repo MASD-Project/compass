@@ -52,6 +52,8 @@ namespace {
 
 namespace mops = compass::model::ops;
 using compass::model::types::model_tables;
+using compass::model::types::is_masd;
+using compass::model::types::key_of;
 using compass::model::types::model_type;
 using compass::model::types::value_id;
 
@@ -378,31 +380,6 @@ std::map<std::string, std::set<std::string>, std::less<>> shell_units(
 }
 
 /**
- * @brief The model types compass.codegen builds whole contexts for, with
- * their ores.codegen names.
- */
-struct context_type {
-    model_type type;
-    std::string_view name;
-};
-
-constexpr context_type context_types[] = {
-    {model_type::entity, "domain_entity"},
-    {model_type::component, "component"},
-    {model_type::junction, "junction"},
-    {model_type::operation, "operation"},
-    {model_type::field_group, "field_group"},
-    {model_type::family, "family"},
-    {model_type::asset_class_catalogue, "asset_class_catalogue"},
-    {model_type::outcome_catalogue, "outcome_catalogue"},
-    {model_type::trade_type_catalogue, "trade_type_catalogue"},
-    {model_type::service_registry, "service_registry"},
-    {model_type::masd_entity, "masd_entity"},
-    {model_type::masd_schema, "masd_schema"},
-    {model_type::masd_component, "masd_component"},
-    {model_type::masd_operation, "masd_operation"}};
-
-/**
  * @brief A model's shared context and what its template variants are
  * built from: a junction's surface shape or a family's service context.
  */
@@ -553,27 +530,6 @@ struct model_plan {
 using template_filter = std::function<bool(std::string_view name)>;
 
 /**
- * @brief Adds to @p out a row for each of @p units, rendered from
- * @p context unless @p wanted refuses its template; a later unit naming
- * an output replaces the earlier one.
- */
-void add_rows(model_plan& out, const std::vector<unit>& units,
-    value_id context, std::string_view type_name,
-    const template_filter& wanted) {
-    std::unordered_map<std::string, std::size_t> rows;
-    for (const auto& u : units) {
-        const bool kept = wanted && !wanted(u.template_name);
-        model_row row{{u.output, u.template_name,
-            kept ? value_id::none() : context, type_name}, kept};
-        const auto [at, added] = rows.try_emplace(u.output, out.rows.size());
-        if (added)
-            out.rows.push_back(std::move(row));
-        else
-            out.rows[at->second] = std::move(row);
-    }
-}
-
-/**
  * @brief The context of a model of the MASD library: a table's, an
  * operation's messages, a component's, or a component's schema with every
  * table modelled beside it.
@@ -583,14 +539,14 @@ void add_rows(model_plan& out, const std::vector<unit>& units,
 value_id masd_context(mops::builder& b, value_id library,
     const mops::document& doc, model_type type, documents& docs,
     const types::entity_registry& entities,
-    const generation_settings& settings) {
+    const generation_settings& settings, mops::load_cache& cache) {
     const auto& find = docs.finder();
     if (type == model_type::masd_entity)
         return masd_entity_context(b, library,
-            mops::read_masd_entity(doc, find), entities.custom_types,
+            mops::read_masd_entity(doc, find, cache), entities.custom_types,
             entities.custom_text_forms);
     if (type == model_type::masd_component) {
-        const auto c = mops::read_masd_component(doc);
+        const auto& c = mops::read_masd_component(doc, cache);
         return masd_component_context(b, library,
             c.product + "." + c.component,
             settings.codec_component.empty() ? std::string()
@@ -615,17 +571,18 @@ value_id masd_context(mops::builder& b, value_id library,
                 "masd.cpp.codec runtime they are written against");
         std::vector<sibling_operation> siblings;
         beside(model_type::masd_operation, [&](auto p, const auto& d) {
-            siblings.push_back({std::string(p), mops::read_masd_operation(d)});
+            siblings.push_back({std::string(p),
+                mops::read_masd_operation(d, cache)});
         });
         return masd_operation_context(b, library,
-            mops::read_masd_operation(doc), settings.product,
+            mops::read_masd_operation(doc, cache), settings.product,
             settings.codec_component, siblings);
     }
     std::vector<compass::model::types::masd_entity> tables;
     beside(model_type::masd_entity, [&](auto, const auto& d) {
-        tables.push_back(mops::read_masd_entity(d, find));
+        tables.push_back(mops::read_masd_entity(d, find, cache));
     });
-    return masd_schema_context(b, library, mops::read_masd_schema(doc),
+    return masd_schema_context(b, library, mops::read_masd_schema(doc, cache),
         tables);
 }
 
@@ -645,11 +602,9 @@ model_plan plan_model(mops::builder& b, value_id library,
     if (!doc)
         return out;
     const auto type = mops::model_type_of(mops::declared_type(*doc));
-    const auto known = std::ranges::find_if(context_types,
-        [&](const context_type& c) { return type && c.type == *type; });
-    if (known == std::end(context_types))
+    if (!type)
         return out;
-    const auto type_name = known->name;
+    const auto type_name = key_of(*type);
     const auto& find = docs.finder();
     const auto id = mops::load_model(b, *doc, *type, find, docs.lister(),
         cache, &out.error);
@@ -681,27 +636,25 @@ model_plan plan_model(mops::builder& b, value_id library,
             true),
         protocol_owned(registry, b.tables(),
             values::member(b.tables(), root, type_name), path)};
-    if (*type == model_type::masd_entity ||
-        *type == model_type::masd_schema ||
-        *type == model_type::masd_component ||
-        *type == model_type::masd_operation) {
+    built_context built;
+    if (is_masd(*type)) {
         try {
-            const auto context = masd_context(b, library, *doc, *type, docs,
-                entities, g.settings);
-            out.context = true;
-            add_rows(out, units, context, type_name, wanted);
+            built = {masd_context(b, library, *doc, *type, docs, entities,
+                g.settings, cache), value_id::none()};
         } catch (const mops::model_error& e) {
             out.error = std::string(path) + ": " + e.what();
+            return out;
         }
-        return out;
+    } else {
+        const auto members = *type == model_type::family
+            ? family_members_of(path, docs, b, cache) : family_members{};
+        const auto groups = *type == model_type::trade_type_catalogue
+            ? field_group_models_of(path, docs, b, cache)
+            : field_group_models{};
+        built = build_context(b, *type, library, root, stem, type_name,
+            entities, site, members, groups);
     }
-    const auto members = *type == model_type::family
-        ? family_members_of(path, docs, b, cache) : family_members{};
-    const auto groups = *type == model_type::trade_type_catalogue
-        ? field_group_models_of(path, docs, b, cache)
-        : field_group_models{};
-    const auto [context, prepared] = build_context(b, *type, library,
-        root, stem, type_name, entities, site, members, groups);
+    const auto [context, prepared] = built;
     out.context = true;
     std::unordered_map<std::string, std::size_t> rows;
     for (const auto& u : units) {
@@ -842,9 +795,7 @@ generation prepare_generation(const checkout_reader& reader,
         if (!regenerated.contains(path) &&
             type != model_type::service_registry)
             continue;
-        if (std::ranges::any_of(context_types, [&](const context_type& c) {
-                return type && c.type == *type;
-            }))
+        if (type)
             g.models.emplace_back(path);
     }
     g.templates = read_templates(reader, s, &g.facts);

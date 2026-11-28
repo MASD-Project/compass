@@ -20,7 +20,9 @@
 #ifndef COMPASS_MODEL_TYPES_MODEL_TABLES_HPP
 #define COMPASS_MODEL_TYPES_MODEL_TABLES_HPP
 
+#include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <string_view>
 #include <vector>
 #include "compass.org/types/column.hpp"
@@ -35,8 +37,9 @@ using value_id = compass::org::types::handle<struct value_tag>;
 using text_id = compass::org::types::handle<struct text_tag>;
 
 /**
- * @brief The codegen model types, named after their #+type: without the
- * ores.codegen. prefix.
+ * @brief The codegen model types: ORE Studio's, whose #+type: starts with
+ * ores.codegen., and the MASD library's, whose #+type: starts with
+ * masd.codegen.
  */
 enum class model_type : std::uint8_t {
     entity,
@@ -64,27 +67,68 @@ inline constexpr model_type model_types[] = {
     model_type::masd_component, model_type::masd_operation};
 
 /**
- * @brief The name of @p t as #+type: writes it after ores.codegen, or, for
- * a type of the MASD library, after masd.codegen with masd_ before it.
+ * @brief A model type, the #+type: value that declares it, and the key
+ * load_model writes its values under in the model's root, which the
+ * templates name it by.
  */
-[[nodiscard]] constexpr std::string_view name_of(model_type t) noexcept {
-    switch (t) {
-    case model_type::entity: return "entity";
-    case model_type::component: return "component";
-    case model_type::operation: return "operation";
-    case model_type::field_group: return "field_group";
-    case model_type::junction: return "junction";
-    case model_type::family: return "family";
-    case model_type::service_registry: return "service_registry";
-    case model_type::asset_class_catalogue: return "asset_class_catalogue";
-    case model_type::trade_type_catalogue: return "trade_type_catalogue";
-    case model_type::outcome_catalogue: return "outcome_catalogue";
-    case model_type::masd_entity: return "masd_entity";
-    case model_type::masd_schema: return "masd_schema";
-    case model_type::masd_component: return "masd_component";
-    case model_type::masd_operation: return "masd_operation";
-    }
-    return "";
+struct model_type_name {
+    model_type type;
+    std::string_view declared;
+    std::string_view key;
+};
+
+inline constexpr model_type_name model_type_names[] = {
+    {model_type::entity, "ores.codegen.entity", "domain_entity"},
+    {model_type::component, "ores.codegen.component", "component"},
+    {model_type::operation, "ores.codegen.operation", "operation"},
+    {model_type::field_group, "ores.codegen.field_group", "field_group"},
+    {model_type::junction, "ores.codegen.junction", "junction"},
+    {model_type::family, "ores.codegen.family", "family"},
+    {model_type::service_registry, "ores.codegen.service_registry",
+        "service_registry"},
+    {model_type::asset_class_catalogue, "ores.codegen.asset_class_catalogue",
+        "asset_class_catalogue"},
+    {model_type::trade_type_catalogue, "ores.codegen.trade_type_catalogue",
+        "trade_type_catalogue"},
+    {model_type::outcome_catalogue, "ores.codegen.outcome_catalogue",
+        "outcome_catalogue"},
+    {model_type::masd_entity, "masd.codegen.entity", "masd_entity"},
+    {model_type::masd_schema, "masd.codegen.schema", "masd_schema"},
+    {model_type::masd_component, "masd.codegen.component", "masd_component"},
+    {model_type::masd_operation, "masd.codegen.operation", "masd_operation"}};
+
+static_assert(std::size(model_type_names) == std::size(model_types));
+static_assert([] {
+    for (std::size_t i = 0; i < std::size(model_type_names); ++i)
+        if (model_type_names[i].type != static_cast<model_type>(i))
+            return false;
+    return true;
+}(), "model_type_names lists the types in the order model_type does");
+
+[[nodiscard]] constexpr const model_type_name& names_of(model_type t) noexcept {
+    return model_type_names[static_cast<std::size_t>(t)];
+}
+
+/**
+ * @brief The #+type: value that declares a model of type @p t.
+ */
+[[nodiscard]] constexpr std::string_view declared_name_of(
+    model_type t) noexcept {
+    return names_of(t).declared;
+}
+
+/**
+ * @brief The key load_model writes a model of type @p t under.
+ */
+[[nodiscard]] constexpr std::string_view key_of(model_type t) noexcept {
+    return names_of(t).key;
+}
+
+/**
+ * @brief Whether @p t is a type of the MASD library.
+ */
+[[nodiscard]] constexpr bool is_masd(model_type t) noexcept {
+    return declared_name_of(t).starts_with("masd.codegen.");
 }
 
 /**

@@ -34,6 +34,7 @@
 #include "compass.model/ops/load.hpp"
 #include "compass.model/ops/outline.hpp"
 #include "compass.model/ops/typescript.hpp"
+#include "compass.model/types/masd_entity.hpp"
 
 /*
  * One loader per org_loader function of ores.codegen. Each fills the root
@@ -64,6 +65,14 @@ struct load_cache::impl {
         profiles;
     std::map<std::string, entry<std::vector<std::pair<std::string, bool>>>,
         std::less<>> physical_spaces;
+    std::map<std::string, entry<types::masd_entity>, std::less<>>
+        masd_entities;
+    std::map<std::string, entry<types::masd_schema>, std::less<>>
+        masd_schemas;
+    std::map<std::string, entry<types::masd_component>, std::less<>>
+        masd_components;
+    std::map<std::string, entry<types::masd_operation>, std::less<>>
+        masd_operations;
 };
 
 struct load_context {

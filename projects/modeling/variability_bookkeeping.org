@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :codegen:variability:profile:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is a profile of the =masd.codegen.entity= models of compass. A
 model binds it with =:profile: bookkeeping= in its =* Flags= drawer.
@@ -19,7 +19,9 @@ in the schema =compass=, which it creates with hand-written SQL before it
 applies the first migration, so neither a migration nor =schema.sql= can
 create it. The model states the table so it is reviewed in the same form as
 every other; the profile switches off every MASD facet, and =schema.sql=
-leaves the schema out because its schema model does not list it.
+leaves the table out. A table in a schema the schema model does not list is
+an error unless it binds this profile, so a misspelt =:schema:= cannot drop
+a table silently.
 
 * Reference entity
 
@@ -27,7 +29,9 @@ leaves the schema out because its schema model does not list it.
 
 * Assignments
 
-The profile assigns no feature.
+| Feature     | Value |
+|-------------+-------|
+| bookkeeping | true  |
 
 * Physical space
 

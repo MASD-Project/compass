@@ -102,6 +102,8 @@ struct masd_index {
  *
  * retained marks a table whose rows exist nowhere else, so a change to it
  * needs a migration that says what becomes of them; its profile sets it.
+ * bookkeeping marks a table the migration runner creates for itself, which
+ * schema.sql leaves out; its profile sets it too.
  * uniques are the table's unique constraints, each a list of columns.
  */
 struct masd_entity {
@@ -113,6 +115,7 @@ struct masd_entity {
     std::string brief;
     std::string profile;
     bool retained = false;
+    bool bookkeeping = false;
     std::vector<masd_column> columns;
     std::vector<masd_foreign_key> foreign_keys;
     std::vector<masd_index> indexes;

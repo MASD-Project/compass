@@ -24,7 +24,8 @@ usage: product_root_diff.sh <old compass> <new compass> <ORE Studio git dir> <sc
 Extracts ORE Studio's main into <scratch dir>/ore, commits it to a throwaway
 repository and runs compass diff over it with the old binary as ORE Studio
 configures it, then with the new binary and each <option> passed as --set.
-Prints whether the two report the same files with the same bytes.
+Each run must exit 0 and plan at least one output. Prints whether the two
+report the same files with the same bytes.
 EOF
 }
 
@@ -45,12 +46,45 @@ for option in "$@"; do
     settings+=(--set "$option")
 done
 
-"$old" -C "$ore" diff --files >"$scratch/old.diff" 2>"$scratch/old.err" || true
-"$new" -C "$ore" diff --files "${settings[@]}" >"$scratch/new.diff" \
-    2>"$scratch/new.err" || true
+run() {
+    local name="$1"; shift
+    local status=0
+    "$@" -C "$ore" diff --files >"$scratch/$name.diff" 2>"$scratch/$name.err" ||
+        status=$?
+    echo "$status" >"$scratch/$name.status"
+    echo "$name: exit $status; $(summary "$name")"
+    if [ "$status" -ne 0 ]; then
+        echo "$name: compass diff failed; see $scratch/$name.err" >&2
+        exit 1
+    fi
+    if [ "$(outputs "$name")" -eq 0 ]; then
+        echo "$name: codegen planned no output; see $scratch/$name.err" >&2
+        exit 1
+    fi
+}
 
-head -n 1 "$scratch/old.err"
-if cmp -s "$scratch/old.diff" "$scratch/new.diff" &&
+# The first line of the error output is the summary: what would be written
+# and what is unchanged. The rest, the directory, the store and the timing,
+# differs run to run, so it is dropped.
+summary() {
+    head -n 1 "$scratch/$1.err" | sed 's/ under .*//'
+}
+
+# The outputs the summary counts, written or unchanged, so a run that
+# planned nothing cannot pass as identical.
+outputs() {
+    summary "$1" | awk -F', ' '{
+        n = 0
+        for (i = 1; i <= NF; i++) { split($i, w, " "); n += w[1] }
+        print n
+    }'
+}
+
+echo "ORE Studio main: $(git --git-dir="$git_dir" rev-parse main)"
+run old "$old"
+run new "$new" "${settings[@]}"
+if cmp -s <(summary old) <(summary new) &&
+    cmp -s "$scratch/old.diff" "$scratch/new.diff" &&
     cmp -s <(tail -n +2 "$scratch/old.err") <(tail -n +2 "$scratch/new.err"); then
     echo "same: $(grep -c '^+++ ' "$scratch/old.diff") files differ from disk with either binary, byte for byte alike"
 else
