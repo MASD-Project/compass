@@ -21,8 +21,9 @@ ORE Studio's
 =projects/ores.http/api/include/ores.http.api/domain/http_response.hpp= at
 commit =bc0702ad46b8a6097ce5242ece7ba01067699f60=.
 
-Verbatim but for the parameters and the export macro, which compass's static
-library does not need.
+Verbatim but for the parameters, the export macro, which compass's static
+library does not need, and body_stream and body_awaitable, left out because
+compass.serve's server writes every body from a string.
 
 * Context
 
@@ -46,11 +47,8 @@ The template source. compass's =tangle= codec writes it to
 #ifndef <%guard_prefix%>DOMAIN_HTTP_RESPONSE_HPP
 #define <%guard_prefix%>DOMAIN_HTTP_RESPONSE_HPP
 
-#include "<%component_root%>/domain/awaitable_body_source.hpp"
-#include "<%component_root%>/domain/body_source.hpp"
 #include "<%component_root%>/domain/http_status.hpp"
 #include <cstdint>
-#include <memory>
 #include <string>
 #include <unordered_map>
 
@@ -72,28 +70,8 @@ struct http_response final {
 
     /**
      * @brief Response body.
-     *
-     * Empty on a response that names a =body_stream=, because that body is read as
-     * it is written.
      */
     std::string body;
-
-    /**
-     * @brief The body read as it is written, when the response has one.
-     *
-     * A shared pointer because the response outlives the handler that made it, and
-     * because a source may be shared with whatever produced it.
-     */
-    std::shared_ptr<body_source> body_stream;
-
-    /**
-     * @brief The body read as it is written by a source that may have to wait.
-     *
-     * A response names one of this or =body_stream=, never both: the source that
-     * waits is the one whose next piece is not ready, and the session takes the
-     * loop that suits it.
-     */
-    std::shared_ptr<awaitable_body_source> body_awaitable;
 
     /**
      * @brief Content type header value.

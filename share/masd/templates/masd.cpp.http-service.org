@@ -2,7 +2,7 @@
 :ID: 58BCC011-F984-4DAA-B054-F3692C529F38
 :END:
 #+title: masd.cpp.http-service
-#+description: The HTTP route runtime, ORE Studio's route, route catalogue, router, route builder with its start-up gates, typed bodies and OpenAPI registry copied into the MASD library, with compass's own caller and binding runtime, rendered into the component that switches it on. Off unless a component's model switches it on.
+#+description: The HTTP route runtime, ORE Studio's route, route catalogue, router, route builder with its start-up gates and typed bodies copied into the MASD library, with compass's own caller and binding runtime, rendered into the component that switches it on. Off unless a component's model switches it on.
 #+type: facet
 #+model_types: masd_component
 #+default: off
@@ -28,10 +28,13 @@ route the catalogue cannot accept, and its =endpoint_registry= writes the
 OpenAPI document of the routes. compass copies these files from ORE Studio's
 =main= at commit =bc0702ad46b8a6097ce5242ece7ba01067699f60= (2026-11-23), as
 [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]]
-decided, and adds the runtime its generated routes bind with. The files are
-verbatim code with five parameters, not generated from a model; the facet
-renders them into a component, in its namespace, so the component's builds
-own their Boost and yyjson.
+decided, and adds the runtime its generated routes bind with. It leaves out
+what compass.serve does not use: the =endpoint_registry=, because nothing
+serves an OpenAPI document, and the streamed bodies and rate policies,
+because its server reads and writes every body as a string and the gateway
+limits. The files are verbatim code with five parameters, not generated from
+a model; the facet renders them into a component, in its namespace, so the
+component's builds own their Boost and yyjson.
 
 * The masd.cpp.http-service facet
 
@@ -40,8 +43,8 @@ of its =masd.codegen.component= model, and links =Boost::beast= and the
 component holding the JSON codec runtime. In compass that component is
 =compass.serve=, whose model is
 [[id:E6B2C0C4-2B6E-4E0B-9C61-7F2A6E1E9C35][compass.serve.component]]. The
-runtime lands in =include/<component>/domain/=, =net/= and =openapi/= and
-=src/= beside them:
+runtime lands in =include/<component>/domain/= and =net/= and =src/=
+beside them:
 
 | Parameter | ORE Studio's value | compass.serve's value |
 |-----------+--------------------+-----------------------|
@@ -62,15 +65,18 @@ the copy differs. In brief:
 | A tool's input | None on main | =input<T>()= and =route::input_schema= | compass's own: the catalogue and MCP's =inputSchema= |
 | Published areas | ORE Studio's sixteen | =agile=, =documents=, =qa= | Data |
 | Generated route placement | =area_of_component=, =entity_route_catalogue=, =operation_route_catalogue= and the builder calls over them | Left out: every compass route states its place | Unused |
-| Logging | =ores.logging= in the router and the registry | Left out: compass has no logger | Parameter |
-| Rate limits | =rate_limit()= | Kept and not called: the gateway limits | Unused call, kept in the copy |
-| OpenAPI | Bearer and cookie security, ORE Studio's tags, =x-ores-*= | The gateway's headers, compass's areas as tags, =x-compass-*= | Data |
+| Logging | =ores.logging= in the router | Left out: compass has no logger | Parameter |
+| Rate limits | =rate_limit()= and =route::rate_policy= | Left out: the gateway limits | Unused: not copied |
+| Streamed bodies | =body_sink=, =body_source=, =awaitable_body_source=; =route_builder::sink()=, =route::sink=, =http_request::sink=, =http_response::body_stream= and =body_awaitable=; the router's body rules accept a stream | Left out: compass.serve's server reads every body into a string, bounded by the route's =max_body_size=, and writes every response from a string. The body rules accept a declared body, =body<T>()= or =json_body()=, or =no_body()= only | Unused: not copied |
+| OpenAPI | =openapi/endpoint_registry= writes the OpenAPI document of the routes | Not copied: nothing serves an OpenAPI document. A caller learns the routes from =GET /v1/catalogue= | Unused: not copied |
 | Export macros | =ORES_HTTP_API_EXPORT= | None: static libraries | Parameter |
 | The server | =http_server=, =http_session= with bearer, agent key, rate limiter, CORS | Not copied: compass.serve has a small Beast server of its own | Separate code |
 | Binding | ORE Studio's operation routes take one JSON body | =net/binding.hpp=: path, query and body by the service's rules, the body read by the request's =read_body_json= | compass's own |
 | A typed body's schema | =body<T>()= states =json_schema<T>()= | =body<T>()= states =body_json_schema()= where the request has one, the schema of its body fields | compass's own: a request's path and query fields are not in its body |
-| Query arrays | A parameter is one value | =query_array()= and =query_param::items=; the registry states each parameter's items and description | compass's own: =tag=, =keyword= and =property= are given once per value |
+| Query arrays | A parameter is one value | =query_array()= and =query_param::items= | compass's own: =tag=, =keyword= and =property= are given once per value |
 | Refusals | =http_response::api_error= at each call site | =domain::refusal= thrown and answered by =net::answer= as =api_error= | compass's own |
+| File header | ORE Studio's licence header and the year its file was written | compass's licence header with a 2026 copyright line, then the AUTO-GENERATED banner naming the template | Rendering: every MASD template writes this header |
+| ORE Studio's residue in comments | Route specificity explained by the BFF's framework and =/parties/children=; path decoding as the BFF's framework read it | The same rules, stated with a compass route and without the BFF | Text |
 
 Any other change to a copied file is a defect in the copy, or a fix to offer
 ORE Studio later.

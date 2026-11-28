@@ -32,10 +32,8 @@
 #include "compass.db/codec/wire_traits_fwd.hpp"
 #include <cstdint>
 #include <functional>
-#include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace compass::serve::net {
@@ -83,22 +81,6 @@ public:
      * Zero, the default, means the server's default applies.
      */
     route_builder& max_body(std::uint64_t bytes);
-
-    /**
-     * @brief Runs this route under a named rate policy rather than the default
-     * for its authentication position. The server refuses to start when no
-     * policy has the name.
-     */
-    route_builder& rate_limit(std::string_view policy);
-
-    /**
-     * @brief Makes the body a stream, and says where it goes.
-     *
-     * A route that states no sink reads its body into the request. One that
-     * states a factory gets a sink per request, filled in chunks by the session.
-     */
-    route_builder&
-    sink(std::function<std::unique_ptr<domain::body_sink>(const domain::http_request&)> factory);
 
     /**
      * @brief Sets OpenAPI summary.
@@ -248,8 +230,6 @@ private:
     domain::route_catalogue catalogue_;
     std::vector<domain::query_param> query_params_;
     std::uint64_t max_body_size_ = 0;
-    std::string rate_policy_;
-    std::function<std::unique_ptr<domain::body_sink>(const domain::http_request&)> sink_;
     std::optional<domain::request_body_schema> body_schema_;
     std::optional<domain::response_schema> success_response_schema_;
 };
@@ -327,9 +307,9 @@ public:
      *   it is not a bulk get or an operation named for reading. This keeps
      *   every write inside the six-eyes hold.
      * - Its method can carry a body (POST, PUT, PATCH or DELETE), and it
-     *   declares no typed body, no stream and no empty body. This makes every
-     *   tool state its input.
-     * - It declares an empty body together with a typed body or a stream.
+     *   declares no typed body and no empty body. This makes every tool state
+     *   its input.
+     * - It declares an empty body together with a typed body.
      */
     [[nodiscard]] std::vector<std::string> uncatalogued() const;
 

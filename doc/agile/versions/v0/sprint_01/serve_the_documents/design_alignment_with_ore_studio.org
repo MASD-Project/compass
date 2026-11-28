@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :mcp:http:service:identity:design:serve_the_documents:sprint_01:v0:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 #+todo: DRAFT STARTED | LANDED SUPERSEDED ABANDONED
 #+outcome:
 
@@ -163,7 +163,7 @@ files and changes nothing.
 |-------------------------------+-------------------------------------------+-----------|
 | =domain/route.hpp= with =route_catalogue=; =http_method=, =http_status=, =http_request=, =http_response= | The MCP endpoint, its session registry and its =tool_provider= seam, behaving as the table above | The five catalogue tools: compass lists direct tools (section 2) |
 | =net/router= and =route_builder=, with the start-up gates | A tool provider that lists one tool per route | =http_server= and =http_session=: the bearer and agent-key path, JWT claims, the rate limiter, CORS |
-| =body<T>()= and =response<T>()= typed bodies, and =openapi/endpoint_registry= | A small Boost.Beast server and the caller read from gateway headers | NATS forwarding (=forwarding::respond=) |
+| =body<T>()= and =response<T>()= typed bodies | A small Boost.Beast server and the caller read from gateway headers | NATS forwarding (=forwarding::respond=) |
 | The JSON codec runtime (section 5) | A generated test that runs the official MCP conformance runner | The six-eyes hold, its replay and the agent call log |
 | The =ores.cpp.wire-codec= templates (section 5) | | ORE Studio's published areas and =area_of_component= |
 
@@ -177,7 +177,7 @@ every intended difference is one of these:
 |------------+------------+---------+------|
 | Names and logging | =ores::http=, =ores.logging= | =compass::serve=, compass's logger | Parameter |
 | Authentication position on a route | =auth_required()=, =roles()= | =caller(caller_need::view)= or =caller(caller_need::subject)= | Parameter: the builder's authentication call is the product's |
-| Rate limits | =rate_limit()= | Not called; the gateway limits | Unused call, kept in the copy |
+| Rate limits | =rate_limit()= | Left out; the gateway limits | Unused: not copied |
 | The caller and =/mcp= admission | JWT =sub= and =act=; =act= names an agent | Gateway headers; a view | Parameter |
 | The MCP transport | ORE Studio's code, once it merges | compass's own code, to the same behaviour table | Separate code, one bar: the conformance runner and the behaviour table |
 | The tool provider | Five catalogue tools | One tool per route | Separate provider behind the same seam |
