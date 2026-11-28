@@ -140,6 +140,9 @@ scoped_cluster::scoped_cluster(std::string_view prefix,
         socket_ = short_socket_->path();
     }
 #endif
+    // The superuser is trusted on the socket, so only this user may reach
+    // it, wherever the directory is.
+    fs::permissions(socket_, fs::perms::owner_all, fs::perm_options::replace);
     if (as_postgres_) {
         hand_to_postgres(directory_.path());
         if (short_socket_)
@@ -152,6 +155,7 @@ scoped_cluster::scoped_cluster(std::string_view prefix,
         conf << "\nlisten_addresses = ''\n"
              << "port = " << socket_port << "\n"
              << "unix_socket_directories = '" << socket_.string() << "'\n"
+             << "unix_socket_permissions = 0700\n"
              << "fsync = off\n"
              << "synchronous_commit = off\n"
              << "full_page_writes = off\n";
