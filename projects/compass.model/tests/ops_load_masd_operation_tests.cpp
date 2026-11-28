@@ -220,6 +220,11 @@ TEST_CASE("an operation model that says what the format does not have is "
             ":writes: true\n", path_field, path_field),
             "reply_request is a GET that writes");
     }
+    SECTION("a flag that is not true or false") {
+        refused(operation(namespace_line, std::string(routed) +
+            ":destructive: yes\n", path_field, body_field),
+            "reply_request's :destructive: is 'yes'; it is true or false");
+    }
     SECTION("a method HTTP does not have") {
         refused(operation(namespace_line,
             ":http_method: fetch\n:http_path: /v1/x\n", path_field,

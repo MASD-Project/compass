@@ -511,12 +511,15 @@ types::masd_operation parse_masd_operation(const document& d) {
                 route.caller = v;
             else if (key == "max_body_size")
                 route.max_body_size = v;
-            else if (key == "writes")
-                route.writes = v == "true";
-            else if (key == "destructive")
-                route.destructive = v == "true";
-            else if (key == "idempotent")
-                route.idempotent = v == "true";
+            else if (key == "writes" || key == "destructive" ||
+                     key == "idempotent") {
+                if (v != "true" && v != "false")
+                    throw model_error(message.name + "'s :" + std::string(key) + ": is '" +
+                        v + "'; it is true or false");
+                (key == "writes" ? route.writes
+                    : key == "destructive" ? route.destructive
+                                           : route.idempotent) = v == "true";
+            }
         }
         if (!message.http_method.empty() &&
             std::ranges::find(http_methods, message.http_method) ==

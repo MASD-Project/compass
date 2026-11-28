@@ -85,10 +85,30 @@ TEST_CASE("serve's listen address is the flag, else the local settings', else th
 
 TEST_CASE("serve with no gateway secret reads a request that names no view as the "
           "local caller through team", "[config][serve]") {
-    const auto s = config::read_serve_settings(page, {}, "", "ana");
+    const auto s = config::read_serve_settings(page, {}, "127.0.0.1:9000", "ana");
     REQUIRE(s);
     CHECK(s->service.local_view == "team");
     CHECK(s->service.local_subject == "ana");
+    CHECK(config::read_serve_settings(page, {}, "[::1]:9000", "ana"));
+}
+
+TEST_CASE("serve with no gateway secret refuses to listen beyond loopback",
+          "[config][serve]") {
+    for (const auto listen : {"", "0.0.0.0:9000", "[::]:9000", "192.168.1.4:9000"})
+        CHECK_THAT(config::read_serve_settings(page, {}, listen, "ana").error(),
+                   ContainsSubstring("#+serve_secret:"));
+    config::local_settings local;
+    local.serve_secret = "s3cret";
+    CHECK(config::read_serve_settings(page, local, "0.0.0.0:9000", "ana"));
+}
+
+TEST_CASE("serve with no gateway secret refuses views that declare no team",
+          "[config][serve]") {
+    CHECK_THAT(config::read_serve_settings("* Views\n\n| view | documents |\n|-+-|\n"
+                                           "| guides | type: knowledge |\n",
+                                           {}, "", "ana")
+                   .error(),
+               ContainsSubstring("the view team"));
 }
 
 TEST_CASE("serve refuses a listen address, a setting or a view it cannot use",
