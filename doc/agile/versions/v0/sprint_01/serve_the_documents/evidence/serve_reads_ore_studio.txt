@@ -1,0 +1,78 @@
+== sync
+compass: the database is at schema version 2 with text search configuration english; its connection is in /home/marco/Vault/Development/masd/compass/.claude/worktrees/agent-a5fff908898e0052b/build/output/e2e/ore/.git/compass/local.org
+compass: synced ore: 11548 documents placed, 11546 new to the corpus (0 parsed), placements 11548 added, 0 changed, 0 removed, in <n> ms
+compass: collected the corpus: 0 documents removed, 11546 left
+run 1, campaign 1, document 442CB9B0-653A-4C76-8427-0D6C839B4419
+== serve
+compass: serving 12 routes on http://127.0.0.1:18080, behind the gateway
+== every read route, through the team view
+200 team     GET /v1/version
+    {"api_version":"v1","compass_version":"0.0.13"}
+200 team     GET /v1/environments
+    {"environments":[{"name":"ore","kind":"worktree","root":"/home/marco/Vault/Development/masd/compass/.claude/worktrees/agent-a5fff908898e0052b/build/output/e2e/ore","head":"24af7c95a5b115a474cc47ee921f65d3485af5ae","synced_at":"2026-11-28T21
+200 team     GET /v1/catalogue
+    {"routes":[{"tool":"search_documents","area":"documents","entity":"document","writes":false,"takes_no_body":false,"summary":"Search the documents","description":"Sections of an environment's documents matching a web-style query, best first,
+200 team     GET /v1/ore/search?q=trade%20lifecycle&limit=2
+    {"hits":[{"org_id":"1D07E7C3-96F7-4760-9ED0-D96888E20EF0","title":"Task: Add the trade-side verb units (lifecycle_event, trade, trade_identifier, trade_party_role)","type":"task","description":"Add lifecycle_event_commands, trade_commands, 
+200 team     GET /v1/ore/search?q=trade&tag=knowledge&tag=domain&limit=1
+    {"hits":[{"org_id":"2AF58405-4F3D-4B74-AAD0-6A97E7DA215F","title":"Trade sets and trade groups","type":"knowledge","description":"The way into the trade-set cluster: the words and the test that separates them, the taxonomy, the reading orde
+200 team     GET /v1/ore/facets?q=trade&facet_keyword=type
+    {"documents":2494,"types":[{"value":"task","label":"","count":987},{"value":"knowledge","label":"","count":428},{"value":"story","label":"","count":257},{"value":"ores.codegen.entity","label":"","count":225},{"value":"capture","label":"","c
+200 team     GET /v1/ore/documents?type=story&limit=2
+    {"documents":[{"org_id":"7A4B5E75-91CB-407C-8D14-1247050A3110","title":"Story: Additional market data producers (e.g. Bloomberg)","type":"story","description":"Add a second producer service implementing the market data tick contract (e.g. o
+200 team     GET /v1/ore/documents/442CB9B0-653A-4C76-8427-0D6C839B4419?format=org
+    {"document":{"org_id":"442CB9B0-653A-4C76-8427-0D6C839B4419","title":"XML benchmark","type":"knowledge","description":"How to measure the XML layer's time and cache behaviour, and where the recorded history lives.","path":"benchmarks/xml/RE
+200 team     GET /v1/ore/documents/442CB9B0-653A-4C76-8427-0D6C839B4419
+    {"document":{"org_id":"442CB9B0-653A-4C76-8427-0D6C839B4419","title":"XML benchmark","type":"knowledge","description":"How to measure the XML layer's time and cache behaviour, and where the recorded history lives.","path":"benchmarks/xml/RE
+200 team     GET /v1/ore/documents/442CB9B0-653A-4C76-8427-0D6C839B4419/backlinks
+    {"backlinks":[],"synced_at":"2026-11-28T21:09:13Z"}
+200 team     GET /v1/ore/sprint
+    {"sprint":{"org_id":"C863DD3D-740F-4234-B5AB-BD9F3950E09D","title":"Sprint 31","state":"STARTED"},"stories":[{"story":{"org_id":"D13B9134-652D-4CE5-A39C-EA0ACE8E90C7","title":"Story: Adjust a published set by a spread overlay","state":"BACK
+200 team     GET /v1/ore/testing
+    {"sprint":{"org_id":"C863DD3D-740F-4234-B5AB-BD9F3950E09D","title":"Sprint 31","state":"STARTED"},"stories":[{"org_id":"D13B9134-652D-4CE5-A39C-EA0ACE8E90C7","title":"Story: Adjust a published set by a spread overlay","state":"BACKLOG","pat
+200 team     GET /v1/ore/runs/1
+    {"id":1,"campaign":1,"scenario_id":"7D6E9249-CC1C-444F-86E5-6D083DFF402C","tester":"ana","definition":"4016d014186f77ea09dbc932d4cff86391ae4756","started_at":"2026-11-28T21:10:07Z","finished":{"at":"2026-11-28T21:10:07Z","outcome":"passed"}
+200 team     GET /v1/ore/campaigns/1/notes
+    {"notes":[{"id":1,"scenario_id":"500304C7-2B57-4C2F-A95B-2CF5450EDD73","step_ord":0,"kind":"defect","text":"The tenant list is empty after provisioning.","author":"ben","created_at":"2026-11-28T21:10:07Z","addressed":null},{"id":2,"scenario
+== the catalogue states list parameters as arrays
+list_documents keyword array string
+list_documents property array string
+list_documents tag array string
+list_facets facet_keyword array string
+list_facets facet_property array string
+list_facets keyword array string
+list_facets property array string
+list_facets tag array string
+search_documents keyword array string
+search_documents property array string
+search_documents tag array string
+== refusals
+403 no secret
+{"code":"forbidden","message":"The request does not carry the gateway's secret."}
+401 (none)   GET /v1/environments
+    {"code":"no_view","message":"The request names no view in Compass-View."}
+401 secret-club GET /v1/environments
+    {"code":"no_view","message":"The view secret-club is not one this service serves."}
+404 team     GET /v1/nowhere/documents
+    {"code":"unknown_environment","message":"The database holds no environment named nowhere."}
+400 team     GET /v1/ore/documents?colour=red
+    {"code":"invalid","message":"The query parameter colour is not one this route takes."}
+404 public   GET /v1/ore/runs/1
+    {"code":"not_found","message":"The environment ore has no run 1 in this view."}
+404 public   GET /v1/ore/campaigns/1/notes
+    {"code":"not_found","message":"The environment ore has no campaign 1 in this view."}
+== latency, 200 calls each, milliseconds
+-- as the sync leaves the database
+/v1/ore/search?q=trade%20lifecycle&limit=10      p50   9.89  p95  14.90  max  21.59
+/v1/ore/search?q=sprint&limit=10                 p50  53.68  p95  63.68  max 186.87
+/v1/ore/documents/442CB9B0-653A-4C76-8427-0D6C839B4419?format=org p50  37.08  p95  44.33  max  79.93
+/v1/ore/documents/442CB9B0-653A-4C76-8427-0D6C839B4419 p50  22.13  p95  33.02  max  46.43
+-- after ANALYZE
+/v1/ore/search?q=trade%20lifecycle&limit=10      p50   7.34  p95  11.72  max  18.37
+/v1/ore/search?q=sprint&limit=10                 p50  60.84  p95  73.87  max 788.69
+/v1/ore/documents/442CB9B0-653A-4C76-8427-0D6C839B4419?format=org p50   1.76  p95   5.23  max   8.11
+/v1/ore/documents/442CB9B0-653A-4C76-8427-0D6C839B4419 p50   1.90  p95   5.76  max   7.98
+== SIGTERM
+exit status 0
+compass: serving 12 routes on http://127.0.0.1:18080, behind the gateway
+compass: stopped serving

@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :serve_the_documents:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/serve-http-reads
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -32,12 +32,12 @@ and every write records its subject and actor in =activity.action=. See
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | Not yet started.                       |
-| Waiting on   | [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]]. |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-23                               |
+| Now          | The read half is in review: =compass serve=, the twelve read routes, views compiled to SQL, the gateway's secret and the local caller. |
+| Waiting on   | Review of the read half.               |
+| Next         | The writes: the campaign write handlers, the caller headers on writes and =activity.action=. |
+| Last touched | 2026-11-28                             |
 
 * Acceptance
 
@@ -53,9 +53,37 @@ and every write records its subject and actor in =activity.action=. See
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The task lands in two pull requests: the reads, then the writes. This
+records the reads.
+
+1. *Routes from the models.* The =masd.cpp.http-routes= facet writes, per
+   routed request of an operation model, a handler type, a binder and an
+   =add_<tool>= function that declares the route through the copied
+   =route_builder=: its catalogue place, its caller, its query parameters,
+   its typed body and its response. The binder reads the path, then the
+   query, and the body with the request's generated =read_body_json=, which
+   takes the body fields alone. A string field that lists =:values:= is an
+   enumeration, read by its text form, so the binder refuses an unlisted
+   value without a check of its own. A list-valued query parameter, =tag=,
+   =keyword=, =property= and the facet lists, is an OpenAPI array given once
+   per value.
+2. *Queries.* =src/query/reads.cpp= answers documents, document, backlinks,
+   environments, run and notes; search, facets, sprint and testing are
+   =compass.db='s. Every query takes the caller's view as SQL. A run is in a
+   view when its scenario is, a campaign's notes when its story is, and a
+   note on a scenario only when that scenario is; outside the view the
+   answer is not found, as for an unknown run.
+3. *The command.* =compass serve= reads its listen address, link template
+   and views from =.compass.org=, under =* Serve= and =* Views=, and its
+   database, gateway secret and an address of its own from the local
+   settings, =#+database:=, =#+serve_secret:= and =#+serve_listen:=. With no
+   secret there is no gateway, and a request that names no view reads as
+   the git user through =team=. SIGINT or SIGTERM stops accepting, lets the
+   open connections finish for up to five seconds and exits 0.
+4. *Tests on a real database.* The serve suite answers every query of
+   =reads.cpp= through the router against the throwaway =initdb= cluster.
+   The cluster's socket moves under =/tmp= when =TMPDIR= is too long for a
+   socket path, and is named by port 54329, never 5432.
 
 * Measurements
 
@@ -69,9 +97,33 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Read routes =compass serve= answers on ORE Studio's main | 12 of 12 answer 200, among them =/v1/catalogue= | =evidence/serve_reads_ore_studio.sh=, output in =evidence/serve_reads_ore_studio.txt= | =9ef83a75= |
+| Refusals | no secret 403; no view 401; an unserved view 401; an unknown environment 404; an unknown parameter 400; a run and a campaign outside the public view 404 | the same | =9ef83a75= |
+| Array query parameters in the catalogue | 11 across =search_documents=, =list_facets= and =list_documents=, each with string items | the same | =9ef83a75= |
+| =search_documents= latency, 200 calls, analysed database | p50 7.3 ms, p95 11.7 ms for "trade lifecycle"; p50 60.8 ms, p95 73.9 ms for "sprint" | the same | =9ef83a75= |
+| =get_document= latency, 200 calls, analysed database | p50 1.8 ms org, 1.9 ms HTML; p95 5.2 and 5.8 ms | the same | =9ef83a75= |
+| =get_document= latency, as a fresh sync leaves the database | p50 37.1 ms org, 22.1 ms HTML | the same | =9ef83a75= |
+| Link-target query of =read_document=, old against new | 15.1 against 3.1 ms for 1 link; 64.2 against 0.4 ms for 9; 1486 against 13.9 ms for 691; the same rows each time | =EXPLAIN ANALYZE= of both queries on the synced copy | =02e8b23b= |
+| ORE Studio's generated output, main's binary against this branch's | 34524 files each, one tree hash, =diff -r= finds no file that differs | =evidence/ore_generate_unchanged.sh=, output in =evidence/ore_generate_unchanged.txt= | =9ef83a75= against =7d66278e= |
+| The full test suite | 1902 of 1902 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =9ef83a75= |
+| =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at the merge base | the command | =9ef83a75= |
 
 * Notes
+
+- A freshly synced database has no planner statistics until autovacuum
+  analyses it, and =get_document= takes about 20 times as long until then;
+  sync runs no =ANALYZE=. A single edited file syncs often, so analysing
+  on every sync costs more than it saves; a first sync or =db init= could
+  analyse, which is the database task's to decide.
+- =search_documents= for a word as common as "sprint" takes about 60 ms on
+  ORE Studio's 11548 documents, with or without statistics; the cost is in
+  =compass.db='s search, which this task does not change.
+- The old binary of the generated-output comparison is =origin/main= at
+  =7d66278e=, built from =git archive=; its manifest names this checkout's
+  commit, because the archive is not a repository.
+- =evidence/http_service_family.py= wrote the first version of the runtime's
+  archetype pages from the adapted copy; the pages are the source since, and
+  its per-file notes describe that first version.
 
 * Test Scenarios
 
