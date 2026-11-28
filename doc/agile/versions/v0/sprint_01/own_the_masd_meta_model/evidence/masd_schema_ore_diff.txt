@@ -1,0 +1,7 @@
+ORE Studio main: 7ecea3088c0c63ba5ca4ca1cdc82c3d5cd8c05c6
+old: exit 0; 0 to write, 34524 unchanged, 0 to restore, 0 to remove, 0 to keep
+new: exit 0; 0 to write, 34524 unchanged, 0 to restore, 0 to remove, 0 to keep
+new: same as old, 0 files
+old_layered: exit 0; 0 to write, 34524 unchanged, 0 to restore, 0 to remove, 0 to keep
+new_layered: exit 0; 0 to write, 34524 unchanged, 0 to restore, 0 to remove, 0 to keep
+new_layered: same as old_layered, 0 files

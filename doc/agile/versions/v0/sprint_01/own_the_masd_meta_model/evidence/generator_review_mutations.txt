@@ -1,0 +1,8 @@
+section, old: exit 1; 2 to write, 115 unchanged, 0 to restore, 0 to remove, 0 to keep under <compass>/build/output/mutation (636 documents, 0 from the store, 636 parse
+section, new: exit 2; compass: codegen: a model did not load: projects/compass.db/modeling/compass.db.section.org: the model has the section '* Foreign key', which a masd.codegen.entity model does not have; it has Flags, Columns, Foreign keys
+schema, old: exit 1; 4 to write, 113 unchanged, 0 to restore, 0 to remove, 0 to keep under <compass>/build/output/mutation (636 documents, 0 from the store, 636 parse
+schema, old: CREATE TABLE corpus.section lines removed from schema.sql: 1
+schema, new: exit 2; compass: codegen: a model did not load: projects/compass.db/modeling/compass.db.schema.org: the table corpsu.section is in the schema corpsu, which the schema model does not list; list it under * Schemas, or bind the pro
+schema, new: CREATE TABLE corpus.section lines removed from schema.sql: 0
+cpp_type, old: exit 2; compass: codegen: the column 'text' is of SQL type uuid, which has no C++ type; state one with :cpp_type:
+cpp_type, new: exit 2; compass: codegen: a model did not load: projects/compass.db/modeling/compass.db.section.org: the column 'text' of corpus.section is of SQL type uuid, which has no C++ type; state one with :cpp_type:

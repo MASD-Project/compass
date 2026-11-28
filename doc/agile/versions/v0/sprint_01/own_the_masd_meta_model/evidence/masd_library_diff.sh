@@ -27,9 +27,12 @@ compares each with the first:
   old      the old binary, as ORE Studio configures it;
   layered  the new binary, its library @compass,projects/ores.codegen/library;
   shipped  the same, with ORE Studio's cmake_component_root.mustache deleted
-           and tangle and tangle_check off, so compass's copy renders it.
+           and tangle, tangle_check and check_inventory off, so compass's
+           copy renders it. With tangle off its outputs are not planned, so
+           only the files shipped would write are compared with old's.
 
-The new binary is given the options Name the product root added. It must sit
+Each run must exit 0 and plan at least one output. The new binary is given
+the options Name the product root added. It must sit
 in a bin directory with share/compass/masd beside it, as a build or the
 package lays it out.
 EOF
@@ -57,12 +60,41 @@ product=(--set codegen.product=ores
 
 run() {
     local name="$1"; shift
+    local status=0
     "$@" -C "$ore" diff --files >"$scratch/$name.diff" 2>"$scratch/$name.err" ||
-        true
+        status=$?
+    echo "$status" >"$scratch/$name.status"
+    echo "$name: exit $status; $(summary "$name")"
+    if [ "$status" -ne 0 ]; then
+        echo "$name: compass diff failed; see $scratch/$name.err" >&2
+        exit 1
+    fi
+    if [ "$(outputs "$name")" -eq 0 ]; then
+        echo "$name: codegen planned no output; see $scratch/$name.err" >&2
+        exit 1
+    fi
+}
+
+# The first line of the error output is the summary: what would be written
+# and what is unchanged. The rest, the directory, the store and the timing,
+# differs run to run, so it is dropped.
+summary() {
+    head -n 1 "$scratch/$1.err" | sed 's/ under .*//'
+}
+
+# The outputs the summary counts, written or unchanged, so a run that
+# planned nothing cannot pass as identical.
+outputs() {
+    summary "$1" | awk -F', ' '{
+        n = 0
+        for (i = 1; i <= NF; i++) { split($i, w, " "); n += w[1] }
+        print n
+    }'
 }
 
 same_as_old() {
-    if cmp -s "$scratch/old.diff" "$scratch/$1.diff" &&
+    if cmp -s <(summary old) <(summary "$1") &&
+        cmp -s "$scratch/old.diff" "$scratch/$1.diff" &&
         cmp -s <(tail -n +2 "$scratch/old.err") <(tail -n +2 "$scratch/$1.err"); then
         echo "$1: same as old, $(grep -c '^+++ ' "$scratch/$1.diff") files"
     else
@@ -71,12 +103,21 @@ same_as_old() {
     fi
 }
 
+same_files_as_old() {
+    if cmp -s "$scratch/old.diff" "$scratch/$1.diff"; then
+        echo "$1: writes the same files as old, $(grep -c '^+++ ' "$scratch/$1.diff") files"
+    else
+        echo "$1: different; see $scratch/$1.diff and $scratch/$1.err"
+        return 1
+    fi
+}
+
+echo "ORE Studio main: $(git --git-dir="$git_dir" rev-parse main)"
 run old "$old"
-head -n 1 "$scratch/old.err"
 run layered "$new" "${product[@]}"
 same_as_old layered
 
 rm "$ore/projects/ores.codegen/library/templates/cmake_component_root.mustache"
 run shipped "$new" "${product[@]}" --set tangle.enabled=false \
-    --set tangle_check.enabled=false
-same_as_old shipped
+    --set tangle_check.enabled=false --set check_inventory.enabled=false
+same_files_as_old shipped
