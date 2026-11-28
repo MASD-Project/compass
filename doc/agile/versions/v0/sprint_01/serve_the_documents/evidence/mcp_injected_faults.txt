@@ -1,0 +1,19 @@
+== a session answers whoever names its identifier
+    failed: an owner past its cap loses its own oldest session, not another's
+    failed: a request without its session, with an unknown one or with another caller's is
+test cases:  10 |   8 passed | 2 failed
+-- exit status 42
+== a read is not stated idempotent
+    failed: a tool states MCP's three hints from whether its route writes, is destructive
+test cases:  10 |   9 passed | 1 failed
+-- exit status 42
+== an unknown tool answers an error result, not -32602
+    failed: the transport refuses what is not one JSON-RPC request it serves
+test cases:  10 |   9 passed | 1 failed
+-- exit status 42
+== a tool call ignores the arguments its reader refuses
+    failed: tools/call answers the route's response, and refuses arguments its input schema
+test cases:  10 |   9 passed |  1 failed
+-- exit status 42
+All tests passed (179 assertions in 10 test cases)
+-- restored: exit status 0

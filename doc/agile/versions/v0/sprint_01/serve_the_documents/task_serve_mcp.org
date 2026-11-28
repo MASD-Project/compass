@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :serve_the_documents:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/serve-mcp
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -33,12 +33,12 @@ the route's query function. See [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Desig
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | Not yet started.                       |
-| Waiting on   | [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]]. |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-23                               |
+| Now          | In review: =/mcp= serves the read routes as direct tools and passes the conformance runner's four scenarios for what it implements. |
+| Waiting on   | Review; it builds on the read half of [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]], in review as #202. |
+| Next         | The write tools, which are listed once the write routes land on =feature/serve-http-writes=. |
+| Last touched | 2026-11-28                             |
 
 * Acceptance
 
@@ -54,9 +54,48 @@ the route's query function. See [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Desig
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *One declaration, two doors.* Each generated route declares, beside
+   its HTTP handler, a tool call: =route::tool_call=, which reads the MCP
+   arguments as the whole request with the request's generated reader and
+   runs the same handler. The reader is the input schema's enforcement:
+   =json_schema<T>()= and =read_json= come from the same traits, so an
+   unknown, missing or ill-typed argument is refused as =invalid=, naming
+   the member. =masd.cpp.http-routes= writes it; no tool is written by
+   hand, and =get_catalogue='s tool reads a modelled =catalogue_request=.
+2. *The tool table is the router.* =mcp::route_tools= lists every route
+   with a tool call: name =:tool:=, title =:summary:=, description the
+   request's prose, =inputSchema= the route's input schema, and the three
+   hints. =tools/list= and =GET /v1/catalogue= read the same routes, so
+   they cannot drift, and the router's gates cover the tools: a route that
+   is neither MCP's transport nor a tool refuses the server's start.
+3. *Hints from the models.* =readOnlyHint= is =!writes=; =destructiveHint=
+   and =idempotentHint= of a write come from =:destructive:= and
+   =:idempotent:=, through =destructive()= and =idempotent()= on the
+   builder. A read states false and true. Every tool states all three,
+   because MCP reads a missing hint as the cautious value.
+4. *The transport.* =mcp::endpoint=, =mcp::session_registry= and the
+   =mcp::tool_provider= seam are archetypes of =masd.cpp.http-service=,
+   written to the alignment design's behaviour table and to the structure
+   of ORE Studio's uncommitted transport: the same revisions, status
+   codes, JSON-RPC codes and session rules. Admission is the server's: a
+   request with no view the service serves is refused with 401 before the
+   endpoint. A session's owner is the view, subject and actor the headers
+   name; a tool call with no =Compass-Actor= takes =mcp:= and the
+   =clientInfo.name= of =initialize=.
+5. *JSON-RPC through the codec runtime.* The envelopes are written and read
+   through =json_document=, the generated codec runtime, not modelled as
+   messages. An envelope's =id= is a string or an integer echoed verbatim,
+   its =params= and =result= change shape with the method, and a tool's
+   =inputSchema= and =structuredContent= embed JSON another codec wrote. The
+   models' message vocabulary has no variant and no raw JSON member, and
+   adding both for one consumer would grow the codec family more than the
+   envelopes are worth. ORE Studio's transport writes them the same way, so
+   a later diff stays small. Everything a tool carries, its arguments, its
+   answer and its refusal, goes through the generated message codecs.
+6. *Reads now, writes when their routes land.* The service adds only the
+   read routes today, so =tools/list= lists twelve tools. A write's tool is
+   generated with its route; it is listed when the write branch adds the
+   route, with no change here.
 
 * Measurements
 
@@ -70,7 +109,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Official MCP conformance runner, the scenarios compass implements | server-initialize 1/1, ping 1/1, tools-list 1/1, dns-rebinding-protection 2/2, each exit status 0 | =npx @modelcontextprotocol/conformance@0.1.16 server --url <url>/mcp --scenario <name>=, in =evidence/serve_mcp_ore_studio.sh=; output in =evidence/serve_mcp_ore_studio.txt= | =0fc21c1e= over ORE Studio's main at =7ecea308= |
+| Tools listed, and their hints | 12 tools, one per served route; every one =readOnlyHint= true, =destructiveHint= false, =idempotentHint= true | the same script, =tools/list= | =0fc21c1e= |
+| A session driven by curl | initialize 200 with a 32-digit session, notification 202, ping 200, =search_documents= 350 matching sections, two answered, =get_sprint_state= Sprint 31 =STARTED= with 15 stories, a bad argument and an unknown environment as =isError= results, an unknown tool =-32602=, an unknown method =-32601=, DELETE 204, the ended session 404, GET 405, a foreign Origin 403 | the same script | =0fc21c1e= |
+| A real client | Claude Code: =claude mcp list= "✔ Connected"; =claude -p= called =get_sprint_state= and answered "Sprint 31 — STARTED" | the same script | =0fc21c1e= |
+| Injected faults | 4 of 4 turn =[mcp]= red: owner not checked (2 tests fail), reads not idempotent (1), unknown tool as a result (1), refused arguments ignored (1); restored, 10 of 10 pass | =evidence/mcp_injected_faults.sh=; output in =evidence/mcp_injected_faults.txt= | =0fc21c1e= |
+| =compass.serve.tests "[mcp]"= | 10 test cases, 179 assertions | =compass.serve.tests "[mcp]"= | =0fc21c1e= |
+| Full suite | 1923 of 1923 pass | =ctest --preset linux-clang-release-ninja= | =0fc21c1e= |
+| =compass generate= on compass, a second run | 0 written, 185 unchanged | =compass generate= | =0fc21c1e= |
 
 * Notes
 
@@ -98,3 +144,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+=compass serve= answers MCP's Streamable HTTP transport at =/mcp= and
+prints where. =tools/list= lists the twelve read routes as direct tools,
+each with its title, the model's prose, its input schema and MCP's three
+hints; =tools/call= runs the route's own handler and answers a refusal as
+an =isError= result carrying the service's error body. The official
+conformance runner passes every scenario for what is implemented, and
+Claude Code connects and calls =get_sprint_state= over a copy of ORE
+Studio's main. The write tools are generated with their routes and are
+listed when the write branch adds them.
