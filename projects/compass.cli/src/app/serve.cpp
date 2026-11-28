@@ -1,0 +1,124 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#include "compass.cli/app/serve.hpp"
+
+#include <csignal>
+#include <exception>
+#include <fstream>
+#include <iterator>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/signal_set.hpp>
+#include "compass.cli/app/application.hpp"
+#include "compass.cli/config/local_settings.hpp"
+#include "compass.cli/config/repository_file.hpp"
+#include "compass.cli/config/serve_settings.hpp"
+#include "compass.db/io/connection.hpp"
+#include "compass.db/io/schema.hpp"
+#include "compass.platform/process/run_program.hpp"
+#include "compass.serve/app/service.hpp"
+
+namespace compass::cli::app {
+
+namespace {
+
+namespace fs = std::filesystem;
+
+std::string read_text(const fs::path& path) {
+    std::ifstream is(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(is), {}};
+}
+
+/**
+ * @brief The git user name of @p checkout, the subject of a local caller,
+ * or "local" when git names none.
+ */
+std::string git_user(const fs::path& checkout) {
+    platform::process::program_call call;
+    call.arguments = {"git", "-C", checkout.string(), "config", "user.name"};
+    call.errors = platform::process::error_stream::discard;
+    const auto r = platform::process::run_program(call);
+    auto name = r.exit_code == 0 ? r.output : std::string();
+    while (!name.empty() && (name.back() == '\n' || name.back() == '\r'))
+        name.pop_back();
+    return name.empty() ? std::string("local") : name;
+}
+
+}
+
+int run_serve(const types::invocation& i, std::ostream& out,
+    std::ostream& err) {
+    try {
+        const auto local = config::read_local_settings(i.checkout);
+        if (!local)
+            throw std::runtime_error(local.error());
+        auto s = config::read_serve_settings(
+            read_text(i.checkout / config::repository_file_name), *local,
+            i.serve.listen, git_user(i.checkout));
+        if (!s)
+            throw std::runtime_error(s.error());
+        if (s->database.empty())
+            throw std::runtime_error("no database is configured; fix: run "
+                "compass db init --database <connection string>");
+        {
+            db::io::connection c(s->database);
+            db::io::require_current(c);
+        }
+        s->service.version = COMPASS_VERSION;
+
+        serve::app::connection_pool pool(s->database);
+        serve::app::service service(s->service, pool);
+        serve::net::router router;
+        service.add_read_routes(router);
+        serve::app::http_server server(router,
+            [&service](serve::domain::http_request& r) {
+                return service.admit(r);
+            },
+            s->server);
+
+        boost::asio::io_context signals_io;
+        boost::asio::signal_set signals(signals_io, SIGINT, SIGTERM);
+        signals.async_wait([&](const boost::system::error_code& ec, int) {
+            if (!ec)
+                server.stop();
+        });
+        std::thread watcher([&] { signals_io.run(); });
+
+        out << "compass: serving " << router.routes().size()
+            << " routes on http://" << s->server.address << ":"
+            << server.port() << (s->service.gateway_secret.empty()
+                ? ", for local callers through the team view"
+                : ", behind the gateway")
+            << "\n" << std::flush;
+        server.run();
+        signals.cancel();
+        signals_io.stop();
+        watcher.join();
+        out << "compass: stopped serving\n";
+        return exit_success;
+    } catch (const std::exception& e) {
+        err << "compass: serve: " << e.what() << "\n";
+    }
+    return exit_failure;
+}
+
+}

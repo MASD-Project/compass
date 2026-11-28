@@ -20,6 +20,7 @@
 #include "compass.serve/app/http_server.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <chrono>
 #include <stdexcept>
@@ -31,6 +32,7 @@
 #include <boost/asio/detached.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
+#include <boost/asio/steady_timer.hpp>
 #include <boost/asio/use_awaitable.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
@@ -47,15 +49,20 @@ struct http_server::state {
     const net::router& router;
     admission admit;
     server_options options;
+    // Before io, so the connections io destroys with it still count down.
+    std::atomic<unsigned> open = 0;
+    std::atomic<bool> stopping = false;
     asio::io_context io;
     tcp::acceptor acceptor;
+    asio::steady_timer grace;
 
     state(const net::router& r, admission a, const server_options& o)
         : router(r)
         , admit(std::move(a))
         , options(o)
         , io(static_cast<int>(std::max(1U, o.threads)))
-        , acceptor(io) {}
+        , acceptor(io)
+        , grace(io) {}
 };
 
 namespace {
@@ -92,7 +99,23 @@ domain::http_response refused(domain::http_status status, std::string_view code,
     return domain::http_response::api_error(status, std::string(code), std::string(message));
 }
 
+/// Counts a connection open for as long as it lives.
+class open_connection final {
+public:
+    explicit open_connection(http_server::state& s) : s_(s) { ++s_.open; }
+    ~open_connection() {
+        if (--s_.open == 0 && s_.stopping)
+            s_.io.stop();
+    }
+    open_connection(const open_connection&) = delete;
+    open_connection& operator=(const open_connection&) = delete;
+
+private:
+    http_server::state& s_;
+};
+
 asio::awaitable<void> session(http_server::state& s, tcp::socket socket) {
+    const open_connection counted(s);
     beast::tcp_stream stream(std::move(socket));
     beast::flat_buffer buffer;
     const auto remote = stream.socket().remote_endpoint().address().to_string();
@@ -207,13 +230,20 @@ void http_server::run() {
     state_->io.run();
     for (auto& t : threads)
         t.join();
+    state_->stopping = false;
 }
 
 void http_server::stop() {
     asio::post(state_->io, [this] {
         beast::error_code ignored;
+        state_->stopping = true;
         state_->acceptor.close(ignored);
-        state_->io.stop();
+        if (state_->open == 0) {
+            state_->io.stop();
+            return;
+        }
+        state_->grace.expires_after(std::chrono::seconds(5));
+        state_->grace.async_wait([this](const beast::error_code&) { state_->io.stop(); });
     });
 }
 

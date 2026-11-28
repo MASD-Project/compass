@@ -74,6 +74,8 @@ constexpr std::string_view help =
     "collect\n"
     "  test export     write the environment's test campaigns into their "
     "stories' folders\n"
+    "  serve           answer the read routes over HTTP from the database, "
+    "until interrupted\n"
     "\n"
     "options:\n"
     "  -C <dir>                    the checkout (default: the current "
@@ -107,6 +109,9 @@ constexpr std::string_view help =
     "campaigns to export (default: as sync)\n"
     "  --story <id>                test export: only the campaign of the "
     "story with this :ID:\n"
+    "  --listen <host:port>        serve: the address to listen on "
+    "(default: #+serve_listen: of the local settings, else listen in * Serve "
+    "of .compass.org, else 127.0.0.1:8080)\n"
     "  --database <conninfo>       db init: the libpq connection string to "
     "record in the repository's local settings\n"
     "  --text-search <config>      db init: the text search configuration "
@@ -171,6 +176,8 @@ std::optional<types::command> command_named(std::string_view name) {
         return types::command::db;
     if (name == "test")
         return types::command::test;
+    if (name == "serve")
+        return types::command::serve;
     return std::nullopt;
 }
 
@@ -207,7 +214,7 @@ bool takes_value(std::string_view flag) {
         flag == "--var" || flag == "--file" || flag == "--adds" ||
         flag == "--removes" || flag == "--scope" ||
         flag == "--environment" || flag == "--database" ||
-        flag == "--text-search" || flag == "--story";
+        flag == "--text-search" || flag == "--story" || flag == "--listen";
 }
 
 /**
@@ -535,6 +542,10 @@ parsed_arguments parse_arguments(std::span<const std::string_view> args,
             if (value.empty() || value.starts_with("-"))
                 return bad_value();
             o.test.story = std::string(value);
+        } else if (arg == "--listen") {
+            if (value.empty() || value.starts_with("-"))
+                return bad_value();
+            o.serve.listen = std::string(value);
         } else if (arg == "--today") {
             o.today = codec::ops::parse_date(value);
             if (!o.today)
@@ -554,6 +565,8 @@ parsed_arguments parse_arguments(std::span<const std::string_view> args,
         return usage_error{"no command"};
     if (*which == types::command::test && !has_test_action)
         return usage_error{"test needs an action: export"};
+    if (!o.serve.listen.empty() && *which != types::command::serve)
+        return usage_error{"--listen applies to serve only"};
     if (const auto e = env_usage(*which, has_env_action, env_flag, o))
         return *e;
     if (!gc_flag.empty() && *which != types::command::gc)

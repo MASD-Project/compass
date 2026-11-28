@@ -71,7 +71,11 @@ public:
     /// Serves on the options' threads until stop() is called.
     void run();
 
-    /// Makes run() return once the requests in flight are answered.
+    /**
+     * @brief Stops accepting and makes run() return once every open
+     * connection has closed, or after the grace of five seconds, which
+     * ends idle keep-alive connections.
+     */
     void stop();
 
     /// What the server runs on, opaque outside its translation unit.

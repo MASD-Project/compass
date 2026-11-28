@@ -74,6 +74,10 @@ std::expected<void, std::string> read_into(const fs::path& path,
     }
     if (auto environment = keyword("environment"))
         s.environment = std::move(*environment);
+    if (auto secret = keyword("serve_secret"))
+        s.serve_secret = std::move(*secret);
+    if (auto listen = keyword("serve_listen"))
+        s.serve_listen = std::move(*listen);
     return {};
 }
 
