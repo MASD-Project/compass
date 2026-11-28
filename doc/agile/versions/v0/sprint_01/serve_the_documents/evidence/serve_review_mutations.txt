@@ -1,0 +1,21 @@
+CAUGHT   backlinks: the second query ignores the view
+CAUGHT   get_run: any environment
+CAUGHT   list_notes: any environment
+CAUGHT   document_at: resolves nothing
+CAUGHT   document_at: every found page visible
+CAUGHT   views: no quote doubling
+CAUGHT   views: no tag branch
+CAUGHT   views: no semicolon split
+CAUGHT   list_environments: ignores the view
+CAUGHT   admit: no Host check
+CAUGHT   admit: secret compare ignores length
+CAUGHT   limit: no ceiling
+CAUGHT   binding: no UTF-8 check
+CAUGHT   server: repeated headers accepted
+CAUGHT   server: body limit left at Beast default
+CAUGHT   server: route looked up before admission
+CAUGHT   server: handler on the I/O thread
+CAUGHT   server: no connection cap
+CAUGHT   server: keep-alive while stopping
+CAUGHT   fixture: socket directory left open
+CAUGHT   fixture: socket file left open
