@@ -74,18 +74,13 @@ public:
     [[nodiscard]] std::string connection_string(
         std::string_view database) const;
 
-    /**
-     * @brief The directory the cluster lives in, its socket included.
-     */
-    [[nodiscard]] const std::filesystem::path& directory() const noexcept {
-        return directory_.path();
-    }
-
 private:
     void run(const std::string& program, std::vector<std::string> arguments,
         bool as_server) const;
 
     filesystem::scoped_directory directory_;
+    std::optional<filesystem::scoped_directory> short_socket_;
+    std::filesystem::path socket_;
     std::filesystem::path programs_;
     std::filesystem::path data_;
     bool as_postgres_ = false;

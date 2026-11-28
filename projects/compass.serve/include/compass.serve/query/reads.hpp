@@ -92,20 +92,24 @@ struct document_source {
 /**
  * @brief The run @p r.run of a campaign of @p r's environment, with every
  * step of the scenario it tests and the result recorded for each; nothing
- * when the environment has no such run.
+ * when the environment has no such run or @p v does not see the run's
+ * scenario.
  * @throws db::query::unknown_environment when the environment does not exist.
  */
 [[nodiscard]] std::optional<messages::get_run_response> get_run(
-    db::io::connection& c, const messages::get_run_request& r);
+    db::io::connection& c, const db::types::view_filter& v,
+    const messages::get_run_request& r);
 
 /**
  * @brief The notes of the campaign @p r.campaign of @p r's environment, in
- * the order they were made; nothing when the environment has no such
- * campaign.
+ * the order they were made, but a note on a scenario @p v does not see;
+ * nothing when the environment has no such campaign or @p v does not see
+ * the campaign's story.
  * @throws db::query::unknown_environment when the environment does not exist.
  */
 [[nodiscard]] std::optional<messages::list_notes_response> list_notes(
-    db::io::connection& c, const messages::list_notes_request& r);
+    db::io::connection& c, const db::types::view_filter& v,
+    const messages::list_notes_request& r);
 
 }
 

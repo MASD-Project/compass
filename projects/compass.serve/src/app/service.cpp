@@ -53,7 +53,7 @@ auto refusing(Read&& read) {
         return read();
     } catch (const db::query::unknown_environment& e) {
         throw refusal(http_status::not_found, "unknown_environment",
-                      std::string("The database holds no ") + e.what() + ".");
+                      std::string("The database holds ") + e.what() + ".");
     } catch (const db::query::unknown_sprint& e) {
         throw refusal(http_status::not_found, "unknown_sprint", e.what());
     }
@@ -252,23 +252,24 @@ void service::add_read_routes(net::router& r) {
         });
     routes::add_get_run(r, [this](const domain::caller& c, const m::get_run_request& q) {
         return refusing([&] {
-            static_cast<void>(view_of(c));
+            const auto& view = view_of(c);
             const auto lease = pool_.acquire();
-            auto out = query::get_run(*lease, q);
+            auto out = query::get_run(*lease, view, q);
             if (!out)
                 throw refusal::not_found("The environment " + q.environment + " has no run " +
-                                         std::to_string(q.run) + ".");
+                                         std::to_string(q.run) + " in this view.");
             return std::move(*out);
         });
     });
     routes::add_list_notes(r, [this](const domain::caller& c, const m::list_notes_request& q) {
         return refusing([&] {
-            static_cast<void>(view_of(c));
+            const auto& view = view_of(c);
             const auto lease = pool_.acquire();
-            auto out = query::list_notes(*lease, q);
+            auto out = query::list_notes(*lease, view, q);
             if (!out)
                 throw refusal::not_found("The environment " + q.environment +
-                                         " has no campaign " + std::to_string(q.campaign) + ".");
+                                         " has no campaign " + std::to_string(q.campaign) +
+                                         " in this view.");
             return std::move(*out);
         });
     });
@@ -314,6 +315,8 @@ std::string catalogue_json(const net::router& r) {
             auto p = params.push_object();
             p.set("name", q.name);
             p.set("type", q.type);
+            if (!q.items.empty())
+                p.set("items", q.items);
             p.set("required", q.required);
             p.set("description", q.description);
         }

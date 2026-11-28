@@ -1,0 +1,296 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#include <deque>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+#include <boost/asio/co_spawn.hpp>
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/use_future.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+#include "compass.db/io/corpus.hpp"
+#include "compass.db/io/schema.hpp"
+#include "compass.db/ops/extract.hpp"
+#include "compass.db/query/campaign.hpp"
+#include "compass.ingest/org/parser.hpp"
+#include "compass.serve/app/service.hpp"
+#include "compass.serve/net/binding.hpp"
+#include "compass.serve/ops/views.hpp"
+#include "compass.store/ops/blob_hash.hpp"
+#include "compass.testing/database/scoped_cluster.hpp"
+
+namespace {
+
+using namespace compass::serve;
+using Catch::Matchers::ContainsSubstring;
+namespace db = compass::db;
+
+std::string page(std::string_view id, std::string_view type, std::string_view title,
+                 std::string_view audience, std::string_view body) {
+    std::string out = ":PROPERTIES:\n:ID: " + std::string(id) + "\n:END:\n#+title: " +
+        std::string(title) + "\n#+type: " + std::string(type) + "\n";
+    if (!audience.empty())
+        out += "#+audience: " + std::string(audience) + "\n";
+    return out + "\n" + std::string(body) + "\n";
+}
+
+std::string scenario(std::string_view id, std::string_view story, std::string_view audience) {
+    return page(id, "test_scenario", "Test Scenario: " + std::string(id), audience,
+                "This page documents a test scenario.\n\n* Scenario Info\n\n"
+                "| Field         | Value |\n|---------------+-------|\n"
+                "| Parent story  | [[id:" + std::string(story) + "][Story]] |\n\n"
+                "* Steps\n\n** Log in\n\n- Sign in.\n\n** Open\n\n- Open it.");
+}
+
+/*
+ * The corpus of environment main. The public view, audience: user, sees
+ * STORY-PUB, its scenario SC-PUB and the guide; team sees every page,
+ * STORY-PUB's scenario SC-HID too. The guide links to STORY-PUB and to
+ * STORY-1, and to the heading PLAN-PUB of STORY-PUB.
+ */
+struct corpus final {
+    std::string conninfo;
+    std::int64_t public_run = 0;
+    std::int64_t team_run = 0;
+    std::int64_t public_campaign = 0;
+    std::int64_t team_campaign = 0;
+};
+
+/// The seeded corpus, made once. Skips the test when the machine has no
+/// PostgreSQL server programs.
+const corpus& seeded() {
+    static std::unique_ptr<corpus> made;
+    if (made)
+        return *made;
+    std::string why;
+    auto* cluster = compass::testing::database::shared_cluster("compass.serve.tests", why);
+    if (cluster == nullptr)
+        SKIP(why);
+    auto out = std::make_unique<corpus>();
+    out->conninfo = cluster->create_database();
+    db::io::connection c(out->conninfo);
+    db::io::init(c, "english");
+
+    std::deque<std::string> sources;
+    std::deque<compass::org::types::tables> tables;
+    std::vector<db::types::corpus_document> documents;
+    const auto add = [&](std::string text) {
+        auto& s = sources.emplace_back(std::move(text));
+        auto& t = tables.emplace_back();
+        compass::ingest::org::parse(s, t);
+        documents.push_back(db::ops::extract(compass::store::ops::blob_id_of(s), s,
+                                             compass::org::types::view(t)));
+    };
+    add(page("STORY-PUB", "story", "Publish the guide", "user",
+             "A story users see.\n\n* Plan\n:PROPERTIES:\n:ID: PLAN-PUB\n:END:\n\nWrite it."));
+    add(page("STORY-1", "story", "Tune the index", "", "A story for the team."));
+    add(scenario("SC-PUB", "STORY-PUB", "user"));
+    add(scenario("SC-1", "STORY-1", ""));
+    add(scenario("SC-HID", "STORY-PUB", ""));
+    add(page("GUIDE", "knowledge", "The guide", "user",
+             "See [[id:STORY-PUB][the published story]], [[id:PLAN-PUB][its plan]] and "
+             "[[id:STORY-1][the index]].\n\n"
+             "* Usage\n\nRead it."));
+    std::vector<db::types::placement> placed;
+    for (std::size_t i = 0; i < documents.size(); ++i)
+        placed.push_back({"doc/p" + std::to_string(10 + i) + ".org", documents[i].hash});
+    db::types::environment e;
+    e.name = "main";
+    e.root = "/work/main";
+    db::io::write_environment(c, e, documents, placed);
+
+    const auto start = [&](std::string id) {
+        db::types::start_run_request r;
+        r.environment = "main";
+        r.scenario_id = std::move(id);
+        r.tester = "ana";
+        return db::query::start_run(c, r);
+    };
+    const auto pub = start("SC-PUB");
+    const auto team = start("SC-1");
+    out->public_run = pub.run;
+    out->public_campaign = pub.campaign;
+    out->team_run = team.run;
+    out->team_campaign = team.campaign;
+    const db::types::note_kinds kinds{{"defect", "question"}};
+    const auto note = [&](std::int64_t campaign, std::optional<std::string> on,
+                          std::string text) {
+        db::types::add_note_request r;
+        r.campaign = campaign;
+        r.scenario_id = std::move(on);
+        r.kind = "defect";
+        r.text = std::move(text);
+        r.tester = "ana";
+        db::query::add_note(c, kinds, r);
+    };
+    note(out->public_campaign, std::nullopt, "The guide has a typo.");
+    note(out->public_campaign, "SC-HID", "The index is slow.");
+    note(out->team_campaign, std::nullopt, "The index is stale.");
+    made = std::move(out);
+    return *made;
+}
+
+/// A router answering the read routes from the seeded database.
+struct reads final {
+    explicit reads(const corpus& data) : pool(data.conninfo), s(settings(), pool) {
+        s.add_read_routes(router);
+    }
+
+    static types::settings settings() {
+        types::settings out;
+        out.views = ops::default_views();
+        return out;
+    }
+
+    domain::http_response get(const std::string& target, const std::string& view = "team") {
+        domain::http_request req;
+        req.target = target;
+        req.headers["compass-view"] = view;
+        const auto path = req.target.substr(0, req.target.find('?'));
+        const auto route = router.match(req.method, path, req.path_params);
+        REQUIRE(route);
+        for (auto& [name, value] : net::query_parameters(req.target))
+            req.query_params.try_emplace(name, value);
+        REQUIRE_FALSE(s.admit(req));
+        boost::asio::io_context io;
+        auto done = boost::asio::co_spawn(io, route->handler(req), boost::asio::use_future);
+        io.run();
+        return done.get();
+    }
+
+    app::connection_pool pool;
+    app::service s;
+    net::router router;
+};
+
+}
+
+TEST_CASE("documents lists the pages the view sees, filtered and paged", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto team = r.get("/v1/main/documents");
+    REQUIRE(team.status == domain::http_status::ok);
+    CHECK_THAT(team.body, ContainsSubstring("\"total\":6"));
+    CHECK_THAT(team.body, ContainsSubstring("Tune the index"));
+
+    const auto pub = r.get("/v1/main/documents", "public");
+    CHECK_THAT(pub.body, ContainsSubstring("\"total\":3"));
+    CHECK_THAT(pub.body, ContainsSubstring("Publish the guide"));
+    CHECK(pub.body.find("Tune the index") == std::string::npos);
+
+    const auto stories = r.get("/v1/main/documents?type=story&limit=1&offset=1");
+    CHECK_THAT(stories.body, ContainsSubstring("\"total\":2"));
+    CHECK_THAT(stories.body, ContainsSubstring("Tune the index"));
+    CHECK(stories.body.find("Publish the guide") == std::string::npos);
+
+    const auto past = r.get("/v1/main/documents?type=story&offset=10");
+    CHECK_THAT(past.body, ContainsSubstring("\"total\":2"));
+    CHECK_THAT(past.body, ContainsSubstring("\"documents\":[]"));
+}
+
+TEST_CASE("document answers a page's source or its HTML, and only in a view that "
+          "sees it", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto org = r.get("/v1/main/documents/GUIDE?format=org", "public");
+    REQUIRE(org.status == domain::http_status::ok);
+    CHECK_THAT(org.body, ContainsSubstring("[[id:STORY-PUB][the published story]]"));
+
+    const auto html = r.get("/v1/main/documents/GUIDE", "public");
+    REQUIRE(html.status == domain::http_status::ok);
+    CHECK_THAT(html.body, ContainsSubstring("/docs/STORY-PUB"));
+    CHECK_THAT(html.body, ContainsSubstring("/docs/STORY-PUB#PLAN-PUB"));
+    CHECK(html.body.find("/docs/STORY-1") == std::string::npos);
+    CHECK_THAT(r.get("/v1/main/documents/GUIDE").body, ContainsSubstring("/docs/STORY-1"));
+
+    const auto hidden = r.get("/v1/main/documents/STORY-1", "public");
+    CHECK(hidden.status == domain::http_status::not_found);
+    CHECK(r.get("/v1/main/documents/NONE").status == domain::http_status::not_found);
+    CHECK(r.get("/v1/main/documents/GUIDE?format=pdf").status ==
+          domain::http_status::bad_request);
+}
+
+TEST_CASE("backlinks lists the pages that link to a document, as the view sees them",
+          "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto team = r.get("/v1/main/documents/STORY-1/backlinks");
+    REQUIRE(team.status == domain::http_status::ok);
+    CHECK_THAT(team.body, ContainsSubstring("The guide"));
+    CHECK_THAT(team.body, ContainsSubstring("the index"));
+
+    CHECK(r.get("/v1/main/documents/STORY-1/backlinks", "public").status ==
+          domain::http_status::not_found);
+    const auto pub = r.get("/v1/main/documents/STORY-PUB/backlinks", "public");
+    CHECK_THAT(pub.body, ContainsSubstring("the published story"));
+}
+
+TEST_CASE("environments lists each environment and the pages it places", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto e = r.get("/v1/environments");
+    REQUIRE(e.status == domain::http_status::ok);
+    CHECK_THAT(e.body, ContainsSubstring("\"name\":\"main\""));
+    CHECK_THAT(e.body, ContainsSubstring("\"documents\":6"));
+    CHECK(r.get("/v1/nowhere/documents").status == domain::http_status::not_found);
+    CHECK_THAT(r.get("/v1/nowhere/documents").body,
+               ContainsSubstring("The database holds no environment named nowhere."));
+}
+
+TEST_CASE("run answers a run and its steps only to a view that sees its scenario",
+          "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto team_run = "/v1/main/runs/" + std::to_string(data.team_run);
+    const auto team = r.get(team_run);
+    REQUIRE(team.status == domain::http_status::ok);
+    CHECK_THAT(team.body, ContainsSubstring("\"scenario_id\":\"SC-1\""));
+    CHECK_THAT(team.body, ContainsSubstring("\"title\":\"Log in\""));
+    CHECK_THAT(team.body, ContainsSubstring("\"title\":\"Open\""));
+
+    CHECK(r.get(team_run, "public").status == domain::http_status::not_found);
+    const auto pub = r.get("/v1/main/runs/" + std::to_string(data.public_run), "public");
+    CHECK(pub.status == domain::http_status::ok);
+    CHECK(r.get("/v1/main/runs/999999").status == domain::http_status::not_found);
+}
+
+TEST_CASE("notes answers a campaign's notes to a view that sees its story, but a "
+          "note on a scenario the view does not see", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto public_notes =
+        "/v1/main/campaigns/" + std::to_string(data.public_campaign) + "/notes";
+    const auto team = r.get(public_notes);
+    REQUIRE(team.status == domain::http_status::ok);
+    CHECK_THAT(team.body, ContainsSubstring("The guide has a typo."));
+    CHECK_THAT(team.body, ContainsSubstring("The index is slow."));
+
+    const auto pub = r.get(public_notes, "public");
+    REQUIRE(pub.status == domain::http_status::ok);
+    CHECK_THAT(pub.body, ContainsSubstring("The guide has a typo."));
+    CHECK(pub.body.find("The index is slow.") == std::string::npos);
+
+    const auto team_notes =
+        "/v1/main/campaigns/" + std::to_string(data.team_campaign) + "/notes";
+    CHECK_THAT(r.get(team_notes).body, ContainsSubstring("The index is stale."));
+    CHECK(r.get(team_notes, "public").status == domain::http_status::not_found);
+}

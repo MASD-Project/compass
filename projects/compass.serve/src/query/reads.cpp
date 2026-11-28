@@ -84,6 +84,17 @@ std::string utc(std::string_view column) {
         " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), '')";
 }
 
+/**
+ * @brief Whether the view @p v sees, in the environment the parameter
+ * @p environment names, the document of :ID: @p id: a SQL condition.
+ */
+std::string sees_document(const db::types::view_filter& v, std::string_view environment,
+                          std::string_view id) {
+    return "EXISTS (SELECT 1 FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash\n"
+        "    WHERE p.environment = " + std::string(environment) + "::bigint AND d.org_id = " +
+        std::string(id) + " AND (" + v.condition + "))";
+}
+
 }
 
 messages::list_documents_response list_documents(db::io::connection& c,
@@ -134,20 +145,24 @@ std::optional<document_source> read_document(db::io::connection& c,
     const std::string hash(found.value(0, 8));
 
     // The documents the links of this one name, each once, with whether the
-    // view sees the document that holds the :ID:.
+    // view sees the document that holds the :ID:: the first by path that
+    // has it as its own :ID: or a heading's. The holders are found by the
+    // :ID: indexes, not by walking the environment's placements per link.
     const auto targets = c.exec(R"sql(
-SELECT DISTINCT l.target_id, t.org_id, t.visible
-FROM corpus.link l
-JOIN LATERAL (
-    SELECT d.org_id, ()sql" + v.condition + R"sql() AS visible
-    FROM corpus.placement p
-    JOIN corpus.document d ON d.hash = p.hash
-    WHERE p.environment = $2::bigint AND d.org_id IS NOT NULL
-      AND (d.org_id = l.target_id OR EXISTS (
-          SELECT 1 FROM corpus.heading h
-          WHERE h.hash = d.hash AND h.org_id = l.target_id))
-    ORDER BY p.path LIMIT 1) t ON true
-WHERE l.hash = decode($1, 'hex') AND l.target_id IS NOT NULL
+WITH target AS (
+    SELECT DISTINCT l.target_id FROM corpus.link l
+    WHERE l.hash = decode($1, 'hex') AND l.target_id IS NOT NULL),
+holder AS (
+    SELECT t.target_id, d.hash FROM target t
+    JOIN corpus.document d ON d.org_id = t.target_id
+    UNION
+    SELECT t.target_id, h.hash FROM target t
+    JOIN corpus.heading h ON h.org_id = t.target_id)
+SELECT DISTINCT ON (ho.target_id) ho.target_id, d.org_id, ()sql" + v.condition + R"sql()
+FROM holder ho
+JOIN corpus.document d ON d.hash = ho.hash AND d.org_id IS NOT NULL
+JOIN corpus.placement p ON p.hash = d.hash AND p.environment = $2::bigint
+ORDER BY ho.target_id, p.path
 )sql", {hash, e.id});
     for (std::size_t row = 0; row < targets.rows(); ++row) {
         const std::string document(targets.value(row, 1));
@@ -224,14 +239,16 @@ messages::list_environments_response list_environments(db::io::connection& c) {
 }
 
 std::optional<messages::get_run_response> get_run(db::io::connection& c,
+                                                  const db::types::view_filter& v,
                                                   const messages::get_run_request& r) {
-    static_cast<void>(db::query::find_environment(c, r.environment));
+    const auto e = db::query::find_environment(c, r.environment);
     const auto id = std::to_string(r.run);
     const auto run = c.exec("SELECT r.id, r.campaign, r.scenario_id, r.tester, "
         "encode(r.definition, 'hex'), " + utc("r.started_at") + ", " +
         utc("r.finished_at") + ", r.outcome\n"
         "FROM activity.run r JOIN activity.campaign ca ON ca.id = r.campaign\n"
-        "WHERE r.id = $1::bigint AND ca.environment = $2", {id, r.environment});
+        "WHERE r.id = $1::bigint AND ca.environment = $2\n"
+        "  AND " + sees_document(v, "$3", "r.scenario_id"), {id, r.environment, e.id});
     if (run.rows() == 0)
         return std::nullopt;
     messages::get_run_response out;
@@ -271,16 +288,21 @@ ORDER BY st.ord
 }
 
 std::optional<messages::list_notes_response> list_notes(db::io::connection& c,
+                                                        const db::types::view_filter& v,
                                                         const messages::list_notes_request& r) {
-    static_cast<void>(db::query::find_environment(c, r.environment));
+    const auto e = db::query::find_environment(c, r.environment);
     const auto id = std::to_string(r.campaign);
-    if (c.exec("SELECT 1 FROM activity.campaign WHERE id = $1::bigint AND environment = $2",
-               {id, r.environment})
+    if (c.exec("SELECT 1 FROM activity.campaign ca\n"
+               "WHERE ca.id = $1::bigint AND ca.environment = $2\n"
+               "  AND " + sees_document(v, "$3", "ca.story_id"),
+               {id, r.environment, e.id})
             .rows() == 0)
         return std::nullopt;
     const auto rows = c.exec("SELECT n.id, n.scenario_id, n.step_ord, n.kind, n.text, "
         "n.author, " + utc("n.created_at") + ", n.addressed_by, " + utc("n.addressed_at") +
-        ", n.reply\nFROM activity.note n WHERE n.campaign = $1::bigint ORDER BY n.id", {id});
+        ", n.reply\nFROM activity.note n WHERE n.campaign = $1::bigint\n"
+        "  AND (n.scenario_id IS NULL OR " + sees_document(v, "$2", "n.scenario_id") +
+        ")\nORDER BY n.id", {id, e.id});
     messages::list_notes_response out;
     for (std::size_t row = 0; row < rows.rows(); ++row) {
         messages::campaign_note n;
