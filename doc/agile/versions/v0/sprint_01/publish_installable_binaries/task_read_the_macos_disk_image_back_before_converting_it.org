@@ -8,7 +8,7 @@
 #+filetags: :publish_installable_binaries:sprint_01:v0:
 #+owner: marco
 #+branch: feature/fix-macos-dmg
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/203
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -119,7 +119,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/203][#203]] | [build] Read the macOS disk image back before CPack converts it |
 
 * Review
 
