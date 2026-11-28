@@ -1,0 +1,510 @@
+== sync
+compass: the database is at schema version 2 with text search configuration english; its connection is in <local.org>
+compass: synced ore: 11552 documents placed, 11549 new to the corpus (11549 parsed), placements 11552 added, 0 changed, 0 removed, in <n> ms
+compass: collected the corpus: 0 documents removed, 11549 left
+== as the sync leaves the database
+-- column statistics in corpus: 0
+page 1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E, path doc/agile/product_backlog/inbox.org
+  691 links naming an :ID:, 691 distinct :ID:s
+  rows: old 691, new 691, unresolved targets 0
+  diff of the sorted rows: none
+  old, ms: 3167.820 3692.587 3438.996 3434.167 3138.793
+  new, ms: 62.059 51.154 102.987 94.416 48.935
+  EXPLAIN (ANALYZE, BUFFERS), old:
+    Unique  (cost=31221.43..31224.34 rows=291 width=65) (actual time=3497.244..3497.371 rows=691.00 loops=1)
+      Buffers: shared hit=3959232
+      ->  Sort  (cost=31221.43..31222.15 rows=291 width=65) (actual time=3497.243..3497.282 rows=691.00 loops=1)
+            Sort Key: l.target_id, d.org_id, (true)
+            Sort Method: quicksort  Memory: 89kB
+            Buffers: shared hit=3959232
+            ->  Nested Loop  (cost=15.39..31209.52 rows=291 width=65) (actual time=12.404..3495.691 rows=691.00 loops=1)
+                  Buffers: shared hit=3959224
+                  ->  Bitmap Heap Scan on link l  (cost=14.69..737.81 rows=291 width=32) (actual time=0.084..0.600 rows=691.00 loops=1)
+                        Recheck Cond: (hash = '\x4bde09d0b47580224122392009ddbe5963eb7160'::bytea)
+                        Filter: (target_id IS NOT NULL)
+                        Rows Removed by Filter: 2
+                        Heap Blocks: exact=18
+                        Buffers: shared hit=28
+                        ->  Bitmap Index Scan on link_pkey  (cost=0.00..14.61 rows=293 width=0) (actual time=0.073..0.074 rows=693.00 loops=1)
+                              Index Cond: (hash = '\x4bde09d0b47580224122392009ddbe5963eb7160'::bytea)
+                              Index Searches: 1
+                              Buffers: shared hit=10
+                  ->  Limit  (cost=0.70..104.69 rows=1 width=65) (actual time=5.055..5.055 rows=1.00 loops=691)
+                        Buffers: shared hit=3959196
+                        ->  Nested Loop  (cost=0.70..4368.44 rows=42 width=65) (actual time=5.054..5.054 rows=1.00 loops=691)
+                              Buffers: shared hit=3959196
+                              ->  Index Scan using placement_pkey on placement p  (cost=0.41..285.88 rows=84 width=64) (actual time=0.008..0.309 rows=1139.23 loops=691)
+                                    Index Cond: (environment = '1'::bigint)
+                                    Index Searches: 691
+                                    Buffers: shared hit=30071
+                              ->  Index Scan using document_pkey on document d  (cost=0.29..48.60 rows=1 width=64) (actual time=0.004..0.004 rows=0.00 loops=787207)
+                                    Index Cond: (hash = p.hash)
+                                    Filter: ((org_id IS NOT NULL) AND ((org_id = l.target_id) OR EXISTS(SubPlan 1)))
+                                    Rows Removed by Filter: 1
+                                    Index Searches: 787207
+                                    Buffers: shared hit=3929125
+                                    SubPlan 1
+                                      ->  Bitmap Heap Scan on heading h  (cost=37.84..45.70 rows=2 width=0) (actual time=0.001..0.001 rows=0.00 loops=783752)
+                                            Recheck Cond: ((org_id = l.target_id) AND (hash = d.hash))
+                                            Buffers: shared hit=1567504
+                                            ->  BitmapAnd  (cost=37.84..37.84 rows=2 width=0) (actual time=0.001..0.001 rows=0.00 loops=783752)
+                                                  Buffers: shared hit=1567504
+                                                  ->  Bitmap Index Scan on heading_org_id  (cost=0.00..14.73 rows=326 width=0) (actual time=0.001..0.001 rows=0.00 loops=783752)
+                                                        Index Cond: (org_id = l.target_id)
+                                                        Index Searches: 783752
+                                                        Buffers: shared hit=1567504
+                                                  ->  Bitmap Index Scan on heading_pkey  (cost=0.00..22.86 rows=326 width=0) (never executed)
+                                                        Index Cond: (hash = d.hash)
+                                                        Index Searches: 0
+    Planning:
+      Buffers: shared hit=467
+    Planning Time: 1.047 ms
+    Execution Time: 3497.468 ms
+  EXPLAIN (ANALYZE, BUFFERS), new:
+    Unique  (cost=9537.74..9538.81 rows=200 width=97) (actual time=75.793..75.907 rows=691.00 loops=1)
+      Buffers: shared hit=39424
+      CTE target
+        ->  HashAggregate  (cost=738.54..740.07 rows=153 width=32) (actual time=0.321..0.372 rows=691.00 loops=1)
+              Group Key: l.target_id
+              Batches: 1  Memory Usage: 121kB
+              Buffers: shared hit=28
+              ->  Bitmap Heap Scan on link l  (cost=14.69..737.81 rows=291 width=32) (actual time=0.074..0.168 rows=691.00 loops=1)
+                    Recheck Cond: (hash = '\x4bde09d0b47580224122392009ddbe5963eb7160'::bytea)
+                    Filter: (target_id IS NOT NULL)
+                    Rows Removed by Filter: 2
+                    Heap Blocks: exact=18
+                    Buffers: shared hit=28
+                    ->  Bitmap Index Scan on link_pkey  (cost=0.00..14.61 rows=293 width=0) (actual time=0.063..0.063 rows=693.00 loops=1)
+                          Index Cond: (hash = '\x4bde09d0b47580224122392009ddbe5963eb7160'::bytea)
+                          Index Searches: 1
+                          Buffers: shared hit=10
+      ->  Sort  (cost=8797.67..8798.21 rows=214 width=97) (actual time=75.791..75.827 rows=691.00 loops=1)
+            Sort Key: t.target_id, p.path
+            Sort Method: quicksort  Memory: 143kB
+            Buffers: shared hit=39424
+            ->  Hash Join  (cost=7807.55..8789.39 rows=214 width=97) (actual time=73.852..74.336 rows=691.00 loops=1)
+                  Hash Cond: (d_1.hash = d.hash)
+                  Buffers: shared hit=39421
+                  ->  HashAggregate  (cost=7068.59..7781.09 rows=71250 width=64) (actual time=20.435..20.664 rows=691.00 loops=1)
+                        Group Key: t.target_id, d_1.hash
+                        Batches: 1  Memory Usage: 1113kB
+                        Buffers: shared hit=4381
+                        ->  Append  (cost=4.97..6712.34 rows=71250 width=64) (actual time=0.689..20.232 rows=691.00 loops=1)
+                              Buffers: shared hit=4381
+                              ->  Hash Join  (cost=4.97..2344.77 rows=21334 width=64) (actual time=0.688..3.735 rows=691.00 loops=1)
+                                    Hash Cond: (d_1.org_id = t.target_id)
+                                    Buffers: shared hit=1771
+                                    ->  Seq Scan on document d_1  (cost=0.00..2021.88 rows=27888 width=64) (actual time=0.014..1.885 rows=11549.00 loops=1)
+                                          Buffers: shared hit=1743
+                                    ->  Hash  (cost=3.06..3.06 rows=153 width=32) (actual time=0.548..0.548 rows=691.00 loops=1)
+                                          Buckets: 1024  Batches: 1  Memory Usage: 55kB
+                                          Buffers: shared hit=28
+                                          ->  CTE Scan on target t  (cost=0.00..3.06 rows=153 width=32) (actual time=0.324..0.472 rows=691.00 loops=1)
+                                                Storage: Memory  Maximum Storage: 60kB
+                                                Buffers: shared hit=28
+                              ->  Hash Join  (cost=4.97..4011.32 rows=49916 width=64) (actual time=16.462..16.463 rows=0.00 loops=1)
+                                    Hash Cond: (h.org_id = t_1.target_id)
+                                    Buffers: shared hit=2610
+                                    ->  Seq Scan on heading h  (cost=0.00..3262.50 rows=65250 width=64) (actual time=0.012..7.487 rows=116855.00 loops=1)
+                                          Buffers: shared hit=2610
+                                    ->  Hash  (cost=3.06..3.06 rows=153 width=32) (actual time=0.103..0.103 rows=691.00 loops=1)
+                                          Buckets: 1024  Batches: 1  Memory Usage: 55kB
+                                          ->  CTE Scan on target t_1  (cost=0.00..3.06 rows=153 width=32) (actual time=0.001..0.032 rows=691.00 loops=1)
+                                                Storage: Memory  Maximum Storage: 60kB
+                  ->  Hash  (cost=737.91..737.91 rows=84 width=128) (actual time=53.404..53.405 rows=11521.00 loops=1)
+                        Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 2339kB
+                        Buffers: shared hit=35040
+                        ->  Nested Loop  (cost=5.35..737.91 rows=84 width=128) (actual time=1.085..45.464 rows=11521.00 loops=1)
+                              Buffers: shared hit=35040
+                              ->  Bitmap Heap Scan on placement p  (cost=5.06..164.29 rows=84 width=64) (actual time=1.044..2.448 rows=11552.00 loops=1)
+                                    Recheck Cond: (environment = '1'::bigint)
+                                    Heap Blocks: exact=208
+                                    Buffers: shared hit=384
+                                    ->  Bitmap Index Scan on placement_pkey  (cost=0.00..5.04 rows=84 width=0) (actual time=1.015..1.015 rows=11552.00 loops=1)
+                                          Index Cond: (environment = '1'::bigint)
+                                          Index Searches: 1
+                                          Buffers: shared hit=176
+                              ->  Index Scan using document_pkey on document d  (cost=0.29..6.83 rows=1 width=64) (actual time=0.003..0.003 rows=1.00 loops=11552)
+                                    Index Cond: (hash = p.hash)
+                                    Filter: (org_id IS NOT NULL)
+                                    Rows Removed by Filter: 0
+                                    Index Searches: 11552
+                                    Buffers: shared hit=34656
+    Planning:
+      Buffers: shared hit=408
+    Planning Time: 1.033 ms
+    Execution Time: 79.501 ms
+page 442CB9B0-653A-4C76-8427-0D6C839B4419, path benchmarks/xml/README.org
+  1 links naming an :ID:, 1 distinct :ID:s
+  rows: old 1, new 1, unresolved targets 0
+  diff of the sorted rows: none
+  old, ms: 29.460 76.989 27.715 35.976 58.247
+  new, ms: 68.205 65.044 48.561 82.485 60.691
+  EXPLAIN (ANALYZE, BUFFERS), old:
+    Unique  (cost=31221.43..31224.34 rows=291 width=65) (actual time=37.152..37.155 rows=1.00 loops=1)
+      Buffers: shared hit=31792
+      ->  Sort  (cost=31221.43..31222.15 rows=291 width=65) (actual time=37.152..37.153 rows=1.00 loops=1)
+            Sort Key: l.target_id, d.org_id, (true)
+            Sort Method: quicksort  Memory: 25kB
+            Buffers: shared hit=31792
+            ->  Nested Loop  (cost=15.39..31209.52 rows=291 width=65) (actual time=37.112..37.115 rows=1.00 loops=1)
+                  Buffers: shared hit=31784
+                  ->  Bitmap Heap Scan on link l  (cost=14.69..737.81 rows=291 width=32) (actual time=0.033..0.033 rows=1.00 loops=1)
+                        Recheck Cond: (hash = '\xe5284b551bbcbd251faaeabb170387c7942cae5c'::bytea)
+                        Filter: (target_id IS NOT NULL)
+                        Heap Blocks: exact=1
+                        Buffers: shared hit=4
+                        ->  Bitmap Index Scan on link_pkey  (cost=0.00..14.61 rows=293 width=0) (actual time=0.023..0.023 rows=1.00 loops=1)
+                              Index Cond: (hash = '\xe5284b551bbcbd251faaeabb170387c7942cae5c'::bytea)
+                              Index Searches: 1
+                              Buffers: shared hit=3
+                  ->  Limit  (cost=0.70..104.69 rows=1 width=65) (actual time=37.077..37.078 rows=1.00 loops=1)
+                        Buffers: shared hit=31780
+                        ->  Nested Loop  (cost=0.70..4368.44 rows=42 width=65) (actual time=37.076..37.076 rows=1.00 loops=1)
+                              Buffers: shared hit=31780
+                              ->  Index Scan using placement_pkey on placement p  (cost=0.41..285.88 rows=84 width=64) (actual time=0.037..7.243 rows=6313.00 loops=1)
+                                    Index Cond: (environment = '1'::bigint)
+                                    Index Searches: 1
+                                    Buffers: shared hit=231
+                              ->  Index Scan using document_pkey on document d  (cost=0.29..48.60 rows=1 width=64) (actual time=0.005..0.005 rows=0.00 loops=6313)
+                                    Index Cond: (hash = p.hash)
+                                    Filter: ((org_id IS NOT NULL) AND ((org_id = l.target_id) OR EXISTS(SubPlan 1)))
+                                    Rows Removed by Filter: 1
+                                    Index Searches: 6313
+                                    Buffers: shared hit=31549
+                                    SubPlan 1
+                                      ->  Bitmap Heap Scan on heading h  (cost=37.84..45.70 rows=2 width=0) (actual time=0.001..0.001 rows=0.00 loops=6305)
+                                            Recheck Cond: ((org_id = l.target_id) AND (hash = d.hash))
+                                            Buffers: shared hit=12610
+                                            ->  BitmapAnd  (cost=37.84..37.84 rows=2 width=0) (actual time=0.001..0.001 rows=0.00 loops=6305)
+                                                  Buffers: shared hit=12610
+                                                  ->  Bitmap Index Scan on heading_org_id  (cost=0.00..14.73 rows=326 width=0) (actual time=0.001..0.001 rows=0.00 loops=6305)
+                                                        Index Cond: (org_id = l.target_id)
+                                                        Index Searches: 6305
+                                                        Buffers: shared hit=12610
+                                                  ->  Bitmap Index Scan on heading_pkey  (cost=0.00..22.86 rows=326 width=0) (never executed)
+                                                        Index Cond: (hash = d.hash)
+                                                        Index Searches: 0
+    Planning:
+      Buffers: shared hit=467
+    Planning Time: 0.915 ms
+    Execution Time: 37.231 ms
+  EXPLAIN (ANALYZE, BUFFERS), new:
+    Unique  (cost=9537.74..9538.81 rows=200 width=97) (actual time=66.717..66.724 rows=1.00 loops=1)
+      Buffers: shared hit=39400
+      CTE target
+        ->  HashAggregate  (cost=738.54..740.07 rows=153 width=32) (actual time=0.032..0.034 rows=1.00 loops=1)
+              Group Key: l.target_id
+              Batches: 1  Memory Usage: 32kB
+              Buffers: shared hit=4
+              ->  Bitmap Heap Scan on link l  (cost=14.69..737.81 rows=291 width=32) (actual time=0.026..0.027 rows=1.00 loops=1)
+                    Recheck Cond: (hash = '\xe5284b551bbcbd251faaeabb170387c7942cae5c'::bytea)
+                    Filter: (target_id IS NOT NULL)
+                    Heap Blocks: exact=1
+                    Buffers: shared hit=4
+                    ->  Bitmap Index Scan on link_pkey  (cost=0.00..14.61 rows=293 width=0) (actual time=0.019..0.019 rows=1.00 loops=1)
+                          Index Cond: (hash = '\xe5284b551bbcbd251faaeabb170387c7942cae5c'::bytea)
+                          Index Searches: 1
+                          Buffers: shared hit=3
+      ->  Sort  (cost=8797.67..8798.21 rows=214 width=97) (actual time=66.716..66.721 rows=1.00 loops=1)
+            Sort Key: t.target_id, p.path
+            Sort Method: quicksort  Memory: 25kB
+            Buffers: shared hit=39400
+            ->  Hash Join  (cost=7807.55..8789.39 rows=214 width=97) (actual time=66.498..66.693 rows=1.00 loops=1)
+                  Hash Cond: (d_1.hash = d.hash)
+                  Buffers: shared hit=39397
+                  ->  HashAggregate  (cost=7068.59..7781.09 rows=71250 width=64) (actual time=21.051..21.244 rows=1.00 loops=1)
+                        Group Key: t.target_id, d_1.hash
+                        Batches: 1  Memory Usage: 1057kB
+                        Buffers: shared hit=4357
+                        ->  Append  (cost=4.97..6712.34 rows=71250 width=64) (actual time=1.818..21.018 rows=1.00 loops=1)
+                              Buffers: shared hit=4357
+                              ->  Hash Join  (cost=4.97..2344.77 rows=21334 width=64) (actual time=1.817..3.574 rows=1.00 loops=1)
+                                    Hash Cond: (d_1.org_id = t.target_id)
+                                    Buffers: shared hit=1747
+                                    ->  Seq Scan on document d_1  (cost=0.00..2021.88 rows=27888 width=64) (actual time=0.012..2.340 rows=11549.00 loops=1)
+                                          Buffers: shared hit=1743
+                                    ->  Hash  (cost=3.06..3.06 rows=153 width=32) (actual time=0.042..0.042 rows=1.00 loops=1)
+                                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                          Buffers: shared hit=4
+                                          ->  CTE Scan on target t  (cost=0.00..3.06 rows=153 width=32) (actual time=0.034..0.035 rows=1.00 loops=1)
+                                                Storage: Memory  Maximum Storage: 17kB
+                                                Buffers: shared hit=4
+                              ->  Hash Join  (cost=4.97..4011.32 rows=49916 width=64) (actual time=17.438..17.439 rows=0.00 loops=1)
+                                    Hash Cond: (h.org_id = t_1.target_id)
+                                    Buffers: shared hit=2610
+                                    ->  Seq Scan on heading h  (cost=0.00..3262.50 rows=65250 width=64) (actual time=0.017..8.999 rows=116855.00 loops=1)
+                                          Buffers: shared hit=2610
+                                    ->  Hash  (cost=3.06..3.06 rows=153 width=32) (actual time=0.004..0.004 rows=1.00 loops=1)
+                                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                          ->  CTE Scan on target t_1  (cost=0.00..3.06 rows=153 width=32) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                                Storage: Memory  Maximum Storage: 17kB
+                  ->  Hash  (cost=737.91..737.91 rows=84 width=128) (actual time=45.430..45.431 rows=11521.00 loops=1)
+                        Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 2339kB
+                        Buffers: shared hit=35040
+                        ->  Nested Loop  (cost=5.35..737.91 rows=84 width=128) (actual time=4.707..37.091 rows=11521.00 loops=1)
+                              Buffers: shared hit=35040
+                              ->  Bitmap Heap Scan on placement p  (cost=5.06..164.29 rows=84 width=64) (actual time=4.664..6.376 rows=11552.00 loops=1)
+                                    Recheck Cond: (environment = '1'::bigint)
+                                    Heap Blocks: exact=208
+                                    Buffers: shared hit=384
+                                    ->  Bitmap Index Scan on placement_pkey  (cost=0.00..5.04 rows=84 width=0) (actual time=4.636..4.636 rows=11552.00 loops=1)
+                                          Index Cond: (environment = '1'::bigint)
+                                          Index Searches: 1
+                                          Buffers: shared hit=176
+                              ->  Index Scan using document_pkey on document d  (cost=0.29..6.83 rows=1 width=64) (actual time=0.002..0.002 rows=1.00 loops=11552)
+                                    Index Cond: (hash = p.hash)
+                                    Filter: (org_id IS NOT NULL)
+                                    Rows Removed by Filter: 0
+                                    Index Searches: 11552
+                                    Buffers: shared hit=34656
+    Planning:
+      Buffers: shared hit=408
+    Planning Time: 1.055 ms
+    Execution Time: 67.358 ms
+== after ANALYZE
+-- column statistics in corpus: 47
+page 1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E, path doc/agile/product_backlog/inbox.org
+  691 links naming an :ID:, 691 distinct :ID:s
+  rows: old 691, new 691, unresolved targets 0
+  diff of the sorted rows: none
+  old, ms: 1662.069 1666.671 1491.648 1965.081 1518.013
+  new, ms: 13.823 15.523 26.619 36.937 23.330
+  EXPLAIN (ANALYZE, BUFFERS), old:
+    Unique  (cost=11791.35..11796.95 rows=560 width=75) (actual time=1665.375..1665.493 rows=691.00 loops=1)
+      Buffers: shared hit=2393110
+      ->  Sort  (cost=11791.35..11792.75 rows=560 width=75) (actual time=1665.374..1665.407 rows=691.00 loops=1)
+            Sort Key: l.target_id, t.org_id, t.visible
+            Sort Method: quicksort  Memory: 89kB
+            Buffers: shared hit=2393110
+            ->  Nested Loop  (cost=30.23..11765.79 rows=560 width=75) (actual time=15.021..1663.325 rows=691.00 loops=1)
+                  Buffers: shared hit=2393102
+                  ->  Bitmap Heap Scan on link l  (cost=29.52..1198.78 rows=560 width=37) (actual time=0.078..0.670 rows=691.00 loops=1)
+                        Recheck Cond: (hash = '\x4bde09d0b47580224122392009ddbe5963eb7160'::bytea)
+                        Filter: (target_id IS NOT NULL)
+                        Rows Removed by Filter: 2
+                        Heap Blocks: exact=18
+                        Buffers: shared hit=28
+                        ->  Bitmap Index Scan on link_pkey  (cost=0.00..29.38 rows=662 width=0) (actual time=0.069..0.069 rows=693.00 loops=1)
+                              Index Cond: (hash = '\x4bde09d0b47580224122392009ddbe5963eb7160'::bytea)
+                              Index Searches: 1
+                              Buffers: shared hit=10
+                  ->  Memoize  (cost=0.71..19.48 rows=1 width=38) (actual time=2.403..2.404 rows=1.00 loops=691)
+                        Cache Key: l.target_id
+                        Cache Mode: binary
+                        Hits: 0  Misses: 691  Evictions: 0  Overflows: 0  Memory Usage: 116kB
+                        Buffers: shared hit=2393074
+                        ->  Subquery Scan on t  (cost=0.70..19.47 rows=1 width=38) (actual time=2.401..2.401 rows=1.00 loops=691)
+                              Buffers: shared hit=2393074
+                              ->  Limit  (cost=0.70..19.46 rows=1 width=123) (actual time=2.400..2.400 rows=1.00 loops=691)
+                                    Buffers: shared hit=2393074
+                                    ->  Nested Loop  (cost=0.70..108102.15 rows=5761 width=123) (actual time=2.399..2.399 rows=1.00 loops=691)
+                                          Buffers: shared hit=2393074
+                                          ->  Index Scan using placement_pkey on placement p  (cost=0.41..1405.26 rows=11552 width=106) (actual time=0.007..0.243 rows=1139.23 loops=691)
+                                                Index Cond: (environment = '1'::bigint)
+                                                Index Searches: 691
+                                                Buffers: shared hit=30071
+                                          ->  Index Scan using document_pkey on document d  (cost=0.29..9.24 rows=1 width=58) (actual time=0.002..0.002 rows=0.00 loops=787207)
+                                                Index Cond: (hash = p.hash)
+                                                Filter: ((org_id IS NOT NULL) AND ((org_id = l.target_id) OR (ANY (hash = (hashed SubPlan 2).col1))))
+                                                Rows Removed by Filter: 1
+                                                Index Searches: 787207
+                                                Buffers: shared hit=2363003
+                                                SubPlan 2
+                                                  ->  Index Scan using heading_org_id on heading h  (cost=0.28..8.30 rows=1 width=21) (actual time=0.003..0.003 rows=0.00 loops=691)
+                                                        Index Cond: (org_id = l.target_id)
+                                                        Index Searches: 691
+                                                        Buffers: shared hit=1382
+    Planning:
+      Buffers: shared hit=484
+    Planning Time: 1.206 ms
+    Execution Time: 1665.621 ms
+  EXPLAIN (ANALYZE, BUFFERS), new:
+    Unique  (cost=7212.19..7218.11 rows=200 width=155) (actual time=30.972..31.081 rows=691.00 loops=1)
+      Buffers: shared hit=5437
+      CTE target
+        ->  HashAggregate  (cost=1200.18..1205.60 rows=542 width=37) (actual time=0.280..0.329 rows=691.00 loops=1)
+              Group Key: l.target_id
+              Batches: 1  Memory Usage: 105kB
+              Buffers: shared hit=28
+              ->  Bitmap Heap Scan on link l  (cost=29.52..1198.78 rows=560 width=37) (actual time=0.077..0.162 rows=691.00 loops=1)
+                    Recheck Cond: (hash = '\x4bde09d0b47580224122392009ddbe5963eb7160'::bytea)
+                    Filter: (target_id IS NOT NULL)
+                    Rows Removed by Filter: 2
+                    Heap Blocks: exact=18
+                    Buffers: shared hit=28
+                    ->  Bitmap Index Scan on link_pkey  (cost=0.00..29.38 rows=662 width=0) (actual time=0.066..0.066 rows=693.00 loops=1)
+                          Index Cond: (hash = '\x4bde09d0b47580224122392009ddbe5963eb7160'::bytea)
+                          Index Searches: 1
+                          Buffers: shared hit=10
+      ->  Sort  (cost=6006.59..6009.55 rows=1183 width=155) (actual time=30.971..31.004 rows=691.00 loops=1)
+            Sort Key: t.target_id, p.path
+            Sort Method: quicksort  Memory: 143kB
+            Buffers: shared hit=5437
+            ->  Nested Loop  (cost=4796.67..5946.21 rows=1183 width=155) (actual time=26.041..30.681 rows=691.00 loops=1)
+                  Join Filter: (d.hash = d_1.hash)
+                  Buffers: shared hit=5434
+                  ->  Hash Join  (cost=4796.38..4826.03 rows=1186 width=170) (actual time=26.024..26.404 rows=691.00 loops=1)
+                        Hash Cond: (d_1.hash = p.hash)
+                        Buffers: shared hit=3361
+                        ->  HashAggregate  (cost=4299.58..4311.44 rows=1186 width=64) (actual time=15.166..15.274 rows=691.00 loops=1)
+                              Group Key: t.target_id, d_1.hash
+                              Batches: 1  Memory Usage: 121kB
+                              Buffers: shared hit=3153
+                              ->  Append  (cost=17.62..4293.65 rows=1186 width=64) (actual time=0.759..14.972 rows=691.00 loops=1)
+                                    Buffers: shared hit=3153
+                                    ->  Hash Join  (cost=17.62..1924.86 rows=545 width=53) (actual time=0.758..14.166 rows=691.00 loops=1)
+                                          Hash Cond: (d_1.org_id = t.target_id)
+                                          Buffers: shared hit=1771
+                                          ->  Seq Scan on document d_1  (cost=0.00..1858.49 rows=11549 width=58) (actual time=0.014..12.299 rows=11549.00 loops=1)
+                                                Buffers: shared hit=1743
+                                          ->  Hash  (cost=10.84..10.84 rows=542 width=32) (actual time=0.502..0.502 rows=691.00 loops=1)
+                                                Buckets: 1024  Batches: 1  Memory Usage: 55kB
+                                                Buffers: shared hit=28
+                                                ->  CTE Scan on target t  (cost=0.00..10.84 rows=542 width=32) (actual time=0.281..0.431 rows=691.00 loops=1)
+                                                      Storage: Memory  Maximum Storage: 60kB
+                                                      Buffers: shared hit=28
+                                    ->  Nested Loop  (cost=0.28..2362.86 rows=641 width=53) (actual time=0.770..0.770 rows=0.00 loops=1)
+                                          Buffers: shared hit=1382
+                                          ->  CTE Scan on target t_1  (cost=0.00..10.84 rows=542 width=32) (actual time=0.002..0.041 rows=691.00 loops=1)
+                                                Storage: Memory  Maximum Storage: 60kB
+                                          ->  Index Scan using heading_org_id on heading h  (cost=0.28..4.33 rows=1 width=58) (actual time=0.001..0.001 rows=0.00 loops=691)
+                                                Index Cond: (org_id = t_1.target_id)
+                                                Index Searches: 691
+                                                Buffers: shared hit=1382
+                        ->  Hash  (cost=352.40..352.40 rows=11552 width=106) (actual time=10.794..10.794 rows=11552.00 loops=1)
+                              Buckets: 16384  Batches: 1  Memory Usage: 1688kB
+                              Buffers: shared hit=208
+                              ->  Seq Scan on placement p  (cost=0.00..352.40 rows=11552 width=106) (actual time=0.013..1.861 rows=11552.00 loops=1)
+                                    Filter: (environment = '1'::bigint)
+                                    Buffers: shared hit=208
+                  ->  Index Scan using document_pkey on document d  (cost=0.29..0.93 rows=1 width=58) (actual time=0.006..0.006 rows=1.00 loops=691)
+                        Index Cond: (hash = p.hash)
+                        Filter: (org_id IS NOT NULL)
+                        Index Searches: 691
+                        Buffers: shared hit=2073
+    Planning:
+      Buffers: shared hit=424
+    Planning Time: 1.320 ms
+    Execution Time: 31.323 ms
+page 442CB9B0-653A-4C76-8427-0D6C839B4419, path benchmarks/xml/README.org
+  1 links naming an :ID:, 1 distinct :ID:s
+  rows: old 1, new 1, unresolved targets 0
+  diff of the sorted rows: none
+  old, ms: 29.693 13.766 15.383 28.623 16.143
+  new, ms: 0.234 0.272 0.256 0.301 0.231
+  EXPLAIN (ANALYZE, BUFFERS), old:
+    Unique  (cost=124.83..124.88 rows=5 width=75) (actual time=15.925..15.927 rows=1.00 loops=1)
+      Buffers: shared hit=19184
+      ->  Sort  (cost=124.83..124.84 rows=5 width=75) (actual time=15.924..15.926 rows=1.00 loops=1)
+            Sort Key: l.target_id, d.org_id, (true)
+            Sort Method: quicksort  Memory: 25kB
+            Buffers: shared hit=19184
+            ->  Nested Loop  (cost=5.16..124.77 rows=5 width=75) (actual time=15.896..15.900 rows=1.00 loops=1)
+                  Buffers: shared hit=19176
+                  ->  Bitmap Heap Scan on link l  (cost=4.46..27.37 rows=5 width=37) (actual time=0.030..0.031 rows=1.00 loops=1)
+                        Recheck Cond: (hash = '\xe5284b551bbcbd251faaeabb170387c7942cae5c'::bytea)
+                        Filter: (target_id IS NOT NULL)
+                        Heap Blocks: exact=1
+                        Buffers: shared hit=4
+                        ->  Bitmap Index Scan on link_pkey  (cost=0.00..4.46 rows=6 width=0) (actual time=0.020..0.020 rows=1.00 loops=1)
+                              Index Cond: (hash = '\xe5284b551bbcbd251faaeabb170387c7942cae5c'::bytea)
+                              Index Searches: 1
+                              Buffers: shared hit=3
+                  ->  Limit  (cost=0.70..19.46 rows=1 width=123) (actual time=15.865..15.866 rows=1.00 loops=1)
+                        Buffers: shared hit=19172
+                        ->  Nested Loop  (cost=0.70..108102.15 rows=5761 width=123) (actual time=15.864..15.864 rows=1.00 loops=1)
+                              Buffers: shared hit=19172
+                              ->  Index Scan using placement_pkey on placement p  (cost=0.41..1405.26 rows=11552 width=106) (actual time=0.021..1.576 rows=6313.00 loops=1)
+                                    Index Cond: (environment = '1'::bigint)
+                                    Index Searches: 1
+                                    Buffers: shared hit=231
+                              ->  Index Scan using document_pkey on document d  (cost=0.29..9.24 rows=1 width=58) (actual time=0.002..0.002 rows=0.00 loops=6313)
+                                    Index Cond: (hash = p.hash)
+                                    Filter: ((org_id IS NOT NULL) AND ((org_id = l.target_id) OR (ANY (hash = (hashed SubPlan 2).col1))))
+                                    Rows Removed by Filter: 1
+                                    Index Searches: 6313
+                                    Buffers: shared hit=18941
+                                    SubPlan 2
+                                      ->  Index Scan using heading_org_id on heading h  (cost=0.28..8.30 rows=1 width=21) (actual time=0.011..0.011 rows=0.00 loops=1)
+                                            Index Cond: (org_id = l.target_id)
+                                            Index Searches: 1
+                                            Buffers: shared hit=2
+    Planning:
+      Buffers: shared hit=484
+    Planning Time: 1.198 ms
+    Execution Time: 16.008 ms
+  EXPLAIN (ANALYZE, BUFFERS), new:
+    Unique  (cost=58.67..207.83 rows=11 width=155) (actual time=0.347..0.349 rows=1.00 loops=1)
+      Buffers: shared hit=15
+      CTE target
+        ->  Unique  (cost=27.43..27.45 rows=5 width=37) (actual time=0.049..0.050 rows=1.00 loops=1)
+              Buffers: shared hit=4
+              ->  Sort  (cost=27.43..27.44 rows=5 width=37) (actual time=0.048..0.048 rows=1.00 loops=1)
+                    Sort Key: l.target_id
+                    Sort Method: quicksort  Memory: 25kB
+                    Buffers: shared hit=4
+                    ->  Bitmap Heap Scan on link l  (cost=4.46..27.37 rows=5 width=37) (actual time=0.039..0.039 rows=1.00 loops=1)
+                          Recheck Cond: (hash = '\xe5284b551bbcbd251faaeabb170387c7942cae5c'::bytea)
+                          Filter: (target_id IS NOT NULL)
+                          Heap Blocks: exact=1
+                          Buffers: shared hit=4
+                          ->  Bitmap Index Scan on link_pkey  (cost=0.00..4.46 rows=6 width=0) (actual time=0.025..0.026 rows=1.00 loops=1)
+                                Index Cond: (hash = '\xe5284b551bbcbd251faaeabb170387c7942cae5c'::bytea)
+                                Index Searches: 1
+                                Buffers: shared hit=3
+      ->  Incremental Sort  (cost=31.21..180.35 rows=11 width=155) (actual time=0.346..0.348 rows=1.00 loops=1)
+            Sort Key: t.target_id, p.path
+            Presorted Key: t.target_id
+            Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+            Buffers: shared hit=15
+            ->  Nested Loop  (cost=16.34..179.86 rows=11 width=155) (actual time=0.128..0.130 rows=1.00 loops=1)
+                  Buffers: shared hit=15
+                  ->  Nested Loop  (cost=16.05..175.31 rows=11 width=122) (actual time=0.113..0.115 rows=1.00 loops=1)
+                        Buffers: shared hit=12
+                        ->  Unique  (cost=15.77..83.98 rows=11 width=64) (actual time=0.103..0.105 rows=1.00 loops=1)
+                              Buffers: shared hit=9
+                              ->  Merge Append  (cost=15.77..83.93 rows=11 width=64) (actual time=0.103..0.104 rows=1.00 loops=1)
+                                    Sort Key: t.target_id, d_1.hash
+                                    Buffers: shared hit=9
+                                    ->  Incremental Sort  (cost=8.57..41.89 rows=5 width=53) (actual time=0.079..0.080 rows=1.00 loops=1)
+                                          Sort Key: t.target_id, d_1.hash
+                                          Presorted Key: t.target_id
+                                          Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                                          Buffers: shared hit=7
+                                          ->  Nested Loop  (cost=0.29..41.66 rows=5 width=53) (actual time=0.070..0.071 rows=1.00 loops=1)
+                                                Buffers: shared hit=7
+                                                ->  CTE Scan on target t  (cost=0.00..0.10 rows=5 width=32) (actual time=0.051..0.051 rows=1.00 loops=1)
+                                                      Storage: Memory  Maximum Storage: 17kB
+                                                      Buffers: shared hit=4
+                                                ->  Index Scan using document_org_id on document d_1  (cost=0.29..8.30 rows=1 width=58) (actual time=0.017..0.018 rows=1.00 loops=1)
+                                                      Index Cond: (org_id = t.target_id)
+                                                      Index Searches: 1
+                                                      Buffers: shared hit=3
+                                    ->  Incremental Sort  (cost=7.19..41.92 rows=6 width=53) (actual time=0.023..0.024 rows=0.00 loops=1)
+                                          Sort Key: t_1.target_id, h.hash
+                                          Presorted Key: t_1.target_id
+                                          Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                                          Buffers: shared hit=2
+                                          ->  Nested Loop  (cost=0.28..41.65 rows=6 width=53) (actual time=0.014..0.015 rows=0.00 loops=1)
+                                                Buffers: shared hit=2
+                                                ->  CTE Scan on target t_1  (cost=0.00..0.10 rows=5 width=32) (actual time=0.000..0.000 rows=1.00 loops=1)
+                                                      Storage: Memory  Maximum Storage: 17kB
+                                                ->  Index Scan using heading_org_id on heading h  (cost=0.28..8.30 rows=1 width=58) (actual time=0.013..0.013 rows=0.00 loops=1)
+                                                      Index Cond: (org_id = t_1.target_id)
+                                                      Index Searches: 1
+                                                      Buffers: shared hit=2
+                        ->  Index Scan using document_pkey on document d  (cost=0.29..8.30 rows=1 width=58) (actual time=0.009..0.009 rows=1.00 loops=1)
+                              Index Cond: (hash = d_1.hash)
+                              Filter: (org_id IS NOT NULL)
+                              Index Searches: 1
+                              Buffers: shared hit=3
+                  ->  Index Scan using placement_hash on placement p  (cost=0.29..0.40 rows=1 width=106) (actual time=0.013..0.013 rows=1.00 loops=1)
+                        Index Cond: (hash = d.hash)
+                        Filter: (environment = '1'::bigint)
+                        Index Searches: 1
+                        Buffers: shared hit=3
+    Planning:
+      Buffers: shared hit=424
+    Planning Time: 1.329 ms
+    Execution Time: 0.463 ms
