@@ -90,6 +90,12 @@ public:
     void add_read_routes(net::router& r);
 
     /**
+     * @brief Adds the six campaign write routes to @p r. A refused write
+     * answers invalid, not_found or conflict and writes nothing.
+     */
+    void add_write_routes(net::router& r);
+
+    /**
      * @brief What a request must pass before any route sees it, as the
      * gateway position needs: its secret when one is set, and a view this
      * service serves. A request without the gateway's headers takes the local

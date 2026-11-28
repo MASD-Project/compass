@@ -89,6 +89,7 @@ int run_serve(const types::invocation& i, std::ostream& out,
         serve::app::service service(s->service, pool);
         serve::net::router router;
         service.add_read_routes(router);
+        service.add_write_routes(router);
         serve::app::http_server server(router,
             [&service](serve::domain::http_request& r) {
                 return service.admit(r);

@@ -32,6 +32,8 @@
 #include "compass.serve/ops/views.hpp"
 #include "compass.serve/query/convert.hpp"
 #include "compass.serve/query/reads.hpp"
+#include "compass.serve/query/writes.hpp"
+#include "compass.serve/routes/campaign_writes_routes.hpp"
 #include "compass.serve/routes/document_queries_routes.hpp"
 #include "compass.serve/routes/testing_queries_routes.hpp"
 
@@ -44,13 +46,28 @@ using domain::refusal;
 using domain::http_status;
 
 /**
- * @brief Runs @p read, answering the queries' failures as the service's
+ * @brief The refusal that answers @p e, by its reason.
+ */
+refusal refusal_of(const query::rejected_write& e) {
+    using enum query::rejected_write::reason;
+    switch (e.why()) {
+    case not_found: return refusal::not_found(e.what());
+    case conflict: return {http_status::conflict, "conflict", e.what()};
+    case invalid: break;
+    }
+    return refusal::invalid(e.what());
+}
+
+/**
+ * @brief Runs @p query, answering the queries' failures as the service's
  * refusals.
  */
-template <typename Read>
-auto refusing(Read&& read) {
+template <typename Query>
+auto refusing(Query&& query) {
     try {
-        return read();
+        return query();
+    } catch (const query::rejected_write& e) {
+        throw refusal_of(e);
     } catch (const db::query::unknown_environment& e) {
         throw refusal(http_status::not_found, "unknown_environment",
                       std::string("The database holds ") + e.what() + ".");
@@ -289,6 +306,49 @@ void service::add_read_routes(net::router& r) {
                          })
                          .build();
     r.add_route(catalogue);
+}
+
+void service::add_write_routes(net::router& r) {
+    namespace m = messages;
+    routes::add_start_run(r, [this](const domain::caller& c, const m::start_run_request& q) {
+        return refusing([&] {
+            const auto lease = pool_.acquire();
+            return query::start_run(*lease, view_of(c), c, q);
+        });
+    });
+    routes::add_record_step_result(
+        r, [this](const domain::caller& c, const m::step_result_request& q) {
+            refusing([&] {
+                const auto lease = pool_.acquire();
+                query::record_step_result(*lease, view_of(c), c, q);
+            });
+        });
+    routes::add_finish_run(r, [this](const domain::caller& c, const m::finish_run_request& q) {
+        return refusing([&] {
+            const auto lease = pool_.acquire();
+            return query::finish_run(*lease, view_of(c), c, q);
+        });
+    });
+    routes::add_attach_screenshot(r, [this](const domain::caller& c,
+                                            const m::attach_request& q) {
+        return refusing([&] {
+            const auto lease = pool_.acquire();
+            return query::attach_screenshot(*lease, view_of(c), c, q);
+        });
+    });
+    routes::add_add_note(r, [this](const domain::caller& c, const m::add_note_request& q) {
+        return refusing([&] {
+            const auto lease = pool_.acquire();
+            return query::add_note(*lease, view_of(c), c, settings_.note_kinds, q);
+        });
+    });
+    routes::add_address_note(r, [this](const domain::caller& c,
+                                       const m::address_note_request& q) {
+        refusing([&] {
+            const auto lease = pool_.acquire();
+            query::address_note(*lease, view_of(c), c, q);
+        });
+    });
 }
 
 std::string catalogue_json(const net::router& r) {

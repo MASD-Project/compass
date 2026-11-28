@@ -2,7 +2,7 @@
 :ID: 8D892211-DC91-40C4-A49F-8DFD460BE6CD
 :END:
 #+title: Compass configuration
-#+description: The configuration compass reads at the root of this repository: the output root, the contract directory, which codecs run with which options, and what compass serve listens on and serves.
+#+description: The configuration compass reads at the root of this repository: the output root, the contract directory, which codecs run with which options, what compass serve listens on and serves, and the kinds a test campaign note may have.
 #+type: meta
 #+level: cross
 #+filetags: :meta:configuration:compass:
@@ -85,3 +85,15 @@ no gateway secret, a request that names none reads through =team=.
 | team      | all                    |
 | knowledge | type: knowledge manual |
 | public    | audience: user         |
+
+* Note kinds
+
+The kinds a test campaign note may have, one a row. =add_note= refuses any
+other kind, and with no table it refuses every note.
+
+| kind       | meaning                                               |
+|------------+-------------------------------------------------------|
+| defect     | The product does not do what the scenario says.       |
+| question   | The tester needs an answer before going on.           |
+| scenario   | The scenario itself is wrong, unclear or out of date. |
+| suggestion | A change the tester proposes, not a defect.           |

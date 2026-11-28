@@ -23,8 +23,10 @@ describes and the alignment design with ORE Studio's HTTP and MCP revises.
 Its routes and MCP tools are to be generated from the operation models in
 =modeling/=, which state each request and response message, the route that
 reaches it and the route's place in the catalogue, as ORE Studio's routes
-declare theirs. The query functions that answer stay hand-written in
-=compass.db=; a route and a tool bind a request and call one of them.
+declare theirs. The query functions that answer are hand-written: the
+campaign writes and the reads of documents, runs and notes here, in
+=query/=, search, facets and the sprint in =compass.db=. A route and a tool
+bind a request and call one of them.
 
 The models are written ahead of the code, so the JSON codecs and the service
 templates have a complete description to generate from.
@@ -37,10 +39,11 @@ The design puts the query layer in =compass.serve=; it was built in
 [[id:6BA0459B-525A-464F-954D-B0E83E83B92D][masd.cpp.protocol]] facet, in
 =compass::serve::messages=, which the models state as =#+namespace:=, so
 they do not collide with the hand-written structs of the same names in
-=compass::db::types=. Until the HTTP task moves the queries here or maps
-each generated message to the hand-written one, the queries keep taking
-the hand-written structs. The routes stay here either way, so =compass.db=
-never depends on the HTTP server's libraries.
+=compass::db::types=. The campaign writes take the messages and the caller
+(=query/writes.hpp=), so their hand-written structs are gone; search, facets
+and the sprint still take =compass.db='s, which =query/convert.hpp= maps.
+The routes stay here either way, so =compass.db= never depends on the HTTP
+server's libraries.
 
 * Inputs
 
@@ -69,7 +72,12 @@ it writes and that its schema allows it.
 
 * Entry points
 
-None yet.
+| Path | Role |
+|------+------|
+| =include/compass.serve/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_write_routes=; =connection_pool=. |
+| =include/compass.serve/query/reads.hpp= | The reads of documents, backlinks, environments, a run and a campaign's notes. |
+| =include/compass.serve/query/writes.hpp= | =start_run=, =record_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =rejected_write=. Each takes the caller and records one =activity.action= row. |
+| =tests/query_writes_tests.cpp= | Each write and its refusals through the router: no subject, invalid, not found and conflict, the environment and the view, the action rows, screenshots stored once, states moved by recorded runs. |
 
 * Dependencies
 

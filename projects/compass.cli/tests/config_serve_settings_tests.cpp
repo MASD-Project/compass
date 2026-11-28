@@ -21,6 +21,7 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -44,7 +45,14 @@ constexpr std::string_view page =
     "| view   | documents      |\n"
     "|--------+----------------|\n"
     "| team   | all            |\n"
-    "| guides | type: knowledge |\n";
+    "| guides | type: knowledge |\n"
+    "\n"
+    "* Note kinds\n"
+    "\n"
+    "| kind     | meaning                   |\n"
+    "|----------+---------------------------|\n"
+    "| defect   | The product is wrong.     |\n"
+    "| question | The tester needs an answer. |\n";
 
 }
 
@@ -62,6 +70,7 @@ TEST_CASE("serve reads its address, link template and views from the page, and "
     REQUIRE(s->service.views.size() == 2);
     CHECK(s->service.views[1].name == "guides");
     CHECK(s->service.views[1].documents == "type: knowledge");
+    CHECK(s->service.note_kinds == std::vector<std::string>{"defect", "question"});
     CHECK(s->database == "dbname=compass");
     CHECK(s->service.gateway_secret == "s3cret");
     CHECK_FALSE(s->service.local_view);
@@ -81,6 +90,7 @@ TEST_CASE("serve's listen address is the flag, else the local settings', else th
     CHECK(bare->server.address == "127.0.0.1");
     CHECK(bare->server.port == 8080);
     CHECK(bare->service.views.size() == 3);
+    CHECK(bare->service.note_kinds.empty());
 }
 
 TEST_CASE("serve with no gateway secret reads a request that names no view as the "
@@ -107,4 +117,9 @@ TEST_CASE("serve refuses a listen address, a setting or a view it cannot use",
                                            {}, "", "ana")
                    .error(),
                ContainsSubstring("the view odd"));
+    CHECK_THAT(config::read_serve_settings("* Note kinds\n\n| kind | meaning |\n|-+-|\n"
+                                           "| defect | a |\n| defect | b |\n",
+                                           {}, "", "ana")
+                   .error(),
+               ContainsSubstring("'defect' twice"));
 }

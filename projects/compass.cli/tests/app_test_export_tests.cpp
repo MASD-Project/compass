@@ -28,8 +28,8 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include "compass.cli/app/application.hpp"
 #include "compass.db/io/connection.hpp"
-#include "compass.db/query/campaign.hpp"
 #include "compass.db/query/campaign_export.hpp"
+#include "compass.serve/query/writes.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
 #include "scoped_git_repo.hpp"
 
@@ -38,6 +38,15 @@ namespace {
 namespace fs = std::filesystem;
 using namespace compass::cli;
 using tests::scoped_git_repo;
+namespace messages = compass::serve::messages;
+namespace writes = compass::serve::query;
+
+const compass::db::types::view_filter all{"true"};
+
+compass::serve::domain::caller as(std::string subject,
+    std::optional<std::string> actor = std::nullopt) {
+    return {"team", std::move(subject), std::move(actor)};
+}
 using Catch::Matchers::ContainsSubstring;
 
 struct outcome {
@@ -90,32 +99,31 @@ struct campaign_repo {
         REQUIRE(command({"db", "init", "--database", database}).status == 0);
         REQUIRE(command({"sync", "--environment", "main"}).status == 0);
 
-        compass::db::types::start_run_request start;
+        messages::start_run_request start;
         start.environment = "main";
         start.scenario_id = "SC-1";
-        start.tester = "ana";
-        const auto run = compass::db::query::start_run(c, start);
+        const auto run = writes::start_run(c, all, as("ana"), start);
         campaign = run.campaign;
-        using compass::db::types::step_outcome;
+        using messages::step_outcome;
         for (const auto result : {step_outcome::pass, step_outcome::fail}) {
-            compass::db::types::step_result_request r;
+            messages::step_result_request r;
+            r.environment = "main";
             r.run = run.run;
             r.step_ord = result == step_outcome::pass ? 0 : 1;
             r.outcome = result;
-            r.tester = "ana";
-            compass::db::query::record_step_result(c, r);
+            writes::record_step_result(c, all, as("ana"), r);
         }
-        compass::db::types::attach_request a;
+        messages::attach_request a;
+        a.environment = "main";
         a.run = run.run;
         a.step_ord = 1;
         a.media_type = "image/png";
-        a.bytes = "\x89PNG\r\n\x1a\n";
-        a.tester = "ana";
-        compass::db::query::attach_screenshot(c, a);
-        compass::db::types::finish_run_request f;
+        a.bytes.bytes = "\x89PNG\r\n\x1a\n";
+        static_cast<void>(writes::attach_screenshot(c, all, as("ana"), a));
+        messages::finish_run_request f;
+        f.environment = "main";
         f.run = run.run;
-        f.tester = "ana";
-        compass::db::query::finish_run(c, f);
+        static_cast<void>(writes::finish_run(c, all, as("ana"), f));
     }
 
     outcome command(std::vector<std::string> args) const {
@@ -193,14 +201,14 @@ TEST_CASE("test export keeps the page's path and :ID: when the campaign "
     REQUIRE(s.export_main().status == app::exit_success);
     const auto first = scoped_git_repo::read_file(s.at(page_path));
 
-    compass::db::types::add_note_request n;
+    messages::add_note_request n;
+    n.environment = "main";
     n.campaign = s.campaign;
     n.scenario_id = "SC-1";
     n.step_ord = 1;
     n.kind = "defect";
     n.text = "The list is empty.";
-    n.tester = "ben";
-    const auto note = compass::db::query::add_note(s.c, {{"defect"}}, n);
+    const auto note = writes::add_note(s.c, all, as("ben"), {"defect"}, n).note;
 
     const auto r = s.export_main();
     CHECK(r.out == "compass: wrote " + page_path + "\ncompass: exported 1 "
@@ -240,11 +248,10 @@ TEST_CASE("test export --story writes only that story's campaign",
         "| Parent story | [[id:STORY-2][Story: Two]] |\n\n"
         "* Steps\n\n** Look\n\n- Look at it.\n");
     REQUIRE(s.command({"sync", "--environment", "main"}).status == 0);
-    compass::db::types::start_run_request start;
+    messages::start_run_request start;
     start.environment = "main";
     start.scenario_id = "SC-2";
-    start.tester = "ben";
-    REQUIRE(compass::db::query::start_run(s.c, start).campaign == 2);
+    REQUIRE(writes::start_run(s.c, all, as("ben"), start).campaign == 2);
 
     const auto r = s.command({"test", "export", "--environment", "main",
         "--story", "STORY-2"});
@@ -293,12 +300,12 @@ TEST_CASE("an export marks its campaigns exported at the time of its "
     const auto snapshot = compass::db::query::read_campaigns(s.c, "main",
         std::nullopt);
     REQUIRE(snapshot.campaigns.size() == 1);
-    compass::db::types::add_note_request n;
+    messages::add_note_request n;
+    n.environment = "main";
     n.campaign = s.campaign;
     n.kind = "defect";
     n.text = "Recorded after the snapshot.";
-    n.tester = "ben";
-    compass::db::query::add_note(s.c, {{"defect"}}, n);
+    static_cast<void>(writes::add_note(s.c, all, as("ben"), {"defect"}, n));
     const std::vector<std::int64_t> ids{s.campaign};
     compass::db::query::mark_exported(s.c, ids, snapshot.taken_at);
     CHECK(s.c.exec("SELECT exported_at = $1::timestamptz "
@@ -306,4 +313,37 @@ TEST_CASE("an export marks its campaigns exported at the time of its "
     CHECK(s.c.exec("SELECT c.exported_at < n.created_at "
         "FROM activity.campaign c JOIN activity.note n ON n.campaign = c.id")
               .value(0, 0) == "t");
+}
+
+TEST_CASE("test export names the agent beside the person on each run and "
+    "note an agent touched, and no agent where the person acted",
+    "[app][test_export]") {
+    campaign_repo s;
+    messages::add_note_request n;
+    n.environment = "main";
+    n.campaign = s.campaign;
+    n.kind = "defect";
+    n.text = "Found by an agent.";
+    const auto note = writes::add_note(s.c, all,
+        as("ben", "mcp:claude-code"), {"defect"}, n).note;
+    messages::address_note_request a;
+    a.environment = "main";
+    a.note = note;
+    writes::address_note(s.c, all, as("ana", "agent:G-7"), a);
+    messages::add_note_request own = n;
+    own.text = "Found by the person.";
+    static_cast<void>(writes::add_note(s.c, all, as("ana", "ana"), {"defect"},
+        own));
+
+    REQUIRE(s.export_main().status == app::exit_success);
+    const auto page = scoped_git_repo::read_file(s.at(page_path));
+    const auto agent_note = page.substr(page.find("Note " +
+        std::to_string(note) + " on"));
+    CHECK_THAT(agent_note.substr(0, agent_note.find("#+begin_example")),
+        ContainsSubstring("| Agents       | mcp\xE2\x80\x8B:claude-code, agent\xE2\x80\x8B:G-7 |"));
+    const auto run = page.substr(page.find("*** Run 1"));
+    CHECK_THAT(run.substr(0, run.find("\n*** ", 1)), !ContainsSubstring("Agents"));
+    const auto person = page.substr(page.find("Note " +
+        std::to_string(note + 1) + " on"));
+    CHECK_THAT(person, !ContainsSubstring("Agents"));
 }
