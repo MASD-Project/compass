@@ -45,9 +45,10 @@ using Catch::Matchers::ContainsSubstring;
 namespace db = compass::db;
 
 std::string page(std::string_view id, std::string_view type, std::string_view title,
-                 std::string_view audience, std::string_view body) {
+                 std::string_view audience, std::string_view body,
+                 std::string_view header = "") {
     std::string out = ":PROPERTIES:\n:ID: " + std::string(id) + "\n:END:\n#+title: " +
-        std::string(title) + "\n#+type: " + std::string(type) + "\n";
+        std::string(title) + "\n#+type: " + std::string(type) + "\n" + std::string(header);
     if (!audience.empty())
         out += "#+audience: " + std::string(audience) + "\n";
     return out + "\n" + std::string(body) + "\n";
@@ -63,9 +64,12 @@ std::string scenario(std::string_view id, std::string_view story, std::string_vi
 
 /*
  * The corpus of environment main. The public view, audience: user, sees
- * STORY-PUB, its scenario SC-PUB and the guide; team sees every page,
- * STORY-PUB's scenario SC-HID too. The guide links to STORY-PUB and to
- * STORY-1, and to the heading PLAN-PUB of STORY-PUB.
+ * STORY-PUB, its scenario SC-PUB, the guide and SPRINT-1, the started sprint
+ * of STORY-PUB and STORY-1; team sees every page,
+ * STORY-PUB's scenario SC-HID too. The guide, tagged howto, links to
+ * STORY-PUB and to STORY-1, to the heading PLAN-PUB of STORY-PUB, and by
+ * path to SC-PUB and SC-HID. Environment other places the same pages and
+ * holds no run or campaign.
  */
 struct corpus final {
     std::string conninfo;
@@ -101,15 +105,22 @@ const corpus& seeded() {
                                              compass::org::types::view(t)));
     };
     add(page("STORY-PUB", "story", "Publish the guide", "user",
-             "A story users see.\n\n* Plan\n:PROPERTIES:\n:ID: PLAN-PUB\n:END:\n\nWrite it."));
-    add(page("STORY-1", "story", "Tune the index", "", "A story for the team."));
+             "A story users see, in [[id:SPRINT-1][the sprint]].\n\n* Plan\n:PROPERTIES:\n:ID: PLAN-PUB\n:END:\n\nWrite it."));
+    add(page("STORY-1", "story", "Tune the index", "",
+             "A story for the team, in [[id:SPRINT-1][the sprint]]."));
     add(scenario("SC-PUB", "STORY-PUB", "user"));
     add(scenario("SC-1", "STORY-1", ""));
     add(scenario("SC-HID", "STORY-PUB", ""));
     add(page("GUIDE", "knowledge", "The guide", "user",
              "See [[id:STORY-PUB][the published story]], [[id:PLAN-PUB][its plan]] and "
-             "[[id:STORY-1][the index]].\n\n"
-             "* Usage\n\nRead it."));
+             "[[id:STORY-1][the index]]; the scenarios [[file:p12.org][in public]] and "
+             "[[file:p14.org][in hiding]].\n\n"
+             "* Usage\n\nRead it.",
+             "#+filetags: :howto:\n"));
+    add(page("SPRINT-1", "sprint", "Sprint 1", "user",
+             "This page documents a sprint.\n\n* Status\n\n| Field | Value |\n"
+             "|-------+-------|\n| State | STARTED |",
+             "#+created: 2026-11-01\n"));
     std::vector<db::types::placement> placed;
     for (std::size_t i = 0; i < documents.size(); ++i)
         placed.push_back({"doc/p" + std::to_string(10 + i) + ".org", documents[i].hash});
@@ -117,6 +128,10 @@ const corpus& seeded() {
     e.name = "main";
     e.root = "/work/main";
     db::io::write_environment(c, e, documents, placed);
+    db::types::environment other;
+    other.name = "other";
+    other.root = "/work/other";
+    db::io::write_environment(c, other, documents, placed);
 
     const db::types::view_filter all{"true"};
     const domain::caller ana{"team", "ana", std::nullopt};
@@ -152,13 +167,16 @@ const corpus& seeded() {
 
 /// A router answering the read routes from the seeded database.
 struct reads final {
-    explicit reads(const corpus& data) : pool(data.conninfo), s(settings(), pool) {
+    explicit reads(const corpus& data,
+                   std::vector<types::view_definition> views = ops::default_views())
+        : pool(data.conninfo)
+        , s(settings(std::move(views)), pool) {
         s.add_read_routes(router);
     }
 
-    static types::settings settings() {
+    static types::settings settings(std::vector<types::view_definition> views) {
         types::settings out;
-        out.views = ops::default_views();
+        out.views = std::move(views);
         return out;
     }
 
@@ -166,6 +184,7 @@ struct reads final {
         domain::http_request req;
         req.target = target;
         req.headers["compass-view"] = view;
+        req.headers["host"] = "localhost";
         const auto path = req.target.substr(0, req.target.find('?'));
         const auto route = router.match(req.method, path, req.path_params);
         REQUIRE(route);
@@ -190,11 +209,11 @@ TEST_CASE("documents lists the pages the view sees, filtered and paged", "[serve
     reads r(data);
     const auto team = r.get("/v1/main/documents");
     REQUIRE(team.status == domain::http_status::ok);
-    CHECK_THAT(team.body, ContainsSubstring("\"total\":6"));
+    CHECK_THAT(team.body, ContainsSubstring("\"total\":7"));
     CHECK_THAT(team.body, ContainsSubstring("Tune the index"));
 
     const auto pub = r.get("/v1/main/documents", "public");
-    CHECK_THAT(pub.body, ContainsSubstring("\"total\":3"));
+    CHECK_THAT(pub.body, ContainsSubstring("\"total\":4"));
     CHECK_THAT(pub.body, ContainsSubstring("Publish the guide"));
     CHECK(pub.body.find("Tune the index") == std::string::npos);
 
@@ -222,6 +241,9 @@ TEST_CASE("document answers a page's source or its HTML, and only in a view that
     CHECK_THAT(html.body, ContainsSubstring("/docs/STORY-PUB#PLAN-PUB"));
     CHECK(html.body.find("/docs/STORY-1") == std::string::npos);
     CHECK_THAT(r.get("/v1/main/documents/GUIDE").body, ContainsSubstring("/docs/STORY-1"));
+    CHECK_THAT(html.body, ContainsSubstring("/docs/SC-PUB"));
+    CHECK(html.body.find("/docs/SC-HID") == std::string::npos);
+    CHECK_THAT(r.get("/v1/main/documents/GUIDE").body, ContainsSubstring("/docs/SC-HID"));
 
     const auto hidden = r.get("/v1/main/documents/STORY-1", "public");
     CHECK(hidden.status == domain::http_status::not_found);
@@ -243,15 +265,28 @@ TEST_CASE("backlinks lists the pages that link to a document, as the view sees t
           domain::http_status::not_found);
     const auto pub = r.get("/v1/main/documents/STORY-PUB/backlinks", "public");
     CHECK_THAT(pub.body, ContainsSubstring("the published story"));
+    CHECK_THAT(pub.body, ContainsSubstring("SC-PUB"));
+    CHECK(pub.body.find("SC-HID") == std::string::npos);
+    CHECK_THAT(r.get("/v1/main/documents/STORY-PUB/backlinks").body,
+               ContainsSubstring("SC-HID"));
 }
 
-TEST_CASE("environments lists each environment and the pages it places", "[serve][query]") {
+TEST_CASE("environments lists the environments the view sees a page of, counting "
+          "only those pages, and names no checkout or commit", "[serve][query]") {
     const auto& data = seeded();
-    reads r(data);
+    reads r(data, {{"team", "all"}, {"public", "audience: user"}, {"none", "type: nothing"}});
     const auto e = r.get("/v1/environments");
     REQUIRE(e.status == domain::http_status::ok);
-    CHECK_THAT(e.body, ContainsSubstring("\"name\":\"main\""));
-    CHECK_THAT(e.body, ContainsSubstring("\"documents\":6"));
+    CHECK_THAT(e.body, ContainsSubstring("{\"name\":\"main\",\"kind\":\"worktree\""));
+    CHECK_THAT(e.body, ContainsSubstring("\"name\":\"other\""));
+    CHECK_THAT(e.body, ContainsSubstring("\"documents\":7"));
+    CHECK(e.body.find("/work/") == std::string::npos);
+    CHECK(e.body.find("root") == std::string::npos);
+    CHECK(e.body.find("head") == std::string::npos);
+    const auto pub = r.get("/v1/environments", "public");
+    CHECK_THAT(pub.body, ContainsSubstring("\"documents\":4"));
+    CHECK(pub.body.find("\"documents\":7") == std::string::npos);
+    CHECK(r.get("/v1/environments", "none").body == "{\"environments\":[]}");
     CHECK(r.get("/v1/nowhere/documents").status == domain::http_status::not_found);
     CHECK_THAT(r.get("/v1/nowhere/documents").body,
                ContainsSubstring("The database holds no environment named nowhere."));
@@ -272,6 +307,8 @@ TEST_CASE("run answers a run and its steps only to a view that sees its scenario
     const auto pub = r.get("/v1/main/runs/" + std::to_string(data.public_run), "public");
     CHECK(pub.status == domain::http_status::ok);
     CHECK(r.get("/v1/main/runs/999999").status == domain::http_status::not_found);
+    CHECK(r.get("/v1/other/runs/" + std::to_string(data.team_run)).status ==
+          domain::http_status::not_found);
 }
 
 TEST_CASE("notes answers a campaign's notes to a view that sees its story, but a "
@@ -294,4 +331,52 @@ TEST_CASE("notes answers a campaign's notes to a view that sees its story, but a
         "/v1/main/campaigns/" + std::to_string(data.team_campaign) + "/notes";
     CHECK_THAT(r.get(team_notes).body, ContainsSubstring("The index is stale."));
     CHECK(r.get(team_notes, "public").status == domain::http_status::not_found);
+    CHECK(r.get("/v1/other/campaigns/" + std::to_string(data.team_campaign) + "/notes")
+              .status == domain::http_status::not_found);
+}
+
+TEST_CASE("a view's conditions are literals, split at semicolons, and tag matches a "
+          "filetag", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data, {{"sly", "type: story' OR 'a' = 'a"},
+                   {"two", "type: story; audience: user"},
+                   {"tagged", "tag: howto other"}});
+    const auto sly = r.get("/v1/main/documents", "sly");
+    REQUIRE(sly.status == domain::http_status::ok);
+    CHECK_THAT(sly.body, ContainsSubstring("\"total\":0"));
+    const auto two = r.get("/v1/main/documents", "two");
+    CHECK_THAT(two.body, ContainsSubstring("\"total\":1"));
+    CHECK_THAT(two.body, ContainsSubstring("Publish the guide"));
+    const auto tagged = r.get("/v1/main/documents", "tagged");
+    CHECK_THAT(tagged.body, ContainsSubstring("\"total\":1"));
+    CHECK_THAT(tagged.body, ContainsSubstring("The guide"));
+}
+
+TEST_CASE("search, facets and testing answer only what the view sees", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto team = r.get("/v1/main/search?q=index");
+    REQUIRE(team.status == domain::http_status::ok);
+    CHECK_THAT(team.body, ContainsSubstring("STORY-1"));
+    const auto pub = r.get("/v1/main/search?q=index", "public");
+    REQUIRE(pub.status == domain::http_status::ok);
+    CHECK(pub.body.find("STORY-1") == std::string::npos);
+
+    CHECK_THAT(r.get("/v1/main/facets").body, ContainsSubstring("\"documents\":7"));
+    CHECK_THAT(r.get("/v1/main/facets", "public").body, ContainsSubstring("\"documents\":4"));
+
+    const auto testing = r.get("/v1/main/testing", "public");
+    REQUIRE(testing.status == domain::http_status::ok);
+    CHECK_THAT(testing.body, ContainsSubstring("SC-PUB"));
+    CHECK(testing.body.find("SC-1") == std::string::npos);
+    CHECK(testing.body.find("SC-HID") == std::string::npos);
+    const auto all_testing = r.get("/v1/main/testing");
+    CHECK_THAT(all_testing.body, ContainsSubstring("SC-HID"));
+    CHECK_THAT(all_testing.body, ContainsSubstring("SC-1"));
+
+    const auto sprint = r.get("/v1/main/sprint", "public");
+    REQUIRE(sprint.status == domain::http_status::ok);
+    CHECK_THAT(sprint.body, ContainsSubstring("Publish the guide"));
+    CHECK(sprint.body.find("Tune the index") == std::string::npos);
+    CHECK_THAT(r.get("/v1/main/sprint").body, ContainsSubstring("Tune the index"));
 }

@@ -25,14 +25,12 @@
 #ifndef COMPASS_SERVE_DOMAIN_ROUTE_HPP
 #define COMPASS_SERVE_DOMAIN_ROUTE_HPP
 
-#include "compass.serve/domain/body_sink.hpp"
 #include "compass.serve/domain/http_method.hpp"
 #include "compass.serve/domain/http_request.hpp"
 #include "compass.serve/domain/http_response.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <cstdint>
 #include <functional>
-#include <memory>
 #include <optional>
 #include <regex>
 #include <string>
@@ -180,19 +178,6 @@ struct route final {
     std::string input_schema;
 
     /**
-     * @brief Says the body of this route is a stream, and where it goes.
-     *
-     * Empty means the body is read into the request, which is what every JSON
-     * route wants. A route that takes an object states a factory instead: the
-     * session reads the body in chunks straight into the sink the factory
-     * returns, so the object never sits in memory.
-     *
-     * The factory sees the request before its body has been read, which is what
-     * lets a route that takes an object name the object from its path.
-     */
-    std::function<std::unique_ptr<body_sink>(const http_request&)> sink;
-
-    /**
      * @brief The most this route will read for one request body, in bytes.
      *
      * Zero means the server's default applies. A route that accepts an upload
@@ -200,14 +185,6 @@ struct route final {
      * a refusal and not the server's memory.
      */
     std::uint64_t max_body_size = 0;
-
-    /**
-     * @brief The rate policy this route runs under, by name.
-     *
-     * Empty means the default for the route's authentication position. Routes
-     * that name the same policy share its budget.
-     */
-    std::string rate_policy;
 
     /**
      * @brief The route's place in the catalogue, and its documentation.

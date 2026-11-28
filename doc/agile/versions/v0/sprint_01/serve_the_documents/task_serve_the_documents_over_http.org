@@ -54,7 +54,7 @@ and every write records its subject and actor in =activity.action=. See
 * Plan
 
 The task lands in two pull requests: the reads, then the writes. Steps 1
-to 4 are the reads; 5 to 8 the writes.
+to 5 are the reads; 6 to 9 the writes.
 
 1. *Routes from the models.* The =masd.cpp.http-routes= facet writes, per
    routed request of an operation model, a handler type, a binder and an
@@ -78,20 +78,44 @@ to 4 are the reads; 5 to 8 the writes.
    database, gateway secret and an address of its own from the local
    settings, =#+database:=, =#+serve_secret:= and =#+serve_listen:=. With no
    secret there is no gateway, and a request that names no view reads as
-   the git user through =team=. SIGINT or SIGTERM stops accepting, lets the
-   open connections finish for up to five seconds and exits 0.
-4. *Tests on a real database.* The serve suite answers every query of
+   the git user through =team=. So with no secret =compass serve= refuses to
+   start on an address that is not loopback, or when =* Views= declares no
+   =team=, and answers only a =Host= of =localhost= or a loopback address,
+   which stops a web page reaching it by DNS rebinding. The secret is
+   compared in constant time. The command refuses to start when the
+   router's start-up gates refuse a route. SIGINT or SIGTERM stops
+   accepting, answers the requests in flight with =Connection: close=, lets
+   the open connections finish for up to five seconds and exits 0.
+4. *The server's limits.* The server reads a request's header and admits it
+   before it looks up the route or reads the body, so a caller without the
+   secret learns no route and sends no body. It refuses a repeated =Host= or
+   =Compass-= header with 400. It reads the body up to the route's
+   =:max_body_size:=, else 1 MiB, and answers 413 to a longer one, stated or
+   chunked. Four threads read and write the connections; the handlers run
+   on eight workers, so a slow statement holds no connection's thread and
+   at most eight statements, and eight pooled connections, are in use at
+   once. A pooled connection runs under a 15 s =statement_timeout=, a
+   broken one is dropped and the read retried once on a new connection, so
+   the service recovers when the database restarts. Above 256 open
+   connections a new one is closed unanswered, and a failed accept waits
+   100 ms before the next. Every 5xx is written to standard error, with
+   what failed and the route's tool. A =limit= is at most 100, and a
+   parameter that is not UTF-8 text is refused with 400.
+5. *Tests on a real database.* The serve suite answers every query of
    =reads.cpp= through the router against the throwaway =initdb= cluster.
    The cluster's socket moves under =/tmp= when =TMPDIR= is too long for a
-   socket path, and is named by port 54329, never 5432.
-5. *=activity.action=.* An entity model, =compass.db.action=, with the
+   socket path, and is named by port 54329, never 5432. Its directory is
+   mode 0700 and the socket 0700, because the superuser is trusted on it;
+   a test runs the fallback. The server's own suite drives =http_server=
+   over loopback sockets.
+6. *=activity.action=.* An entity model, =compass.db.action=, with the
    =activity-record= profile, generates the table into =schema.sql= and the
    row =action_row=; migration 3 creates the same table by hand, because
    migrations 1 and 2 shipped in v0.0.13 and are frozen. One row per write:
    =at=, =operation=, =subject=, a nullable =actor=, and the =run=, =note=,
    =step_ord= and =attachment= it touched, each a foreign key, so nothing a
    write touched can be deleted under its record.
-6. *The writes move to the messages.* The six writes leave
+7. *The writes move to the messages.* The six writes leave
    =compass.db/query/campaign.hpp= for =compass.serve/query/writes.hpp=, and
    take the generated message and the caller, never a =tester= field.
    =compass.db/types/campaign.hpp= is deleted: every struct of it but
@@ -101,12 +125,12 @@ to 4 are the reads; 5 to 8 the writes.
    of its environment inside the caller's view, as the reads do, and adds
    its =activity.action= row in its own transaction. =compass-bench
    campaign= and the tests call the new writes.
-7. *The handlers.* =service::add_write_routes= wires each write to its
+8. *The handlers.* =service::add_write_routes= wires each write to its
    generated route. A =rejected_write= answers =invalid= 400, =not_found=
    404 or =conflict= 409, as =compass.serve.errors= maps them; an unknown
    environment answers =unknown_environment= 404; a request with no
    =Compass-Subject= is refused =no_subject= 401 before it binds.
-8. *Note kinds and the export.* =compass serve= reads the =* Note kinds=
+9. *Note kinds and the export.* =compass serve= reads the =* Note kinds=
    table of =.compass.org=, one kind a row, and refuses a blank or repeated
    kind. =compass test export= writes an =Agents= row on each run and note
    an agent touched, the actors of its =activity.action= rows that differ
@@ -135,6 +159,8 @@ task and name that file in the Command column.
 | ORE Studio's generated output, main's binary against this branch's | 34524 files each, one tree hash, =diff -r= finds no file that differs | =evidence/ore_generate_unchanged.sh=, output in =evidence/ore_generate_unchanged.txt= | =9ef83a75= against =7d66278e= |
 | The full test suite | 1902 of 1902 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =9ef83a75= |
 | =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at the merge base | the command | =9ef83a75= |
+| The review's probes, rerun over compass's own =doc/= | wildcard listen with no secret refused, exit 2; =Host: evil.example= 403; a repeated =Compass-View= 400; =limit=4294967295= 400; =q=%ff%fe= and =q=%00= 400; a 2 MiB body with =Content-Length= 413; =public= sees no environment; six reads after =pg_ctl restart= all 200; above 256 idle connections a new one is reset, and served again once they close | =evidence/serve_review_setup.sh= and =serve_review_probe.sh=, output in =evidence/serve_review_probe.txt=; =serve_review_probe2.sh= for the restart alone | review-fix |
+| The review's surviving mutations, and the new code's | 21 of 21 caught; the secret's length term and the connection cap survived the first run, and their tests were tightened until they caught them | =evidence/serve_review_mutations.py=, output in =evidence/serve_review_mutations.txt= | review-fix |
 
 * Notes
 

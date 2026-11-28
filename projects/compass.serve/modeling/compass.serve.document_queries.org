@@ -10,7 +10,7 @@
 #+brief: The document service's reads of the corpus.
 #+filetags: :model:operation:serve:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 The questions an agent, a page or a gateway asks of an environment's
 documents, over HTTP and MCP. Each request message states its route, its
@@ -164,7 +164,8 @@ Only sections of documents matching these conditions.
 :http_in:  query
 :END:
 
-The most hits to answer.
+The most hits to answer, at most 100; a larger limit is refused as
+=invalid=.
 
 *** offset
 :PROPERTIES:
@@ -510,7 +511,8 @@ Only documents matching these conditions.
 :http_in:  query
 :END:
 
-The most documents to answer.
+The most documents to answer, at most 100; a larger limit is refused as
+=invalid=.
 
 *** offset
 :PROPERTIES:
@@ -692,11 +694,15 @@ The link's description, or its path when it has none.
 :caller:      view
 :END:
 
-Every environment of the repository, by name, with when each was last synced.
+Every environment of the repository in which the caller's view sees at least
+one document, by name, with when each was last synced. A view that sees none
+of an environment's documents is not told the environment exists, and a view
+that sees no documents at all gets an empty list.
 
 ** environment_summary
 
-An environment as the database holds it.
+An environment as the caller's view sees it. Its checkout and commit are left
+out: they name the machine and the history, which no view is entitled to.
 
 *** name
 :PROPERTIES:
@@ -711,20 +717,6 @@ An environment as the database holds it.
 
 What the environment is a copy of.
 
-*** root
-:PROPERTIES:
-:cpp_type: std::string
-:END:
-
-The checkout of a worktree; empty for a release.
-
-*** head
-:PROPERTIES:
-:cpp_type: std::string
-:END:
-
-The commit its files are at, empty when unknown.
-
 *** synced_at
 :PROPERTIES:
 :cpp_type: std::string
@@ -738,7 +730,7 @@ When it was last synced, empty when never.
 :default:  0
 :END:
 
-How many paths it places.
+How many of the paths it places hold a document the view sees.
 
 ** list_environments_response
 

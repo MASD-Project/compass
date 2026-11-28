@@ -32,7 +32,6 @@ add_library(${lib_target_name}
     net/answer.cpp
     net/binding.cpp
     net/router.cpp
-    openapi/endpoint_registry.cpp
     ops/views.cpp
     query/convert.cpp
     query/reads.cpp

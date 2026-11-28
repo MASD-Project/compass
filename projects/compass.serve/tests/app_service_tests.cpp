@@ -84,9 +84,19 @@ TEST_CASE("a request is admitted only with a view the service serves and "
     CHECK(refused->status == domain::http_status::forbidden);
     req.headers["compass-secret"] = "s3cret";
     CHECK_FALSE(guarded.admit(req));
+    for (const auto& wrong : {std::string("s3cre"), std::string("s3cret!"),
+                              std::string("S3cret"), std::string(),
+                              std::string("s3cret\0", 7)}) {
+        req.headers["compass-secret"] = wrong;
+        CHECK(guarded.admit(req));
+    }
+    req.headers["compass-secret"] = "s3cret";
+    req.headers["host"] = "evil.example";
+    CHECK_FALSE(guarded.admit(req));
 
     const app::service open(settings(), unreachable_pool());
     domain::http_request none;
+    none.headers["host"] = "127.0.0.1:8080";
     const auto no_view = open.admit(none);
     REQUIRE(no_view);
     CHECK(no_view->status == domain::http_status::unauthorized);
@@ -99,9 +109,33 @@ TEST_CASE("a request is admitted only with a view the service serves and "
     local.local_subject = "dev";
     const app::service at_home(local, unreachable_pool());
     domain::http_request bare;
+    bare.headers["host"] = "localhost:8080";
     CHECK_FALSE(at_home.admit(bare));
     CHECK(bare.headers.at("compass-view") == "team");
     CHECK(bare.headers.at("compass-subject") == "dev");
+}
+
+TEST_CASE("a service with no gateway answers only a Host that names this machine",
+          "[serve][app]") {
+    auto local = settings();
+    local.local_view = "team";
+    const app::service at_home(local, unreachable_pool());
+    for (const auto* host : {"localhost", "LocalHost:8080", "127.0.0.1", "127.0.0.1:9",
+                             "127.1.2.3:80", "[::1]", "[::1]:8080"}) {
+        domain::http_request req;
+        req.headers["host"] = host;
+        INFO(host);
+        CHECK_FALSE(at_home.admit(req));
+    }
+    for (const auto* host : {"", "evil.example", "evil.example:8080", "localhost.evil.example",
+                             "10.0.0.1:8080", "[::2]:8080", "[::1"}) {
+        domain::http_request req;
+        req.headers["host"] = host;
+        INFO(host);
+        const auto refused = at_home.admit(req);
+        REQUIRE(refused);
+        CHECK(refused->status == domain::http_status::forbidden);
+    }
 }
 
 TEST_CASE("a read route refuses a parameter it does not take before it "
@@ -116,4 +150,37 @@ TEST_CASE("a read route refuses a parameter it does not take before it "
     CHECK(response.status == domain::http_status::bad_request);
     CHECK_THAT(response.body, ContainsSubstring("invalid"));
     CHECK_THAT(response.body, ContainsSubstring("colour"));
+}
+
+TEST_CASE("a read route refuses a limit above its ceiling and a parameter that is "
+          "not UTF-8 before it reads the database", "[serve][app]") {
+    net::router r;
+    app::service s(settings(), unreachable_pool());
+    s.add_read_routes(r);
+    for (const auto* target : {"/v1/main/search?q=x&limit=101",
+                               "/v1/main/documents?limit=4294967295",
+                               "/v1/main/search?q=%ff%fe", "/v1/main/search?q=%c0%af",
+                               "/v1/main/search?q=%ed%a0%80", "/v1/main/search?q=a%00b",
+                               "/v1/main/documents?type=%e2%82"}) {
+        domain::http_request req;
+        req.target = target;
+        req.headers["compass-view"] = "team";
+        INFO(target);
+        const auto response = call(r, req);
+        CHECK(response.status == domain::http_status::bad_request);
+        CHECK_THAT(response.body, ContainsSubstring("invalid"));
+    }
+}
+
+TEST_CASE("a parameter is text when it is well-formed UTF-8 without NUL", "[serve][net]") {
+    CHECK(net::is_text(""));
+    CHECK(net::is_text("plain"));
+    CHECK(net::is_text("caf\xc3\xa9 \xe2\x82\xac \xf0\x9f\x98\x80"));
+    CHECK_FALSE(net::is_text(std::string("a\0b", 3)));
+    CHECK_FALSE(net::is_text("\xff"));
+    CHECK_FALSE(net::is_text("\xc3"));
+    CHECK_FALSE(net::is_text("\xc0\xaf"));
+    CHECK_FALSE(net::is_text("\xed\xa0\x80"));
+    CHECK_FALSE(net::is_text("\xf4\x90\x80\x80"));
+    CHECK_FALSE(net::is_text("\xe2\x28\xa1"));
 }

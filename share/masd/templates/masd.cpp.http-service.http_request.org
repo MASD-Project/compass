@@ -22,7 +22,9 @@ ORE Studio's
 commit =bc0702ad46b8a6097ce5242ece7ba01067699f60=.
 
 The JWT claims and the bearer token are left out: compass reads its caller
-from the gateway's headers, never from a token.
+from the gateway's headers, never from a token. sink is left out, and
+body and body_bytes no longer speak of a stream: compass.serve's server
+reads every body into a string.
 
 * Context
 
@@ -46,7 +48,6 @@ The template source. compass's =tangle= codec writes it to
 #ifndef <%guard_prefix%>DOMAIN_HTTP_REQUEST_HPP
 #define <%guard_prefix%>DOMAIN_HTTP_REQUEST_HPP
 
-#include "<%component_root%>/domain/body_sink.hpp"
 #include "<%component_root%>/domain/http_method.hpp"
 #include <cstdint>
 #include <optional>
@@ -86,24 +87,13 @@ struct http_request final {
 
     /**
      * @brief Request body.
-     *
-     * Empty on a route that streamed its body, because the bytes went to the
-     * sink instead.
      */
     std::string body;
 
     /**
-     * @brief The number of bytes the body carried, buffered or streamed.
+     * @brief The number of bytes the body carried.
      */
     std::uint64_t body_bytes = 0;
-
-    /**
-     * @brief The sink the body was streamed into, when the route asked for one.
-     *
-     * Null on a buffered route. The session owns the sink and it outlives the
-     * handler call, so the handler may commit or abort it.
-     */
-    body_sink* sink = nullptr;
 
     /**
      * @brief Remote endpoint address.

@@ -130,6 +130,12 @@ public:
      */
     std::size_t copy_in(std::string_view copy, std::string_view data);
 
+    /**
+     * @brief Whether libpq has seen the connection to the server break, as
+     * after the server restarts. Only a statement finds out.
+     */
+    [[nodiscard]] bool broken() const noexcept;
+
 private:
     pg_conn* c_ = nullptr;
 };

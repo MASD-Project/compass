@@ -91,11 +91,11 @@ struct document_source {
     const messages::backlinks_request& r);
 
 /**
- * @brief Every environment the database holds, by name, with how many
- * paths each places.
+ * @brief Every environment in which @p v sees a document, by name, with how
+ * many of its placements @p v sees.
  */
 [[nodiscard]] messages::list_environments_response list_environments(
-    db::io::connection& c);
+    db::io::connection& c, const db::types::view_filter& v);
 
 /**
  * @brief The run @p r.run of a campaign of @p r's environment, with every

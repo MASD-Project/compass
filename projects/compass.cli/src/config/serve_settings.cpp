@@ -23,6 +23,7 @@
 #include <charconv>
 #include <cstdint>
 #include <format>
+#include <boost/asio/ip/address.hpp>
 #include "compass.cli/config/org_reader.hpp"
 #include "compass.ingest/org/parser.hpp"
 #include "compass.org/types/tables.hpp"
@@ -125,6 +126,18 @@ std::expected<serve_settings, std::string> read_serve_settings(
     out.database = local.database;
     out.service.gateway_secret = local.serve_secret;
     if (out.service.gateway_secret.empty()) {
+        boost::system::error_code ec;
+        const auto address = boost::asio::ip::make_address(out.server.address, ec);
+        if (ec || !address.is_loopback())
+            return std::unexpected(std::format("compass serve listens on {} with "
+                "no gateway secret, which would give every document to anyone "
+                "who reaches it; fix: listen on 127.0.0.1 or ::1, or set "
+                "#+serve_secret: in the local settings", out.server.address));
+        if (std::ranges::none_of(out.service.views,
+                [](const auto& v) { return v.name == "team"; }))
+            return std::unexpected("compass serve with no gateway secret reads "
+                "local callers through the view team, which * Views does not "
+                "declare; fix: declare a team view, or set #+serve_secret:");
         out.service.local_view = "team";
         out.service.local_subject = std::string(local_subject);
     }

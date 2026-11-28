@@ -215,20 +215,21 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
     return out;
 }
 
-messages::list_environments_response list_environments(db::io::connection& c) {
-    const auto rows = c.exec("SELECT e.name, e.kind, coalesce(e.root, ''), "
-        "coalesce(e.head, ''), " + utc("e.synced_at") + ",\n"
-        "       (SELECT count(*) FROM corpus.placement p WHERE p.environment = e.id)\n"
-        "FROM corpus.environment e ORDER BY e.name");
+messages::list_environments_response list_environments(db::io::connection& c,
+                                                       const db::types::view_filter& v) {
+    const auto rows = c.exec("SELECT e.name, e.kind, " + utc("e.synced_at") + ", count(*)\n"
+        "FROM corpus.environment e\n"
+        "JOIN corpus.placement p ON p.environment = e.id\n"
+        "JOIN corpus.document d ON d.hash = p.hash\n"
+        "WHERE (" + v.condition + ")\n"
+        "GROUP BY e.id, e.name, e.kind, e.synced_at ORDER BY e.name");
     messages::list_environments_response out;
     for (std::size_t row = 0; row < rows.rows(); ++row) {
         messages::environment_summary s;
         s.name = rows.value(row, 0);
         assign_text(s.kind, rows.value(row, 1));
-        s.root = rows.value(row, 2);
-        s.head = rows.value(row, 3);
-        s.synced_at = rows.value(row, 4);
-        s.documents = to_number<std::uint64_t>(rows.value(row, 5));
+        s.synced_at = rows.value(row, 2);
+        s.documents = to_number<std::uint64_t>(rows.value(row, 3));
         out.environments.push_back(std::move(s));
     }
     return out;
