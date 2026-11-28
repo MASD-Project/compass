@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -22,6 +22,9 @@ at commit =bc0702ad46b8a6097ce5242ece7ba01067699f60=.
 
 auth_required(), auth_optional() and roles() are caller(caller_need).
 input<T>() is added, the tool's input schema from the request type.
+query_array() is added, a parameter given once per value. body<T>() states
+the request's body_json_schema() where its wire traits have one, the schema
+of its body fields alone, and json_schema<T>() otherwise.
 entity_catalogue and operation_catalogue are left out with the rules they
 called. The logger is left out: compass has none. rate_limit() is kept and
 not called: the gateway limits.
@@ -181,6 +184,15 @@ public:
                                const std::optional<std::string>& default_value = std::nullopt);
 
     /**
+     * @brief Adds a query parameter given once per value, each of OpenAPI
+     * type @p items.
+     */
+    route_builder& query_array(const std::string& name,
+                               const std::string& items,
+                               bool required = false,
+                               const std::string& desc = "");
+
+    /**
      * @brief Sets the request body schema from a C++ type using reflection.
      *
      * The schema comes from the type's wire shape, so it states the bytes the
@@ -200,7 +212,10 @@ public:
         domain::request_body_schema schema;
         schema.content_type = content_type;
         schema.required = required;
-        schema.json_schema = <%wire_namespace%>::json_schema<T>();
+        if constexpr (requires { <%wire_namespace%>::wire_traits<T>::body_json_schema(); })
+            schema.json_schema = <%wire_namespace%>::wire_traits<T>::body_json_schema();
+        else
+            schema.json_schema = <%wire_namespace%>::json_schema<T>();
 
         if (example_generator) {
             schema.example_json = example_json_of<T>(example_generator());

@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -20,7 +20,8 @@ the facet on.
 ORE Studio's =projects/ores.http/api/src/net/router.cpp= at commit
 =bc0702ad46b8a6097ce5242ece7ba01067699f60=.
 
-As the header: caller() for the authentication calls, and no log lines. The
+As the header: caller() for the authentication calls, query_array(), and
+no log lines. The
 gates are verbatim.
 
 * Context
@@ -241,6 +242,20 @@ route_builder& route_builder::query_param(const std::string& name,
     param.required = required;
     param.description = desc;
     param.default_value = default_value;
+    query_params_.push_back(param);
+    return *this;
+}
+
+route_builder& route_builder::query_array(const std::string& name,
+                                          const std::string& items,
+                                          bool required,
+                                          const std::string& desc) {
+    domain::query_param param;
+    param.name = name;
+    param.type = "array";
+    param.items = items;
+    param.required = required;
+    param.description = desc;
     query_params_.push_back(param);
     return *this;
 }

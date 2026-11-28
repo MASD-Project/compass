@@ -158,6 +158,15 @@ public:
                                const std::optional<std::string>& default_value = std::nullopt);
 
     /**
+     * @brief Adds a query parameter given once per value, each of OpenAPI
+     * type @p items.
+     */
+    route_builder& query_array(const std::string& name,
+                               const std::string& items,
+                               bool required = false,
+                               const std::string& desc = "");
+
+    /**
      * @brief Sets the request body schema from a C++ type using reflection.
      *
      * The schema comes from the type's wire shape, so it states the bytes the
@@ -177,7 +186,10 @@ public:
         domain::request_body_schema schema;
         schema.content_type = content_type;
         schema.required = required;
-        schema.json_schema = compass::db::codec::json_schema<T>();
+        if constexpr (requires { compass::db::codec::wire_traits<T>::body_json_schema(); })
+            schema.json_schema = compass::db::codec::wire_traits<T>::body_json_schema();
+        else
+            schema.json_schema = compass::db::codec::json_schema<T>();
 
         if (example_generator) {
             schema.example_json = example_json_of<T>(example_generator());

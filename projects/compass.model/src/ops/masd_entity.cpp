@@ -20,7 +20,6 @@
 #include "compass.model/ops/masd_entity.hpp"
 
 #include <algorithm>
-#include <initializer_list>
 #include <span>
 #include "loaders.hpp"
 #include "text.hpp"
@@ -48,6 +47,16 @@ constexpr std::string_view sql_sections[] = {"Indexes", "Checks", "Unique"};
 
 constexpr std::string_view schema_flag_keys[] = {"product", "component"};
 
+constexpr std::string_view message_keys[] = {"response", "http_method",
+    "http_path", "tool", "area", "entity", "writes", "destructive",
+    "idempotent", "summary", "caller", "max_body_size"};
+
+constexpr std::string_view field_keys[] = {"cpp_type", "default", "http_in",
+    "http_name", "required", "encoding", "values"};
+
+constexpr std::string_view http_methods[] = {"get", "post", "put", "patch",
+    "delete"};
+
 /**
  * @brief The features a profile of a masd.codegen.entity may assign.
  */
@@ -66,6 +75,17 @@ void require_known(std::string_view key, std::span<const std::string_view> known
         throw model_error(std::string(where) + " has the property '" +
             std::string(key) + "', which a masd.codegen model does not "
             "have; it has " + listed(known));
+}
+
+types::http_in http_in_of(std::string_view value, std::string_view where) {
+    if (value == "path")
+        return types::http_in::path;
+    if (value == "query")
+        return types::http_in::query;
+    if (value == "body")
+        return types::http_in::body;
+    throw model_error(std::string(where) + "'s :http_in: is '" +
+        std::string(value) + "'; it is path, query or body");
 }
 
 bool flag(std::string_view value, std::string_view where) {
@@ -358,25 +378,22 @@ types::masd_component read_masd_component(const document& d) {
 
 namespace {
 
+constexpr std::string_view callers[] = {"view", "subject"};
+
 /**
  * @brief Refuses a routed request whose route the service overview's
  * properties do not allow.
  */
 void check_route(const types::masd_message& m) {
     const auto& r = m.route;
-    const auto one_of = [&](std::string_view key, const std::string& value,
-                            std::initializer_list<std::string_view> allowed) {
-        if (std::ranges::find(allowed, value) == allowed.end())
-            throw model_error(m.name + "'s :" + std::string(key) + ": is '" +
-                value + "'; see the service's component overview");
-    };
-    one_of("http_method", r.method, {"get", "post", "put", "patch", "delete"});
-    one_of("caller", r.caller, {"view", "subject"});
-    if (r.path.empty() || r.tool.empty() || r.area.empty() ||
-        r.entity.empty() || r.summary.empty())
-        throw model_error(m.name + " is routed and lacks one of :http_path:, "
-            ":tool:, :area:, :entity: and :summary:");
-    if (r.method == "get" && r.writes)
+    if (std::ranges::find(callers, r.caller) == std::end(callers))
+        throw model_error(m.name + "'s :caller: is '" + r.caller +
+            "'; it is one of " + listed(callers));
+    if (r.tool.empty() || r.area.empty() || r.entity.empty() ||
+        r.summary.empty())
+        throw model_error(m.name + " is routed and lacks one of :tool:, "
+            ":area:, :entity: and :summary:");
+    if (m.http_method == "get" && r.writes)
         throw model_error(m.name + " is a GET that writes");
 }
 
@@ -409,13 +426,14 @@ types::masd_operation read_masd_operation(const document& d) {
         message.description = body(o, n);
         auto& route = message.route;
         for (const auto& [key, value] : properties(o, n)) {
+            require_known(key, message_keys, message.name);
             const auto v = std::string(trim(value));
             if (key == "response")
                 message.response = v;
             else if (key == "http_method")
-                route.method = v;
+                message.http_method = v;
             else if (key == "http_path")
-                route.path = v;
+                message.http_path = v;
             else if (key == "tool")
                 route.tool = v;
             else if (key == "area")
@@ -435,13 +453,25 @@ types::masd_operation read_masd_operation(const document& d) {
             else if (key == "idempotent")
                 route.idempotent = v == "true";
         }
-        if (!route.method.empty())
+        if (!message.http_method.empty() &&
+            std::ranges::find(http_methods, message.http_method) ==
+                std::end(http_methods))
+            throw model_error(message.name + "'s :http_method: is '" +
+                message.http_method + "'; it is one of " +
+                listed(http_methods));
+        if (message.http_method.empty() != message.http_path.empty())
+            throw model_error(message.name + " states one of :http_method: "
+                "and :http_path: without the other");
+        const bool routed = !message.http_method.empty();
+        if (routed)
             check_route(message);
         for (const auto f : children(o, n)) {
             types::masd_field field;
             field.name = o.titles[f.value];
             field.description = body(o, f);
+            const auto where = message.name + "." + field.name;
             for (const auto& [key, value] : properties(o, f)) {
+                require_known(key, field_keys, where);
                 if (key == "cpp_type")
                     field.cpp_type = trim(value);
                 else if (key == "default")
@@ -450,26 +480,36 @@ types::masd_operation read_masd_operation(const document& d) {
                     field.values = words(value);
                 else if (key == "encoding")
                     field.encoding = trim(value);
-                else if (key == "http_in")
-                    field.http_in = trim(value);
                 else if (key == "http_name")
                     field.http_name = trim(value);
-                else if (key == "required")
-                    field.optional = trim(value) == "false";
+                else if (key == "http_in")
+                    field.http_in = http_in_of(trim(value), where);
+                else if (key == "required") {
+                    if (trim(value) != "false")
+                        throw model_error(where + "'s :required: is '" +
+                            std::string(trim(value)) + "'; it is false, or "
+                            "left out");
+                    field.required = false;
+                }
             }
-            const auto where = message.name + "." + field.name;
             if (field.cpp_type.empty())
                 throw model_error(where + " states no :cpp_type:");
             if (!field.encoding.empty() && field.encoding != "base64")
                 throw model_error(where + "'s :encoding: is '" +
                     field.encoding + "'; it is base64");
-            if (!field.http_in.empty() && field.http_in != "path" &&
-                field.http_in != "query" && field.http_in != "body")
-                throw model_error(where + "'s :http_in: is '" +
-                    field.http_in + "'; it is path, query or body");
-            if (!route.method.empty() && field.http_in.empty())
-                throw model_error(where + " is a field of a routed request "
-                    "and states no :http_in:");
+            if (routed && field.http_in == types::http_in::none)
+                throw model_error(where + " states no :http_in:, which "
+                    "every field of a routed request states");
+            if (!routed && field.http_in != types::http_in::none)
+                throw model_error(where + " states :http_in: on a message "
+                    "no route takes");
+            if (field.http_in == types::http_in::path && !field.required)
+                throw model_error(where + " is a path field, which is "
+                    "always given, and states :required: false");
+            if (field.http_in == types::http_in::body &&
+                message.http_method == "get")
+                throw model_error(where + " is a body field of a GET, "
+                    "which has no body");
             message.fields.push_back(std::move(field));
         }
         m.messages.push_back(std::move(message));

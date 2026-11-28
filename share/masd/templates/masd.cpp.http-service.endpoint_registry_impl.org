@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -23,8 +23,9 @@ commit =bc0702ad46b8a6097ce5242ece7ba01067699f60=.
 The tags are compass's three areas. The security schemes are the gateway's
 Compass-View and Compass-Subject headers, where ORE Studio's are a bearer
 token and a session cookie. The catalogue extensions are x-compass-area,
-x-compass-entity and x-compass-writes, where ORE Studio's are x-ores-. No
-log lines.
+x-compass-entity and x-compass-writes, where ORE Studio's are x-ores-. A
+query parameter states its description, and an array its items. No log
+lines.
 
 * Context
 
@@ -325,10 +326,16 @@ std::string endpoint_registry::generate_openapi_json() const {
                 parameter.set("name", query_param.name);
                 parameter.set("in", "query");
                 parameter.set("required", query_param.required);
+                if (!query_param.description.empty()) {
+                    parameter.set("description", query_param.description);
+                }
                 auto schema = parameter.add_object("schema");
                 schema.set("type", query_param.type);
                 if (!query_param.format.empty()) {
                     schema.set("format", query_param.format);
+                }
+                if (!query_param.items.empty()) {
+                    schema.add_object("items").set("type", query_param.items);
                 }
             }
         }

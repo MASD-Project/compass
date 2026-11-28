@@ -205,6 +205,20 @@ route_builder& route_builder::query_param(const std::string& name,
     return *this;
 }
 
+route_builder& route_builder::query_array(const std::string& name,
+                                          const std::string& items,
+                                          bool required,
+                                          const std::string& desc) {
+    domain::query_param param;
+    param.name = name;
+    param.type = "array";
+    param.items = items;
+    param.required = required;
+    param.description = desc;
+    query_params_.push_back(param);
+    return *this;
+}
+
 domain::route route_builder::build() const {
     if (!caller_declared_)
         throw undeclared_caller(method_, pattern_);

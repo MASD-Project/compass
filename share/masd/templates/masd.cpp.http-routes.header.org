@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is the archetype that writes the header of an operation model's
 routes for the [[id:FAFD18B3-BB36-40EE-8C25-DAA9B93D5529][masd.cpp.http-routes]]
@@ -21,9 +21,10 @@ The context is the library's values and =masd_operation=:
 
 - =routes_guard=, =protocol_include=, =component_root= and
   =component_namespace=.
-- =routes=: each routed request with =tool=, =summary=, =method=, =path=,
-  =request= and =response=, both qualified, =response= being =void= when
-  the route answers nothing.
+- =messages=: each message, of which this page writes those that are
+  =routed=, with =tool=, =summary=, =http_verb=, the method in capitals,
+  =http_path=, =qualified=, the request, and =response=, qualified too and
+  =void= when the route answers nothing.
 
 A handler is a =std::function= rather than one interface per model, so a
 service adds the routes it answers one at a time: the reads of a model can
@@ -47,20 +48,22 @@ The template source. compass's =tangle= codec writes it to
 #include "{{component_root}}/net/router.hpp"
 
 namespace {{component_namespace}}::routes {
-{{#routes}}
+{{#messages}}
+{{#routed}}
 
 /**
  * @brief What answers {{tool}}: {{{summary}}}.
  */
 using {{tool}}_handler = std::function<{{response}}(
-    const domain::caller&, const {{request}}&)>;
+    const domain::caller&, const {{qualified}}&)>;
 
 /**
- * @brief Adds {{method}} {{path}}, the tool {{tool}}, to @p r, answered by
+ * @brief Adds {{http_verb}} {{http_path}}, the tool {{tool}}, to @p r, answered by
  * @p h.
  */
 void add_{{tool}}(net::router& r, {{tool}}_handler h);
-{{/routes}}
+{{/routed}}
+{{/messages}}
 
 }
 

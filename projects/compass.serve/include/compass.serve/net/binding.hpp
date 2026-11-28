@@ -27,14 +27,14 @@
 
 #include "compass.serve/domain/http_request.hpp"
 #include "compass.serve/domain/refusal.hpp"
-#include "compass.db/codec/json_codec.hpp"
 #include "compass.db/codec/text_form.hpp"
+#include "compass.db/codec/wire_traits_fwd.hpp"
 #include <iterator>
 #include <charconv>
 #include <concepts>
 #include <cstddef>
-#include <initializer_list>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -49,14 +49,6 @@ namespace compass::serve::net {
  */
 [[nodiscard]] std::vector<std::pair<std::string, std::string>>
 query_parameters(std::string_view target);
-
-/**
- * @brief The JSON Schema @p schema with only the properties @p members
- * names, and only those of them it requires: a request's schema narrowed to
- * the members its body carries.
- */
-[[nodiscard]] std::string body_schema(std::string_view schema,
-    std::initializer_list<std::string_view> members);
 
 namespace binding_detail {
 
@@ -128,26 +120,21 @@ public:
         }
     }
 
-    /// Refuses @p value unless it is one of @p allowed.
-    static void one_of(std::string_view name, std::string_view value,
-        std::initializer_list<std::string_view> allowed);
-
     /**
-     * @brief Reads the JSON body into @p into: an object of no member but
-     * @p members, with every one of @p required. The members it leaves out
-     * keep @p into's values, so the path and the query set the rest.
+     * @brief Reads the JSON body into @p into by the request's body fields:
+     * an empty body is an empty object, and the path and the query set the
+     * other fields after it.
      */
     template <typename T>
-    void body(T& into, std::initializer_list<std::string_view> members,
-        std::initializer_list<std::string_view> required) const {
-        check_body(members, required);
-        auto read = compass::db::codec::json::read_lenient<T>(
-            request_.body.empty() ? std::string_view("{}")
-                                  : std::string_view(request_.body));
-        if (!read)
-            throw domain::refusal::invalid("The body is not a valid request: " +
-                read.error());
-        into = std::move(*read);
+    void body(T& into) const {
+        try {
+            into = compass::db::codec::wire_traits<T>::read_body_json(
+                request_.body.empty() ? std::string_view("{}")
+                                      : std::string_view(request_.body));
+        } catch (const std::invalid_argument& e) {
+            throw domain::refusal::invalid(
+                std::string("The body is not a valid request: ") + e.what());
+        }
     }
 
     /// Refuses the parameters no call read.
@@ -155,9 +142,6 @@ public:
 
 private:
     [[nodiscard]] std::vector<std::string> take(std::string_view name);
-
-    void check_body(std::initializer_list<std::string_view> members,
-        std::initializer_list<std::string_view> required) const;
 
     template <typename T>
     static T convert(std::string_view name, const std::string& text) {

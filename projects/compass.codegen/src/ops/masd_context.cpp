@@ -18,6 +18,7 @@
  *
  */
 #include "compass.codegen/ops/masd_context.hpp"
+#include "compass.model/ops/load.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -430,7 +431,7 @@ value_id masd_entity_context(builder& b, value_id library,
             row_types.push_back(member_type(c));
         if (!c.values.empty())
             row_types.insert(row_types.end(),
-                {"std::optional", "std::string_view"});
+                {"std::optional", "std::string_view", "std::uint8_t"});
     }
     add_includes(b, m, row_types, custom, {});
     add_enums(b, m, e, ns + "::types");
@@ -511,6 +512,75 @@ bool is_standard_or_arithmetic(std::string_view t) {
 }
 
 /**
+ * @brief @p op with each std::string field that lists :values: holding an
+ * enumeration of them instead, named <message>_<field>, and its :default:,
+ * a quoted value, that enumeration's value. So the reader refuses a text
+ * outside the list and the schema lists the values.
+ */
+mtypes::masd_operation with_named_enumerations(mtypes::masd_operation op) {
+    for (auto& msg : op.messages)
+        for (auto& f : msg.fields) {
+            if (f.values.empty() || held_type(f.cpp_type) != "std::string")
+                continue;
+            const auto name = msg.name + "_" + f.name;
+            f.cpp_type.replace(f.cpp_type.find("std::string"),
+                std::string_view("std::string").size(), name);
+            const auto& d = f.default_value;
+            if (d.size() > 1 && d.front() == '"' && d.back() == '"')
+                f.default_value = name + "::" + d.substr(1, d.size() - 2);
+        }
+    return op;
+}
+
+/**
+ * @brief Each enumeration @p op declares, by name, with the values its
+ * fields' :values: list.
+ * @throws compass::model::ops::model_error when two fields list different
+ * values for one enumeration, or a field lists :values: on a type that is
+ * neither a string, which with_named_enumerations rewrites, nor an
+ * enumeration's name.
+ */
+std::map<std::string, std::vector<std::string>> enumerations_of(
+    const mtypes::masd_operation& op) {
+    std::set<std::string> message_names;
+    for (const auto& msg : op.messages)
+        message_names.insert(msg.name);
+    std::map<std::string, std::vector<std::string>> out;
+    for (const auto& msg : op.messages)
+        for (const auto& f : msg.fields) {
+            if (f.values.empty())
+                continue;
+            const auto t = held_type(f.cpp_type);
+            if (is_standard_or_arithmetic(t) || message_names.contains(t))
+                throw compass::model::ops::model_error(msg.name + "." +
+                    f.name + " lists :values: on " + f.cpp_type + ", which "
+                    "is neither a string nor an enumeration's name");
+            const auto [at, added] = out.try_emplace(t, f.values);
+            if (!added && at->second != f.values)
+                throw compass::model::ops::model_error("the enumeration " +
+                    t + " lists different values in " + msg.name + "." +
+                    f.name);
+        }
+    return out;
+}
+
+/**
+ * @brief Whether a document may leave out @p f, a field of a message of an
+ * operation model, though its type is not optional: a field that is not a
+ * path field and is a vector or a message, has a :default: or states
+ * :required: false, as the service's binding rules say.
+ */
+bool may_be_absent(const mtypes::masd_field& f,
+    const std::set<std::string>& message_names) {
+    if (f.http_in == mtypes::http_in::path ||
+        f.cpp_type.starts_with("std::optional<"))
+        return false;
+    return f.cpp_type.starts_with("std::vector<") ||
+        message_names.contains(f.cpp_type) || !f.default_value.empty() ||
+        !f.required;
+}
+
+/**
  * @brief @p text as the body of a C++ string literal on one line: its lines
  * joined by a space, quotes and backslashes escaped.
  */
@@ -533,136 +603,92 @@ std::string literal(std::string_view text) {
 }
 
 /**
- * @brief @p names as the items of a C++ initializer list of string
- * literals.
- */
-std::string quoted_list(const std::vector<std::string>& names) {
-    std::string out;
-    for (const auto& n : names)
-        out += (out.empty() ? "\"" : ", \"") + n + "\"";
-    return out;
-}
-
-/**
- * @brief Whether a call may leave @p f out, by the service overview's
- * binding rules: an optional, a vector or a message, a field with a
- * default, or one stating :required: false.
- */
-bool may_leave_out(const mtypes::masd_field& f,
-    const std::set<std::string>& messages) {
-    const std::string_view t = f.cpp_type;
-    return f.optional || !f.default_value.empty() ||
-        t.starts_with("std::optional<") || t.starts_with("std::vector<") ||
-        messages.contains(f.cpp_type);
-}
-
-/**
- * @brief The OpenAPI type of a query parameter of C++ type @p t.
+ * @brief The OpenAPI type of one value of C++ type @p t, an optional's held
+ * type or a vector's element.
  */
 std::string_view openapi_type(std::string_view t) {
-    if (t.starts_with("std::optional<"))
-        t = t.substr(14, t.size() - 15);
     if (t == "bool")
         return "boolean";
     if (is_arithmetic(t))
         return "integer";
+    if (t == "double" || t == "float")
+        return "number";
     return "string";
 }
 
 /**
- * @brief The routes of @p op's request messages under @p m: for each, its
- * declaration in the copied builder's vocabulary and how its request is
- * bound, a message-typed query field spread into one parameter per member.
+ * @brief How @p msg, a routed request of @p op, is declared and bound: its
+ * catalogue entry and its query parameters, a message-typed query field
+ * spread into one parameter per member of that message.
  */
-void add_routes(builder& b, value_id m, const mtypes::masd_operation& op,
-    const std::set<std::string>& names) {
-    const auto message_named = [&](std::string_view name)
-        -> const mtypes::masd_message* {
-        for (const auto& msg : op.messages)
-            if (msg.name == name)
-                return &msg;
-        return nullptr;
-    };
-    const auto list = b.list(m, "routes");
-    bool any = false;
-    for (const auto& msg : op.messages) {
-        const auto& r = msg.route;
-        if (r.method.empty())
-            continue;
-        any = true;
-        const auto item = b.append_object(list);
-        b.set(item, "tool", r.tool);
-        b.set(item, "area", r.area);
-        b.set(item, "entity", r.entity);
-        b.set(item, "writes", r.writes ? "true" : "false");
-        b.set(item, "summary", literal(r.summary));
-        b.set(item, "description", literal(msg.description));
-        b.set(item, "path", r.path);
-        b.set(item, "method", upper(r.method));
-        b.set(item, "builder", r.method == "delete" ? "delete_" : r.method);
-        b.set(item, "caller", r.caller);
-        b.set(item, "request", op.ns + "::" + msg.name);
-        b.set(item, "has_response", !msg.response.empty());
-        b.set(item, "response", msg.response.empty() ? std::string("void")
-            : op.ns + "::" + msg.response);
-        b.set(item, "max_body_size", r.max_body_size);
-        b.set(item, "has_max_body_size", !r.max_body_size.empty());
+void add_route(builder& b, value_id item, const mtypes::masd_operation& op,
+    const mtypes::masd_message& msg, const std::set<std::string>& names) {
+    const auto& r = msg.route;
+    b.set(item, "tool", r.tool);
+    b.set(item, "area", r.area);
+    b.set(item, "entity", r.entity);
+    b.set(item, "writes", r.writes ? "true" : "false");
+    b.set(item, "summary", literal(r.summary));
+    b.set(item, "description", literal(msg.description));
+    b.set(item, "http_verb", upper(msg.http_method));
+    b.set(item, "builder",
+        msg.http_method == "delete" ? "delete_" : msg.http_method);
+    b.set(item, "caller", r.caller);
+    b.set(item, "has_response", !msg.response.empty());
+    b.set(item, "response", msg.response.empty() ? std::string("void")
+        : op.ns + "::" + msg.response);
+    b.set(item, "max_body_size", r.max_body_size);
+    b.set(item, "has_max_body_size", !r.max_body_size.empty());
+    const bool body = std::ranges::any_of(msg.fields,
+        [](const auto& f) { return f.http_in == mtypes::http_in::body; });
+    b.set(item, "takes_no_body", msg.http_method != "get" && !body);
 
-        const auto params = b.list(item, "query_params");
-        const auto paths = b.list(item, "path_fields");
-        const auto queries = b.list(item, "query_fields");
-        const auto checks = b.list(item, "checks");
-        std::vector<std::string> body, required_body;
-        const auto add_query = [&](std::string member, std::string param,
-                                   const mtypes::masd_field& f, bool required) {
-            const auto q = b.append_object(queries);
-            b.set(q, "member", member);
-            b.set(q, "param", param);
-            b.set(q, "required", required ? "true" : "false");
-            const auto p = b.append_object(params);
-            b.set(p, "name", param);
-            b.set(p, "type", std::string(openapi_type(f.cpp_type)));
-            b.set(p, "required", required ? "true" : "false");
-            b.set(p, "description", literal(f.description));
-            if (!f.values.empty() && held_type(f.cpp_type) == "std::string") {
-                const auto c = b.append_object(checks);
-                b.set(c, "member", member);
-                b.set(c, "param", param);
-                b.set(c, "values", quoted_list(f.values));
-            }
-        };
-        for (const auto& f : msg.fields) {
-            if (f.http_in == "path") {
-                const auto p = b.append_object(paths);
-                b.set(p, "member", f.name);
-                b.set(p, "param", f.name);
-            } else if (f.http_in == "body") {
-                body.push_back(f.name);
-                if (!may_leave_out(f, names))
-                    required_body.push_back(f.name);
-            } else if (const auto* inner = message_named(f.cpp_type)) {
-                for (const auto& g : inner->fields)
-                    add_query(f.name + "." + g.name,
-                        g.http_name.empty() ? g.name : g.http_name, g,
-                        !may_leave_out(g, names));
-            } else {
-                add_query(f.name, f.http_name.empty() ? f.name : f.http_name,
-                    f, !may_leave_out(f, names));
-            }
+    const auto params = b.list(item, "query_params");
+    const auto add_param = [&](std::string member,
+                               const mtypes::masd_field& f) {
+        const auto p = b.append_object(params);
+        const bool list = f.cpp_type.starts_with("std::vector<");
+        b.set(p, "member", member);
+        b.set(p, "http_name", f.http_name.empty() ? f.name : f.http_name);
+        b.set(p, "required", f.cpp_type.starts_with("std::optional<") ||
+            may_be_absent(f, names) ? "false" : "true");
+        b.set(p, "is_array", list);
+        b.set(p, "type", list ? std::string_view("array")
+            : openapi_type(held_type(f.cpp_type)));
+        b.set(p, "items", openapi_type(held_type(f.cpp_type)));
+        b.set(p, "description", literal(f.description));
+    };
+    for (const auto& f : msg.fields) {
+        if (f.http_in != mtypes::http_in::query)
+            continue;
+        const auto inner = std::ranges::find(op.messages, f.cpp_type,
+            &mtypes::masd_message::name);
+        if (inner == op.messages.end()) {
+            add_param(f.name, f);
+            continue;
         }
-        b.set(item, "has_body", !body.empty());
-        b.set(item, "body_members", quoted_list(body));
-        b.set(item, "body_required", quoted_list(required_body));
-        b.set(item, "takes_no_body", r.method != "get" && body.empty());
+        for (const auto& g : inner->fields)
+            add_param(f.name + "." + g.name, g);
     }
-    b.set(m, "has_routes", any);
+}
+
+std::string_view http_in_name(mtypes::http_in in) {
+    switch (in) {
+    case mtypes::http_in::path: return "path";
+    case mtypes::http_in::query: return "query";
+    case mtypes::http_in::body: return "body";
+    case mtypes::http_in::none: break;
+    }
+    return "";
 }
 
 }
 
 value_id masd_operation_context(builder& b, value_id library,
-    const mtypes::masd_operation& op, std::string_view product,
-    std::string_view codec_component) {
+    const mtypes::masd_operation& model, std::string_view product,
+    std::string_view codec_component,
+    std::span<const sibling_operation> siblings) {
+    const auto op = with_named_enumerations(model);
     const auto context = with_library(b, library);
     const auto m = b.object(context, "masd_operation");
     const auto component = std::string(product) + "." + op.component;
@@ -688,21 +714,25 @@ value_id masd_operation_context(builder& b, value_id library,
     std::set<std::string> message_names;
     for (const auto& msg : op.messages)
         message_names.insert(msg.name);
-    add_routes(b, m, op, message_names);
     bool base64 = false;
-    std::map<std::string, std::vector<std::string>> enums;
     for (const auto& msg : op.messages)
-        for (const auto& f : msg.fields) {
+        for (const auto& f : msg.fields)
             base64 = base64 || f.encoding == "base64";
-            const auto t = held_type(f.cpp_type);
-            if (f.values.empty() || is_standard_or_arithmetic(t) ||
-                message_names.contains(t))
-                continue;
-            const auto [at, added] = enums.try_emplace(t, f.values);
-            if (!added && at->second != f.values)
-                throw std::runtime_error("codegen: the enumeration " + t +
-                    " lists different values in " + msg.name + "." + f.name);
-        }
+    const auto enums = enumerations_of(op);
+    // Each header declares the enumerations of its model under a guard, so
+    // the first header a unit includes declares one; models that disagree
+    // would give two units two definitions.
+    for (const auto& sibling : siblings) {
+        if (sibling.model.ns != op.ns)
+            continue;
+        for (const auto& [name, values] :
+             enumerations_of(with_named_enumerations(sibling.model)))
+            if (const auto at = enums.find(name);
+                at != enums.end() && at->second != values)
+                throw compass::model::ops::model_error("the enumeration " +
+                    op.ns + "::" + name + " lists " + joined(at->second) +
+                    " here and " + joined(values) + " in " + sibling.path);
+    }
     b.set(m, "has_base64", base64);
     std::set<std::string> standard{"<optional>", "<stdexcept>", "<string>",
         "<string_view>", "<type_traits>"};
@@ -724,11 +754,7 @@ value_id masd_operation_context(builder& b, value_id library,
              at = dotted.find("::", at + 1))
             dotted.replace(at, 2, ".");
         b.set(en, "guard", upper(dotted + "." + name + ".enum"));
-        b.set(en, "first", values.front());
-        std::string listed;
-        for (const auto& v : values)
-            listed += (listed.empty() ? "" : ", ") + v;
-        b.set(en, "listed", listed);
+        b.set(en, "listed", joined(values));
         const auto list = b.list(en, "values");
         for (std::size_t i = 0; i < values.size(); ++i) {
             const auto v = b.append_object(list);
@@ -742,11 +768,36 @@ value_id masd_operation_context(builder& b, value_id library,
         const auto item = b.append_object(list);
         b.set(item, "name", msg->name);
         b.set(item, "qualified", op.ns + "::" + msg->name);
+        const bool routed = !msg->http_method.empty();
+        b.set(item, "routed", routed);
+        b.set(item, "http_method", msg->http_method);
+        b.set(item, "http_path", msg->http_path);
+        b.set(item, "has_body", std::ranges::any_of(msg->fields,
+            [](const auto& f) { return f.http_in == mtypes::http_in::body; }));
+        if (routed)
+            add_route(b, item, op, *msg, message_names);
         const auto fields = b.list(item, "fields");
+        const auto path_fields = b.list(item, "path_fields");
+        const auto query_fields = b.list(item, "query_fields");
+        const auto body_fields = b.list(item, "body_fields");
         for (const auto& f : msg->fields) {
+            const auto absent = may_be_absent(f, message_names);
+            const auto describe = [&](value_id field) {
+                b.set(field, "member", f.name);
+                b.set(field, "message", msg->name);
+                b.set(field, "http_in", http_in_name(f.http_in));
+                b.set(field, "http_name",
+                    f.http_name.empty() ? f.name : f.http_name);
+                b.set(field, "may_be_absent", absent);
+            };
+            if (f.http_in == mtypes::http_in::path)
+                describe(b.append_object(path_fields));
+            else if (f.http_in == mtypes::http_in::query)
+                describe(b.append_object(query_fields));
+            else if (f.http_in == mtypes::http_in::body)
+                describe(b.append_object(body_fields));
             const auto field = b.append_object(fields);
-            b.set(field, "member", f.name);
-            b.set(field, "message", msg->name);
+            describe(field);
             const auto type = f.encoding == "base64"
                 ? codec_ns + "::base64_bytes" : f.cpp_type;
             b.set(field, "cpp_type", type);

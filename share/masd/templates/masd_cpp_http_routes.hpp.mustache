@@ -10,20 +10,22 @@
 #include "{{component_root}}/net/router.hpp"
 
 namespace {{component_namespace}}::routes {
-{{#routes}}
+{{#messages}}
+{{#routed}}
 
 /**
  * @brief What answers {{tool}}: {{{summary}}}.
  */
 using {{tool}}_handler = std::function<{{response}}(
-    const domain::caller&, const {{request}}&)>;
+    const domain::caller&, const {{qualified}}&)>;
 
 /**
- * @brief Adds {{method}} {{path}}, the tool {{tool}}, to @p r, answered by
+ * @brief Adds {{http_verb}} {{http_path}}, the tool {{tool}}, to @p r, answered by
  * @p h.
  */
 void add_{{tool}}(net::router& r, {{tool}}_handler h);
-{{/routes}}
+{{/routed}}
+{{/messages}}
 
 }
 

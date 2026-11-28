@@ -143,15 +143,20 @@ struct masd_component {
 };
 
 /**
+ * @brief Where a route reads a field of its request: a path placeholder, a
+ * query parameter or a member of the JSON body. none for a field of a
+ * message no route takes.
+ */
+enum class http_in : std::uint8_t { none, path, query, body };
+
+/**
  * @brief One field of a message of a masd.codegen.operation model.
  *
- * values is the closed list :values: states: the enumerators of a field
- * whose type is an enumeration, or the texts a string field accepts.
- * encoding is base64 for a string that holds bytes, else empty.
- * http_in is where a route reads the field, path, query or body, empty on a
- * message no route takes; http_name is the query parameter's name when it is
- * not the field's. optional is true when :required: false lets a call leave
- * the field out. description is the field's prose.
+ * values is the closed list :values: states: the enumerators of the
+ * enumeration the field's type names. encoding is base64 for a string that
+ * holds bytes, else empty. http_name is the query parameter's name when it
+ * is not the field's. required is false when the model states :required:
+ * false. description is the field's prose.
  */
 struct masd_field {
     std::string name;
@@ -159,20 +164,19 @@ struct masd_field {
     std::string default_value;
     std::string encoding;
     std::vector<std::string> values;
-    std::string http_in;
+    types::http_in http_in = types::http_in::none;
     std::string http_name;
-    bool optional = false;
+    bool required = true;
     std::string description;
 };
 
 /**
- * @brief How HTTP and MCP reach a request message: its route, its place in
- * the catalogue and what the gateway must present. method is empty on a
- * message no route takes.
+ * @brief How the catalogue and the gateway see a routed request: its tool,
+ * the area and entity it belongs to, whether it writes, its one-line
+ * summary, the caller it needs and the largest body it takes, empty for the
+ * router's default.
  */
 struct masd_route {
-    std::string method;
-    std::string path;
     std::string tool;
     std::string area;
     std::string entity;
@@ -186,12 +190,15 @@ struct masd_route {
 
 /**
  * @brief One message of a masd.codegen.operation model, in model order,
- * the message it is answered with, when it names one, its prose and its
- * route, when it is a request.
+ * and the message it is answered with, when it names one. A routed request
+ * states its HTTP method, lower case, its path and its route; any other
+ * message states none of them. description is the message's prose.
  */
 struct masd_message {
     std::string name;
     std::string response;
+    std::string http_method;
+    std::string http_path;
     std::string description;
     masd_route route;
     std::vector<masd_field> fields;

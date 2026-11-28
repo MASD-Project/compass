@@ -10,7 +10,7 @@
 #+facet_group: masd.cpp
 #+filetags: :codegen:physical-space:cpp:http:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is the node for the =masd.cpp.http-service= facet of the MASD
 library. Each of its archetypes is one file of the runtime the routes of
@@ -67,7 +67,9 @@ the copy differs. In brief:
 | OpenAPI | Bearer and cookie security, ORE Studio's tags, =x-ores-*= | The gateway's headers, compass's areas as tags, =x-compass-*= | Data |
 | Export macros | =ORES_HTTP_API_EXPORT= | None: static libraries | Parameter |
 | The server | =http_server=, =http_session= with bearer, agent key, rate limiter, CORS | Not copied: compass.serve has a small Beast server of its own | Separate code |
-| Binding | ORE Studio's operation routes take one JSON body | =net/binding.hpp=: path, query and body by the service's rules | compass's own |
+| Binding | ORE Studio's operation routes take one JSON body | =net/binding.hpp=: path, query and body by the service's rules, the body read by the request's =read_body_json= | compass's own |
+| A typed body's schema | =body<T>()= states =json_schema<T>()= | =body<T>()= states =body_json_schema()= where the request has one, the schema of its body fields | compass's own: a request's path and query fields are not in its body |
+| Query arrays | A parameter is one value | =query_array()= and =query_param::items=; the registry states each parameter's items and description | compass's own: =tag=, =keyword= and =property= are given once per value |
 | Refusals | =http_response::api_error= at each call site | =domain::refusal= thrown and answered by =net::answer= as =api_error= | compass's own |
 
 Any other change to a copied file is a defect in the copy, or a fix to offer

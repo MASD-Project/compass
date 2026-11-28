@@ -8,25 +8,23 @@
 #include "{{component_root}}/net/binding.hpp"
 
 namespace {{component_namespace}}::routes {
-{{#routes}}
+{{#messages}}
+{{#routed}}
 
 namespace {
 
-{{request}} bind_{{tool}}(const domain::http_request& req) {
+{{qualified}} bind_{{tool}}(const domain::http_request& req) {
     net::binding b(req);
-    {{request}} r;
+    {{qualified}} r;
 {{#has_body}}
-    b.body(r, { {{{body_members}}} }, { {{{body_required}}} });
+    b.body(r);
 {{/has_body}}
 {{#path_fields}}
-    b.path("{{param}}", r.{{member}});
+    b.path("{{http_name}}", r.{{member}});
 {{/path_fields}}
-{{#query_fields}}
-    b.query("{{param}}", r.{{member}}, {{required}});
-{{/query_fields}}
-{{#checks}}
-    net::binding::one_of("{{param}}", r.{{member}}, { {{{values}}} });
-{{/checks}}
+{{#query_params}}
+    b.query("{{http_name}}", r.{{member}}, {{required}});
+{{/query_params}}
     b.finish();
     return r;
 }
@@ -34,24 +32,29 @@ namespace {
 }
 
 void add_{{tool}}(net::router& r, {{tool}}_handler h) {
-    auto route = r.{{builder}}("{{path}}")
+    r.add_route(r.{{builder}}("{{http_path}}")
         .summary("{{{summary}}}")
         .description("{{{description}}}")
         .catalogue("{{tool}}", "{{area}}", "{{entity}}", {{writes}})
         .caller(domain::caller_need::{{caller}})
 {{#query_params}}
-        .query_param("{{name}}", "{{type}}", "", {{required}}, "{{{description}}}")
+{{#is_array}}
+        .query_array("{{http_name}}", "{{items}}", {{required}}, "{{{description}}}")
+{{/is_array}}
+{{^is_array}}
+        .query_param("{{http_name}}", "{{type}}", "", {{required}}, "{{{description}}}")
+{{/is_array}}
 {{/query_params}}
 {{#takes_no_body}}
         .no_body()
 {{/takes_no_body}}
 {{#has_body}}
-        .body<{{request}}>()
+        .body<{{qualified}}>()
 {{/has_body}}
 {{#has_max_body_size}}
         .max_body({{max_body_size}})
 {{/has_max_body_size}}
-        .input<{{request}}>()
+        .input<{{qualified}}>()
 {{#has_response}}
         .response<{{response}}>()
 {{/has_response}}
@@ -59,14 +62,10 @@ void add_{{tool}}(net::router& r, {{tool}}_handler h) {
             return net::ready(net::answer(req, domain::caller_need::{{caller}},
                 [&](const domain::caller& c) { return h(c, bind_{{tool}}(req)); }));
         })
-        .build();
-{{#has_body}}
-    route.body_schema->json_schema =
-        net::body_schema(route.body_schema->json_schema, { {{{body_members}}} });
-{{/has_body}}
-    r.add_route(route);
+        .build());
 }
-{{/routes}}
+{{/routed}}
+{{/messages}}
 
 }
 {{/masd_operation}}

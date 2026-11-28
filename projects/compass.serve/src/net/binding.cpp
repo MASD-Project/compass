@@ -23,10 +23,6 @@
  * To modify, update the template and regenerate.
  */
 #include "compass.serve/net/binding.hpp"
-#include <algorithm>
-#include <cstdlib>
-#include <memory>
-#include <yyjson.h>
 
 namespace compass::serve::net {
 
@@ -64,15 +60,6 @@ std::string form_decoded(std::string_view text) {
     return out;
 }
 
-bool listed(std::initializer_list<std::string_view> names, std::string_view name) {
-    return std::ranges::find(names, name) != names.end();
-}
-
-struct doc_free {
-    void operator()(yyjson_doc* d) const { yyjson_doc_free(d); }
-    void operator()(yyjson_mut_doc* d) const { yyjson_mut_doc_free(d); }
-};
-
 }
 
 std::vector<std::pair<std::string, std::string>> query_parameters(std::string_view target) {
@@ -99,51 +86,10 @@ std::vector<std::pair<std::string, std::string>> query_parameters(std::string_vi
     return out;
 }
 
-std::string body_schema(std::string_view schema, std::initializer_list<std::string_view> members) {
-    std::unique_ptr<yyjson_doc, doc_free> read(
-        yyjson_read(schema.data(), schema.size(), 0));
-    if (!read)
-        return std::string(schema);
-    std::unique_ptr<yyjson_mut_doc, doc_free> doc(yyjson_doc_mut_copy(read.get(), nullptr));
-    auto* root = yyjson_mut_doc_get_root(doc.get());
-    if (auto* props = yyjson_mut_obj_get(root, "properties"); yyjson_mut_is_obj(props)) {
-        yyjson_mut_val* key = nullptr;
-        yyjson_mut_obj_iter it = yyjson_mut_obj_iter_with(props);
-        while ((key = yyjson_mut_obj_iter_next(&it)) != nullptr)
-            if (!listed(members, yyjson_mut_get_str(key)))
-                yyjson_mut_obj_iter_remove(&it);
-    }
-    if (auto* required = yyjson_mut_obj_get(root, "required"); yyjson_mut_is_arr(required)) {
-        yyjson_mut_val* item = nullptr;
-        yyjson_mut_arr_iter it = yyjson_mut_arr_iter_with(required);
-        while ((item = yyjson_mut_arr_iter_next(&it)) != nullptr)
-            if (!listed(members, yyjson_mut_get_str(item)))
-                yyjson_mut_arr_iter_remove(&it);
-    }
-    char* text = yyjson_mut_write(doc.get(), 0, nullptr);
-    if (text == nullptr)
-        return std::string(schema);
-    std::string out(text);
-    std::free(text);
-    return out;
-}
-
 binding::binding(const domain::http_request& request)
     : request_(request)
     , parameters_(query_parameters(request.target))
     , read_(parameters_.size(), false) {}
-
-void binding::one_of(std::string_view name,
-                     std::string_view value,
-                     std::initializer_list<std::string_view> allowed) {
-    if (listed(allowed, value))
-        return;
-    std::string names;
-    for (const auto a : allowed)
-        names += (names.empty() ? "" : ", ") + std::string(a);
-    throw domain::refusal::invalid("The parameter " + std::string(name) + " is one of " +
-                                   names + ", not " + std::string(value) + ".");
-}
 
 std::vector<std::string> binding::take(std::string_view name) {
     std::vector<std::string> out;
@@ -153,34 +99,6 @@ std::vector<std::string> binding::take(std::string_view name) {
             out.push_back(parameters_[i].second);
         }
     return out;
-}
-
-void binding::check_body(std::initializer_list<std::string_view> members,
-                         std::initializer_list<std::string_view> required) const {
-    if (request_.body.empty()) {
-        if (required.size() != 0)
-            throw domain::refusal::invalid("The request needs a JSON body.");
-        return;
-    }
-    std::unique_ptr<yyjson_doc, doc_free> doc(
-        yyjson_read(request_.body.data(), request_.body.size(), 0));
-    if (!doc)
-        throw domain::refusal::invalid("The body is not JSON.");
-    auto* root = yyjson_doc_get_root(doc.get());
-    if (!yyjson_is_obj(root))
-        throw domain::refusal::invalid("The body is not a JSON object.");
-    yyjson_val* key = nullptr;
-    yyjson_obj_iter it = yyjson_obj_iter_with(root);
-    while ((key = yyjson_obj_iter_next(&it)) != nullptr) {
-        const std::string_view name(yyjson_get_str(key), yyjson_get_len(key));
-        if (!listed(members, name))
-            throw domain::refusal::invalid("The body has the unknown member " +
-                                           std::string(name) + ".");
-    }
-    for (const auto name : required)
-        if (yyjson_obj_getn(root, name.data(), name.size()) == nullptr)
-            throw domain::refusal::invalid("The body lacks the member " + std::string(name) +
-                                           ".");
 }
 
 void binding::finish() const {

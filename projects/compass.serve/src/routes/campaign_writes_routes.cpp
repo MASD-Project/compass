@@ -35,7 +35,7 @@ namespace {
 compass::serve::messages::start_run_request bind_start_run(const domain::http_request& req) {
     net::binding b(req);
     compass::serve::messages::start_run_request r;
-    b.body(r, { "scenario_id" }, { "scenario_id" });
+    b.body(r);
     b.path("environment", r.environment);
     b.finish();
     return r;
@@ -44,7 +44,7 @@ compass::serve::messages::start_run_request bind_start_run(const domain::http_re
 }
 
 void add_start_run(net::router& r, start_run_handler h) {
-    auto route = r.post("/v1/{environment}/runs")
+    r.add_route(r.post("/v1/{environment}/runs")
         .summary("Start a test run")
         .description("Starts a run of a test scenario as an environment holds it, opening the campaign of its story there on the story's first run.")
         .catalogue("start_run", "qa", "run", true)
@@ -56,10 +56,7 @@ void add_start_run(net::router& r, start_run_handler h) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_start_run(req)); }));
         })
-        .build();
-    route.body_schema->json_schema =
-        net::body_schema(route.body_schema->json_schema, { "scenario_id" });
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -67,7 +64,7 @@ namespace {
 compass::serve::messages::step_result_request bind_record_step_result(const domain::http_request& req) {
     net::binding b(req);
     compass::serve::messages::step_result_request r;
-    b.body(r, { "outcome", "notes" }, {  });
+    b.body(r);
     b.path("environment", r.environment);
     b.path("run", r.run);
     b.path("step_ord", r.step_ord);
@@ -78,7 +75,7 @@ compass::serve::messages::step_result_request bind_record_step_result(const doma
 }
 
 void add_record_step_result(net::router& r, record_step_result_handler h) {
-    auto route = r.put("/v1/{environment}/runs/{run}/steps/{step_ord}")
+    r.add_route(r.put("/v1/{environment}/runs/{run}/steps/{step_ord}")
         .summary("Record a step's outcome")
         .description("Records, or replaces, the outcome of a step of an unfinished run.")
         .catalogue("record_step_result", "qa", "run", true)
@@ -89,10 +86,7 @@ void add_record_step_result(net::router& r, record_step_result_handler h) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_record_step_result(req)); }));
         })
-        .build();
-    route.body_schema->json_schema =
-        net::body_schema(route.body_schema->json_schema, { "outcome", "notes" });
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -109,7 +103,7 @@ compass::serve::messages::finish_run_request bind_finish_run(const domain::http_
 }
 
 void add_finish_run(net::router& r, finish_run_handler h) {
-    auto route = r.post("/v1/{environment}/runs/{run}/finish")
+    r.add_route(r.post("/v1/{environment}/runs/{run}/finish")
         .summary("Finish a test run")
         .description("Finishes an unfinished run with the outcome its step results give: failed when a step failed, blocked when one was blocked and none failed, passed otherwise.")
         .catalogue("finish_run", "qa", "run", true)
@@ -121,8 +115,7 @@ void add_finish_run(net::router& r, finish_run_handler h) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_finish_run(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -130,7 +123,7 @@ namespace {
 compass::serve::messages::attach_request bind_attach_screenshot(const domain::http_request& req) {
     net::binding b(req);
     compass::serve::messages::attach_request r;
-    b.body(r, { "run", "note", "step_ord", "media_type", "bytes", "caption" }, { "media_type", "bytes" });
+    b.body(r);
     b.path("environment", r.environment);
     b.finish();
     return r;
@@ -139,7 +132,7 @@ compass::serve::messages::attach_request bind_attach_screenshot(const domain::ht
 }
 
 void add_attach_screenshot(net::router& r, attach_screenshot_handler h) {
-    auto route = r.post("/v1/{environment}/attachments")
+    r.add_route(r.post("/v1/{environment}/attachments")
         .summary("Attach a screenshot")
         .description("Attaches a screenshot to a run, at one of its steps or to the run as a whole, or to a note, storing its bytes once. Attaching the same bytes to the same place again changes only the caption.")
         .catalogue("attach_screenshot", "qa", "attachment", true)
@@ -152,10 +145,7 @@ void add_attach_screenshot(net::router& r, attach_screenshot_handler h) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_attach_screenshot(req)); }));
         })
-        .build();
-    route.body_schema->json_schema =
-        net::body_schema(route.body_schema->json_schema, { "run", "note", "step_ord", "media_type", "bytes", "caption" });
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -163,7 +153,7 @@ namespace {
 compass::serve::messages::add_note_request bind_add_note(const domain::http_request& req) {
     net::binding b(req);
     compass::serve::messages::add_note_request r;
-    b.body(r, { "scenario_id", "step_ord", "kind", "text" }, { "kind", "text" });
+    b.body(r);
     b.path("environment", r.environment);
     b.path("campaign", r.campaign);
     b.finish();
@@ -173,7 +163,7 @@ compass::serve::messages::add_note_request bind_add_note(const domain::http_requ
 }
 
 void add_add_note(net::router& r, add_note_handler h) {
-    auto route = r.post("/v1/{environment}/campaigns/{campaign}/notes")
+    r.add_route(r.post("/v1/{environment}/campaigns/{campaign}/notes")
         .summary("Add a note to a campaign")
         .description("Adds an open note to a campaign, optionally naming a scenario and a step.")
         .catalogue("add_note", "qa", "note", true)
@@ -185,10 +175,7 @@ void add_add_note(net::router& r, add_note_handler h) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_add_note(req)); }));
         })
-        .build();
-    route.body_schema->json_schema =
-        net::body_schema(route.body_schema->json_schema, { "scenario_id", "step_ord", "kind", "text" });
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -196,7 +183,7 @@ namespace {
 compass::serve::messages::address_note_request bind_address_note(const domain::http_request& req) {
     net::binding b(req);
     compass::serve::messages::address_note_request r;
-    b.body(r, { "reply" }, {  });
+    b.body(r);
     b.path("environment", r.environment);
     b.path("note", r.note);
     b.finish();
@@ -206,7 +193,7 @@ compass::serve::messages::address_note_request bind_address_note(const domain::h
 }
 
 void add_address_note(net::router& r, address_note_handler h) {
-    auto route = r.patch("/v1/{environment}/notes/{note}")
+    r.add_route(r.patch("/v1/{environment}/notes/{note}")
         .summary("Address a note")
         .description("Marks an open note addressed, with an optional reply.")
         .catalogue("address_note", "qa", "note", true)
@@ -217,10 +204,7 @@ void add_address_note(net::router& r, address_note_handler h) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_address_note(req)); }));
         })
-        .build();
-    route.body_schema->json_schema =
-        net::body_schema(route.body_schema->json_schema, { "reply" });
-    r.add_route(route);
+        .build());
 }
 
 }

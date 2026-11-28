@@ -302,10 +302,16 @@ std::string endpoint_registry::generate_openapi_json() const {
                 parameter.set("name", query_param.name);
                 parameter.set("in", "query");
                 parameter.set("required", query_param.required);
+                if (!query_param.description.empty()) {
+                    parameter.set("description", query_param.description);
+                }
                 auto schema = parameter.add_object("schema");
                 schema.set("type", query_param.type);
                 if (!query_param.format.empty()) {
                     schema.set("format", query_param.format);
+                }
+                if (!query_param.items.empty()) {
+                    schema.add_object("items").set("type", query_param.items);
                 }
             }
         }

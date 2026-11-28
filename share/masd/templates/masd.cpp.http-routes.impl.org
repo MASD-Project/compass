@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is the archetype that writes the translation unit of an operation
 model's routes for the
@@ -20,21 +20,26 @@ model's routes for the
 The context is the library's values and =masd_operation=:
 
 - =routes_include=, =component_root= and =component_namespace=.
-- =routes=: each routed request with
-  - =tool=, =area=, =entity=, =writes=, =summary=, =description=, =path=,
-    =builder=, the router call of its method, and =caller=;
-  - =request=, =response= and =has_response=;
-  - =path_fields=, each a =member= and its =param=, and =query_fields=,
-    each a =member=, which may be a member of a message-typed field, its
-    =param= and whether it is =required=;
-  - =checks=: each query field whose text is one of its =values=;
-  - =query_params=: each query parameter's =name=, OpenAPI =type=,
-    =required= and =description=, for the route's documentation;
-  - =has_body=, =body_members=, =body_required=, =takes_no_body=,
-    =has_max_body_size= and =max_body_size=.
+- =messages=: each message, of which this page writes those that are
+  =routed=, with
+  - =tool=, =area=, =entity=, =writes=, =summary=, =description=,
+    =http_path=, =builder=, the router call of its method, and =caller=;
+  - =qualified=, the request, and =response= and =has_response=;
+  - =path_fields=, each a =member= and its =http_name=, the placeholder;
+  - =query_params=: each query parameter's =member=, which may be a member
+    of a message-typed field, its =http_name=, whether it is =required=,
+    its OpenAPI =type=, =is_array= and the =items= type of a list, and its
+    =description=;
+  - =has_body=, =takes_no_body=, =has_max_body_size= and =max_body_size=.
 
-Summaries, descriptions and value lists are C++ literal text the context
-escapes, so they are written with triple braces.
+The body is read by the request's =read_body_json=, which takes the body
+fields and no other, and its schema is the request's =body_json_schema=,
+which =.body<T>()= states. A query value of an enumeration is read by the
+enumeration's text form, so it is one of its values. A list-valued
+parameter is an OpenAPI array, given once per value.
+
+Summaries and descriptions are C++ literal text the context escapes, so
+they are written with triple braces.
 
 * Template
 
@@ -52,25 +57,23 @@ The template source. compass's =tangle= codec writes it to
 #include "{{component_root}}/net/binding.hpp"
 
 namespace {{component_namespace}}::routes {
-{{#routes}}
+{{#messages}}
+{{#routed}}
 
 namespace {
 
-{{request}} bind_{{tool}}(const domain::http_request& req) {
+{{qualified}} bind_{{tool}}(const domain::http_request& req) {
     net::binding b(req);
-    {{request}} r;
+    {{qualified}} r;
 {{#has_body}}
-    b.body(r, { {{{body_members}}} }, { {{{body_required}}} });
+    b.body(r);
 {{/has_body}}
 {{#path_fields}}
-    b.path("{{param}}", r.{{member}});
+    b.path("{{http_name}}", r.{{member}});
 {{/path_fields}}
-{{#query_fields}}
-    b.query("{{param}}", r.{{member}}, {{required}});
-{{/query_fields}}
-{{#checks}}
-    net::binding::one_of("{{param}}", r.{{member}}, { {{{values}}} });
-{{/checks}}
+{{#query_params}}
+    b.query("{{http_name}}", r.{{member}}, {{required}});
+{{/query_params}}
     b.finish();
     return r;
 }
@@ -78,24 +81,29 @@ namespace {
 }
 
 void add_{{tool}}(net::router& r, {{tool}}_handler h) {
-    auto route = r.{{builder}}("{{path}}")
+    r.add_route(r.{{builder}}("{{http_path}}")
         .summary("{{{summary}}}")
         .description("{{{description}}}")
         .catalogue("{{tool}}", "{{area}}", "{{entity}}", {{writes}})
         .caller(domain::caller_need::{{caller}})
 {{#query_params}}
-        .query_param("{{name}}", "{{type}}", "", {{required}}, "{{{description}}}")
+{{#is_array}}
+        .query_array("{{http_name}}", "{{items}}", {{required}}, "{{{description}}}")
+{{/is_array}}
+{{^is_array}}
+        .query_param("{{http_name}}", "{{type}}", "", {{required}}, "{{{description}}}")
+{{/is_array}}
 {{/query_params}}
 {{#takes_no_body}}
         .no_body()
 {{/takes_no_body}}
 {{#has_body}}
-        .body<{{request}}>()
+        .body<{{qualified}}>()
 {{/has_body}}
 {{#has_max_body_size}}
         .max_body({{max_body_size}})
 {{/has_max_body_size}}
-        .input<{{request}}>()
+        .input<{{qualified}}>()
 {{#has_response}}
         .response<{{response}}>()
 {{/has_response}}
@@ -103,14 +111,10 @@ void add_{{tool}}(net::router& r, {{tool}}_handler h) {
             return net::ready(net::answer(req, domain::caller_need::{{caller}},
                 [&](const domain::caller& c) { return h(c, bind_{{tool}}(req)); }));
         })
-        .build();
-{{#has_body}}
-    route.body_schema->json_schema =
-        net::body_schema(route.body_schema->json_schema, { {{{body_members}}} });
-{{/has_body}}
-    r.add_route(route);
+        .build());
 }
-{{/routes}}
+{{/routed}}
+{{/messages}}
 
 }
 {{/masd_operation}}

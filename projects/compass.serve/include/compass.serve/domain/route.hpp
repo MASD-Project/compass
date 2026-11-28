@@ -53,6 +53,7 @@ struct query_param final {
     bool required = false;
     std::string description;
     std::optional<std::string> default_value;
+    std::string items;
 };
 
 /**

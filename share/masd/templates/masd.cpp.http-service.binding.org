@@ -2,14 +2,14 @@
 :ID: 94E27F7F-BA04-4D50-BBA4-5D1E6C28C241
 :END:
 #+title: masd.cpp.http-service.binding
-#+description: binding: a request message from the path, the query and the body by the service's binding rules, and body_schema, a request's schema narrowed to its body. Output projects/{component_dir}/include/{component_dir}/net/binding.hpp.
+#+description: binding: a request message from the path, the query and the body by the service's binding rules. Output projects/{component_dir}/include/{component_dir}/net/binding.hpp.
 #+type: archetype
 #+output: projects/{component_dir}/include/{component_dir}/net/binding.hpp
 #+facet: masd.cpp.http-service
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -31,6 +31,11 @@ headers are included from, =guard_prefix=, and =wire_namespace= and
 template switches the delimiters to =<% %>=, because the C++ it holds has
 braces of its own.
 
+The body is read by the request's own =read_body_json=, which the protocol
+generates from its body fields: it refuses a member that is not a body
+field and keeps the default of each one the body leaves out. A query value
+of an enumeration is read by its text form, so it is one of its values.
+
 * Template
 
 The template source. compass's =tangle= codec writes it to
@@ -46,14 +51,14 @@ The template source. compass's =tangle= codec writes it to
 
 #include "<%component_root%>/domain/http_request.hpp"
 #include "<%component_root%>/domain/refusal.hpp"
-#include "<%wire_root%>/json_codec.hpp"
 #include "<%wire_root%>/text_form.hpp"
+#include "<%wire_root%>/wire_traits_fwd.hpp"
 #include <iterator>
 #include <charconv>
 #include <concepts>
 #include <cstddef>
-#include <initializer_list>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -68,14 +73,6 @@ namespace <%component_namespace%>::net {
  */
 [[nodiscard]] std::vector<std::pair<std::string, std::string>>
 query_parameters(std::string_view target);
-
-/**
- * @brief The JSON Schema @p schema with only the properties @p members
- * names, and only those of them it requires: a request's schema narrowed to
- * the members its body carries.
- */
-[[nodiscard]] std::string body_schema(std::string_view schema,
-    std::initializer_list<std::string_view> members);
 
 namespace binding_detail {
 
@@ -147,26 +144,21 @@ public:
         }
     }
 
-    /// Refuses @p value unless it is one of @p allowed.
-    static void one_of(std::string_view name, std::string_view value,
-        std::initializer_list<std::string_view> allowed);
-
     /**
-     * @brief Reads the JSON body into @p into: an object of no member but
-     * @p members, with every one of @p required. The members it leaves out
-     * keep @p into's values, so the path and the query set the rest.
+     * @brief Reads the JSON body into @p into by the request's body fields:
+     * an empty body is an empty object, and the path and the query set the
+     * other fields after it.
      */
     template <typename T>
-    void body(T& into, std::initializer_list<std::string_view> members,
-        std::initializer_list<std::string_view> required) const {
-        check_body(members, required);
-        auto read = <%wire_namespace%>::json::read_lenient<T>(
-            request_.body.empty() ? std::string_view("{}")
-                                  : std::string_view(request_.body));
-        if (!read)
-            throw domain::refusal::invalid("The body is not a valid request: " +
-                read.error());
-        into = std::move(*read);
+    void body(T& into) const {
+        try {
+            into = <%wire_namespace%>::wire_traits<T>::read_body_json(
+                request_.body.empty() ? std::string_view("{}")
+                                      : std::string_view(request_.body));
+        } catch (const std::invalid_argument& e) {
+            throw domain::refusal::invalid(
+                std::string("The body is not a valid request: ") + e.what());
+        }
     }
 
     /// Refuses the parameters no call read.
@@ -174,9 +166,6 @@ public:
 
 private:
     [[nodiscard]] std::vector<std::string> take(std::string_view name);
-
-    void check_body(std::initializer_list<std::string_view> members,
-        std::initializer_list<std::string_view> required) const;
 
     template <typename T>
     static T convert(std::string_view name, const std::string& text) {

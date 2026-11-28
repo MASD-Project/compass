@@ -54,20 +54,20 @@ compass::serve::messages::search_request bind_search_documents(const domain::htt
 }
 
 void add_search_documents(net::router& r, search_documents_handler h) {
-    auto route = r.get("/v1/{environment}/search")
+    r.add_route(r.get("/v1/{environment}/search")
         .summary("Search the documents")
         .description("Sections of an environment's documents matching a web-style query, best first, inside the caller's view.")
         .catalogue("search_documents", "documents", "document", false)
         .caller(domain::caller_need::view)
         .query_param("q", "string", "", true, "The query, in websearch_to_tsquery syntax: words, \"phrases\", or, -exclusions. An empty query matches nothing.")
         .query_param("type", "string", "", false, "Only documents of this #+type:.")
-        .query_param("tag", "string", "", false, "Only documents carrying every one of these file tags.")
+        .query_array("tag", "string", false, "Only documents carrying every one of these file tags.")
         .query_param("state", "string", "", false, "Only documents in this state.")
         .query_param("sprint", "string", "", false, "Only documents of this sprint.")
         .query_param("level", "string", "", false, "Only documents of this #+level:.")
         .query_param("audience", "string", "", false, "Only documents for this audience.")
-        .query_param("keyword", "string", "", false, "Only documents whose keyword holds the value, each written name:value and split at the first colon.")
-        .query_param("property", "string", "", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
+        .query_array("keyword", "string", false, "Only documents whose keyword holds the value, each written name:value and split at the first colon.")
+        .query_array("property", "string", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
         .query_param("limit", "integer", "", false, "The most hits to answer.")
         .query_param("offset", "integer", "", false, "How many hits to skip, for the next page.")
         .input<compass::serve::messages::search_request>()
@@ -76,8 +76,7 @@ void add_search_documents(net::router& r, search_documents_handler h) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_search_documents(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -104,30 +103,29 @@ compass::serve::messages::facets_request bind_list_facets(const domain::http_req
 }
 
 void add_list_facets(net::router& r, list_facets_handler h) {
-    auto route = r.get("/v1/{environment}/facets")
+    r.add_route(r.get("/v1/{environment}/facets")
         .summary("Count the filter values")
         .description("The values of each filter over the documents a query matches, with how many documents hold each, for a search page's filters.")
         .catalogue("list_facets", "documents", "document", false)
         .caller(domain::caller_need::view)
         .query_param("q", "string", "", false, "The query whose documents are counted, as search takes it; every document of the environment inside the view when absent or empty.")
         .query_param("type", "string", "", false, "Only documents of this #+type:.")
-        .query_param("tag", "string", "", false, "Only documents carrying every one of these file tags.")
+        .query_array("tag", "string", false, "Only documents carrying every one of these file tags.")
         .query_param("state", "string", "", false, "Only documents in this state.")
         .query_param("sprint", "string", "", false, "Only documents of this sprint.")
         .query_param("level", "string", "", false, "Only documents of this #+level:.")
         .query_param("audience", "string", "", false, "Only documents for this audience.")
-        .query_param("keyword", "string", "", false, "Only documents whose keyword holds the value, each written name:value and split at the first colon.")
-        .query_param("property", "string", "", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
-        .query_param("facet_keyword", "string", "", false, "The keywords whose values to count, besides the fixed facets.")
-        .query_param("facet_property", "string", "", false, "The top-level properties whose values to count.")
+        .query_array("keyword", "string", false, "Only documents whose keyword holds the value, each written name:value and split at the first colon.")
+        .query_array("property", "string", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
+        .query_array("facet_keyword", "string", false, "The keywords whose values to count, besides the fixed facets.")
+        .query_array("facet_property", "string", false, "The top-level properties whose values to count.")
         .input<compass::serve::messages::facets_request>()
         .response<compass::serve::messages::facets_response>()
         .handler([h = std::move(h)](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_facets(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -153,19 +151,19 @@ compass::serve::messages::list_documents_request bind_list_documents(const domai
 }
 
 void add_list_documents(net::router& r, list_documents_handler h) {
-    auto route = r.get("/v1/{environment}/documents")
+    r.add_route(r.get("/v1/{environment}/documents")
         .summary("List the documents")
         .description("The documents of an environment matching a filter, by path, a page at a time, inside the caller's view.")
         .catalogue("list_documents", "documents", "document", false)
         .caller(domain::caller_need::view)
         .query_param("type", "string", "", false, "Only documents of this #+type:.")
-        .query_param("tag", "string", "", false, "Only documents carrying every one of these file tags.")
+        .query_array("tag", "string", false, "Only documents carrying every one of these file tags.")
         .query_param("state", "string", "", false, "Only documents in this state.")
         .query_param("sprint", "string", "", false, "Only documents of this sprint.")
         .query_param("level", "string", "", false, "Only documents of this #+level:.")
         .query_param("audience", "string", "", false, "Only documents for this audience.")
-        .query_param("keyword", "string", "", false, "Only documents whose keyword holds the value, each written name:value and split at the first colon.")
-        .query_param("property", "string", "", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
+        .query_array("keyword", "string", false, "Only documents whose keyword holds the value, each written name:value and split at the first colon.")
+        .query_array("property", "string", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
         .query_param("limit", "integer", "", false, "The most documents to answer.")
         .query_param("offset", "integer", "", false, "How many documents to skip, for the next page.")
         .input<compass::serve::messages::list_documents_request>()
@@ -174,8 +172,7 @@ void add_list_documents(net::router& r, list_documents_handler h) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_documents(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -186,7 +183,6 @@ compass::serve::messages::get_document_request bind_get_document(const domain::h
     b.path("environment", r.environment);
     b.path("id", r.id);
     b.query("format", r.format, false);
-    net::binding::one_of("format", r.format, { "html", "org" });
     b.finish();
     return r;
 }
@@ -194,7 +190,7 @@ compass::serve::messages::get_document_request bind_get_document(const domain::h
 }
 
 void add_get_document(net::router& r, get_document_handler h) {
-    auto route = r.get("/v1/{environment}/documents/{id}")
+    r.add_route(r.get("/v1/{environment}/documents/{id}")
         .summary("Read a document")
         .description("One document of an environment: its metadata and its body, as HTML or as its org source. The HTML is compass.html's rendering, with links to documents outside the caller's view as plain text.")
         .catalogue("get_document", "documents", "document", false)
@@ -206,8 +202,7 @@ void add_get_document(net::router& r, get_document_handler h) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_get_document(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -224,7 +219,7 @@ compass::serve::messages::backlinks_request bind_list_backlinks(const domain::ht
 }
 
 void add_list_backlinks(net::router& r, list_backlinks_handler h) {
-    auto route = r.get("/v1/{environment}/documents/{id}/backlinks")
+    r.add_route(r.get("/v1/{environment}/documents/{id}/backlinks")
         .summary("Find what links to a document")
         .description("The documents of an environment that link to a document by its :ID:, each with the heading the link sits under, inside the caller's view.")
         .catalogue("list_backlinks", "documents", "document", false)
@@ -235,8 +230,7 @@ void add_list_backlinks(net::router& r, list_backlinks_handler h) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_backlinks(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -251,7 +245,7 @@ compass::serve::messages::list_environments_request bind_list_environments(const
 }
 
 void add_list_environments(net::router& r, list_environments_handler h) {
-    auto route = r.get("/v1/environments")
+    r.add_route(r.get("/v1/environments")
         .summary("List the environments")
         .description("Every environment of the repository, by name, with when each was last synced.")
         .catalogue("list_environments", "documents", "environment", false)
@@ -262,8 +256,7 @@ void add_list_environments(net::router& r, list_environments_handler h) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_environments(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -278,7 +271,7 @@ compass::serve::messages::version_request bind_get_version(const domain::http_re
 }
 
 void add_get_version(net::router& r, get_version_handler h) {
-    auto route = r.get("/v1/version")
+    r.add_route(r.get("/v1/version")
         .summary("Show the service's version")
         .description("The API version the service answers and the version of compass serving it.")
         .catalogue("get_version", "documents", "service", false)
@@ -289,8 +282,7 @@ void add_get_version(net::router& r, get_version_handler h) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_get_version(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -306,7 +298,7 @@ compass::serve::messages::sync_request bind_sync_environment(const domain::http_
 }
 
 void add_sync_environment(net::router& r, sync_environment_handler h) {
-    auto route = r.post("/v1/{environment}/sync")
+    r.add_route(r.post("/v1/{environment}/sync")
         .summary("Sync an environment")
         .description("Brings an environment's documents in the database up to date with its files, so the next read sees an edit made since the last sync.")
         .catalogue("sync_environment", "documents", "environment", true)
@@ -318,8 +310,7 @@ void add_sync_environment(net::router& r, sync_environment_handler h) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_sync_environment(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 }

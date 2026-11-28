@@ -44,7 +44,7 @@ compass::serve::messages::sprint_state_request bind_get_sprint_state(const domai
 }
 
 void add_get_sprint_state(net::router& r, get_sprint_state_handler h) {
-    auto route = r.get("/v1/{environment}/sprint")
+    r.add_route(r.get("/v1/{environment}/sprint")
         .summary("Show a sprint's state")
         .description("A sprint's stories and the tasks of each, with their states, as an environment holds them.")
         .catalogue("get_sprint_state", "agile", "sprint", false)
@@ -56,8 +56,7 @@ void add_get_sprint_state(net::router& r, get_sprint_state_handler h) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_get_sprint_state(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -74,7 +73,7 @@ compass::serve::messages::what_needs_testing_request bind_list_scenarios_to_test
 }
 
 void add_list_scenarios_to_test(net::router& r, list_scenarios_to_test_handler h) {
-    auto route = r.get("/v1/{environment}/testing")
+    r.add_route(r.get("/v1/{environment}/testing")
         .summary("Show what needs testing")
         .description("A sprint's stories, each story's test scenarios and each scenario's state from its latest finished run in an environment: untested, failed, passed or changed, with the open note counts. Untested, failed and changed need testing.")
         .catalogue("list_scenarios_to_test", "qa", "scenario", false)
@@ -86,8 +85,7 @@ void add_list_scenarios_to_test(net::router& r, list_scenarios_to_test_handler h
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_scenarios_to_test(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -104,7 +102,7 @@ compass::serve::messages::get_run_request bind_get_run(const domain::http_reques
 }
 
 void add_get_run(net::router& r, get_run_handler h) {
-    auto route = r.get("/v1/{environment}/runs/{run}")
+    r.add_route(r.get("/v1/{environment}/runs/{run}")
         .summary("Read a test run")
         .description("A run, finished or not, with the steps of the definition it tests and the outcome recorded for each so far.")
         .catalogue("get_run", "qa", "run", false)
@@ -115,8 +113,7 @@ void add_get_run(net::router& r, get_run_handler h) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_get_run(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 namespace {
@@ -133,7 +130,7 @@ compass::serve::messages::list_notes_request bind_list_notes(const domain::http_
 }
 
 void add_list_notes(net::router& r, list_notes_handler h) {
-    auto route = r.get("/v1/{environment}/campaigns/{campaign}/notes")
+    r.add_route(r.get("/v1/{environment}/campaigns/{campaign}/notes")
         .summary("List a campaign's notes")
         .description("A campaign's notes, open and addressed, oldest first.")
         .catalogue("list_notes", "qa", "note", false)
@@ -144,8 +141,7 @@ void add_list_notes(net::router& r, list_notes_handler h) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_notes(req)); }));
         })
-        .build();
-    r.add_route(route);
+        .build());
 }
 
 }
