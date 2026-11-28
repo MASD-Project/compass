@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :ci:release:distribution:sprint_01:v0:
 #+created: 2026-11-17
-#+updated: 2026-11-19
+#+updated: 2026-11-28
 #+environment:
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -26,7 +26,7 @@ A person or a CI job installs a named compass release with one command, without 
 | Now           | v0.0.1 is published with notes and packages for Linux, macOS and Windows, and installs from GitHub. |
 | Waiting on    | Nothing. ORE Studio's tasks to run compass check in CI, install it for external developers and retire the Python gates wait on this story. |
 | Next          | Fix the MSVC test failures; turn warnings into errors once the dashboard is clean. |
-| Last touched  | 2026-11-19 |
+| Last touched  | 2026-11-28 |
 
 * Acceptance
 
@@ -61,6 +61,7 @@ A person or a CI job installs a named compass release with one command, without 
 | [[id:39E08E05-FFE5-494F-85DA-8D97B7355818][Fix the MSVC nightly's store stage crash]] | STARTED | 2026-11-20 | | The four compass.bench store stage tests crashed under MSVC release: its optimiser indexed with the whole register a file_range arrived in, upper half included. The bench stages now count rows in size_t. |
 | [[id:5EC18FBE-3335-4593-B904-343849E7BB7B][Retry a Windows read open denied during a replace]] | STARTED | 2026-11-20 | | The store's concurrent writers test failed in about one Windows run in ten: the reader's open was refused as access denied while a writer replaced the object. Reads now try that error again for about 45 ms. |
 | [[id:0A501D88-A88F-4C45-8628-93BD6C147118][Install a build of main before its release is out]] | STARTED | 2026-11-22 | | Build the Linux packages on every merge to main and let install_compass.sh --build install a green run's package, marked a pre-release in --version, so environments are unblocked while the release builds. |
+| [[id:BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6][Read the macOS disk image back before converting it]] | STARTED | 2026-11-28 | | The macOS release nightly failed packaging with hdiutil convert: corrupt image. hdiutil create exits 0 and leaves an unreadable image while the disk is busy, so CPack now runs it through a script that reads the image back and creates it again. |
 
 * Decisions
 

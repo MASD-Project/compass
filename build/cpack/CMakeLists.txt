@@ -118,6 +118,11 @@ elseif(APPLE)
     # image holds the install tree as it is. The archive is what the install
     # script downloads.
     set(CPACK_GENERATOR "DragNDrop;TGZ")
+    # hdiutil create can exit 0 and leave an image nothing can read, so CPack
+    # runs it through a script that reads the image back and creates it again
+    # when that fails.
+    set(CPACK_COMMAND_HDIUTIL
+        "${CMAKE_SOURCE_DIR}/build/scripts/hdiutil_create_checked.sh")
 elseif(UNIX)
     set(CPACK_GENERATOR "TGZ;DEB")
     set(CPACK_STRIP_FILES "")
