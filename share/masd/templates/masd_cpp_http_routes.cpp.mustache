@@ -3,7 +3,7 @@
 {{#masd_operation}}
 #include "{{routes_include}}"
 
-#include <utility>
+#include <string_view>
 #include "{{component_root}}/net/answer.hpp"
 #include "{{component_root}}/net/binding.hpp"
 
@@ -36,6 +36,12 @@ void add_{{tool}}(net::router& r, {{tool}}_handler h) {
         .summary("{{{summary}}}")
         .description("{{{description}}}")
         .catalogue("{{tool}}", "{{area}}", "{{entity}}", {{writes}})
+{{#destructive}}
+        .destructive()
+{{/destructive}}
+{{#idempotent}}
+        .idempotent()
+{{/idempotent}}
         .caller(domain::caller_need::{{caller}})
 {{#query_params}}
 {{#is_array}}
@@ -58,7 +64,10 @@ void add_{{tool}}(net::router& r, {{tool}}_handler h) {
 {{#has_response}}
         .response<{{response}}>()
 {{/has_response}}
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<{{qualified}}>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::{{caller}},
                 [&](const domain::caller& c) { return h(c, bind_{{tool}}(req)); }));
         })

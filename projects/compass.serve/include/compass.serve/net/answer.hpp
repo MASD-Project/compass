@@ -33,6 +33,9 @@
 #include "compass.db/codec/wire_traits_fwd.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <exception>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <type_traits>
 
 namespace compass::serve::net {
@@ -85,6 +88,34 @@ answer(const domain::http_request& request, domain::caller_need need, Call&& cal
         return domain::http_response::api_error(domain::http_status::internal_server_error,
                                                 "internal",
                                                 "The service could not answer.");
+    }
+}
+
+/**
+ * @brief A route's handler as its tool: reads @p arguments as a @p Request,
+ * every field of it, path, query and body alike, runs @p call with the
+ * caller and writes what it returns as JSON, an empty object when it returns
+ * nothing.
+ *
+ * @throws domain::refusal invalid when the arguments are not a valid
+ * request, naming the member; any refusal the handler throws.
+ */
+template <typename Request, typename Call>
+std::string call_tool(const domain::caller& c, std::string_view arguments, const Call& call) {
+    Request request;
+    try {
+        request = compass::db::codec::wire_traits<Request>::read_json(arguments);
+    } catch (const std::invalid_argument& e) {
+        throw domain::refusal::invalid(std::string("The arguments are not valid: ") + e.what());
+    }
+    using result = std::invoke_result_t<const Call&, const domain::caller&, const Request&>;
+    if constexpr (std::is_void_v<result>) {
+        call(c, request);
+        return "{}";
+    } else if constexpr (std::is_same_v<result, domain::http_response>) {
+        return call(c, request).body;
+    } else {
+        return compass::db::codec::wire_traits<result>::write_json(call(c, request));
     }
 }
 

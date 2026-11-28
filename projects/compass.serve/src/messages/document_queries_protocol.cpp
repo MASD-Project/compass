@@ -205,6 +205,14 @@ compass::serve::messages::version_response wire_traits<compass::serve::messages:
     return object::read_json<compass::serve::messages::version_response>(text);
 }
 
+std::string wire_traits<compass::serve::messages::catalogue_request>::write_json(const compass::serve::messages::catalogue_request& v) {
+    return object::write_json(v);
+}
+
+compass::serve::messages::catalogue_request wire_traits<compass::serve::messages::catalogue_request>::read_json(std::string_view text) {
+    return object::read_json<compass::serve::messages::catalogue_request>(text);
+}
+
 std::string wire_traits<compass::serve::messages::sync_request>::write_json(const compass::serve::messages::sync_request& v) {
     return object::write_json(v);
 }

@@ -24,7 +24,7 @@
  */
 #include "compass.serve/routes/document_queries_routes.hpp"
 
-#include <utility>
+#include <string_view>
 #include "compass.serve/net/answer.hpp"
 #include "compass.serve/net/binding.hpp"
 
@@ -72,7 +72,10 @@ void add_search_documents(net::router& r, search_documents_handler h) {
         .query_param("offset", "integer", "", false, "How many hits to skip, for the next page.")
         .input<compass::serve::messages::search_request>()
         .response<compass::serve::messages::search_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::search_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_search_documents(req)); }));
         })
@@ -121,7 +124,10 @@ void add_list_facets(net::router& r, list_facets_handler h) {
         .query_array("facet_property", "string", false, "The top-level properties whose values to count.")
         .input<compass::serve::messages::facets_request>()
         .response<compass::serve::messages::facets_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::facets_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_facets(req)); }));
         })
@@ -168,7 +174,10 @@ void add_list_documents(net::router& r, list_documents_handler h) {
         .query_param("offset", "integer", "", false, "How many documents to skip, for the next page.")
         .input<compass::serve::messages::list_documents_request>()
         .response<compass::serve::messages::list_documents_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::list_documents_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_documents(req)); }));
         })
@@ -198,7 +207,10 @@ void add_get_document(net::router& r, get_document_handler h) {
         .query_param("format", "string", "", false, "The body's form: html or the org source.")
         .input<compass::serve::messages::get_document_request>()
         .response<compass::serve::messages::get_document_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::get_document_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_get_document(req)); }));
         })
@@ -226,7 +238,10 @@ void add_list_backlinks(net::router& r, list_backlinks_handler h) {
         .caller(domain::caller_need::view)
         .input<compass::serve::messages::backlinks_request>()
         .response<compass::serve::messages::backlinks_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::backlinks_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_backlinks(req)); }));
         })
@@ -252,7 +267,10 @@ void add_list_environments(net::router& r, list_environments_handler h) {
         .caller(domain::caller_need::view)
         .input<compass::serve::messages::list_environments_request>()
         .response<compass::serve::messages::list_environments_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::list_environments_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_list_environments(req)); }));
         })
@@ -278,7 +296,10 @@ void add_get_version(net::router& r, get_version_handler h) {
         .caller(domain::caller_need::view)
         .input<compass::serve::messages::version_request>()
         .response<compass::serve::messages::version_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::version_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_get_version(req)); }));
         })
@@ -302,11 +323,15 @@ void add_sync_environment(net::router& r, sync_environment_handler h) {
         .summary("Sync an environment")
         .description("Brings an environment's documents in the database up to date with its files, so the next read sees an edit made since the last sync.")
         .catalogue("sync_environment", "documents", "environment", true)
+        .idempotent()
         .caller(domain::caller_need::subject)
         .no_body()
         .input<compass::serve::messages::sync_request>()
         .response<compass::serve::messages::sync_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::sync_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_sync_environment(req)); }));
         })

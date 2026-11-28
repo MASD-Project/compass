@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :service:http:mcp:component:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is the component overview for =compass.serve=, a simple component
 of the [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System Model]]. It is
@@ -86,7 +86,7 @@ responses and the types they hold.
 
 | Model | Messages | Routes and tools | Areas |
 |-------+----------+------------------+-------|
-| [[id:4152E925-E32D-40C3-AFF1-24F2AB244C5F][compass.serve.document_queries]] | 24 | 8 | =documents= |
+| [[id:4152E925-E32D-40C3-AFF1-24F2AB244C5F][compass.serve.document_queries]] | 25 | 8 | =documents= |
 | [[id:F117FAAE-CA74-45EB-8FEB-6F5D82FB7550][compass.serve.testing_queries]] | 18 | 4 | =agile=, =qa= |
 | [[id:DDEE277B-8F90-49E1-8D17-6A43B990C79E][compass.serve.campaign_writes]] | 11 | 6 | =qa= |
 | [[id:805D86C5-90CA-433F-B17C-16E3B4107CA9][compass.serve.errors]] | 1 | 0 | |
@@ -199,9 +199,19 @@ the transport's behaviour table says.
 
 =/mcp= lists one tool per route: the name is =:tool:=, the title
 =:summary:=, the description the request's prose and the input schema the
-request's MCP argument schema. A read sets =readOnlyHint=; a write sets
-=destructiveHint= and =idempotentHint= from =:destructive:= and
-=:idempotent:=. No route is left out, so no property takes one out.
+request's MCP argument schema. Every tool states all three hints. A read
+states =readOnlyHint= true, =destructiveHint= false and =idempotentHint=
+true; a write states =readOnlyHint= false and =destructiveHint= and
+=idempotentHint= from =:destructive:= and =:idempotent:=. No route is left
+out, so no property takes one out: the router refuses to start with a route
+that is neither MCP's transport nor a tool MCP can call.
+
+A tool's call runs the same handler as its route. The generated route
+declares both: the HTTP handler binds the request from the path, the query
+and the body, and the tool call reads it from the MCP arguments with the
+request's own reader, so the input schema is the reader's refusals. The
+tools are the routes the router holds, so a write is listed once its route
+is added and no sooner.
 
 * See also
 

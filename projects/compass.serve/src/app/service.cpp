@@ -20,6 +20,7 @@
 #include "compass.serve/app/service.hpp"
 
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include "compass.db/codec/json_document.hpp"
 #include "compass.db/query/search.hpp"
@@ -280,6 +281,14 @@ void service::add_read_routes(net::router& r) {
                                       "shape of ORE Studio's route_catalogue.")
                          .catalogue("get_catalogue", "documents", "service", false)
                          .caller(domain::caller_need::view)
+                         .input<m::catalogue_request>()
+                         .tool_call([&r](const domain::caller& c, std::string_view arguments) {
+                             return net::call_tool<m::catalogue_request>(
+                                 c, arguments, [&](const domain::caller&,
+                                                   const m::catalogue_request&) {
+                                     return domain::http_response::json(catalogue_json(r));
+                                 });
+                         })
                          .handler([&r](const domain::http_request& req) {
                              return net::ready(net::answer(
                                  req, domain::caller_need::view,
@@ -301,6 +310,9 @@ std::string catalogue_json(const net::router& r) {
         item.set("area", c.area);
         item.set("entity", c.entity);
         item.set("writes", c.writes);
+        item.set("destructive", c.destructive);
+        item.set("idempotent", c.idempotent);
+        item.set("transport", c.transport);
         item.set("takes_no_body", c.takes_no_body);
         item.set("summary", c.summary);
         item.set("description", c.description);

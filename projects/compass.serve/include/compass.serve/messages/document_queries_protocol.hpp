@@ -575,6 +575,20 @@ struct version_response {
     };
 }
 
+struct catalogue_request {
+
+    friend bool operator==(const catalogue_request&, const catalogue_request&) = default;
+};
+
+/**
+ * @brief The members of catalogue_request, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<catalogue_request>) {
+    return ::compass::db::codec::field_list{
+    };
+}
+
 struct sync_request {
     std::string environment;
 
@@ -869,6 +883,15 @@ struct wire_traits<compass::serve::messages::version_response> {
     static std::string write_json(const compass::serve::messages::version_response& v);
 
     static compass::serve::messages::version_response read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::serve::messages::catalogue_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::serve::messages::catalogue_request& v);
+
+    static compass::serve::messages::catalogue_request read_json(std::string_view text);
 };
 
 template <>

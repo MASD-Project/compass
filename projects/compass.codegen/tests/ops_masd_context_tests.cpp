@@ -591,6 +591,35 @@ TEST_CASE("a routed request binds each field where :http_in: puts it and "
     CHECK_THAT(header, ContainsSubstring(
         "@brief Adds POST /v1/{environment}/search, the tool "
         "search_documents"));
+
+    CHECK_THAT(impl, ContainsSubstring(
+        "        .tool_call([h](const domain::caller& c, std::string_view "
+        "arguments) {\n"
+        "            return net::call_tool<compass::serve::messages::"
+        "search_request>(c, arguments, h);\n"));
+    CHECK(impl.find(".destructive()") == std::string::npos);
+    CHECK(impl.find(".idempotent()") == std::string::npos);
+
+    const auto hinted = [&](bool writes) {
+        auto hinted_op = op;
+        auto& route = hinted_op.messages[1].route;
+        route.writes = writes;
+        route.destructive = true;
+        route.idempotent = true;
+        return rendered("masd_cpp_http_routes.cpp.mustache",
+            [&](auto& b, auto library) {
+                return ops::masd_operation_context(b, library, hinted_op,
+                    "compass", "db");
+            });
+    };
+    CHECK_THAT(hinted(true), ContainsSubstring(
+        "\"document\", true)\n"
+        "        .destructive()\n"
+        "        .idempotent()\n"
+        "        .caller("));
+    const auto read = hinted(false);
+    CHECK(read.find(".destructive()") == std::string::npos);
+    CHECK(read.find(".idempotent()") == std::string::npos);
 }
 
 TEST_CASE("a row's JSON codec states the row's members and the text form "

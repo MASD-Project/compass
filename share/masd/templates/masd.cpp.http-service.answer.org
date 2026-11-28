@@ -2,14 +2,14 @@
 :ID: D377F4E8-13FD-434D-AC49-2EAA8F4E481D
 :END:
 #+title: masd.cpp.http-service.answer
-#+description: answer: the caller a route needs, then its call, written as JSON or as the refusal; and ready, the answer as a handler's awaitable. Output projects/{component_dir}/include/{component_dir}/net/answer.hpp.
+#+description: answer: the caller a route needs, then its call, written as JSON or as the refusal; ready, the answer as a handler's awaitable; and call_tool, the same call as MCP's tools/call reaches it. Output projects/{component_dir}/include/{component_dir}/net/answer.hpp.
 #+type: archetype
 #+output: projects/{component_dir}/include/{component_dir}/net/answer.hpp
 #+facet: masd.cpp.http-service
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -19,7 +19,10 @@ the facet on.
 
 No ORE Studio file: compass's own.
 
-compass's own: ORE Studio's routes forward over NATS.
+compass's own: ORE Studio's routes forward over NATS. call_tool is the
+route's handler as a tool: the arguments are read by the request's own
+reader, whose refusals are the tool's input schema, json_schema<T>() of the
+same traits.
 
 * Context
 
@@ -51,6 +54,9 @@ The template source. compass's =tangle= codec writes it to
 #include "<%wire_root%>/wire_traits_fwd.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <exception>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <type_traits>
 
 namespace <%component_namespace%>::net {
@@ -103,6 +109,34 @@ answer(const domain::http_request& request, domain::caller_need need, Call&& cal
         return domain::http_response::api_error(domain::http_status::internal_server_error,
                                                 "internal",
                                                 "The service could not answer.");
+    }
+}
+
+/**
+ * @brief A route's handler as its tool: reads @p arguments as a @p Request,
+ * every field of it, path, query and body alike, runs @p call with the
+ * caller and writes what it returns as JSON, an empty object when it returns
+ * nothing.
+ *
+ * @throws domain::refusal invalid when the arguments are not a valid
+ * request, naming the member; any refusal the handler throws.
+ */
+template <typename Request, typename Call>
+std::string call_tool(const domain::caller& c, std::string_view arguments, const Call& call) {
+    Request request;
+    try {
+        request = <%wire_namespace%>::wire_traits<Request>::read_json(arguments);
+    } catch (const std::invalid_argument& e) {
+        throw domain::refusal::invalid(std::string("The arguments are not valid: ") + e.what());
+    }
+    using result = std::invoke_result_t<const Call&, const domain::caller&, const Request&>;
+    if constexpr (std::is_void_v<result>) {
+        call(c, request);
+        return "{}";
+    } else if constexpr (std::is_same_v<result, domain::http_response>) {
+        return call(c, request).body;
+    } else {
+        return <%wire_namespace%>::wire_traits<result>::write_json(call(c, request));
     }
 }
 
