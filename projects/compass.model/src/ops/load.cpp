@@ -29,25 +29,9 @@ using types::model_type;
 using types::value_id;
 
 std::optional<model_type> model_type_of(std::string_view type) noexcept {
-    if (type == "masd.codegen.entity")
-        return model_type::masd_entity;
-    if (type == "masd.codegen.schema")
-        return model_type::masd_schema;
-    if (type == "masd.codegen.component")
-        return model_type::masd_component;
-    if (type == "masd.codegen.operation")
-        return model_type::masd_operation;
-    constexpr std::string_view prefix = "ores.codegen.";
-    if (!type.starts_with(prefix))
-        return std::nullopt;
-    type.remove_prefix(prefix.size());
-    for (const auto t : types::model_types) {
-        if (t != model_type::masd_entity && t != model_type::masd_schema &&
-            t != model_type::masd_component &&
-            t != model_type::masd_operation &&
-            types::name_of(t) == type)
-            return t;
-    }
+    for (const auto& n : types::model_type_names)
+        if (n.declared == type)
+            return n.type;
     return std::nullopt;
 }
 

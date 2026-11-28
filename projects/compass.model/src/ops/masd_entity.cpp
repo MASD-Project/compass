@@ -20,6 +20,7 @@
 #include "compass.model/ops/masd_entity.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <span>
 #include "loaders.hpp"
 #include "text.hpp"
@@ -35,8 +36,8 @@ constexpr std::string_view flag_keys[] = {"product", "component", "schema",
     "profile", "row_type"};
 
 constexpr std::string_view column_keys[] = {"type", "cpp_type", "nullable",
-    "default", "primary_key", "key_kind", "written_by", "computed",
-    "generated", "values", "enum", "member", "unique"};
+    "default", "primary_key", "key_kind", "written_by", "generated",
+    "values", "enum", "member", "unique"};
 
 constexpr std::string_view foreign_key_keys[] = {"references", "on_delete"};
 
@@ -44,6 +45,19 @@ constexpr std::string_view index_headers[] = {"name", "columns", "unique",
     "where", "using", "opclass"};
 
 constexpr std::string_view sql_sections[] = {"Indexes", "Checks", "Unique"};
+
+/**
+ * @brief The top-level sections of each masd.codegen model: those that
+ * carry data, then the prose its document type allows.
+ */
+constexpr std::string_view entity_sections[] = {"Flags", "Columns",
+    "Foreign keys", "SQL", "Physical space", "C++", "Notes", "See also"};
+
+constexpr std::string_view schema_sections[] = {"Flags", "Schemas",
+    "Functions", "Physical space", "Notes", "See also"};
+
+constexpr std::string_view component_sections[] = {"Flags",
+    "Physical space", "Notes", "See also"};
 
 constexpr std::string_view schema_flag_keys[] = {"product", "component"};
 
@@ -60,7 +74,7 @@ constexpr std::string_view http_methods[] = {"get", "post", "put", "patch",
 /**
  * @brief The features a profile of a masd.codegen.entity may assign.
  */
-constexpr std::string_view profile_features[] = {"retained"};
+constexpr std::string_view profile_features[] = {"retained", "bookkeeping"};
 
 std::string listed(std::span<const std::string_view> names) {
     std::string out;
@@ -75,6 +89,34 @@ void require_known(std::string_view key, std::span<const std::string_view> known
         throw model_error(std::string(where) + " has the property '" +
             std::string(key) + "', which a masd.codegen model does not "
             "have; it has " + listed(known));
+}
+
+void require_sections(const outline& o,
+    std::span<const std::string_view> known, std::string_view type) {
+    std::vector<std::string_view> seen;
+    for (const auto n : children(o, node_id{0})) {
+        const auto title = trim(o.titles[n.value]);
+        const auto same = [&](std::string_view k) { return iequals(k, title); };
+        if (std::ranges::none_of(known, same))
+            throw model_error("the model has the section '* " +
+                std::string(title) + "', which a " + std::string(type) +
+                " model does not have; it has " + listed(known));
+        if (std::ranges::any_of(seen, same))
+            throw model_error("the model states the section '* " +
+                std::string(title) + "' twice");
+        seen.push_back(title);
+    }
+}
+
+/**
+ * @brief Whether @p s can name a C++ enumerator.
+ */
+bool is_identifier(std::string_view s) {
+    const auto word = [](char c) {
+        return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
+    };
+    return !s.empty() && std::isdigit(static_cast<unsigned char>(s[0])) == 0 &&
+        std::ranges::all_of(s, word);
 }
 
 types::http_in http_in_of(std::string_view value, std::string_view where) {
@@ -166,6 +208,9 @@ void apply_profile(types::masd_entity& e, const document_finder& find) {
         if (feature == "retained")
             e.retained = flag(row.value_or("Value"),
                 "the profile's retained");
+        else
+            e.bookkeeping = flag(row.value_or("Value"),
+                "the profile's bookkeeping");
     }
 }
 
@@ -189,15 +234,16 @@ types::masd_column column_of(const outline& o, node_id n) {
         else if (key == "primary_key") c.primary_key = flag(value, at);
         else if (key == "unique") c.unique = flag(value, at);
         else if (key == "key_kind") c.key = key_kind_of(value, where);
-        else if (key == "written_by" || key == "computed") {
-            if (value == "database" && key == "written_by")
+        else if (key == "written_by") {
+            if (value == "row")
+                c.writer = written_by::row;
+            else if (value == "database")
                 c.writer = written_by::database;
             else if (value == "writer")
                 c.writer = written_by::writer;
             else
                 throw model_error(at + " is '" + std::string(value) +
-                    "'; it is " + (key == "computed" ? "writer"
-                        : "database or writer"));
+                    "'; it is row, database or writer");
         }
     }
     if (c.sql_type.empty())
@@ -206,6 +252,17 @@ types::masd_column column_of(const outline& o, node_id n) {
         throw model_error(where + " has a key_kind but is not a primary key");
     if (!c.values.empty() && c.sql_type != "text")
         throw model_error(where + " has values but is not text");
+    for (const auto& v : c.values)
+        if (!is_identifier(v))
+            throw model_error(where + " has the value '" + v + "', which "
+                "cannot name an enumerator");
+    const auto& d = c.default_value;
+    if (!c.values.empty() && d.size() > 2 && d.front() == '\'' &&
+        d.back() == '\'' &&
+        std::ranges::find(c.values, d.substr(1, d.size() - 2)) ==
+            c.values.end())
+        throw model_error(where + " defaults to " + d + ", which is not "
+            "among its values");
     if (!c.generated.empty())
         c.writer = written_by::database;
     return c;
@@ -247,6 +304,13 @@ void read_sql(const outline& o, types::masd_entity& e) {
                 i.method = std::string(trim(row.value_or("using")));
                 i.opclass = std::string(trim(row.value_or("opclass")));
                 i.where = std::string(trim(row.value_or("where")));
+                if (i.name.empty() || i.columns.empty())
+                    throw model_error("an index states no name or no "
+                        "columns");
+                if (!i.opclass.empty() && i.columns.size() > 1)
+                    throw model_error("the index '" + i.name + "' states an "
+                        "opclass on more than one column; the format cannot "
+                        "say which of them it is for");
                 for (const auto& c : i.columns)
                     require_column(e, c, "the index '" + i.name + "'");
                 e.indexes.push_back(std::move(i));
@@ -269,12 +333,11 @@ void read_sql(const outline& o, types::masd_entity& e) {
     }
 }
 
-}
-
-types::masd_entity read_masd_entity(const document& d,
+types::masd_entity parse_masd_entity(const document& d,
     const document_finder& find) {
     outline o;
     build_outline(d.source, *d.tables, o);
+    require_sections(o, entity_sections, "masd.codegen.entity");
     types::masd_entity e;
     for (const auto& [key, value] : properties(o, section(o, node_id{0},
              "Flags"))) {
@@ -332,9 +395,10 @@ types::masd_entity read_masd_entity(const document& d,
     return e;
 }
 
-types::masd_schema read_masd_schema(const document& d) {
+types::masd_schema parse_masd_schema(const document& d) {
     outline o;
     build_outline(d.source, *d.tables, o);
+    require_sections(o, schema_sections, "masd.codegen.schema");
     types::masd_schema s;
     for (const auto& [key, value] : properties(o, section(o, node_id{0},
              "Flags"))) {
@@ -361,9 +425,10 @@ types::masd_schema read_masd_schema(const document& d) {
     return s;
 }
 
-types::masd_component read_masd_component(const document& d) {
+types::masd_component parse_masd_component(const document& d) {
     outline o;
     build_outline(d.source, *d.tables, o);
+    require_sections(o, component_sections, "masd.codegen.component");
     types::masd_component m;
     for (const auto& [key, value] : properties(o, section(o, node_id{0},
              "Flags"))) {
@@ -376,7 +441,7 @@ types::masd_component read_masd_component(const document& d) {
     return m;
 }
 
-types::masd_operation read_masd_operation(const document& d) {
+types::masd_operation parse_masd_operation(const document& d) {
     outline o;
     build_outline(d.source, *d.tables, o);
     types::masd_operation m;
@@ -470,22 +535,65 @@ types::masd_operation read_masd_operation(const document& d) {
     return m;
 }
 
+/**
+ * @brief The model @p parse reads from @p d, parsed once for the bytes the
+ * finder hands out.
+ */
+template <typename T, typename Parse>
+const T& cached(std::map<std::string, load_cache::impl::entry<T>,
+    std::less<>>& models, const document& d, Parse parse) {
+    auto& entry = models[std::string(d.path)];
+    if (entry.source == d.source.data() && entry.size == d.source.size())
+        return entry.value;
+    entry.source = nullptr;
+    entry.value = parse();
+    entry.source = d.source.data();
+    entry.size = d.source.size();
+    return entry.value;
+}
+
+}
+
+const types::masd_entity& read_masd_entity(const document& d,
+    const document_finder& find, load_cache& cache) {
+    return cached(cache.get().masd_entities, d,
+        [&] { return parse_masd_entity(d, find); });
+}
+
+const types::masd_schema& read_masd_schema(const document& d,
+    load_cache& cache) {
+    return cached(cache.get().masd_schemas, d,
+        [&] { return parse_masd_schema(d); });
+}
+
+const types::masd_component& read_masd_component(const document& d,
+    load_cache& cache) {
+    return cached(cache.get().masd_components, d,
+        [&] { return parse_masd_component(d); });
+}
+
+const types::masd_operation& read_masd_operation(const document& d,
+    load_cache& cache) {
+    return cached(cache.get().masd_operations, d,
+        [&] { return parse_masd_operation(d); });
+}
+
 void load_masd_operation(load_context& c, types::value_id root) {
-    const auto m = read_masd_operation(c.d);
+    const auto& m = read_masd_operation(c.d, c.cache);
     const auto out = c.b.object(root, "masd_operation");
     c.b.set(out, "component", m.component);
     c.b.set(out, "entity_singular", m.entity);
 }
 
 void load_masd_component(load_context& c, types::value_id root) {
-    const auto m = read_masd_component(c.d);
+    const auto& m = read_masd_component(c.d, c.cache);
     const auto out = c.b.object(root, "masd_component");
     c.b.set(out, "product", m.product);
     c.b.set(out, "component", m.component);
 }
 
 void load_masd_entity(load_context& c, types::value_id root) {
-    const auto e = read_masd_entity(c.d, c.find);
+    const auto& e = read_masd_entity(c.d, c.find, c.cache);
     const auto m = c.b.object(root, "masd_entity");
     c.b.set(m, "product", e.product);
     c.b.set(m, "component", e.component);
@@ -495,7 +603,7 @@ void load_masd_entity(load_context& c, types::value_id root) {
 }
 
 void load_masd_schema(load_context& c, types::value_id root) {
-    const auto s = read_masd_schema(c.d);
+    const auto& s = read_masd_schema(c.d, c.cache);
     const auto m = c.b.object(root, "masd_schema");
     c.b.set(m, "product", s.product);
     c.b.set(m, "component", s.component);

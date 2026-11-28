@@ -29,8 +29,9 @@ Runs compass diff over a scratch copy of ORE Studio's main four times:
   new_layered    the new binary, the same, so the masd.* nodes of the MASD
                  library are in the graph beside ORE Studio's.
 
-new must equal old, and new_layered old_layered, byte for byte. Each binary
-must sit in a bin directory with share/compass/masd beside it.
+Each run must exit 0 and plan at least one output. new must equal old, and
+new_layered old_layered, byte for byte. Each binary must sit in a bin
+directory with share/compass/masd beside it.
 EOF
 }
 
@@ -54,12 +55,41 @@ layered=(--set codegen.library=@compass,projects/ores.codegen/library)
 
 run() {
     local name="$1"; shift
+    local status=0
     "$@" -C "$ore" diff --files >"$scratch/$name.diff" 2>"$scratch/$name.err" ||
-        true
+        status=$?
+    echo "$status" >"$scratch/$name.status"
+    echo "$name: exit $status; $(summary "$name")"
+    if [ "$status" -ne 0 ]; then
+        echo "$name: compass diff failed; see $scratch/$name.err" >&2
+        exit 1
+    fi
+    if [ "$(outputs "$name")" -eq 0 ]; then
+        echo "$name: codegen planned no output; see $scratch/$name.err" >&2
+        exit 1
+    fi
+}
+
+# The first line of the error output is the summary: what would be written
+# and what is unchanged. The rest, the directory, the store and the timing,
+# differs run to run, so it is dropped.
+summary() {
+    head -n 1 "$scratch/$1.err" | sed 's/ under .*//'
+}
+
+# The outputs the summary counts, written or unchanged, so a run that
+# planned nothing cannot pass as identical.
+outputs() {
+    summary "$1" | awk -F', ' '{
+        n = 0
+        for (i = 1; i <= NF; i++) { split($i, w, " "); n += w[1] }
+        print n
+    }'
 }
 
 same() {
-    if cmp -s "$scratch/$1.diff" "$scratch/$2.diff" &&
+    if cmp -s <(summary "$1") <(summary "$2") &&
+        cmp -s "$scratch/$1.diff" "$scratch/$2.diff" &&
         cmp -s <(tail -n +2 "$scratch/$1.err") <(tail -n +2 "$scratch/$2.err"); then
         echo "$2: same as $1, $(grep -c '^+++ ' "$scratch/$2.diff") files"
     else
@@ -68,8 +98,8 @@ same() {
     fi
 }
 
+echo "ORE Studio main: $(git --git-dir="$git_dir" rev-parse main)"
 run old "$old"
-head -n 1 "$scratch/old.err"
 run new "$new"
 same old new
 run old_layered "$old" "${layered[@]}"
