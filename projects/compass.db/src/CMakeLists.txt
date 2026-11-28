@@ -35,11 +35,11 @@ add_library(${lib_target_name}
     ops/migrations.cpp
     ops/campaign_page.cpp
     ops/run_outcome.cpp
-    query/campaign.cpp
     query/campaign_export.cpp
     query/scope.cpp
     query/search.cpp
     query/testing.cpp
+    types/action_row_codec.cpp
     types/attached_row_codec.cpp
     types/attachment_row_codec.cpp
     types/campaign_row_codec.cpp

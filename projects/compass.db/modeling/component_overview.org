@@ -61,12 +61,11 @@ The component has four parts.
   with their states. The sprint is the present one, the latest created of
   those =STARTED=, unless the request names one. Their types are in
   =types/testing.hpp=, shaped as search's are.
-- *Campaigns* (=query/campaign.hpp=). The service's writes: =start_run=,
-  =record_step_result=, =attach_screenshot=, =add_note=, =address_note= and
-  =finish_run=, each one transaction naming its tester. A refused write
-  throws =rejected_write= with its reason and writes nothing. The run
-  outcome rule is =ops::derive_run_outcome= (=ops/run_outcome.hpp=), a pure
-  function. Their types are in =types/campaign.hpp=.
+- *Campaigns.* The campaign writes are
+  [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.serve]]'s, which take
+  the generated messages and the caller. This component holds the tables
+  they write, among them =activity.action=, and the run outcome rule,
+  =ops::derive_run_outcome= (=ops/run_outcome.hpp=), a pure function.
 - *Export* (=query/campaign_export.hpp=, =ops/campaign_page.hpp=).
   =read_campaigns= reads every campaign of an environment, or one story's,
   as =campaign_rows= (=types/campaign_export.hpp=) in one read-only
@@ -91,7 +90,9 @@ The component has four parts.
 - *Schemas.* Migration 1 creates three schemas, from the design's tables.
   =corpus= holds =document=, =heading=, =section=, =link=, =environment=
   and =placement=. =test= holds =scenario= and =step=. =activity= holds
-  =campaign=, =run=, =step_result=, =note=, =attachment= and =attached=. A
+  =campaign=, =run=, =step_result=, =note=, =attachment= and =attached=;
+  migration 3 adds =action=, one row per campaign write naming its subject,
+  its actor and what it touched. A
   document's rows are keyed by its blob ID (=bytea=) and an =ord=, and they
   cascade from =corpus.document=. Activity names documents by =:ID:= and by
   the hash of the definition it used. Nothing in =activity= references the
@@ -184,8 +185,8 @@ The component has four parts.
   or a note locks it first (=FOR UPDATE=). A screenshot is stored once in
   =activity.attachment= under its blob ID; attaching the same bytes to the
   same run, step or note again finds the =activity.attached= row it made.
-  Note kinds are the caller's =note_kinds=, from the project's
-  =.compass.org=.
+  Each write adds its =activity.action= row in its own transaction, so a
+  refused write records no one.
 - *Collection.* =collect= takes an advisory lock and gives up at once when
   another collection holds it. It deletes every document that no placement
   and no =activity.run= names, skipping a row a sync has locked
@@ -210,9 +211,7 @@ The component has four parts.
 | =include/compass.db/query/search.hpp= | =search=, =facets=, =unknown_environment=. |
 | =include/compass.db/types/testing.hpp= | =sprint_request=, =testing_response=, =scenario_state=, =sprint_state_response=. |
 | =include/compass.db/query/testing.hpp= | =what_needs_testing=, =sprint_state=, =unknown_sprint=. |
-| =include/compass.db/types/campaign.hpp= | The write requests and responses, =step_outcome=, =run_outcome=, =note_kinds=. |
 | =include/compass.db/ops/run_outcome.hpp= | =derive_run_outcome=. |
-| =include/compass.db/query/campaign.hpp= | =start_run=, =record_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =rejected_write=. |
 | =include/compass.db/types/campaign_export.hpp= | =campaign_rows= and what it holds, =exported_file=. |
 | =include/compass.db/query/campaign_export.hpp= | =read_campaigns=, =mark_exported=. |
 | =include/compass.db/ops/campaign_page.hpp= | =render_campaign=, =derived_id=, =test_campaign_contract_id=. |
@@ -224,8 +223,8 @@ The component has four parts.
 | =tests/io_corpus_tests.cpp= | Writing, sharing between environments, scoped writes, the retry, search weights, the test schema, collection. |
 | =tests/query_search_tests.cpp= | Ranking order and the type tie-break, hit fields and snippets, each filter, the view, environment isolation, facets, paging. |
 | =tests/query_testing_tests.cpp= | Each scenario state, the latest run, a changed definition, environment isolation, open note counts, the present and a named sprint, the view, sprint state. |
-| =tests/query_campaign_tests.cpp= | The outcome rule, each write and its refusals, the tester rule, states moved by recorded runs, a definition change, environment isolation, screenshots stored once. |
-| =tests/ops_campaign_page_tests.cpp= | The page's paths, frontmatter, runs, steps, screenshots, notes open and addressed by kind, escaping of what a tester types, purity, and =derived_id=. |
+| =tests/ops_run_outcome_tests.cpp= | The outcome rule. |
+| =tests/ops_campaign_page_tests.cpp= | The page's paths, frontmatter, runs, steps, screenshots, notes open and addressed by kind, the agents beside the person, escaping of what a tester types, purity, and =derived_id=. |
 
 | Target | Kind |
 |--------+------|
@@ -294,6 +293,7 @@ says what it chose where its table is unusual.
 | [[id:4F039710-4FC9-4EE7-B432-A2625CD9B88F][compass.db.note]] | =activity.note= | =activity-record= | A tester's remark on a campaign, and how it was addressed. |
 | [[id:94510E3F-8CBD-4D7A-B11D-2FC11C423EED][compass.db.attachment]] | =activity.attachment= | =activity-record= | The bytes of an attached file, stored once. |
 | [[id:B931E413-26D0-49C0-A61C-084B15779E70][compass.db.attached]] | =activity.attached= | =activity-record= | An attachment attached to a run or a note. |
+| [[id:CF91CA1C-3659-4318-97A9-6C0C5A896033][compass.db.action]] | =activity.action= | =activity-record= | One campaign write: who made it and what it touched. |
 | [[id:B8F4A8F1-C6A0-4B18-A3B9-42804288B7A4][compass.db.migration]] | =compass.migration= | =bookkeeping= | One migration applied to the database. |
 | [[id:6B9B593B-5ADF-44A6-8F90-A2FBB1A66F7F][compass.db.setting]] | =compass.setting= | =bookkeeping= | One setting of the database. |
 

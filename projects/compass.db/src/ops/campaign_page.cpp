@@ -269,6 +269,16 @@ void screenshots(std::string& out, const page_context& p,
     }
 }
 
+/**
+ * @brief @p names, separated by commas.
+ */
+std::string joined(const std::vector<std::string>& names) {
+    std::string out;
+    for (const auto& n : names)
+        out += (out.empty() ? "" : ", ") + n;
+    return out;
+}
+
 void drawer(std::string& out, std::string_view id) {
     out += std::format(":PROPERTIES:\n:ID: {}\n:END:\n", id);
 }
@@ -283,6 +293,8 @@ void write_run(std::string& out, const page_context& p,
     out += "\n";
     table fields({"Field", "Value"});
     fields.add({"Tester", cell(r.tester)});
+    if (!r.agents.empty())
+        fields.add({"Agents", cell(joined(r.agents))});
     fields.add({"Started", r.started_at});
     fields.add({"Finished", r.finished ? r.finished->at : "not yet"});
     fields.add({"Definition", r.definition.substr(0, 12)});
@@ -319,6 +331,8 @@ void write_note(std::string& out, const page_context& p,
     out += "\n";
     table fields({"Field", "Value"});
     fields.add({"Author", cell(n.author)});
+    if (!n.agents.empty())
+        fields.add({"Agents", cell(joined(n.agents))});
     fields.add({"Written", n.created_at});
     if (n.addressed) {
         fields.add({"Addressed by", cell(n.addressed->by)});

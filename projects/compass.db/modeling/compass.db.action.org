@@ -1,0 +1,161 @@
+:PROPERTIES:
+:ID: CF91CA1C-3659-4318-97A9-6C0C5A896033
+:END:
+#+title: compass.db.action
+#+description: Codegen entity model for activity.action: one row per campaign write, naming who made it, the person and the agent acting for them, and what it touched.
+#+type: masd.codegen.entity
+#+component: db
+#+filetags: :model:entity:database:
+#+brief: One campaign write: who made it and what it touched.
+#+entity_singular: action
+#+entity_plural: actions
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+One row per write of a test campaign, written in the write's own
+transaction. It names the subject the caller acted as, the actor when an
+agent acted for the subject, and the run, note, step and attachment the
+write touched. Two writes change rows written earlier, =finish_run= and
+=address_note=, and three record no one on their own rows, so who did what is
+here and only here.
+
+* Flags
+:PROPERTIES:
+:product:    compass
+:component:  db
+:schema:     activity
+:profile:    activity-record
+:END:
+
+The profile =activity-record= fixes =current_state= and =retained=: the table holds test activity that exists nowhere else, so a model change that drops or retypes one of its columns needs a migration in the same pull request.
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:         bigint
+:primary_key:  true
+:key_kind:     identity
+:END:
+
+The action's identity. =GENERATED ALWAYS AS IDENTITY=: read back, never written.
+
+** at
+:PROPERTIES:
+:type:        timestamptz
+:default:     now()
+:written_by:  database
+:END:
+
+When the write ran: the start of its transaction. The database writes it.
+
+** operation
+:PROPERTIES:
+:type:    text
+:values:  start_run record_step_result attach_screenshot add_note address_note finish_run
+:END:
+
+The write, by the tool name the service gives it.
+
+** subject
+:PROPERTIES:
+:type:  text
+:END:
+
+The person the write was made as: the gateway's =Compass-Subject=, or the
+developer's git user name when serving locally.
+
+** actor
+:PROPERTIES:
+:type:      text
+:nullable:  true
+:END:
+
+The agent that acted for the subject, verbatim as the gateway's
+=Compass-Actor= names it; NULL when the person acted.
+
+** run
+:PROPERTIES:
+:type:      bigint
+:nullable:  true
+:END:
+
+The run the write started, recorded a step of, attached to or finished.
+
+** note
+:PROPERTIES:
+:type:      bigint
+:nullable:  true
+:END:
+
+The note the write added, addressed or attached to.
+
+** step_ord
+:PROPERTIES:
+:type:      integer
+:nullable:  true
+:END:
+
+The step of the run the write recorded or attached at.
+
+** attachment
+:PROPERTIES:
+:type:      bytea
+:nullable:  true
+:cpp_type:  store::types::blob_id
+:END:
+
+The blob ID of the screenshot the write attached.
+
+* Foreign keys
+
+** run
+:PROPERTIES:
+:references:  activity.run
+:END:
+
+A run with recorded actions cannot be deleted.
+
+** note
+:PROPERTIES:
+:references:  activity.note
+:END:
+
+A note with recorded actions cannot be deleted.
+
+** attachment
+:PROPERTIES:
+:references:  activity.attachment
+:END:
+
+An attachment a write recorded cannot be deleted.
+
+* SQL
+
+** Indexes
+
+| name | columns | unique | where            | using | opclass |
+|------+---------+--------+------------------+-------+---------|
+| run  | run     | false  | run is not null  |       |         |
+| note | note    | false  | note is not null |       |         |
+
+* C++
+
+The generated row is =compass::db::types::action_row= of
+=compass.db/types/action_row.hpp=. =:values:= on =operation= generates
+=action_operation=. Nothing reads or writes the row: the campaign writes of
+=compass.serve/query/writes.cpp= insert the table with their own SQL, and the
+export reads it with its own. The profile leaves the COPY writer off.
+
+* Notes
+
+- The foreign keys keep the record: no run, note or attachment a write
+  touched can be deleted while its actions name it.
+- A write touches one place, so most of =run=, =note=, =step_ord= and
+  =attachment= are NULL on any row. The model states the table as it is; a
+  check per operation would repeat in SQL what each write already holds.
+
+* See also
+
+- [[id:493B7D68-516E-4430-B4CE-688C6FBE1271][compass.db]]: the component overview, which lists every model.
+- [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]], section 3, which decides the table.
