@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-29
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches

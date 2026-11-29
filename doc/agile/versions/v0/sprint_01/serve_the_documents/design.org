@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :docs:search:service:design:serve_the_documents:sprint_01:v0:
 #+created: 2026-11-22
-#+updated: 2026-11-23
+#+updated: 2026-11-29
 #+todo: DRAFT STARTED | LANDED SUPERSEDED ABANDONED
 #+outcome:
 
@@ -17,7 +17,7 @@
 |--------------+-------|
 | State        | DRAFT |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Last touched | 2026-11-23 |
+| Last touched | 2026-11-29 |
 
 * Summary
 
@@ -164,6 +164,14 @@ documents by =:ID:= and the definition it used, never by path, so a rename does
 not orphan it, and it outlives the worktree it was recorded on. Note kinds are
 the project's data, a table in its compass configuration.
 
+Activity is never deleted. =action='s keys to a run, a note and an
+attachment have no =ON DELETE= action, and they win over the cascades of
+=attached= and =step_result=: every run and note has the action that made
+it, so none can be deleted while the record of who made it stands. A
+cascade would let deleting a run erase that record without anyone deciding
+to; no code deletes activity, and removing a run would mean deleting its
+actions first, as a decision.
+
 * Keeping the database in sync
 
 ** A sync
@@ -286,7 +294,17 @@ learns the project's users, roles or tokens.
 
 Locally, agents reach the service directly; their requests take the =team=
 view and the developer's git user name as subject, and an MCP session takes
-=mcp:= and its client's name as actor. compass has no approval flow: a write
+=mcp:= and its client's name as actor. With no gateway, the one caller the
+service must keep out is a web page the developer has open: a browser sends
+a page's =text/plain= POST to any address with no preflight, and the =Host=
+check, which stops DNS rebinding, does not stop it. So with no secret every
+route, =/mcp= among them, refuses a request whose =Sec-Fetch-Site= is
+=cross-site= or =same-site=, or whose =Origin= is not =http://= and the
+request's own =Host=, =null= among them; a page on another port of the same
+machine is another site. And every route that reads a JSON body answers 415
+to a body that is not =application/json=, which a browser sends to another
+site only after a preflight the service never grants. A program sends no
+=Origin= and passes. compass has no approval flow: a write
 that reaches it applies at once, and any approval is the gateway's.
 
 ** MCP

@@ -1,0 +1,60 @@
+compass: the database is at schema version 3 with text search configuration english; its connection is in /home/marco/Vault/Development/masd/compass/.claude/worktrees/agent-ac1abf4b3f5d2fbcc/build/output/review/probe/repo/.git/compass/local.org
+compass: synced main: 2 documents placed, 2 new to the corpus (2 parsed), placements 2 added, 0 changed, 0 removed, in 46 ms
+compass: serving 18 routes on http://127.0.0.1:18161, for local callers through the team view
+== 1. a cross-site form post, as a browser sends it: no Compass header, text/plain, a foreign Origin
+{"code":"forbidden","message":"A service with no gateway answers no page of another site: Sec-Fetch-Site is cross-site."}
+403
+== 1c. each part alone: a foreign Origin; Sec-Fetch-Site cross-site; same-site; Origin null; another local port; text/plain; JSON from this origin
+Origin: https://evil.example -> 403
+Sec-Fetch-Site: cross-site -> 403
+Sec-Fetch-Site: same-site -> 403
+Origin: null -> 403
+Origin: http://127.0.0.1:3000 -> 403
+{"code":"unsupported_media_type","message":"The body is of type text/plain; send it as application/json."} text/plain -> 415
+Origin: http://127.0.0.1:18161, JSON -> 200
+{"code":"forbidden","message":"A service with no gateway answers no page of another site: the Origin https://evil.example is not this service, http://127.0.0.1:18161."} sync from evil -> 403
+start_run 1
+== 1b. the same with a forged Compass-Subject and Compass-Actor (not a simple request; curl only)
+200
+start_run|someone else|agent:forged|2
+== 2. sixteen finish_run calls at once on run 1
+204 204 
+      1 200
+     15 409
+1 finish_run actions
+== 3. sixteen address_note calls at once on one note
+{"note":1}
+      1 204
+     15 409
+1 address_note actions
+== 4. bytes that are no image, declared image/png; and bad base64
+{"code":"invalid","message":"the screenshot's bytes are not image/png; fix: send the media type of the image's format"}
+400
+{"code":"invalid","message":"The body is not a valid request: In member bytes: Not base64: the length is not a multiple of four"}
+400
+{"code":"invalid","message":"The body is not a valid request: In member bytes: Not base64: '=' is not of its alphabet"}
+400
+== 5. a 17 MiB body to the attachment route
+413
+== 6. the database restarts under idle pooled connections; then writes, no read between
+2026-11-29 01:04:27.967 GMT [1377041] LOG:  starting PostgreSQL 18.7 (Debian 18.7-1) on x86_64-pc-linux-gnu, compiled by x86_64-linux-gnu-gcc (Debian 16.2.0-4) 16.2.0, 64-bit
+2026-11-29 01:04:27.967 GMT [1377041] LOG:  listening on Unix socket "/tmp/cpg.nmMVAI/.s.PGSQL.54361"
+2026-11-29 01:04:28.107 GMT [1377054] LOG:  database system was shut down at 2026-11-29 01:04:27 GMT
+2026-11-29 01:04:28.413 GMT [1377041] LOG:  database system is ready to accept connections
+     20 200
+22 runs
+== 7. the action rows, and rows a refusal left
+add_note|1
+address_note|1
+finish_run|1
+record_step_result|2
+start_run|22
+runs without a start_run action: 0
+compass: serving 18 routes on http://127.0.0.1:18161, for local callers through the team view
+2026-11-29 01:04:29.184 GMT [1377041] LOG:  received fast shutdown request
+2026-11-29 01:04:29.234 GMT [1377041] LOG:  aborting any active transactions
+2026-11-29 01:04:29.239 GMT [1377041] LOG:  background worker "logical replication launcher" (PID 1377079) exited with exit code 1
+2026-11-29 01:04:29.240 GMT [1377052] LOG:  shutting down
+2026-11-29 01:04:29.297 GMT [1377052] LOG:  checkpoint starting: shutdown immediate
+2026-11-29 01:04:30.078 GMT [1377052] LOG:  checkpoint complete: wrote 12 buffers (0.1%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.106 s, sync=0.458 s, total=0.838 s; sync files=14, longest=0.294 s, average=0.033 s; distance=25 kB, estimate=25 kB; lsn=0/1CE33E0, redo lsn=0/1CE33E0
+2026-11-29 01:04:30.236 GMT [1377041] LOG:  database system is shut down

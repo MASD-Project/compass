@@ -10,7 +10,7 @@
 #+entity_singular: action
 #+entity_plural: actions
 #+created: 2026-11-28
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 One row per write of a test campaign, written in the write's own
 transaction. It names the subject the caller acted as, the actor when an
@@ -150,7 +150,11 @@ export reads it with its own. The profile leaves the COPY writer off.
 * Notes
 
 - The foreign keys keep the record: no run, note or attachment a write
-  touched can be deleted while its actions name it.
+  touched can be deleted while its actions name it. They have no =ON
+  DELETE= action on purpose, and they win over the cascades of
+  =activity.attached= and =activity.step_result=, which can no longer
+  fire, since a run or a note always has the action that made it. The
+  component overview records why.
 - A write touches one place, so most of =run=, =note=, =step_ord= and
   =attachment= are NULL on any row. The model states the table as it is; a
   check per operation would repeat in SQL what each write already holds.

@@ -10,7 +10,7 @@
 #+brief: The document service's test campaign writes.
 #+filetags: :model:operation:serve:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 How a tester records a test campaign over HTTP and MCP. Every write is made
 by the caller the gateway names in its =Compass-View=, =Compass-Subject= and
@@ -436,7 +436,19 @@ The environment the note is in.
 - =step_result_request= and =address_note_request= answer nothing: 204 over
   HTTP.
 - A request that names a run, a campaign or a note in another environment is
-  refused as =not_found=, as one naming no row is.
+  refused as =not_found=, as one naming no row is. =start_run= needs the
+  view to see the scenario's story as well as the scenario, so a run never
+  opens a campaign its caller could not then add a note to.
+- *Repeating a write.* =record_step_result=, =attach_screenshot= and
+  =address_note= converge: a repeat replaces the step's result, finds the
+  attachment it made, or answers =conflict=. =finish_run= answers
+  =conflict= once the run has finished. =start_run= and =add_note= do not:
+  each call makes a new run or note. A caller whose =start_run= or
+  =add_note= failed with 500, or lost its connection, reads the campaign
+  (=get_run=, =list_notes=) before it repeats the call, since the commit
+  may have landed; until the service takes an idempotency key, nothing
+  else tells it. The service itself retries a write only when its =BEGIN=
+  failed, which sent nothing.
 - The note kinds are not a message: they are the project's configuration,
   the =* Note kinds= table of =.compass.org=, which =query::add_note= takes
   beside the request.

@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :service:http:mcp:component:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 This page is the component overview for =compass.serve=, a simple component
 of the [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System Model]]. It is
@@ -74,7 +74,7 @@ it writes and that its schema allows it.
 
 | Path | Role |
 |------+------|
-| =include/compass.serve/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_write_routes=; =connection_pool=. |
+| =include/compass.serve/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_write_routes=; =from_another_site=, the local-mode origin rule; =connection_pool=, whose =read= runs a read again on a new connection after the database restarts, and whose =write= drops the idle connections and runs again only a write whose =BEGIN= broke. |
 | =include/compass.serve/query/reads.hpp= | The reads of documents, backlinks, environments, a run and a campaign's notes. |
 | =include/compass.serve/query/writes.hpp= | =start_run=, =record_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =rejected_write=. Each takes the caller and records one =activity.action= row. |
 | =tests/query_writes_tests.cpp= | Each write and its refusals through the router: no subject, invalid, not found and conflict, the environment and the view, the action rows, screenshots stored once, states moved by recorded runs. |
@@ -187,8 +187,9 @@ written by a refused call.
 |------+------+------|
 | =invalid= | 400 | The body is not JSON, a member, argument or parameter is unknown, a required field is missing, a value is outside its =:values:=, a parameter is not UTF-8 text or holds NUL, a =limit= is above 100, the request carries =Host= or a =Compass-= header more than once, or the query function refuses the request as invalid. |
 | =no_view= | 401 | The request has no =Compass-View=, or names a view the service does not serve. |
-| =no_subject= | 401 | A write has no =Compass-Subject=. |
-| =forbidden= | 403 | A gateway secret is configured and the request does not carry it, or none is and the request's =Host= is not =localhost= or a loopback address. |
+| =no_subject= | 401 | A write has no =Compass-Subject=, or a blank one. |
+| =forbidden= | 403 | A gateway secret is configured and the request does not carry it, or none is and the request's =Host= is not =localhost= or a loopback address, or it comes from a page of another site: a =Sec-Fetch-Site= of =cross-site= or =same-site=, or an =Origin= other than =http://= and its =Host=. |
+| =unsupported_media_type= | 415 | A route that reads a JSON body is sent one whose =Content-Type= is not =application/json=. |
 | =not_found= | 404 | The document, run, campaign or note is not in the environment, or no route answers the method and path: a known path under another method is 404 too, not 405. |
 | =unknown_environment= | 404 | The database holds no environment of that name. |
 | =unknown_sprint= | 404 | No sprint of that name, or none is =STARTED=. |

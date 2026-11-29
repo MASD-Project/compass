@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :database:postgresql:corpus:component:
 #+created: 2026-11-22
-#+updated: 2026-11-23
+#+updated: 2026-11-29
 
 This page is the component overview for =compass.db=, a simple component in
 the domain layer of the
@@ -29,7 +29,9 @@ The component has four parts.
   with text parameters, =run_script= runs several statements, and =copy_in=
   sends rows to =COPY ... FROM STDIN=. A =result= owns the rows a statement
   returned, and a =transaction= rolls back unless it is committed. Failures
-  throw =error=, which carries the SQLSTATE. Notices are dropped, so a
+  throw =error=, which carries the SQLSTATE; a =transaction= whose =BEGIN=
+  fails throws =begin_failed=, so its caller knows nothing reached the
+  server. Notices are dropped, so a
   migration's =IF NOT EXISTS= prints nothing.
 - *The schema* (=ops/migrations.hpp=, =io/schema.hpp=). Migrations are
   numbered from 1 with no gap, and a released migration is never edited.
@@ -187,6 +189,18 @@ The component has four parts.
   same run, step or note again finds the =activity.attached= row it made.
   Each write adds its =activity.action= row in its own transaction, so a
   refused write records no one.
+- *Activity is never deleted.* The keys of =activity.action= to =run=,
+  =note= and =attachment= have no =ON DELETE= action, and they win over the
+  =ON DELETE CASCADE= of =activity.attached= and =activity.step_result=:
+  every run has its =start_run= action and every note its =add_note=
+  action, written in the transaction that made the row, so neither can be
+  deleted and the cascades never fire. That is the intent: the action table
+  is the record of who did what, and a cascade would let deleting a run
+  erase it without anyone deciding to. No code deletes activity: =collect=
+  deletes only =corpus.document=, and spares a document a run names;
+  =drop_environment= deletes =corpus.environment=, which a campaign names by
+  text; an export marks a campaign and deletes nothing. Should a run ever
+  need to go, deleting its actions first is the decision, made in the open.
 - *Collection.* =collect= takes an advisory lock and gives up at once when
   another collection holds it. It deletes every document that no placement
   and no =activity.run= names, skipping a row a sync has locked
@@ -201,7 +215,7 @@ The component has four parts.
 
 | Path | Role |
 |------+------|
-| =include/compass.db/io/connection.hpp= | =connection=, =result=, =transaction=, =error=. |
+| =include/compass.db/io/connection.hpp= | =connection=, =result=, =transaction=, =error=, =begin_failed=. |
 | =include/compass.db/ops/migrations.hpp= | =migrations=, =known_version=, =bookkeeping_sql=. |
 | =include/compass.db/io/schema.hpp= | =read_status=, =migrate=, =init=, =refusal_of=, =require_current=. |
 | =include/compass.db/types/corpus_document.hpp= | The rows of one document. |

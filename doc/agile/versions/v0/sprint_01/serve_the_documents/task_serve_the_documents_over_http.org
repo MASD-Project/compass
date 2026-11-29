@@ -132,10 +132,26 @@ to 5 are the reads; 6 to 9 the writes.
    =Compass-Subject= is refused =no_subject= 401 before it binds.
 9. *Note kinds and the export.* =compass serve= reads the =* Note kinds=
    table of =.compass.org=, one kind a row, and refuses a blank or repeated
-   kind. =compass test export= writes an =Agents= row on each run and note
-   an agent touched, the actors of its =activity.action= rows that differ
-   from their subject, and no row where the person acted, so a page with no
-   agent is byte for byte what it was.
+   kind. =compass test export= writes an =Agent= row for each agent that
+   touched a run or a note, the actors of its =activity.action= rows that
+   differ from their subject, one agent a row, since an actor may hold a
+   comma; and no row where the person acted, so a page with no agent is
+   byte for byte what it was.
+10. *The review of the write half.* With no gateway secret, admission
+    refuses a page of another site on every route, =POST /v1/{env}/sync=
+    among them, and =/mcp= once #204 adds it: a =Sec-Fetch-Site= of =cross-site= or
+    =same-site=, or an =Origin= other than =http://= and the request's
+    =Host=, as =app::from_another_site= tells. A route that reads a JSON
+    body answers 415 =unsupported_media_type= to one that is not
+    =application/json=, in the server and in =binding::body=, through
+    =net::require_json=. Writes run through =connection_pool::write=,
+    which drops the idle connections when one turns out broken and runs
+    again only a write whose =BEGIN= broke. A screenshot's bytes carry its
+    media type's signature; =start_run= needs the view to see the
+    scenario's story; a blank subject is =no_subject= 401 everywhere.
+    Activity is never deleted, and the design and =compass.db='s overview
+    say why =activity.action='s keys win over the cascades beside them;
+    migration 3 is unchanged.
 
 * Measurements
 
@@ -172,10 +188,15 @@ task and name that file in the Command column.
 | Write refusals | no subject 401 =no_subject=; a wrong secret 403; a step of a finished run 409; an unknown note kind 400; a note addressed twice 409; an unknown run 404; 16 action rows before and after them | the same | =f1b54df5= |
 | =compass test export= of that campaign | the page and the screenshot written; the run and the note each carry an =Agents= row naming =agent:G-42= | the same | =f1b54df5= |
 | Faults injected into the write half | 5 of 5 caught: no actor recorded, a run of another environment seen, a conflict answered 400, migration 3 without its note index, the person named as an agent | =evidence/serve_writes_faults.sh=, output in =evidence/serve_writes_faults.txt= | =f1b54df5= |
-| ORE Studio's generated output, the read half's binary against this branch's | GEN_ROW | =evidence/ore_generate_unchanged.sh=, output in =evidence/serve_writes_generate_unchanged.txt= | =9fee2827= against =f1b54df5= |
+| ORE Studio's generated output, the read half's binary against this branch's | 34524 files each, one tree hash, =diff -r= finds no file that differs | =evidence/ore_generate_unchanged.sh=, output in =evidence/serve_writes_generate_unchanged.txt= | =9fee2827= against =f1b54df5= |
 | The full test suite, with the writes | 1933 of 1933 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =f1b54df5= |
 | =compass check --ratchet --no-blame=, against the read half and against =origin/main= | 0 new diagnostics each, 70 excused at the merge base | the command | =f1b54df5= |
 | =compass generate=, run twice | the second run writes nothing | the command | =f1b54df5= |
+| The review's cross-site write, =POST /v1/main/runs= with =Origin: https://evil.example=, =Sec-Fetch-Site: cross-site= and a =text/plain= body | 403 =forbidden=, and no action row; it answered 200 and wrote =start_run= at =6342163a= | =evidence/serve_writes_review_probe.sh=, the review's =probe.sh= with each part of the attack alone added, output in =evidence/serve_writes_review_probe.txt= | =197aa9c7= |
+| Each part alone, in local mode | a foreign =Origin= 403; =Sec-Fetch-Site= =cross-site= 403 and =same-site= 403; =Origin: null= 403; =Origin: http://127.0.0.1:3000=, another local port, 403; =text/plain= with no =Origin= 415; =POST .../sync= from =https://evil.example= 403; JSON from the service's own origin 200 | the same | =197aa9c7= |
+| Writes after =pg_ctl restart=, with 16 idle pooled connections | 20 of 20 =start_run= calls 200; the review measured 8 of 20 answering 500 at =6342163a= | the same | =197aa9c7= |
+| Concurrency, media type and size, live | 16 parallel =finish_run=: one 200, fifteen 409, one action row; 16 parallel =address_note=: one 204, fifteen 409; an HTML page declared =image/png= 400 =invalid=; a 17 MiB body 413 | the same | =197aa9c7= |
+| The review's three surviving mutations of =writes.cpp= | 3 of 3 now caught by =[writes]=: a note of another environment seen, no =FOR UPDATE= on the run or the note, the action row written after the commit | =evidence/serve_writes_review_mutations.sh=, the review's =mutate.sh=, output in =evidence/serve_writes_review_mutations.txt= | =197aa9c7= |
 
 * Notes
 
