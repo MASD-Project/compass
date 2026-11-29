@@ -117,6 +117,8 @@ task and name that file in the Command column.
 | One-file sync from the edit hook, both builds on one analysed database | median 77 ms each; quartiles 65 to 84 ms before, 67 to 87 ms after; 30 syncs each, alternating, load average 54 to 57; no table analysed by them | =evidence/sync_analyze_edit_hook.sh=, output in =evidence/sync_analyze_edit_hook.txt= | the same |
 | The same, each build on the database its own sync left | median 66 ms before (unanalysed), 55 ms after (analysed); 25 syncs each | =evidence/sync_analyze_ore_studio.sh=, output in =evidence/sync_analyze_ore_studio.txt= | the same |
 | =a write analyses the tables it changed by more than a tenth= | fails on =origin/main=, 20 of 22 assertions; passes with the fix | =compass.db.tests= | =e31c9409= and =65320dd9= |
+| The full test suite, after merging =origin/main= | 1972 of 1972 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =be44b4bd= |
+| =compass check --ratchet --no-blame= | 0 new diagnostics, 70 excused at the merge base =80a2d3ca= | the command | =be44b4bd= |
 
 * Notes
 
@@ -184,6 +186,7 @@ via its "Verifies task" field.
 | PR | Title |
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/176][#176]] | [db] compass's database, and the corpus sync |
+| [[https://github.com/MASD-Project/compass/pull/207][#207]] | [db] Analyse the tables a sync changes materially |
 
 * Review
 
