@@ -32,10 +32,10 @@ a pull request of its own.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                 |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | The proof script passes on the fixes; two defects found and fixed in their own pull requests. |
-| Waiting on   | Review of the pull requests.           |
+| Now          | The proof passes 52 of 52 with #221 and #222; 47 of 52 with main's compass. |
+| Waiting on   | Review of #221, #222 and this task's pull request. |
 | Next         | Rerun the script against the live service once the fixes are merged and installed. |
 | Last touched | 2026-11-29                               |
 
@@ -85,9 +85,88 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Checks, main's compass (dev install, 0.0.13) against the live service | 47 of 52 pass; R18, S07, S08, S09 and S11 fail | =evidence/prove_compass_on_compass_main.txt= | =20eb5a46= |
+| Checks, main with #221 and #222 merged, against a service of its own on 8434 | 52 of 52 pass | =evidence/prove_compass_on_compass_fixed.txt=, =--live proof= | =20eb5a46=; binary from =f1fbf09a= with =187e7861= and =d71cd2d3= merged |
+| Routes and tools exercised | 22 routes, 19 MCP tools, each called; 12 MCP reads equal to their HTTP answers; 22 invalid tool calls each an error result | =evidence/prove_compass_on_compass_fixed.txt=, R01, M01 to M03, C01 | =20eb5a46= |
+| Search: answering page's rank over 15 questions | 9 first, 3 second, the rest 3rd, 4th and 6th; boilerplate sections lead the misses | =evidence/prove_compass_on_compass_main.txt=, R04 | =20eb5a46= |
+| Reads against the files | 713 documents, every org file but =.compass.org=; story body byte-identical; 17 backlinks as grep finds; 32 types as filed; Sprint 1 with 35 stories and 167 tasks, every state as filed | =evidence/prove_compass_on_compass_main.txt=, R03 to R13 | =20eb5a46= |
+| Refusals | 16 HTTP: 404, 400, 415, 403 for a foreign Origin, Sec-Fetch-Site, =Origin: null=, another port and Host; 13 writes refused with no action written | =evidence/prove_compass_on_compass_fixed.txt=, R15, W07 | =20eb5a46= |
+| Sync, first, unchanged and one file (713 documents) | 1.9 to 2.9 s, 40 to 82 ms, 78 to 127 ms | =evidence/prove_compass_on_compass_main.txt= and _fixed, S01, S02 | =20eb5a46= |
+| Sync paths that made an edit visible | =compass sync=, the route (100 ms), =sync_environment= (93 ms), the edit hook, =compass check=, post-checkout, post-merge, =--commit=; rename, deletion, a worktree, =db prune= | =evidence/prove_compass_on_compass_fixed.txt=, S02 to S13 | =20eb5a46= |
+| Search latency, 150 searches | p50 7.1 ms, p95 23.0 ms, max 27.2 ms | =evidence/prove_compass_on_compass_main.txt=, P01 | =20eb5a46= |
+| MCP latency | =get_version= p50 0.5 ms; =search_documents= p50 6.9, p95 11.4 ms; =get_sprint_state= p50 9.8, p95 14.1 ms | =evidence/prove_compass_on_compass_main.txt=, P02 | =20eb5a46= |
+| MCP write latency, a run of 5 steps, a screenshot and a note | 97 to 108 ms in all; each write p50 7.4 to 8.2 ms, max 14.8 ms | =evidence/prove_compass_on_compass_main.txt= and _fixed, W06 | =20eb5a46= |
+| Campaign lifecycle on =compass_proof= | untested, passed, failed, passed on retest, changed after the steps changed; 2 notes, 1 addressed; a PNG stored once; export of 1 page and 2 PNGs, a second export writing nothing | =evidence/prove_compass_on_compass_fixed.txt=, W01 to W11 | =20eb5a46= |
+| The scenario on the live service | run 1 of campaign 1 passed, 5 of 5 steps; exported as =test_campaign_1.org= with its PNG | =evidence/prove_compass_on_compass_record.txt= | =a494ea9f= |
+| =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at =f1fbf09a= | the command, dev compass | =a494ea9f= |
+| =db hooks install= test on main | fails 3 of 20 assertions; =end_to_end.sh= fails with "the hook ran the older compass-ng on PATH"; both pass with the fix | =compass.cli.tests "db hooks install*"=, =end_to_end.sh= | =187e7861= |
+| Suites with each fix | =compass.cli= 235 of 235; =compass.db= and =compass.serve= 315 of 315 | =ctest -j2 -L ...= | =187e7861=, =d71cd2d3= |
 
 * Notes
+
+- *Where each check runs.* Reads and MCP run against the live service,
+  over this worktree's environment, after a =compass sync= of the
+  worktree, and compare each answer with the org files on disk: the org
+  body byte for byte, the HTML's anchors and links, backlinks against a
+  grep of =id:= links, listings and facets against the files' keywords,
+  the sprint's story and task states against each page's =* Status= table.
+  Sync, writes and export change data, so they run on a shallow clone of
+  this branch in the scratch directory, synced into =compass_proof= on the
+  same cluster and served by the compass under test on 127.0.0.1:8434.
+  =--live proof= runs the reads there too, which is how a compass that is
+  not installed is proven.
+- *Defect 1: the git hooks ran the release compass.* =db hooks install=
+  wrote =compass-ng= into the hooks whenever one was on PATH. Here
+  =compass-ng= is the v0.0.13 release install, which has no =sync=, and the
+  hook sent its output to =/dev/null=, so every checkout's sync failed with
+  no trace: S07, S08, S09 and S11 fail with main's compass. Fixed in #221:
+  a hook runs =compass-ng= only when PATH's is the installing binary, and
+  writes the sync's output to =compass-sync.log= in the git directory.
+- *Defect 2: the sprint filter took only an =:ID:=.* =get_sprint_state=
+  names a sprint by its =:ID:=, title or directory; the =sprint= filter of
+  search, facets and listing took only the =:ID:= and answered nothing,
+  with no error, for =Sprint 1=: R18 fails with main's compass. Fixed in
+  #222: both resolve the sprint through =query::sprint_named=.
+- *The sync route syncs only the server's own checkout.* =POST
+  /v1/<worktree>/sync= to the service on 8433, which serves from the main
+  checkout, answers 409 and says to run =compass sync= in that worktree.
+  That is the documented design of [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]], so R00
+  falls back to =compass sync= and the route itself is proven on the
+  proof server, whose checkout is the clone.
+- *A commit does not sync.* compass installs post-checkout, post-merge and
+  post-rewrite hooks, not post-commit; an edit becomes visible through
+  the edit hook, the end of a compass run or =compass sync=. This
+  repository's =.claude/settings.json= configures no edit hook, so an agent
+  editing compass's own pages is not seen by the service until one of the
+  others runs. S05 proves the hook works when it is configured.
+- *Search ranking on compass's own pages.* Of 15 questions with a known
+  answering page, 9 rank it first and all rank it within the first 6
+  documents. The misses are the boilerplate passages that
+  [[id:318B663E-885D-4821-BE16-8CBD8E26A060][Search the corpus]] left for later: every section of a page carries its
+  title at weight A, so a task's empty =PRs= and =Review= tables lead when
+  the question is in the title. "zettelkasten" puts the knowledge page
+  fourth, behind the =Gate the zettelkasten= story's =Out of scope=
+  section, whose text is "-", and two tasks' =PRs= tables; "serve the
+  documents" puts the HTTP task's =Review= table above the story. Such a
+  hit's snippet has no highlighted word, because the words matched only
+  in the title.
+- *=.compass.org= is not placed.* The sync leaves the configuration page out
+  on purpose (=sync.cpp=), so 713 of the worktree's 714 org files are
+  served. No page links to it.
+- *The exported campaign escapes the colon of an agent's name.* An actor
+  such as =mcp:prove-compass= is written with a zero-width space before
+  its colon, as every plain-link colon in a cell is. It is safe
+  and reads the same, but a grep for the actor's name in the page does not
+  find it.
+- *=compass add test_scenario= scaffolds ORE Studio's scenario.* The
+  template under =projects/compass.legacy= tells the tester to provision
+  Acme Corporation and log in as a persona, which compass has neither of;
+  the scenario here was written over the scaffold.
+- *Load.* Every run shared the machine with other agents' builds: a load
+  average of 50 to 65 on 8 cores, which each output's first line records.
+  Latencies and sync times are upper bounds. The first sync of 713
+  parsed documents took 1.9 s to 2.9 s in four runs and 11.7 s in one,
+  under the same load, so the outlier is the load's, not compass's.
 
 * Test Scenarios
 
@@ -98,13 +177,14 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+| [[id:DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66][Use compass on compass]] | PASSED | Run 1 of campaign 1 on this worktree's environment, exported as =test_campaign_1.org=. |
 
 * PRs
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/221][#221]] | [cli] Run the installing compass from the git hooks and keep their log |
+| [[https://github.com/MASD-Project/compass/pull/222][#222]] | [db] Name the sprint of a filter as get_sprint_state names it |
 
 * Review
 
@@ -113,3 +193,20 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+compass serves compass. Every promise of the story the script checks holds
+on compass's own documents once #221 and #222 are in: 52 of 52 checks
+against a service of the fixed compass, 47 of 52 with main's. The two
+defects were found only by using compass on itself: the hooks ran the
+release compass that this machine has on PATH, and the sprint filter took
+no name an agent would use. A tester's run of the scenario is recorded in
+compass's own database and exported beside this page. Searches answer in
+7 to 9 ms at the median and 25 ms at p95, MCP writes in 8 ms, under a
+load of 45 to 65 on 8 cores. Before a release, run the script again
+against the live service once the fixes are installed:
+
+#+begin_src sh
+python3 doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/prove_compass_on_compass.py \
+    --compass ~/.local/opt/compass-dev/bin/compass --checkout "$PWD" \
+    --environment <this worktree's environment> --scratch <scratch dir>
+#+end_src
