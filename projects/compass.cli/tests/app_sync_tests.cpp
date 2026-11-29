@@ -242,7 +242,8 @@ TEST_CASE("compass serve's sync route syncs the checkout's environment as "
     INFO(synced.body);
     CHECK(synced.status == serve::domain::http_status::ok);
     CHECK_THAT(synced.body, ContainsSubstring("\"environment\":\"checkout\"") &&
-        ContainsSubstring("\"placed\":4"));
+        ContainsSubstring("\"placed\":4") &&
+        ContainsSubstring("\"loaded\":4"));
     CHECK(s.placed("checkout") == "4");
     CHECK(s.query("SELECT string_agg(concat_ws(' ', operation, subject, "
         "environment), ' | ') FROM activity.action") ==

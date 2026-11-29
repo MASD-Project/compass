@@ -83,7 +83,7 @@ serve::app::environment_sync environment_sync_of(const fs::path& checkout,
         serve::messages::sync_response out;
         out.environment = report.environment;
         out.placed = report.placed;
-        out.loaded = report.loaded;
+        out.loaded = report.loaded + report.parsed;
         out.parsed = report.parsed;
         out.errors = report.errors;
         out.synced_at = db::query::find_environment(c, r.environment)
