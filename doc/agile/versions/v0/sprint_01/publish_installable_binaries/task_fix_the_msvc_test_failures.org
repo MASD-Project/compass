@@ -74,6 +74,8 @@ compass.serve for three causes.
   matches only with an extension from PATHEXT, as cmd.exe finds it. A
   compass.platform case finds and runs =tool.cmd= beside a bare =tool=.
   The nightly now fetches the conformance runner, so the case runs there.
+  The codegen formatters case had relied on the old match: its fixture's
+  extensionless script is now =fake-format.cmd= on Windows.
 - *A range-for over a temporary document.* "a write's hints keep
   destructive and idempotent apart" crashed with SIGSEGV on MSVC only. It
   looped over =parsed(...).root().member("result").member("tools").elements()=.
