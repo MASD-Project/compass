@@ -8,7 +8,7 @@
 #+filetags: :catch_llm_error_patterns:sprint_01:v0:
 #+owner: marco
 #+branch: feature/catch-llm-error-checks
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/215
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-16
@@ -179,7 +179,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/215][#215]] | [checks] Rank the LLM error patterns and ship the last three checks |
 
 * Review
 
