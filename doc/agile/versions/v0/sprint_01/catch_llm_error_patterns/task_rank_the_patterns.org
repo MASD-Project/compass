@@ -64,7 +64,7 @@ push or schedule head is main's tip.
 |------+---------+------+---------+---------+---------|
 | 1 | TypeScript formatting | 229 | 340 | run 40967360595, =eee4b9bb75= | In the five: =typescript_format=, a =format= check, in ORE Studio since =eafd002896= |
 | 2 | A generated domain header's includes | 93 | 210 | run 37811487307, =9aff426f08= | In the five: =domain_includes=, a =forbid= check; its gate went with the Python code generator on 2026-11-22 |
-| 3 | Site links | 52 | 711 | run 36228592274, =89cc8d8acd= | In the five: =org_links/unresolved_link= |
+| 3 | Site links | 52 | 711 | run 36228592274, =89cc8d8acd= | In the five: =org_links/unresolved_link=. The head merged =dbc16b0b85=, whose tree holds the same two links |
 | 4 | MSVC reflection depth limit (guess) | 50 | 6,076 | run 35754584869, =38c73d459a= | Out: [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]] owns it. Three logs read here all name reflect-cpp's =no_duplicate_field_names= on a wide struct |
 | 5 | Standard library facilities a platform lacks (guess) | 34 | 9,533 | run 36325659481, =1961f78f1a= | In the five: =portable_cpp=, a =forbid= check, in ORE Studio since =ffd5ef9c6b=; its =posix_headers= rule takes 24 of the 47 jobs of rank 8 |
 | 6 | Pasted blocks that name a missing symbol | 33 | 39 | run 40628936127, =ed16054a05= | In the five: =paste_block_symbols=. The 33 runs were a defect of the gate, not of the tree; see the notes |
@@ -126,7 +126,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| [[https://github.com/MASD-Project/compass/pull/215][#215]] | [checks] Rank the LLM error patterns and ship the last three checks |
+| [[https://github.com/MASD-Project/compass/pull/215][#215]] | [checks] Rank the LLM error patterns and write the site link, pasted block and domain include checks |
 
 * Review
 

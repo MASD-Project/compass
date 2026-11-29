@@ -23,7 +23,7 @@ The five most frequent and costly error patterns LLMs introduce into ORE Studio 
 |---------------+----------------------------------------|
 | State         | STARTED |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | All five checks exist and are proven on failing ORE Studio commits; two run in ORE Studio. |
+| Now           | All five checks are written and proven on failing ORE Studio commits; two run in ORE Studio. The domain includes document waits in the ship task's evidence. |
 | Waiting on    | ORE Studio: a compass pin bump and the domain includes patch. |
 | Next          | Close the story when ORE Studio runs all five. |
 | Last touched  | 2026-11-29                               |

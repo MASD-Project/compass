@@ -1,0 +1,118 @@
+:PROPERTIES:
+:ID: 58F30B23-A1F0-42E3-AF13-83B93CEC5F35
+:END:
+#+title: Check: generated domain header includes
+#+description: A generated domain header includes <optional> only when it names std::optional, and <chrono> whenever it names std::chrono.
+#+type: check
+#+level: cross
+#+filetags: :compass:check:cpp:codegen:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+options: prop:t
+
+This page defines a =check= that compass runs over ORE Studio. Its =* Definition=
+is what compass runs; the rest says why.
+
+* Rule
+
+A generated domain header, one under an =include= directory's =domain/= with
+=AUTO-GENERATED FILE= in its first 1,500 bytes, declares the standard headers it
+uses and no more:
+
+- a header of the domain class template, =cpp_domain_type_class.hpp.mustache=,
+  includes =<optional>= only when it names =std::optional=;
+- any generated domain header includes =<chrono>= whenever it names
+  =std::chrono::=.
+
+The header's includes come from its model's =* Domain includes= block, so the
+fix is in the model: add or remove the line there, and regenerate.
+
+* Why
+
+The domain class template emits whatever the model's =Domain includes= block
+names, and nothing checks the list. A model that declares =<optional>= for an
+entity whose members are all concrete leaves an unused include that
+clang-format keeps, because it sorts includes rather than reading them. The
+template emits =std::chrono::system_clock::time_point recorded_at= for every
+entity with audit columns whatever the model says, so a model that forgets
+=<chrono>= gives a header that compiles only where something else included it
+first.
+
+=test_domain_includes.py= checked both until the Python code generator was
+decommissioned on 2026-11-22. Between 2026-09-19 and 2026-11-18 it failed 93
+CI runs. Example run [[https://github.com/OreStudio/OreStudio/actions/runs/37811487307][37811487307]], head =9aff426f08=: =structure.hpp=
+declared =<optional>= and used no =std::optional=.
+
+The =<optional>= rule reads only the domain class template's headers, whose
+includes are the model's; the test read the headers of the entities that still
+have a model, the same files. Each rule reads the file's bytes, as the test did: a lookahead over the whole
+file finds whether the type is named anywhere, and the finding is on the
+include or the first use.
+
+* Definition
+:PROPERTIES:
+:ENGINE: forbid
+:FILES: projects/**/include/**/domain/*.hpp
+:END:
+
+** unused_optional
+:PROPERTIES:
+:TEXT: (?s)\A(?=.{0,1500}Template: cpp_domain_type_class\.hpp\.mustache)(?!.*std::optional).*?\K#include <optional>
+:MESSAGE: the generated header includes <optional> but names no std::optional
+:FIX: remove #include <optional> from the model's Domain includes block and regenerate
+:END:
+
+** undeclared_chrono
+:PROPERTIES:
+:TEXT: (?s)\A(?=.{0,1500}AUTO-GENERATED FILE)(?!.*#include <chrono>).*?\Kstd::chrono::
+:MESSAGE: the generated header names std::chrono but does not include <chrono>
+:FIX: add #include <chrono> to the model's Domain includes block and regenerate
+:END:
+
+* Examples
+
+compass runs the check over each block as if it were the file =:path= names,
+and reports =domain_includes/example= when a =fires= block raises no finding of
+its rule or a =quiet= block raises any.
+
+#+begin_src cpp :compass fires=unused_optional :path projects/ores.trading/api/include/ores.trading.api/domain/structure.hpp
+// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Template: cpp_domain_type_class.hpp.mustache
+#include <optional>
+#include <string>
+struct structure { std::string code; };
+#+end_src
+
+#+begin_src cpp :compass quiet :path projects/ores.trading/api/include/ores.trading.api/domain/structure.hpp
+// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Template: cpp_domain_type_class.hpp.mustache
+#include <optional>
+struct structure { std::optional<int> version; };
+#+end_src
+
+#+begin_src cpp :compass quiet :path projects/ores.trading/api/include/ores.trading.api/domain/instrument_identity.hpp
+// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+// Template: cpp_field_group.hpp.mustache
+#include <optional>
+struct instrument_identity { int version; };
+#+end_src
+
+#+begin_src cpp :compass fires=undeclared_chrono :path projects/ores.trading/api/include/ores.trading.api/domain/structure.hpp
+// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+#include <string>
+struct structure { std::chrono::system_clock::time_point recorded_at; };
+#+end_src
+
+#+begin_src cpp :compass quiet :path projects/ores.platform/include/ores.platform/domain/clock.hpp
+#include <optional>
+struct clock { std::chrono::system_clock::time_point now; };
+#+end_src
+
+* Exceptions
+
+| path | line | rule | expires | approver | reason |
+|------+------+------+---------+----------+--------|
+
+* See also
+
+- [[id:A1D08435-9DCB-4B63-A33F-2E1A87DA62A2][Check inventory]]: every check compass runs here, with this one among them.
