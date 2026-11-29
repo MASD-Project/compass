@@ -167,6 +167,15 @@ public:
     void add_mcp_routes(net::router& r) const;
 
     /**
+     * @brief Serves the OpenAPI document of every route @p r holds at
+     * GET /openapi.json, and Swagger UI browsing it at GET /swagger with its
+     * files under GET /swagger/{file}. None of the three is an MCP tool. The
+     * document is built when asked, from the routes @p r holds then, so
+     * routes added after these are in it too. @p r must outlive the routes.
+     */
+    void add_openapi_routes(net::router& r) const;
+
+    /**
      * @brief Adds the six campaign write routes and
      * POST /v1/{environment}/sync to @p r. A refused write answers
      * invalid, not_found or conflict and writes nothing. The sync syncs

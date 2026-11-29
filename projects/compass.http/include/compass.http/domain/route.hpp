@@ -138,6 +138,15 @@ struct route_catalogue final {
      */
     bool transport = false;
     /**
+     * @brief True when the route is no MCP tool: it serves a person or a
+     * program that reads the API itself, such as the OpenAPI document and the
+     * page that browses it.
+     *
+     * Only a route that changes nothing may state it, so no write escapes
+     * the hold that MCP's tools are held in.
+     */
+    bool answers_no_tool = false;
+    /**
      * @brief On a route that writes: the call may replace or remove what an
      * earlier call wrote. MCP's destructiveHint.
      */
@@ -209,7 +218,7 @@ struct route final {
 
     /**
      * @brief The route's tool as MCP reaches it, calling the route's handler.
-     * Empty on a transport, which no tool names.
+     * Empty on a transport, and on a route that answers no tool.
      */
     tool_handler tool_call;
 

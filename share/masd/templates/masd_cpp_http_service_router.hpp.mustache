@@ -106,6 +106,11 @@ public:
     route_builder& transport();
 
     /**
+     * @brief States that the route is no MCP tool, so it answers no tool call.
+     */
+    route_builder& no_tool();
+
+    /**
      * @brief States that the route's write may replace or remove what an
      * earlier call wrote.
      */
@@ -314,7 +319,10 @@ public:
      *   declares no typed body and no empty body. This makes every tool state
      *   its input.
      * - It declares an empty body together with a typed body.
-     * - It is not a transport, and it answers no tool call.
+     * - It is not a transport, it does not state that it answers no tool,
+     *   and it answers no tool call.
+     * - It states that it answers no tool, and it answers a tool call, it
+     *   declares that it writes, or its method changes something.
      */
     [[nodiscard]] std::vector<std::string> uncatalogued() const;
 

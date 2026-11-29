@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -24,9 +24,11 @@ As the header: caller() for the authentication calls, query_array(), no
 rate_limit() or sink(), and no log lines. The gates are verbatim but for the
 two body rules, which no longer name a stream; the transport, which ORE
 Studio's work in progress exempts from the write gate as this copy does; and
-the gate that every route but a transport answers a tool call, which is
-compass's own. The comment on route specificity states the rule with a
-compass route, not ORE Studio's BFF and its parties routes.
+the gate that every route but a transport, or one that states it answers no
+tool, answers a tool call, which is compass's own, as is the gate that a
+route which answers no tool neither writes, nor changes something by its
+method, nor answers a tool call. The comment on route specificity states the
+rule with a compass route, not ORE Studio's BFF and its parties routes.
 
 * Context
 
@@ -169,6 +171,11 @@ route_builder& route_builder::no_body() {
 
 route_builder& route_builder::transport() {
     catalogue_.transport = true;
+    return *this;
+}
+
+route_builder& route_builder::no_tool() {
+    catalogue_.answers_no_tool = true;
     return *this;
 }
 
@@ -402,11 +409,17 @@ std::vector<std::string> router::uncatalogued() const {
             !domain::may_declare_read(route.catalogue))
             out.push_back(name + " declares that it does not write, and its tool " +
                           route.catalogue.tool + " is neither a bulk get nor a read");
-        // Every route but a transport is a tool MCP can call, so no route
-        // is served over HTTP and missing from tools/list.
-        if (!route.catalogue.transport && !route.tool_call)
+        // Every route but a transport, or one that states it is no tool, is
+        // a tool MCP can call, so no route is served over HTTP and missing
+        // from tools/list by accident.
+        if (!route.catalogue.transport && !route.catalogue.answers_no_tool && !route.tool_call)
             out.push_back(name + " answers no tool call, so MCP cannot reach its tool " +
                           route.catalogue.tool);
+        if (route.catalogue.answers_no_tool && route.tool_call)
+            out.push_back(name + " states that it answers no tool, and also a tool call");
+        if (route.catalogue.answers_no_tool && (changes || route.catalogue.writes))
+            out.push_back(name + " states that it answers no tool, and it writes or its "
+                                 "method changes something");
         // A tool names one operation, so two routes may not share one.
         const auto [it, fresh] = first_with_tool.emplace(route.catalogue.tool, name);
         if (!fresh)

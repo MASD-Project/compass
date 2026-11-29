@@ -29,6 +29,7 @@ add_executable(${tests_target_name}
     messages_document_queries_protocol_tests.cpp
     messages_errors_protocol_tests.cpp
     messages_testing_queries_protocol_tests.cpp
+    openapi_document_tests.cpp
     query_reads_tests.cpp
     query_writes_tests.cpp)
 
@@ -39,5 +40,11 @@ target_link_libraries(${tests_target_name}
         compass.store.lib
         compass.testing.lib
         Catch2::Catch2WithMain)
+
+# The OpenAPI 3.0 schema the document is validated against, vendored so the
+# test reads no network, and the Swagger UI files the served ones must equal.
+target_compile_definitions(${tests_target_name} PRIVATE
+    COMPASS_HTTP_OPENAPI_SCHEMA="${CMAKE_SOURCE_DIR}/projects/compass.http/vendor/openapi_schema/schema-3.0-2021-09-28.json"
+    COMPASS_HTTP_SWAGGER_UI="${CMAKE_SOURCE_DIR}/projects/compass.http/vendor/swagger_ui")
 
 compass_add_catch2_tests(${name} ${tests_target_name})

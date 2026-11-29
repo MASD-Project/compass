@@ -127,6 +127,11 @@ route_builder& route_builder::transport() {
     return *this;
 }
 
+route_builder& route_builder::no_tool() {
+    catalogue_.answers_no_tool = true;
+    return *this;
+}
+
 route_builder& route_builder::destructive() {
     catalogue_.destructive = true;
     return *this;
@@ -357,11 +362,17 @@ std::vector<std::string> router::uncatalogued() const {
             !domain::may_declare_read(route.catalogue))
             out.push_back(name + " declares that it does not write, and its tool " +
                           route.catalogue.tool + " is neither a bulk get nor a read");
-        // Every route but a transport is a tool MCP can call, so no route
-        // is served over HTTP and missing from tools/list.
-        if (!route.catalogue.transport && !route.tool_call)
+        // Every route but a transport, or one that states it is no tool, is
+        // a tool MCP can call, so no route is served over HTTP and missing
+        // from tools/list by accident.
+        if (!route.catalogue.transport && !route.catalogue.answers_no_tool && !route.tool_call)
             out.push_back(name + " answers no tool call, so MCP cannot reach its tool " +
                           route.catalogue.tool);
+        if (route.catalogue.answers_no_tool && route.tool_call)
+            out.push_back(name + " states that it answers no tool, and also a tool call");
+        if (route.catalogue.answers_no_tool && (changes || route.catalogue.writes))
+            out.push_back(name + " states that it answers no tool, and it writes or its "
+                                 "method changes something");
         // A tool names one operation, so two routes may not share one.
         const auto [it, fresh] = first_with_tool.emplace(route.catalogue.tool, name);
         if (!fresh)
