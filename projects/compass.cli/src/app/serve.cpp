@@ -119,6 +119,7 @@ int run_serve(const types::invocation& i, std::ostream& out,
         service.add_read_routes(router);
         service.add_write_routes(router);
         service.add_mcp_routes(router);
+        service.add_openapi_routes(router);
         if (const auto refused = router.uncatalogued(); !refused.empty())
             throw std::runtime_error("a route the catalogue cannot accept: " +
                 refused.front());

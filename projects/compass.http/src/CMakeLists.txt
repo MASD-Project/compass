@@ -18,7 +18,26 @@
 set(name "compass.http")
 set(lib_target_name ${name}.lib)
 
+# Swagger UI ships inside the library: each vendored file the page loads is
+# compiled in as an array, so /swagger reads nothing from the network or disk.
+set(swagger_ui_dir ${CMAKE_SOURCE_DIR}/projects/compass.http/vendor/swagger_ui)
+set(embedded_dir ${CMAKE_CURRENT_BINARY_DIR}/embedded)
+set(embedded_files)
+foreach(file swagger-ui-bundle.js swagger-ui.css)
+    add_custom_command(
+        OUTPUT ${embedded_dir}/${file}.inc
+        COMMAND "${CMAKE_COMMAND}"
+            -DINPUT_FILE=${swagger_ui_dir}/${file}
+            -DOUTPUT_FILE=${embedded_dir}/${file}.inc
+            -P ${CMAKE_SOURCE_DIR}/cmake/embed_bytes.cmake
+        DEPENDS ${swagger_ui_dir}/${file} ${CMAKE_SOURCE_DIR}/cmake/embed_bytes.cmake
+        COMMENT "Embedding Swagger UI's ${file}"
+        VERBATIM)
+    list(APPEND embedded_files ${embedded_dir}/${file}.inc)
+endforeach()
+
 add_library(${lib_target_name}
+    ${embedded_files}
     app/http_server.cpp
     app/service.cpp
     domain/catalogue_rules.cpp
@@ -35,6 +54,8 @@ add_library(${lib_target_name}
     net/answer.cpp
     net/binding.cpp
     net/router.cpp
+    openapi/document.cpp
+    openapi/swagger.cpp
     ops/views.cpp
     query/convert.cpp
     query/reads.cpp
@@ -47,6 +68,7 @@ set_target_properties(${lib_target_name} PROPERTIES OUTPUT_NAME ${name})
 
 target_include_directories(${lib_target_name} PUBLIC
     ${CMAKE_SOURCE_DIR}/projects/compass.http/include)
+target_include_directories(${lib_target_name} PRIVATE ${embedded_dir})
 
 target_link_libraries(${lib_target_name}
     PUBLIC

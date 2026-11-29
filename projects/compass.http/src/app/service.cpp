@@ -37,6 +37,7 @@
 #include "compass.http/mcp/endpoint.hpp"
 #include "compass.http/mcp/route_tools.hpp"
 #include "compass.http/net/answer.hpp"
+#include "compass.http/openapi/document.hpp"
 #include "compass.http/ops/views.hpp"
 #include "compass.http/query/convert.hpp"
 #include "compass.http/query/reads.hpp"
@@ -408,6 +409,70 @@ void service::add_mcp_routes(net::router& r) const {
     mcp::register_routes(served, r);
 }
 
+void service::add_openapi_routes(net::router& r) const {
+    const openapi::api_info info{
+        .title = "compass",
+        .description = "compass's document service: search, documents, the sprint and the test "
+                       "campaigns of each environment. On its own it answers a loopback caller "
+                       "with no secret; behind ORE Studio's gateway every request carries the "
+                       "gateway's secret in Compass-Secret and the caller's view in "
+                       "Compass-View.",
+        .version = settings_.version};
+    const auto page = [](const domain::http_request& req, auto&& make) {
+        return net::ready(net::answer(req, domain::caller_need::view,
+                                      [&](const domain::caller&) { return make(); }));
+    };
+    r.add_route(r.get("/openapi.json")
+                    .summary("Read the OpenAPI document")
+                    .description("The OpenAPI 3.0.3 document of every route this service "
+                                 "serves, from the same declarations as GET /v1/catalogue.")
+                    .catalogue("get_openapi", "documents", "service", false)
+                    .no_tool()
+                    .caller(domain::caller_need::view)
+                    .handler([&r, info, page](const domain::http_request& req) {
+                        return page(req, [&] {
+                            return domain::http_response::json(openapi::document_json(r, info));
+                        });
+                    })
+                    .build());
+    r.add_route(r.get("/swagger")
+                    .summary("Browse the OpenAPI document")
+                    .description("Swagger UI over GET /openapi.json. Its files ship with "
+                                 "compass, so it loads nothing from the network.")
+                    .catalogue("get_swagger", "documents", "service", false)
+                    .no_tool()
+                    .caller(domain::caller_need::view)
+                    .handler([page](const domain::http_request& req) {
+                        return page(req, [] {
+                            domain::http_response out;
+                            out.content_type = "text/html; charset=utf-8";
+                            out.body = openapi::swagger_page("compass", "openapi.json");
+                            return out;
+                        });
+                    })
+                    .build());
+    r.add_route(r.get("/swagger/{file}")
+                    .summary("Read a file of Swagger UI")
+                    .description("The script and the style GET /swagger loads, as compass "
+                                 "ships them.")
+                    .catalogue("get_swagger_file", "documents", "service", false)
+                    .no_tool()
+                    .caller(domain::caller_need::view)
+                    .handler([page](const domain::http_request& req) {
+                        return page(req, [&] {
+                            const auto& name = req.path_params.at("file");
+                            const auto file = openapi::swagger_asset(name);
+                            if (!file)
+                                throw refusal::not_found("Swagger UI has no file " + name + ".");
+                            domain::http_response out;
+                            out.content_type = std::string(file->content_type);
+                            out.body = std::string(file->bytes);
+                            return out;
+                        });
+                    })
+                    .build());
+}
+
 void service::add_write_routes(net::router& r) {
     namespace m = messages;
     routes::add_start_run(r, [this](const domain::caller& c, const m::start_run_request& q) {
@@ -510,6 +575,7 @@ std::string catalogue_json(const net::router& r) {
         item.set("destructive", c.destructive);
         item.set("idempotent", c.idempotent);
         item.set("transport", c.transport);
+        item.set("answers_no_tool", c.answers_no_tool);
         item.set("takes_no_body", c.takes_no_body);
         item.set("summary", c.summary);
         item.set("description", c.description);

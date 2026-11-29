@@ -75,6 +75,7 @@ it writes and that its schema allows it.
 | Path | Role |
 |------+------|
 | =include/compass.http/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_write_routes=; =from_another_site=, the local-mode origin rule; =connection_pool=, whose =read= runs a read again on a new connection after the database restarts, and whose =write= drops the idle connections and runs again only a write whose =BEGIN= broke. |
+| =include/compass.http/openapi/document.hpp= | =document_json=, the OpenAPI 3.0.3 document of every route the router holds; =swagger_page= and =swagger_asset=, Swagger UI as compass ships it. =service::add_openapi_routes= serves them at =/openapi.json=, =/swagger= and =/swagger/{file}=. |
 | =include/compass.http/query/reads.hpp= | The reads of documents, backlinks, environments, a run and a campaign's notes. |
 | =include/compass.http/query/writes.hpp= | =start_run=, =record_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =rejected_write=. Each takes the caller and records one =activity.action= row. |
 | =tests/query_writes_tests.cpp= | Each write and its refusals through the router: no subject, invalid, not found and conflict, the environment and the view, the action rows, screenshots stored once, states moved by recorded runs. |
@@ -213,7 +214,10 @@ states =readOnlyHint= true, =destructiveHint= false and =idempotentHint=
 true; a write states =readOnlyHint= false and =destructiveHint= and
 =idempotentHint= from =:destructive:= and =:idempotent:=. No route is left
 out, so no property takes one out: the router refuses to start with a route
-that is neither MCP's transport nor a tool MCP can call.
+that is neither MCP's transport nor a tool MCP can call, unless the route
+states =no_tool()= and changes nothing. Only the three OpenAPI routes do:
+they serve the API's own description, which an agent reads as
+=get_catalogue=.
 
 A tool's call runs the same handler as its route. The generated route
 declares both: the HTTP handler binds the request from the path, the query
@@ -221,6 +225,35 @@ and the body, and the tool call reads it from the MCP arguments with the
 request's own reader, so the input schema is the reader's refusals. The
 tools are the routes the router holds, so a write is listed once its route
 is added and no sooner.
+
+* OpenAPI document
+
+=GET /openapi.json= answers the OpenAPI 3.0.3 document of every route the
+router holds, the version ORE Studio's ores.http emits, built when asked from
+the same route declarations as =GET /v1/catalogue=. =GET /swagger= answers
+Swagger UI over it. Both pass the admission every route passes.
+
+The document restates each schema the codec writes, which is JSON Schema
+2020-12, in OpenAPI 3.0's dialect: the definitions move to
+=components.schemas=, an optional's ={"type": "null"}= branch becomes
+=nullable=, and base64 content becomes =format: byte=. A route that states
+no tags, as no generated route does, is tagged with its area.
+=tests/openapi_document_tests.cpp= validates the document against the
+vendored OpenAPI 3.0 schema and fails when a route is missing from it.
+
+** Vendored files
+
+The files ship inside =compass.http.lib=: the build compiles each one the
+page loads into the library (=cmake/embed_bytes.cmake=), so the page reads
+nothing from the network or from disk.
+
+| Directory | What | Version | Source | Licence |
+|-----------+------+---------+--------+---------|
+| =vendor/swagger_ui/= | =swagger-ui-bundle.js= and =swagger-ui.css= of =swagger-ui-dist=, with its =package.json=, =LICENSE=, =NOTICE= and the bundle's notices of the libraries inside it | 5.29.1, the version ores.http loads from cdnjs | =https://registry.npmjs.org/swagger-ui-dist/-/swagger-ui-dist-5.29.1.tgz=, integrity =sha512-qyjpz0qgcomRr41a5Aye42o69TKwCeHM9F8htLGVeUMKekNS6qAqz9oS7CtSvgGJSppSNAYAIh7vrfrSdHj9zw== | Apache-2.0 |
+| =vendor/openapi_schema/= | The JSON Schema of OpenAPI 3.0 documents, which the tests read, with the specification's =LICENSE= | 2021-09-28, the schema of OpenAPI 3.0.3 | =https://spec.openapis.org/oas/3.0/schema/2021-09-28=, SHA-256 =07a0db7311a69d8b7f2505f59c5d4cbb58539a0961df0c05724a07538014822c= | Apache-2.0 |
+
+To move to a later Swagger UI, replace the files from that version's
+package and update this table.
 
 * See also
 
