@@ -65,6 +65,9 @@ CHANGED = {
     "attach_request": {"drops": ["tester"], "adds": ["environment"]},
     "add_note_request": {"drops": ["tester"], "adds": ["environment"]},
     "address_note_request": {"drops": ["tester"], "adds": ["environment"]},
+    # The message leaves out the checkout and the commit, which name the
+    # machine and the history, so no view sees them.
+    "environment_summary": {"drops": ["root", "head"], "adds": []},
 }
 
 RESPONSE_WRAPS = {"add_note_request": ("std::int64_t", "add_note_response")}
