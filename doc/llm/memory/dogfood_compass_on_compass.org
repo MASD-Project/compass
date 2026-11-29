@@ -20,23 +20,38 @@ compass serves this repository's documents to itself, on this machine:
 | compass | main's build installed at =~/.local/opt/compass-dev/bin/compass=. =compass-ng= on PATH is the release install, =~/.local/opt/compass=, which may lack =sync= and =serve= |
 | Service | =compass serve --listen 127.0.0.1:8433= from the main checkout, local mode: loopback, no secret, the =team= view, the git user as subject. Log =~/.local/share/compass/serve-compass.log= |
 | MCP | =http://127.0.0.1:8433/mcp=, registered in Claude Code as =compass= (=claude mcp list=) |
-| Hooks | =.git/hooks/post-checkout=, =post-merge= and =post-rewrite= run the dev compass's =sync= in the background |
-| Proof | =doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/prove_compass_on_compass.py= drives the service and records each result |
+| Hooks | =.git/hooks/post-checkout=, =post-merge= and =post-rewrite= run the dev compass's =sync= in the background. They live in the common git directory, so every worktree of this repository runs them |
+| Proof | =doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/prove_compass_on_compass.py= drives the service and records each result. It only reads the live service unless given =--write-live= |
 
 *Why:* compass proves its service on its own documents before a release:
 every route, MCP tool, sync path and test campaign write is used on this
 repository first. The cluster on port 5432 is ORE Studio's; never touch it.
 
+*Warning:* any worktree of this repository syncs into the live =compass=
+database through the shared hooks, an agent's scratch worktree included.
+Its checkout creates an environment named after its directory. An agent
+that makes a scratch worktree runs every git command in it, the
+=worktree add= first, as =git -c core.hooksPath=/dev/null ...=. If a
+scratch worktree did sync, run =compass db prune= after removing it.
+
 *How to apply:*
 
-- Start the cluster:
-  =/usr/lib/postgresql/18/bin/pg_ctl -D ~/.local/share/compass/postgres/18/data -l ~/.local/share/compass/postgres/18/postgres.log start=.
-- Restart the service from the main checkout, after installing a new dev
-  build: stop the =compass serve --listen 127.0.0.1:8433= process, then
-  =nohup ~/.local/opt/compass-dev/bin/compass serve --listen 127.0.0.1:8433 >> ~/.local/share/compass/serve-compass.log 2>&1 &=.
+- Stop or start the cluster:
+  =/usr/lib/postgresql/18/bin/pg_ctl -D /home/marco/.local/share/compass/postgres/18/data -l /home/marco/.local/share/compass/postgres/18/postgres.log stop=,
+  and the same with =start=.
+- Restart the service after installing a new dev build. Stop it:
+  =kill $(pgrep -f 'compass serve --listen 127.0.0.1:8433')=. Start it
+  from the main checkout:
+  =cd /home/marco/Vault/Development/masd/compass && setsid nohup /home/marco/.local/opt/compass-dev/bin/compass serve --listen 127.0.0.1:8433 >> /home/marco/.local/share/compass/serve-compass.log 2>&1 < /dev/null &=.
 - Reinstall the hooks with the dev compass:
-  =~/.local/opt/compass-dev/bin/compass db hooks install=. A hook's last sync
-  output is in the git directory's =compass-sync.log=.
+  =~/.local/opt/compass-dev/bin/compass db hooks install=. Once #221 is
+  merged, installed and the hooks reinstalled, a hook's last sync output
+  is in the git directory's =compass-sync.log=. Until then the hooks may
+  run the release =compass-ng=, which has no =sync=, and send its output
+  to =/dev/null=, so a failed sync leaves no trace.
 - Test against a second service on another loopback port, such as 8434,
   over =compass_proof=; never restart the one on 8433 for a test.
+- Run the proof read only against the live service. Pass =--write-live=
+  only to sync the =compass= environment or to record a run in it with
+  =--record=.
 - After removing a worktree, =compass db prune= drops its environment.

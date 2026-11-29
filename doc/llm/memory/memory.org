@@ -144,7 +144,9 @@ of these exclusions, push back: the right home is somewhere else.
   =lsof= shows nothing.
 - [[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]] — compass's own cluster on port 5433,
   the dev install, =compass serve= on 127.0.0.1:8433 as the MCP server
-  =compass=, the sync hooks, and how to restart each.
+  =compass=, the sync hooks, and how to restart each. Scratch worktrees
+  sync into the live database unless made with
+  =git -c core.hooksPath=/dev/null=.
 
 * See also
 
