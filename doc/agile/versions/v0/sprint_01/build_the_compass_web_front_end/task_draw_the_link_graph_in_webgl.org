@@ -1,0 +1,91 @@
+:PROPERTIES:
+:ID: D730E00C-E6DF-4ED8-8B38-ECD40C335EF4
+:END:
+#+title: Task: Draw the link graph in WebGL
+#+description: Serve the environment's ID-link graph from a new compass route and draw it in compass.web with the WebGL library signed off, with search, local graph, colouring by type and the Zettelkasten overlays.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A developer opens the graph of an environment's documents and explores it:
+colours by type, sizes by links, a search that highlights, a local graph
+around the open document, and orphans, dead ends and broken links as overlays.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Read a document in the browser. |
+| Next         | Plan the task once its wait clears. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- A new route, =GET /v1/{environment}/graph=, is added to compass's operation models and generated; it answers the nodes and edges under the caller's view.
+- The graph draws with the library signed off in Prototype the link graph in WebGL, its layout off the main thread.
+- On ORE Studio's corpus the frame rate and time to settle meet the numbers recorded at sign-off.
+- The document view has a local graph of the open document.
+- A Playwright test opens the graph and opens a document by clicking its node.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

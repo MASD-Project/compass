@@ -1,0 +1,94 @@
+:PROPERTIES:
+:ID: 8DFC377D-CB3D-464E-B269-F86A4FC8D2CA
+:END:
+#+title: Task: Stand up compass.web on the ores.web stack
+#+description: Create projects/compass.web on ores.web's stack, build it in CI, and have compass serve serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+=projects/compass.web= exists as an npm workspace on ores.web's stack and
+=compass serve= hands its built files to a browser. The product owner runs
+=compass serve= on this repository, opens the address it prints and sees the
+signed-off shell with the environments the service lists. The component that
+holds the HTTP endpoints carries the name the product owner chose in open
+decision 1.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | Not yet started.                       |
+| Waiting on   | The four prototypes' sign-off. |
+| Next         | Plan the task once its wait clears. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- =projects/compass.web= uses the same stack as ORE Studio's =projects/ores.web=: npm workspaces, TypeScript, React, Vite with =@vitejs/plugin-react=, Tailwind with the semantic tokens of =styles.css=, react-router, TanStack Query, zod parsing every response, the in-house i18n with an English catalogue, vitest and Playwright, at the versions ores.web pins on the day.
+- Its component overview follows =projects/modeling/component_architecture.org=, and the system model lists it.
+- The Vite dev server proxies =/v1= to =compass serve=; the production build is served by =compass serve= from the release's files, with no Node process at run time.
+- CI builds compass.web, runs its unit tests and one Playwright test that opens the shell against a running =compass serve=.
+- The environment picker lists =GET /v1/environments= and every later page names the chosen environment.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
