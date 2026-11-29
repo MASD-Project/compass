@@ -67,7 +67,8 @@ The probes are:
   and 71 at their 44th and 43rd entity, so the pairs bracket it.
 
 Each is compiled with cl.exe and the flags ORE Studio's release build
-passes, and its outcome is ok, C1202 or another error. The results go to
+passes, and its outcome is ok, C1202, C1060 (the compiler ran out of heap,
+as one chain of 1,000 does) or another error. The results go to
 results.tsv in the output directory, and to the step summary on CI. Another
 error means the probe itself is broken, so the command then fails.
 
@@ -242,7 +243,8 @@ def compile_one(path: pathlib.Path) -> tuple[str, float, str]:
     if r.returncode == 0:
         return "ok", seconds, ""
     first = next((l for l in text.splitlines() if "error" in l), "")
-    return ("C1202" if "C1202" in text else "error"), seconds, first.strip()
+    outcome = next((c for c in ("C1202", "C1060") if c in text), "error")
+    return outcome, seconds, first.strip()
 
 
 def main() -> int:

@@ -1,0 +1,13 @@
+probe	entities	bindings	widest	outcome	seconds	first_error
+real_unit55_first56	56	0	0	ok	14.5	
+real_unit55_first57	57	0	0	C1202	5.0	D:\a\compass\compass\build\probes\msvc_c1202\ore\ores.trading.core/repository/trade_entity.hpp(95): fatal error C1202: recursive type or function dependency context too complex
+pin_length_18	111	1118	18	C1202	2.3	D:\a\compass\compass\probes-out\pin_length_18.cpp(3021): fatal error C1202: recursive type or function dependency context too complex
+pin_budget_26	101	1026	26	C1202	2.1	D:\a\compass\compass\probes-out\pin_budget_26.cpp(2767): fatal error C1202: recursive type or function dependency context too complex
+main_unit71_first42	42	0	0	ok	4.5	
+main_unit71_first43	43	0	0	C1202	3.9	D:\a\compass\compass\build\probes\msvc_c1202\ore_main/ores.trading.core/repository/fx_variance_swap_instrument_entity.hpp(100): fatal error C1202: recursive type or function dependency context too complex
+main_unit49_first43	43	0	0	ok	4.4	
+main_unit49_first44	44	0	0	C1202	3.9	D:\a\compass\compass\build\probes\msvc_c1202\ore_main/ores.trading.core/repository/fx_forward_instrument_entity.hpp(115): fatal error C1202: recursive type or function dependency context too complex
+columns_single_1000	1	1000	1000	error	238.4	D:\a\compass\compass\build\probes\msvc_c1202\columns.hpp(138): fatal error C1060: compiler is out of heap space
+columns_single_1025	1	1025	1025	error	276.8	D:\a\compass\compass\build\probes\msvc_c1202\columns.hpp(137): fatal error C1060: compiler is out of heap space
+columns_single_1026	1	1026	1026	C1202	40.6	D:\a\compass\compass\probes-out\columns_single_1026.cpp(2067): fatal error C1202: recursive type or function dependency context too complex
+columns_single_1100	1	1100	1100	C1202	39.8	D:\a\compass\compass\probes-out\columns_single_1100.cpp(2141): fatal error C1202: recursive type or function dependency context too complex
