@@ -30,6 +30,7 @@
 #include "compass.crosscheck/codecs/marketdata_identity_columns.hpp"
 #include "compass.crosscheck/codecs/model_rules.hpp"
 #include "compass.crosscheck/codecs/open_reads.hpp"
+#include "compass.crosscheck/codecs/paste_block_symbols.hpp"
 #include "compass.crosscheck/codecs/ore_output_catalogue.hpp"
 #include "compass.crosscheck/codecs/ore_renderings_tables.hpp"
 #include "compass.crosscheck/codecs/protocol_twins.hpp"
@@ -47,12 +48,13 @@ namespace compass::crosscheck::codecs {
 
 std::span<const compass::codec::types::descriptor> catalogue() noexcept {
     static const auto all = [] {
-        std::array<compass::codec::types::descriptor, 23> out{
+        std::array<compass::codec::types::descriptor, 24> out{
             conventions_coverage, conventions_dataset,
             curve_sections_wiring, entity_binary_types,
             entity_writes, er_diagram, generated_column_refs,
             marketdata_identity_columns, model_rules,
             open_reads, ore_output_catalogue, ore_renderings_tables,
+            paste_block_symbols,
             ore_value_sets, parameter_value_sets, protocol_twins,
             registry_exceptions, route_inventory, script_library_seed,
             service_integrity, single_writer, subject_conformance, template_sections,
