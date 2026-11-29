@@ -53,6 +53,9 @@ constexpr std::string_view help =
     "  blame <path>:<line>:<codec>/<rule>\n"
     "                  trace one finding to the commit, pull request and "
     "environment that likely caused it\n"
+    "  blames          list the open reports .compass.org's * Open reports "
+    "names, such as\n"
+    "                  blame reports, this environment's first\n"
     "  env generate    write the environment file the check document of "
     "env_format describes\n"
     "  env version     print the environment file format's version\n"
@@ -104,9 +107,14 @@ constexpr std::string_view help =
     "environment\n"
     "  --environment <name>        sync: the environment to sync (default: "
     "#+environment: of the local settings, else the worktree's directory)\n"
+    "                              blames: the environment whose reports "
+    "come first (default: as sync)\n"
     "                              db prune: drop this environment\n"
     "                              test export: the environment whose "
     "campaigns to export (default: as sync)\n"
+    "  --brief                     blames: only this environment's reports "
+    "and a count of the rest, nothing when none is open, as check and the git "
+    "hooks print them\n"
     "  --story <id>                test export: only the campaign of the "
     "story with this :ID:\n"
     "  --listen <host:port>        serve: the address to listen on "
@@ -127,6 +135,8 @@ constexpr std::string_view help =
     "from (default: the oldest of the last 128 merges)\n"
     "  --today <YYYY-MM-DD>        check, hook, blame: judge the expiry of exceptions "
     "as of this date (default: today in UTC)\n"
+    "                              blames: count the reports' age to this "
+    "date\n"
     "  --all-findings              hook: report every finding on the edited "
     "file, not only those the last check did not record\n"
     "  --dry-run                   gc: remove nothing, report what would go\n"
@@ -168,6 +178,8 @@ std::optional<types::command> command_named(std::string_view name) {
         return types::command::hook;
     if (name == "blame")
         return types::command::blame;
+    if (name == "blames")
+        return types::command::blames;
     if (name == "env")
         return types::command::env;
     if (name == "sync")
@@ -329,9 +341,9 @@ std::optional<usage_error> db_usage(types::command which, bool has_action,
     const bool prune = is_db && o.db.action == db_action::prune;
     const bool test = which == types::command::test;
     if (!o.environment.empty() && which != types::command::sync && !prune &&
-        !test)
-        return usage_error{"--environment applies to sync, db prune and test "
-            "export only"};
+        !test && which != types::command::blames)
+        return usage_error{"--environment applies to sync, db prune, test "
+            "export and blames only"};
     if (o.test.story && !test)
         return usage_error{"--story applies to test export only"};
     if (which == types::command::sync && !o.revision.empty() &&
@@ -431,6 +443,10 @@ parsed_arguments parse_arguments(std::span<const std::string_view> args,
         }
         if (arg == "--all-findings") {
             o.all_findings = true;
+            continue;
+        }
+        if (arg == "--brief") {
+            o.brief = true;
             continue;
         }
         if (arg == "--ratchet") {
@@ -586,12 +602,15 @@ parsed_arguments parse_arguments(std::span<const std::string_view> args,
         return usage_error{"--ratchet applies to check only"};
     if (o.today && *which != types::command::check &&
         *which != types::command::hook && *which != types::command::blame &&
+        *which != types::command::blames &&
         !(*which == types::command::env &&
             o.env.action == types::env_action::version_new))
-        return usage_error{"--today applies to check, hook, blame and env "
-            "version new only"};
+        return usage_error{"--today applies to check, hook, blame, blames and "
+            "env version new only"};
     if (o.all_findings && *which != types::command::hook)
         return usage_error{"--all-findings applies to hook only"};
+    if (o.brief && *which != types::command::blames)
+        return usage_error{"--brief applies to blames only"};
     if (!blame_flag.empty() && *which != types::command::check &&
         !(*which == types::command::diff && blame_flag == "--blame"))
         return usage_error{std::string(blame_flag) + " applies to check, "

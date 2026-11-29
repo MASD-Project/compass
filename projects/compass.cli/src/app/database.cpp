@@ -115,6 +115,23 @@ fs::path hooks_dir(const fs::path& checkout) {
     return p.is_absolute() ? p : checkout / p;
 }
 
+/**
+ * @brief When the git hook @p hook lists the open reports: after a merge,
+ * a rebase or a checkout of a branch, but not after an amend, a checkout
+ * of files, or the checkout a rebase starts with, so a rebase lists them
+ * once, from post-rewrite. That checkout is told by HEAD's reflog, as
+ * git apply's rebase has no state directory yet when it runs.
+ */
+std::string_view hook_condition(std::string_view hook) {
+    if (hook == "post-checkout")
+        return "[ \"$3\" = 1 ] && ! git reflog -1 --format=%gs HEAD "
+            "2>/dev/null |\n"
+            "    grep -q 'rebase (start)'";
+    if (hook == "post-rewrite")
+        return "[ \"$1\" != amend ]";
+    return "true";
+}
+
 int install_hooks(const fs::path& checkout, std::ostream& out,
     std::ostream& err) {
     const auto dir = hooks_dir(checkout);
@@ -130,10 +147,11 @@ int install_hooks(const fs::path& checkout, std::ostream& out,
         const auto lines = hook_lines(program, name);
         const auto text = std::format(
             "#!/bin/sh\n"
-            "{}; it syncs compass's database in the\n"
-            "# background after a checkout, merge or rewrite. Keep this line "
-            "to let a\n"
-            "# later install rewrite the file.\n"
+            "{}; after a checkout of a\n"
+            "# branch, a merge or a rewrite it lists the open reports this\n"
+            "# environment owns, then syncs compass's database in the "
+            "background.\n"
+            "# Keep this line to let a later install rewrite the file.\n"
             "{}{}",
             hook_marker, follows, lines);
         std::error_code ec;
@@ -142,9 +160,9 @@ int install_hooks(const fs::path& checkout, std::ostream& out,
             const std::string old{std::istreambuf_iterator<char>(is), {}};
             if (old.find(hook_marker) == std::string::npos) {
                 err << "compass: " << path.generic_string() << " exists and "
-                    "is not compass's, so it was left as it is; to sync "
-                    "there too, add these lines to it:\n"
-                    << lines;
+                    "is not compass's, so it was left as it is; to list the "
+                    "open reports and sync there too, add these lines to "
+                    "it:\n" << lines;
                 status = exit_findings;
                 continue;
             }
@@ -278,9 +296,14 @@ std::string hook_lines(std::string_view program, std::string_view hook) {
     quoted += '\'';
     return std::format(
         "compass_log=\"$(git rev-parse --git-dir 2>/dev/null)/"
-        "compass-sync-{}.log\" ||\n"
+        "compass-sync-{0}.log\" ||\n"
         "    compass_log=/dev/null\n"
-        "{} sync -C \"$PWD\" >\"$compass_log\" 2>&1 &\n", hook, quoted);
+        ": >\"$compass_log\"\n"
+        "if {2}; then\n"
+        "    {1} blames -C \"$PWD\" --brief 2>>\"$compass_log\"\n"
+        "fi\n"
+        "{1} sync -C \"$PWD\" >>\"$compass_log\" 2>&1 &\n", hook, quoted,
+        hook_condition(hook));
 }
 
 int run_db(const types::invocation& i, std::ostream& out,

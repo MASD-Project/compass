@@ -1,0 +1,151 @@
+:PROPERTIES:
+:ID: 686B61EC-0AD8-4AEB-ADA7-1F9EAB504AC6
+:END:
+#+title: Task: List the open blame reports
+#+description: A compass blames command that lists the open reports of the types a project names, the current environment's first and marked, and the same short summary from check and the git hooks.
+#+type: task
+#+level: s1
+#+filetags: :blame:agile:gates:surface_the_open_blame_reports:sprint_01:v0:
+#+owner: marco
+#+branch: feature/surface-open-blame-reports
+#+pr: 223
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+=compass blames= lists the reports a project keeps open, one line each, the
+current environment's first and marked =*=, and the same environment's open
+reports appear, briefly, in =compass check= and after a merge, a rebase or a
+branch checkout through the git hooks =compass db hooks install= writes. The
+project states the kinds in =.compass.org=; compass names no type or field of
+ORE Studio's.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] |
+| Now          | Review fixes in: the owner prefix bridges owner names and renames no environment, owner cells split on blanks and =and= and unwrap links, the hooks skip amends and list once per rebase. In review. |
+| Waiting on   | The pull request's review.             |
+| Next         | Merge; ORE Studio applies =evidence/ore_open_reports.patch= once a compass release carries =blames=. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- =compass blames= prints one line per open report: mark, state, owners,
+  age in days, path and title; the current environment's first, then the
+  rest, each group oldest first; a count line first and a next action last.
+- A report is of a kind by its =#+type:=, never its folder, and evidence is
+  never a report.
+- It is open when its State is one of the kind's open states, by default
+  its =#+todo:= keywords before the =|=.
+- It is the environment's when a name in the owner field is the
+  environment's name, whole and without its code marks, or that name less
+  the project's =#+owner_prefix:=. Names are separated by commas, blanks
+  or =and=; a link names its description; a name still holding a blank or
+  a mark is a problem =blames= warns of.
+- The environment's name is the one sync, test export and serve use; the
+  owner prefix renames nothing.
+- =--brief=, =check= and the git hooks print only the environment's open
+  reports of the kinds that surface, and a count of the rest; nothing when
+  none is open; =check= keeps its summary line last.
+- The git hooks list them once per merge, rebase or branch checkout, never
+  on an amend or a file checkout, and leave what =blames= says on stderr
+  in the hook's =compass-sync-<hook>.log= in the git directory, beside
+  the sync's output.
+- On a snapshot of ORE Studio main at 511f238a53 with the data patch, the
+  checkout =ores_dev_eager_maxwell= marks the two reports of
+  =eager_maxwell= and =ores_dev_solid_dirac= the three of =solid_dirac=.
+
+* Plan
+
+- Data: =types::report_kind= (type, owner field, open states, surface) from
+  a =* Open reports= table of =.compass.org=, read by
+  =config::parse_repository_file= into the layer; =types::open_report= and
+  =types::open_reports= for the result.
+- Engine: =ops::select_open_reports= over a =codec::types::corpus=, pure:
+  it reads =#+type:=, =#+title:=, =#+todo:=, =#+created:= and the
+  =* Status= table of each parsed page.
+- Environment: =config::environment_name=, unchanged, the one compass
+  already uses for sync, test export and serve; =#+owner_prefix:= is read
+  by =ops::select_open_reports= only, to match an owner that leaves the
+  prefix out.
+- Surfaces: =compass blames= loads the documents as check does, from the
+  store, and runs no codec; =check= and =check --ratchet= pick the reports
+  from the corpus they already loaded; the git hooks run
+  =blames --brief= before the background sync, except on an amend and on
+  the checkout a rebase starts with.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Open blame reports on ORE Studio main | 5, all STARTED: =solid_dirac= 3, =eager_maxwell= 2; the checkout =ores_dev_eager_maxwell= marks the 2 and =ores_dev_solid_dirac= the 3, by =#+owner_prefix: ores_dev_= | =compass blames= and =--brief= on a snapshot with the data patch; =evidence/blames_ore_511f238a53.txt= | ORE Studio 511f238a53; compass 18c510e1 |
+| Time of =compass blames=, 10,655 documents, =-j 2= | 0.64 to 1.01 s | as above | ORE Studio 511f238a53; compass 18c510e1 |
+| Open reports on compass | none: =.compass.org= names no kind | =compass blames -C .= | 18c510e1 |
+| New findings against main | 0 new, 70 excused as on main at 42fccd24982c | =compass check --ratchet origin/main=, after =compass generate=, in a clone with no database | 18c510e1 |
+
+* Notes
+
+- The snapshot is =git archive HEAD .compass.org compass doc
+  projects/modeling= of =ores_dev_eager_maxwell=, 10,655 of ORE Studio's
+  11,893 org files, committed into a scratch repository named
+  =ores_dev_eager_maxwell= and cloned as =ores_dev_solid_dirac=, so each
+  name, less =ores_dev_=, is the environment. Nothing was written to ORE
+  Studio.
+- With the hooks installed in the =ores_dev_solid_dirac= clone, a
+  =git pull= of a new commit printed the three reports of =solid_dirac=
+  from =post-merge=.
+- ORE Studio's blame report contract places a report at
+  =blame/blame_<slug>.org=, but its pages are at
+  =blame/<slug>/blame_report.org=, and its intro names an =Environment=
+  field the table calls =Owner=. compass depends on neither: it selects by
+  =#+type:= and reads the field the project names. The story hands the
+  mismatch to ORE Studio as a contract fix.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/MASD-Project/compass/pull/223][#223]] | [cli] List the open blame reports and show this environment's |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The environment prefix renames environments on the next sync, orphaning activity rows and breaking serve. | =src/app/database.cpp=, =src/app/serve.cpp= | Fixed | =#+owner_prefix:= matches owners only; environment names are as on main; a sync test proves it. Unify environment names is a backlog task. |
+| 2 | Conflicts with #221's hook program and sync log. | =src/app/database.cpp= | Fixed | One hook helper: #221's program and log, plus =blames --brief= with its stderr in the log. |
+| 3 | Sync, test export and serve must not newly parse =.compass.org=. | =src/config/local_settings.cpp= | Fixed | Reverted to main; only check and blames read the prefix. |
+| 4 | Owner cells: blanks, =and=, links, marks left in a name. | =src/ops/open_reports.cpp= | Fixed | =names_in= and =is_plain_name=, with tests. |
+| 5 | Hooks list on every amend and twice per rebase. | =src/app/database.cpp= | Fixed | post-rewrite skips =amend=; post-checkout skips the checkout a rebase starts with, told by HEAD's reflog. |
+| 6 | Tests: hooks through real git, the ten-report limit, the ratchet's last line, several owners. | =tests/app_blames_tests.cpp= | Fixed | |
+| 7 | Nits: local settings read for every command, output prefixes, "0 owned", several =#+todo:= lines, "this branch" as a commit, the ORE contract hand-off. | several | Fixed | |
+
+* Result

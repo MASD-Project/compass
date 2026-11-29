@@ -66,11 +66,15 @@ int run_test(const types::invocation& i, std::ostream& out,
     const std::optional<std::filesystem::path>& on_path);
 
 /**
- * @brief The lines of the git hook @p hook that run @p program's sync in
- * the background, @p program single-quoted for sh, leaving the sync's
- * output in compass-sync-<hook>.log in the git directory, one log per hook
- * so hooks that run at once do not write the same file, or in /dev/null
- * when git cannot name the git directory.
+ * @brief The lines of the git hook @p hook, @p program single-quoted for
+ * sh: list the open reports this environment owns with @p program's
+ * blames --brief, after a merge, a rebase or a checkout of a branch but
+ * not after an amend, a checkout of files or the checkout a rebase
+ * starts with, then run @p program's sync in the background. blames'
+ * stderr and the sync's output go to compass-sync-<hook>.log in the git
+ * directory, one log per hook so hooks that run at once do not write the
+ * same file, emptied each time the hook runs, or to /dev/null when git
+ * cannot name the git directory.
  */
 [[nodiscard]] std::string hook_lines(std::string_view program,
     std::string_view hook);

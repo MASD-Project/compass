@@ -28,6 +28,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "compass.cli/types/open_reports.hpp"
 #include "compass.codec/io/format_cache.hpp"
 #include "compass.codec/io/output_sink.hpp"
 #include "compass.codec/types/descriptor.hpp"
@@ -282,13 +283,14 @@ struct diff_result {
 /**
  * @brief What compass check found, sorted by path, line and column, less
  * the excused findings a valid exception covers, and what blaming them
- * found when check blames.
+ * found when check blames, and the open reports of the checkout.
  */
 struct check_result {
     run_summary run;
     std::vector<finding> findings;
     std::size_t excused = 0;
     blame_report blame;
+    open_reports open;
     double ms = 0;
 };
 
