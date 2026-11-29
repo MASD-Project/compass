@@ -20,7 +20,10 @@
 #include "compass.platform/process/executable.hpp"
 
 #include <filesystem>
+#include <fstream>
 #include <catch2/catch_test_macros.hpp>
+#include "compass.platform/process/run_program.hpp"
+#include "compass.testing/filesystem/scoped_directory.hpp"
 
 TEST_CASE("executable_path names this test binary by its real path",
     "[process]") {
@@ -38,4 +41,29 @@ TEST_CASE("find_program searches PATH and accepts a path with a separator",
     CHECK(find_program("sh").has_value());
     CHECK(find_program(self.generic_string()) == self);
     CHECK_FALSE(find_program("compass-no-such-program").has_value());
+}
+
+TEST_CASE("find_program finds the command a shell starts, not the script npm "
+    "leaves beside it on Windows", "[process]") {
+    using compass::platform::process::find_program;
+    const compass::testing::filesystem::scoped_directory dir(
+        "compass.platform.find_program");
+    const auto bare = dir.path() / "tool";
+    std::ofstream(bare, std::ios::binary) << "#!/bin/sh\necho found\n";
+#if defined(_WIN32)
+    const auto expected = dir.path() / "tool.cmd";
+    std::ofstream(expected, std::ios::binary) << "@echo found\r\n";
+#else
+    const auto expected = bare;
+    std::filesystem::permissions(bare, std::filesystem::perms::owner_exec,
+        std::filesystem::perm_options::add);
+#endif
+    const auto found = find_program(bare.string());
+    REQUIRE(found == expected);
+
+    compass::platform::process::program_call call;
+    call.arguments = {found->string()};
+    const auto ran = compass::platform::process::run_program(call);
+    CHECK(ran.exit_code == 0);
+    CHECK(ran.output.starts_with("found"));
 }

@@ -159,6 +159,11 @@ jobs:
         with:
           doNotCache: false
 
+      - name: Fetch the MCP conformance runner
+        # compass.serve.tests runs the runner from npx's cache with --offline,
+        # and skips its test when the runner is not there.
+        run: npx --yes @modelcontextprotocol/conformance@0.1.16 list > $null
+
       - name: Run CTest workflow
         id: ctest
         run: |
