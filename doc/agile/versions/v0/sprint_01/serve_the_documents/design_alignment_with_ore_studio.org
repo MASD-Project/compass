@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :mcp:http:service:identity:design:serve_the_documents:sprint_01:v0:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 #+todo: DRAFT STARTED | LANDED SUPERSEDED ABANDONED
 #+outcome:
 
@@ -180,6 +180,10 @@ every intended difference is one of these:
 | Rate limits | =rate_limit()= | Left out; the gateway limits | Unused: not copied |
 | The caller and =/mcp= admission | JWT =sub= and =act=; =act= names an agent | Gateway headers; a view | Parameter |
 | The MCP transport | ORE Studio's code, once it merges | compass's own code, to the same behaviour table | Separate code, one bar: the conformance runner and the behaviour table |
+| Protocol revisions | =2025-11-25=, =2025-06-18= and =2025-03-26= | =2025-11-25= and =2025-06-18=: =2025-03-26= says a server must accept JSON-RPC batches, which neither serves, so a client that asks for it is answered the latest | A fix to offer ORE Studio |
+| A session's revision | =MCP-Protocol-Version= is checked against the served revisions | Also against the revision the session settled: another one answers =400= | A fix to offer ORE Studio |
+| A request's id | Checked once the session is known | Checked straight after the =jsonrpc= member, before any answer copies it: the codec runtime's copy recurses, and a nested id would overflow the stack | A fix to offer ORE Studio |
+| The local actor | The token's =act= | Locally, =mcp:= and the client's name, 1 to 64 safe characters, =unknown= when it gives none; behind a gateway, only the gateway's =Compass-Actor= | Parameter |
 | The tool provider | Five catalogue tools | One tool per route | Separate provider behind the same seam |
 | The server | =http_server=, =http_session= with bearer, agent key, rate limiter, CORS | A small Beast server with no authentication | Separate code |
 | The codec runtime's home | Hand-written in =ores.utility/codec= | Rendered from a MASD family into compass | Location |

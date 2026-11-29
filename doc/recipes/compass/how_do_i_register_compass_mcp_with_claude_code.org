@@ -7,13 +7,14 @@
 #+level: cross
 #+filetags: :compass:mcp:serve:claude_code:recipe:
 #+created: 2026-11-28
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 =compass serve= answers MCP's Streamable HTTP transport at =/mcp=, with one
 tool per route: =search_documents=, =get_document=, =get_sprint_state= and
 the rest. A local client needs no gateway: a request without the gateway's
-headers takes the =team= view and the developer's git user name, and each
-tool call records the actor =mcp:= and the client's name. See
+headers takes the =team= view and the developer's git user name. A write
+tool records the actor =mcp:= and the client's name; no write tool is
+listed yet, so today every tool only reads. See
 [[id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0][Serve MCP]].
 
 * Question
@@ -23,15 +24,20 @@ How do I let Claude Code call compass's tools on this machine?
 * Answer
 
 1. /Have a synced database./ =compass db init= once per checkout, then
-   =compass sync= for the environment the agent asks about:
+   =compass sync= for the environment the agent asks about. The connection
+   string below is an example: name your own database, not a cluster other
+   work shares:
 
    #+begin_src sh :results verbatim
    compass db init --database "host=/run/postgresql dbname=compass"
    compass sync --environment main
    #+end_src
 
-2. /Serve it./ No gateway secret is configured locally, so the server
-   serves local callers. It prints where MCP answers:
+2. /Serve it, and leave it running./ Claude Code does not start an HTTP
+   MCP server; it connects to one that already runs. Run this in a terminal
+   of its own for as long as the agent works. No gateway secret is
+   configured locally, so the server serves local callers. It prints where
+   MCP answers:
 
    #+begin_src sh :results verbatim
    compass serve --listen 127.0.0.1:8080
@@ -41,10 +47,10 @@ How do I let Claude Code call compass's tools on this machine?
    : compass: serving 15 routes on http://127.0.0.1:8080, for local callers through the team view
    : compass: MCP at http://127.0.0.1:8080/mcp
 
-3. /Register it with Claude Code./ =--scope user= makes it every
-   project's; =--scope project= writes =.mcp.json= beside the checkout for
-   everyone who clones it, and each person approves a project's server the
-   first time =claude= starts there:
+3. /Register it with Claude Code./ Use =--scope user=, which makes it
+   every project's on this machine. =--scope project= writes the URL, port
+   included, into =.mcp.json= for everyone who clones the checkout, so it
+   works only when each of them serves on that same port:
 
    #+begin_src sh :results verbatim
    claude mcp add --transport http --scope user compass http://127.0.0.1:8080/mcp
@@ -60,11 +66,20 @@ How do I let Claude Code call compass's tools on this machine?
    #+RESULTS:
    : compass: http://127.0.0.1:8080/mcp (HTTP) - ✔ Connected
 
+   A failed connection here most often means step 2's server is not
+   running, or runs on another port.
+
 5. /Use it./ In a session, =/mcp= shows compass's tools. Every tool takes
    the environment by name, the one =compass sync= was given; ask, for
    example, "search compass's main environment for the sprint's stories".
 
 To remove it, =claude mcp remove compass --scope user=.
+
+A session ends after an hour idle, and every local client is one owner, the
+=team= view and your git user, which holds at most sixteen sessions: a
+seventeenth ends the oldest. Either way the next request answers 404, and
+Claude Code opens a new session. A request from a browser page whose
+=Origin= names another host is refused with 403.
 
 * Script
 
@@ -76,4 +91,11 @@ approve the server, and has =claude -p= call =get_sprint_state=.
 * Tested by
 
 The evidence script above, by hand; =compass.serve.tests "[mcp]"= tests the
-transport in CI.
+transport in CI, and runs the official MCP conformance runner against it.
+
+* See also
+
+- [[id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0][Serve MCP]]: the task that built
+  the endpoint, with its measurements.
+- [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]]:
+  the behaviour the endpoint follows.
