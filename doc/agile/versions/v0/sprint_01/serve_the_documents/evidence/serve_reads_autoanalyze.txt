@@ -1,0 +1,19 @@
+seconds are counted from the end of the sync; load average 67.62
+-- block 1
+/v1/ore/search?q=trade%20lifecycle&limit=10  p50  11.17  p95  16.41  max 6071.18
+  calls from 1 s after the sync to 11 s; corpus tables autoanalysed by then: none
+/v1/ore/search?q=sprint&limit=10             p50  55.62  p95  85.76  max 7855.93
+  calls from 12 s after the sync to 34 s; corpus tables autoanalysed by then: none
+/v1/ore/documents/<document>?format=org      p50  40.63  p95  65.16  max 1685.95
+  calls from 34 s after the sync to 46 s; corpus tables autoanalysed by then: document at 44 s, heading at 45 s
+/v1/ore/documents/<document>                 p50  23.76  p95  34.41  max  115.59
+  calls from 46 s after the sync to 53 s; corpus tables autoanalysed by then: document at 44 s, heading at 45 s
+-- block 2
+/v1/ore/search?q=trade%20lifecycle&limit=10  p50  10.79  p95  18.68  max   36.91
+  calls from 53 s after the sync to 57 s; corpus tables autoanalysed by then: document at 44 s, heading at 45 s
+/v1/ore/search?q=sprint&limit=10             p50  55.40  p95  80.38  max  127.92
+  calls from 57 s after the sync to 71 s; corpus tables autoanalysed by then: document at 44 s, heading at 45 s
+/v1/ore/documents/<document>?format=org      p50  24.68  p95  35.68  max   51.80
+  calls from 71 s after the sync to 78 s; corpus tables autoanalysed by then: document at 44 s, heading at 45 s
+/v1/ore/documents/<document>                 p50  24.50  p95  33.51  max   51.22
+  calls from 78 s after the sync to 85 s; corpus tables autoanalysed by then: document at 44 s, heading at 45 s, section at 80 s
