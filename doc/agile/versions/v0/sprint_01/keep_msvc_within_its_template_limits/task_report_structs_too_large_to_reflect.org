@@ -36,6 +36,7 @@ A struct that alone would break MSVC is reported before CI.
 * Acceptance
 
 - The check fires on the struct of a past failure caused by one struct's size and is quiet on its fix.
+- Amended by the story's decision /Amend the acceptance to the column list ORE Studio has/: every such failure was reflect-cpp's, which ORE Studio no longer uses, so the check fires on a column list MSVC was measured to fail alone and is quiet on one it compiled.
 
 * Plan
 
@@ -114,8 +115,8 @@ via its "Verifies task" field.
 
 * Result
 
-Rule =struct_over_budget= of =msvc_template_limits= reports, once on its
-header, a column list chained longer than 600 bindings, the widest MSVC
+Rule =struct_over_budget= of =msvc_template_limits= reports, once each,
+every column list chained longer than 600 bindings, the widest MSVC
 compiled alone; MSVC fails one of 1,000 with C1060 and one of 1,026 with
 C1202. A unit that stops inside such a list is the struct's failure and
 is not reported again. Field lists need no rule: none failed at any width
@@ -124,4 +125,5 @@ or count probed.
 The acceptance asked the check to fire on a past failure of one struct's
 size. Every one was reflect-cpp's, which neither repository uses now and
 which the model does not cover, so the check fires only on the probes
-that measured it, not on a past failure.
+that measured it, not on a past failure; the story's decision /Amend the
+acceptance to the column list ORE Studio has/ closes the task on that.

@@ -54,7 +54,7 @@ unit's instantiations add up.
 |---------------+----------------------------------------|
 | State         | STARTED                                |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Both checks are built as =msvc_template_limits= (#214): it names the unit and line MSVC stopped on in the nightly of 2026-11-19, nothing MSVC built, and 23 units of ORE Studio main, two of which MSVC fails where it says. |
+| Now           | Both checks are built as =msvc_template_limits= (#214): it names the unit and line MSVC stopped on in the nightly of 2026-11-19 (in-sample: the rule was fitted on it), nothing MSVC built, and 23 units of ORE Studio main, two of which MSVC fails where it says; the other 21 are predicted. |
 | Waiting on    | #214's review.                         |
 | Next          | Close the story once #214 merges; ORE Studio enables the codec after a compass release carries it. |
 | Last touched  | 2026-11-29                             |
@@ -66,7 +66,10 @@ unit's instantiations add up.
 - MSVC's ceiling for each mechanism, and whether a unit's instantiations
   accumulate, are measured on MSVC, with the probes in the repository.
 - A check reports a struct too large to reflect, and fires on a past
-  failure of that kind and is quiet on its fix.
+  failure of that kind and is quiet on its fix. Amended by the decision
+  /Amend the acceptance to the column list ORE Studio has/: it fires on
+  a column list MSVC was measured to fail alone and is quiet on one it
+  compiled.
 - A check computes each translation unit's and unity batch's reflection
   depth and reports one over the limit; it fires on the trade entity
   failure and is quiet on its fix.
@@ -107,11 +110,32 @@ unit's instantiations add up.
   unit's.
 - *Report the line MSVC names.* In every probe and in the nightly, MSVC
   names the binding two before the one the rule counts.
-- *The checks hold today's column list only.* The five C1202 of the
-  older =std::tuple= list failed after under a hundred bindings and are
-  not reported; reflect-cpp's 81 are not modelled. Neither mechanism is
-  in either repository now, so neither acceptance's clause about them is
-  met, and no probe will be run for them unless one returns.
+- *Amend the acceptance to the column list ORE Studio has.* Two
+  acceptance clauses are not met as written: the per-unit check does not
+  fire on the five C1202 of the older =std::tuple= column list, which
+  failed after under a hundred bindings, and the struct check fires on no
+  past failure, since all 81 were reflect-cpp's. ORE Studio removed the
+  =std::tuple= list before =e866b76f3e= and reflect-cpp on 2026-11-09, so
+  neither failure can recur, and neither limit was measured. The clauses
+  are amended: the per-unit check fires on the trade entity failure and
+  is quiet on its fix; the struct check fires on a column list MSVC was
+  measured to fail alone and is quiet on one it compiled. Both tasks
+  close on that. Decided by the orchestrator on 2026-11-29; the product
+  owner may override it and reopen either task. No probe will be run for
+  either mechanism unless one returns.
+- *A finding names its target, not its unit.* The message of
+  =unit_over_budget= names the target and the rule's constants only; the
+  unit's position, its first and last sources and the binding counts go
+  in the fix. A source added to a list moves every later unit, and the
+  ratchet compares path, rule and message, so the message must not move
+  with it. The finding stays on the header line MSVC names, since that
+  is what a developer reads beside the CI log.
+- *A target's units follow its CMake filters.* ORE Studio's services
+  keep =main.cpp= out of their library with =list(FILTER lib_files
+  EXCLUDE REGEX "main.cpp")=, which moves every later unit boundary of
+  the library by one. The codec reads each =add_library= and
+  =add_executable= of the list and that variable's filters from the
+  =CMakeLists.txt= beside it rather than assuming one target per list.
 
 * Out of scope
 
