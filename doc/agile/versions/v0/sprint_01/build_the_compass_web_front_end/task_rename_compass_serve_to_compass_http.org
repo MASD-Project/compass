@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/rename-compass-serve-to-compass-http
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -32,11 +32,11 @@ first, in a pull request of its own that does nothing else.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Work in flight on =compass.serve= to land (Own the MASD meta model); product owner direction: start once it has. |
-| Next         | Plan the task once its wait clears. |
+| Now          | In review. The rename script moved 72 files and rewrote the name in the live files; the build, the tests and the checks pass on the branch. |
+| Waiting on   | #219 and #220, which edit =app/http_server.cpp= and =app/service.cpp=, to land first; then main is merged into the branch. |
+| Next         | Merge main after #219 and #220, rebuild and retest. The orchestrator sets DONE after the merge. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -49,9 +49,37 @@ first, in a pull request of its own that does nothing else.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+A script does the rename, so a reviewer reruns it rather than reads 120
+files: [[file:evidence/rename_compass_serve_to_compass_http.py][evidence/rename_compass_serve_to_compass_http.py]].
+It runs in two phases with a commit between them.
+
+1. *move*: =git mv= of =projects/compass.serve=, of its include directory
+   =include/compass.serve= and of its five models =compass.serve.*.org=. No
+   file changes, so every move is a 100% rename. The generated message files
+   change the namespace on most of their lines, so with the edits in the same
+   commit git sees three of them as a delete and an add; the move gets a
+   commit of its own for =git log --follow= to trace every file.
+2. *rewrite*: in every live file, =compass::serve= becomes =compass::http=,
+   =compass.serve= becomes =compass.http= (the word boundary leaves
+   =compass.server= alone), and the include guard prefix =COMPASS_SERVE_=
+   becomes =COMPASS_HTTP_=. In C++ outside the component, the relative
+   qualifier =serve::= becomes =http::=, and a test's namespace alias
+   =serve= becomes =http=. The component name =serve= becomes =http= in its
+   models (=#+component:=, the =:component:= flag, the =:serve:= file tag),
+   in the codegen catalogue row and in the model and codegen test fixtures
+   that use compass's service as their example. Org tables that were aligned
+   before are aligned again with Emacs's =org-table-align=; tables that were
+   not stay as they were.
+
+Live means every tracked text file except =doc/agile/=, which holds the
+records of what was true then. Two scripts under =doc/agile= are live tools,
+not records, because =continuous-linux.yml= runs them on the models:
+=service_model_struct_check.py= and =service_model_binding_check.py=; the
+script rewrites them too. The open pages of =doc/agile= that describe work
+still to do were edited by hand (listed in Notes).
+
+Then =compass generate= regenerates the component from its renamed models
+and must write nothing the script did not already write.
 
 * Measurements
 
@@ -65,9 +93,59 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Files moved | 72, every one a 100% rename | =git diff -M --name-status b87f634d 3090a63c= | 3090a63c |
+| Moved files =git log --follow= traces past the move | 72 of 72 | [[file:evidence/rename_follow_check.sh][rename_follow_check.sh]] =. 3090a63c=, output in [[file:evidence/rename_follow_check.txt][rename_follow_check.txt]] | ccb1dacb |
+| Old-name mentions in live files before | 1603 in 95 files | =git grep -o -E 'compass::serve\b\vert{}compass\.serve\b\vert{}compass_serve\b\vert{}\bCOMPASS_SERVE_' b87f634d -- . ':!doc/agile'= | b87f634d |
+| Live files the script changed | 97 | [[file:evidence/rename_compass_serve_to_compass_http.py][rename_compass_serve_to_compass_http.py]] | ccb1dacb |
+| Second run of the script | 0 moves, 0 files changed | the same script | ccb1dacb |
+| Old-name mentions left | 0 in live files; the rest under =doc/agile=, in the records listed in Notes and in this task's and its story's account of the rename | [[file:evidence/rename_follow_check.sh][rename_follow_check.sh]], output in [[file:evidence/rename_follow_check.txt][rename_follow_check.txt]] | this branch's head |
+| =compass generate= after the rename | 0 tracked files to write, 188 unchanged | =compass generate= twice from the branch's build | ccb1dacb |
+| =compass check --ratchet origin/main= | 0 new diagnostics, 70 excused as present at the merge base | =compass check --ratchet origin/main= | ccb1dacb |
+| Tests, every suite, PostgreSQL ones on throwaway clusters | 2037 of 2037 pass; =compass.http= label 201 tests; =compass.http.tests= alone 201 cases, 2150 assertions, none skipped | =cmake --build -j2= then =ctest -j2= on =linux-clang-release-ninja= | ccb1dacb |
+| Service-model checks CI runs | 55 messages, 18 routes and tools, 0 failures; struct check exits 0 | =service_model_struct_check.py .= and =service_model_binding_check.py .= | ccb1dacb |
 
 * Notes
+
+** Decisions of the rename
+
+- *The namespace is =compass::http=.* Nothing in compass was named =http=
+  as a namespace before. The one name it now meets is the Beast alias
+  =namespace http = beast::http;= inside =compass::http::app= of
+  =src/app/http_server.cpp= and in =tests/app_http_server_tests.cpp=. The
+  alias stays: it is declared in the innermost namespace, so =http::verb=
+  there finds Beast's namespace before the component's, and ORE Studio does
+  the same inside =ores::http::net= (=ores.http/api/src/net/http_session.cpp=).
+  Renaming it would also have touched the two files that #219 and #220 edit.
+- *The component name is =http=.* =#+component:= in the models and the
+  codegen catalogue's row change with the directory, so the catalogue reads
+  =http | projects/compass.http/modeling=.
+- *The command keeps its name.* =compass serve=, its source files
+  =compass.cli/app/serve.*= and =config/serve_settings.*=, the
+  =#+serve_listen:= and =#+serve_secret:= settings and the log
+  =serve-compass.log= name the command, not the component.
+- *The component architecture page needs no change.* It defines the naming
+  rules and lists no component; the system model's application layer is
+  where =compass.http= is listed.
+- *Records keep the old name.* Closed task pages, the designs of Serve the
+  documents, the investigations and every evidence file of past runs under
+  =doc/agile= describe what was true when they were written. The evidence
+  scripts among them, such as =http_service_family.py=,
+  =serve_review_mutations.py= and =mcp_transport_family.py=, prove a past
+  commit and name its paths; rerun on a tree after this one, they need the
+  new path. Only the two model checks CI runs on every push are live.
+
+** Open pages edited by hand
+
+Four open pages of =doc/agile= describe work still to do in the component,
+so they name it as it is now:
+
+- the story's Architecture and Related captures (three mentions; one keeps
+  the old name to say it was renamed);
+- Serve the OpenAPI document's Goal, which drops "(today
+  =projects/compass.serve/modeling/=)";
+- Serve the open blame reports' Goal;
+- Model compass's service's =Now= row. Its Plan, Notes and Review stay: they
+  record the review of #193.
 
 * Test Scenarios
 
