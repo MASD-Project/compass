@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :serve_the_documents:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/serve-mcp
+#+pr: 204
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-23
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -33,18 +33,19 @@ the route's query function. See [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Desig
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | Not yet started.                       |
-| Waiting on   | [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]]. |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-23                               |
+| Now          | In review, the review of #204 answered: =/mcp= serves the read and write routes as direct tools, and a test runs the conformance runner's seven scenarios it serves. |
+| Waiting on   | Review.                                |
+| Next         | Merge.                                 |
+| Last touched | 2026-11-29                             |
 
 * Acceptance
 
 - =/mcp= serves the protocol revisions, session handling, status codes and
-  JSON-RPC error codes of the design's behaviour table, and a generated test
-  runs the official MCP conformance runner and passes.
+  JSON-RPC error codes of the design's behaviour table, and a test in
+  =compass.serve.tests= runs the official MCP conformance runner on every
+  server scenario =/mcp= serves and passes; CI fetches the runner first.
 - =tools/list= answers one tool per route, named as the route declares it,
   with its summary, input schema and =readOnlyHint=; =tools/call= calls the
   same query function as the route.
@@ -54,9 +55,48 @@ the route's query function. See [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Desig
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *One declaration, two doors.* Each generated route declares, beside
+   its HTTP handler, a tool call: =route::tool_call=, which reads the MCP
+   arguments as the whole request with the request's generated reader and
+   runs the same handler. The reader is the input schema's enforcement:
+   =json_schema<T>()= and =read_json= come from the same traits, so an
+   unknown, missing or ill-typed argument is refused as =invalid=, naming
+   the member. =masd.cpp.http-routes= writes it; no tool is written by
+   hand, and =get_catalogue='s tool reads a modelled =catalogue_request=.
+2. *The tool table is the router.* =mcp::route_tools= lists every route
+   with a tool call: name =:tool:=, title =:summary:=, description the
+   request's prose, =inputSchema= the route's input schema, and the three
+   hints. =tools/list= and =GET /v1/catalogue= read the same routes, so
+   they cannot drift, and the router's gates cover the tools: a route that
+   is neither MCP's transport nor a tool refuses the server's start.
+3. *Hints from the models.* =readOnlyHint= is =!writes=; =destructiveHint=
+   and =idempotentHint= of a write come from =:destructive:= and
+   =:idempotent:=, through =destructive()= and =idempotent()= on the
+   builder. A read states false and true. Every tool states all three,
+   because MCP reads a missing hint as the cautious value.
+4. *The transport.* =mcp::endpoint=, =mcp::session_registry= and the
+   =mcp::tool_provider= seam are archetypes of =masd.cpp.http-service=,
+   written to the alignment design's behaviour table and to the structure
+   of ORE Studio's uncommitted transport: the same revisions, status
+   codes, JSON-RPC codes and session rules. Admission is the server's: a
+   request with no view the service serves is refused with 401 before the
+   endpoint. A session's owner is the view, subject and actor the headers
+   name; a tool call with no =Compass-Actor= takes =mcp:= and the
+   =clientInfo.name= of =initialize=.
+5. *JSON-RPC through the codec runtime.* The envelopes are written and read
+   through =json_document=, the generated codec runtime, not modelled as
+   messages. An envelope's =id= is a string or an integer echoed verbatim,
+   its =params= and =result= change shape with the method, and a tool's
+   =inputSchema= and =structuredContent= embed JSON another codec wrote. The
+   models' message vocabulary has no variant and no raw JSON member, and
+   adding both for one consumer would grow the codec family more than the
+   envelopes are worth. ORE Studio's transport writes them the same way, so
+   a later diff stays small. Everything a tool carries, its arguments, its
+   answer and its refusal, goes through the generated message codecs.
+6. *Reads now, writes when their routes land.* The service adds only the
+   read routes today, so =tools/list= lists twelve tools. A write's tool is
+   generated with its route; it is listed when the write branch adds the
+   route, with no change here.
 
 * Measurements
 
@@ -70,7 +110,18 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Official MCP conformance runner, the scenarios compass implements | server-initialize 1/1, ping 1/1, tools-list 1/1, dns-rebinding-protection 2/2, each exit status 0 | =npx @modelcontextprotocol/conformance@0.1.16 server --url <url>/mcp --scenario <name>=, in =evidence/serve_mcp_ore_studio.sh=; output in =evidence/serve_mcp_ore_studio.txt= | =0fc21c1e= over ORE Studio's main at =7ecea308= |
+| The conformance runner as a test | 7 of the runner's 32 server scenarios run, each exit status 0: server-initialize, ping, tools-list, tools-call-simple-text, tools-call-error, json-schema-2020-12 and dns-rebinding-protection, the three tool scenarios against fixture tools beside the read routes' tools. With =test_error_handling= answering =isError: false=, the test fails on =tools-call-error= | =compass.serve.tests "[conformance]"= (=mcp_conformance_tests.cpp=) | =33b81485= |
+| The 25 server scenarios not run, and why | logging-set-level: no logging capability. completion-complete: no completions capability. tools-call-image, tools-call-audio, tools-call-embedded-resource, tools-call-mixed-content: a tool's result carries text only. tools-call-with-logging, tools-call-with-progress, tools-call-sampling, tools-call-elicitation, elicitation-sep1034-defaults, elicitation-sep1330-enums: each needs messages from the server during a call, on an event stream, and =/mcp= answers JSON only. server-sse-polling, server-sse-multiple-streams: =GET /mcp= opens no stream. resources-list, resources-read-text, resources-read-binary, resources-templates-read, resources-subscribe, resources-unsubscribe: no resources capability. prompts-list, prompts-get-simple, prompts-get-with-args, prompts-get-embedded-resource, prompts-get-with-image: no prompts capability. The runner has no 2025-03-26 scenario | the =scenarios= table in =mcp_conformance_tests.cpp=; =npx @modelcontextprotocol/conformance@0.1.16 list= | =33b81485= |
+| The review's probes, live | A 400000-deep id on initialize and on a ping with no session: 400 =-32600=, the server alive after each. A foreign Host 403; Origin =https://evil.example=, =http://localhost:9999=, =null= and =http://localhost:1@evil.example= 403; =Sec-Fetch-Site: cross-site= 403; =text/plain= and no Content-Type 415; the server's own Origin 200. =limit= 101 and 4294967295 refused as =invalid=. =list_environments= answers name, kind, synced_at and documents, no root or head, and the =public= view sees none. A NUL in =q= refused as =invalid=. A 65-character and a two-line client name =-32602=. A 2025-06-18 session refuses the header 2025-11-25. With the cluster stopped, =list_environments= and =search_documents= answer =internal= and serve.log names each tool and the failure | =evidence/serve_mcp_review_setup.sh=, =serve_mcp_review_serve.sh=, =serve_mcp_review_probe.py=, =serve_mcp_review_probe2.py=, =serve_mcp_review_probe3.py=; output in =evidence/serve_mcp_review_probe.txt= | =33b81485= |
+| Tools listed, and their hints | 12 tools, one per served route; every one =readOnlyHint= true, =destructiveHint= false, =idempotentHint= true | the same script, =tools/list= | =0fc21c1e= |
+| A session driven by curl | initialize 200 with a 32-digit session, notification 202, ping 200, =search_documents= 350 matching sections, two answered, =get_sprint_state= Sprint 31 =STARTED= with 15 stories, a bad argument and an unknown environment as =isError= results, an unknown tool =-32602=, an unknown method =-32601=, DELETE 204, the ended session 404, GET 405, a foreign Origin 403 | the same script | =0fc21c1e= |
+| A real client | Claude Code: =claude mcp list= "✔ Connected"; =claude -p= called =get_sprint_state= and answered "Sprint 31 — STARTED" | the same script | =0fc21c1e= |
+| Injected faults | 26 of 26 turn =[mcp]= red, each failing the test named for it in the output; the id checked after the session crashes the suite (exit -11) on the 400000-deep id. Restored, 29 of 29 pass | =evidence/mcp_injected_faults.py=; output in =evidence/mcp_injected_faults.txt= | =33b81485= |
+| =compass.serve.tests "[mcp]"= | 30 test cases, 372 assertions, the conformance runner included | =compass.serve.tests "[mcp]"= | =33b81485= |
+| Full suite | 1971 of 1971 pass | =ctest --preset linux-clang-release-ninja= | =33b81485= |
+| =compass generate= on compass, a second run | 0 written, 179 unchanged | =compass generate= | =33b81485= |
+| =compass check --ratchet --no-blame= | 0 new diagnostics, 70 excused at the merge base with =origin/main=, =5d442648= | =compass check --ratchet --no-blame= | =33b81485= |
 
 * Notes
 
@@ -89,12 +140,42 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/204][#204]] | [serve] Serve MCP at /mcp, one direct tool per route |
 
 * Review
 
+Review of =8fbbb475=, answered at the head of =feature/serve-mcp=.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A deeply nested =id= kills the server | =mcp/endpoint.cpp= | Fixed | The id is checked straight after =jsonrpc=, before any copy; tested at 400000 deep on initialize and on a ping with no session, and probed live |
+| 2 | The branch predates #202's review fixes | merge | Fixed | Merged =origin/main= twice (#202, then #205 and #206); =/mcp= cases in =app_http_server_tests.cpp= cross a socket: foreign Host, the limit ceiling, a logged tool failure, a slow tool on the workers |
+| 3 | The browser hole on =/mcp= | =mcp/endpoint.cpp= | Fixed | =/mcp= relies on #205's =from_another_site= and the server's 415; =is_local_origin= and =allowed_origins= are gone |
+| 4 | =clientInfo.name= unbounded | =mcp/endpoint.cpp= | Fixed | 1 to 64 of =[A-Za-z0-9._ -]=, else =-32602=; =mcp:unknown= when absent |
+| 5 | Behind a gateway the client names its actor | =mcp/endpoint.cpp= | Fixed | =endpoint_options::local=; behind a gateway only =Compass-Actor= |
+| 6 | =is_local_origin= accepts userinfo | =mcp/endpoint.cpp= | Fixed | The function is deleted with finding 3 |
+| 7 | One local owner, sixteen sessions | recipe | Documented | The recipe says a 404 means re-initialize |
+| 8 | The two doors validate text differently | =net/binding= | Fixed | =is_json_text=, called by =binding::body= and =call_tool= |
+| 9 | 2025-03-26 advertised, its batches refused | =mcp/endpoint.cpp= | Fixed | No longer served; recorded in the design as a fix to offer ORE Studio |
+| 10 | =MCP-Protocol-Version= not compared with the session | =mcp/endpoint.cpp= | Fixed | Another revision answers =400= =-32600= |
+| 11 | No =outputSchema= | =mcp/endpoint.cpp= | Deferred | A follow-up with the write tools' review |
+| 12 | The conformance run is by hand | =mcp_conformance_tests.cpp= | Fixed | A test, skipped when npx or the cached runner is absent; CI fetches the runner |
+| 13 | The skipped scenarios are not listed | this task | Fixed | Fixture tools run =tools-call-simple-text=, =tools-call-error= and =json-schema-2020-12=; the other 25 are listed in Measurements |
+| 14 | The injected faults are weak | =evidence/mcp_injected_faults.py= | Fixed | 26 faults, each caught by a test; the registry takes a clock |
+| 15 | =tools.size() == 12= | =mcp_endpoint_tests.cpp= | Fixed | Removed |
+| 16 | The recipe's gaps | recipe | Fixed | Server running first, =--scope user=, writes only record the actor, your own database, See also, 404 and the browser rule |
 
 * Result
+
+=compass serve= answers MCP's Streamable HTTP transport at =/mcp= and
+prints where. =tools/list= lists the twelve read routes and the six write
+routes as direct tools,
+each with its title, the model's prose, its input schema and MCP's three
+hints; =tools/call= runs the route's own handler and answers a refusal as
+an =isError= result carrying the service's error body. A test runs the
+official conformance runner on the seven server scenarios =/mcp= serves,
+and Measurements lists the other 25 with a reason each. Claude Code
+connects and calls =get_sprint_state= over a copy of ORE Studio's main.
+=/mcp= shares the service's admission, so a page of another site is
+refused and a body that is not =application/json= answers 415, as on
+every route.

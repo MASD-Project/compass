@@ -141,11 +141,23 @@ private:
 };
 
 /**
+ * @brief The BEGIN of a transaction failed, so nothing the transaction would
+ * hold reached the server.
+ */
+class begin_failed final : public error {
+public:
+    using error::error;
+};
+
+/**
  * @brief A transaction on a connection: BEGIN on construction, ROLLBACK on
  * destruction unless committed.
  */
 class transaction final {
 public:
+    /**
+     * @throws begin_failed when BEGIN fails.
+     */
     explicit transaction(connection& c);
     ~transaction();
     transaction(const transaction&) = delete;

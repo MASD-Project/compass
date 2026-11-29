@@ -657,6 +657,8 @@ void add_route(builder& b, value_id item, const mtypes::masd_operation& op,
     b.set(item, "area", r.area);
     b.set(item, "entity", r.entity);
     b.set(item, "writes", r.writes ? "true" : "false");
+    b.set(item, "destructive", r.writes && r.destructive);
+    b.set(item, "idempotent", r.writes && r.idempotent);
     b.set(item, "summary", literal(r.summary));
     b.set(item, "description", literal(msg.description));
     b.set(item, "http_verb", upper(msg.http_method));

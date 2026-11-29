@@ -30,11 +30,11 @@
 #include "compass.db/io/corpus.hpp"
 #include "compass.db/io/schema.hpp"
 #include "compass.db/ops/extract.hpp"
-#include "compass.db/query/campaign.hpp"
 #include "compass.ingest/org/parser.hpp"
 #include "compass.serve/app/service.hpp"
 #include "compass.serve/net/binding.hpp"
 #include "compass.serve/ops/views.hpp"
+#include "compass.serve/query/writes.hpp"
 #include "compass.store/ops/blob_hash.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
 
@@ -133,12 +133,13 @@ const corpus& seeded() {
     other.root = "/work/other";
     db::io::write_environment(c, other, documents, placed);
 
+    const db::types::view_filter all{"true"};
+    const domain::caller ana{"team", "ana", std::nullopt};
     const auto start = [&](std::string id) {
-        db::types::start_run_request r;
+        messages::start_run_request r;
         r.environment = "main";
         r.scenario_id = std::move(id);
-        r.tester = "ana";
-        return db::query::start_run(c, r);
+        return query::start_run(c, all, ana, r);
     };
     const auto pub = start("SC-PUB");
     const auto team = start("SC-1");
@@ -146,16 +147,16 @@ const corpus& seeded() {
     out->public_campaign = pub.campaign;
     out->team_run = team.run;
     out->team_campaign = team.campaign;
-    const db::types::note_kinds kinds{{"defect", "question"}};
+    const std::vector<std::string> kinds{"defect", "question"};
     const auto note = [&](std::int64_t campaign, std::optional<std::string> on,
                           std::string text) {
-        db::types::add_note_request r;
+        messages::add_note_request r;
+        r.environment = "main";
         r.campaign = campaign;
         r.scenario_id = std::move(on);
         r.kind = "defect";
         r.text = std::move(text);
-        r.tester = "ana";
-        db::query::add_note(c, kinds, r);
+        static_cast<void>(query::add_note(c, all, ana, kinds, r));
     };
     note(out->public_campaign, std::nullopt, "The guide has a typo.");
     note(out->public_campaign, "SC-HID", "The index is slow.");

@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :service:http:mcp:component:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 This page is the component overview for =compass.serve=, a simple component
 of the [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System Model]]. It is
@@ -23,8 +23,10 @@ describes and the alignment design with ORE Studio's HTTP and MCP revises.
 Its routes and MCP tools are to be generated from the operation models in
 =modeling/=, which state each request and response message, the route that
 reaches it and the route's place in the catalogue, as ORE Studio's routes
-declare theirs. The query functions that answer stay hand-written in
-=compass.db=; a route and a tool bind a request and call one of them.
+declare theirs. The query functions that answer are hand-written: the
+campaign writes and the reads of documents, runs and notes here, in
+=query/=, search, facets and the sprint in =compass.db=. A route and a tool
+bind a request and call one of them.
 
 The models are written ahead of the code, so the JSON codecs and the service
 templates have a complete description to generate from.
@@ -37,10 +39,11 @@ The design puts the query layer in =compass.serve=; it was built in
 [[id:6BA0459B-525A-464F-954D-B0E83E83B92D][masd.cpp.protocol]] facet, in
 =compass::serve::messages=, which the models state as =#+namespace:=, so
 they do not collide with the hand-written structs of the same names in
-=compass::db::types=. Until the HTTP task moves the queries here or maps
-each generated message to the hand-written one, the queries keep taking
-the hand-written structs. The routes stay here either way, so =compass.db=
-never depends on the HTTP server's libraries.
+=compass::db::types=. The campaign writes take the messages and the caller
+(=query/writes.hpp=), so their hand-written structs are gone; search, facets
+and the sprint still take =compass.db='s, which =query/convert.hpp= maps.
+The routes stay here either way, so =compass.db= never depends on the HTTP
+server's libraries.
 
 * Inputs
 
@@ -69,7 +72,12 @@ it writes and that its schema allows it.
 
 * Entry points
 
-None yet.
+| Path | Role |
+|------+------|
+| =include/compass.serve/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_write_routes=; =from_another_site=, the local-mode origin rule; =connection_pool=, whose =read= runs a read again on a new connection after the database restarts, and whose =write= drops the idle connections and runs again only a write whose =BEGIN= broke. |
+| =include/compass.serve/query/reads.hpp= | The reads of documents, backlinks, environments, a run and a campaign's notes. |
+| =include/compass.serve/query/writes.hpp= | =start_run=, =record_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =rejected_write=. Each takes the caller and records one =activity.action= row. |
+| =tests/query_writes_tests.cpp= | Each write and its refusals through the router: no subject, invalid, not found and conflict, the environment and the view, the action rows, screenshots stored once, states moved by recorded runs. |
 
 * Dependencies
 
@@ -86,7 +94,7 @@ responses and the types they hold.
 
 | Model | Messages | Routes and tools | Areas |
 |-------+----------+------------------+-------|
-| [[id:4152E925-E32D-40C3-AFF1-24F2AB244C5F][compass.serve.document_queries]] | 24 | 8 | =documents= |
+| [[id:4152E925-E32D-40C3-AFF1-24F2AB244C5F][compass.serve.document_queries]] | 25 | 8 | =documents= |
 | [[id:F117FAAE-CA74-45EB-8FEB-6F5D82FB7550][compass.serve.testing_queries]] | 18 | 4 | =agile=, =qa= |
 | [[id:DDEE277B-8F90-49E1-8D17-6A43B990C79E][compass.serve.campaign_writes]] | 11 | 6 | =qa= |
 | [[id:805D86C5-90CA-433F-B17C-16E3B4107CA9][compass.serve.errors]] | 1 | 0 | |
@@ -179,8 +187,9 @@ written by a refused call.
 |------+------+------|
 | =invalid= | 400 | The body is not JSON, a member, argument or parameter is unknown, a required field is missing, a value is outside its =:values:=, a parameter is not UTF-8 text or holds NUL, a =limit= is above 100, the request carries =Host= or a =Compass-= header more than once, or the query function refuses the request as invalid. |
 | =no_view= | 401 | The request has no =Compass-View=, or names a view the service does not serve. |
-| =no_subject= | 401 | A write has no =Compass-Subject=. |
-| =forbidden= | 403 | A gateway secret is configured and the request does not carry it, or none is and the request's =Host= is not =localhost= or a loopback address. |
+| =no_subject= | 401 | A write has no =Compass-Subject=, or a blank one. |
+| =forbidden= | 403 | A gateway secret is configured and the request does not carry it, or none is and the request's =Host= is not =localhost= or a loopback address, or it comes from a page of another site: a =Sec-Fetch-Site= of =cross-site= or =same-site=, or an =Origin= other than =http://= and its =Host=. |
+| =unsupported_media_type= | 415 | A route that reads a JSON body is sent one whose =Content-Type= is not =application/json=. |
 | =not_found= | 404 | The document, run, campaign or note is not in the environment, or no route answers the method and path: a known path under another method is 404 too, not 405. |
 | =unknown_environment= | 404 | The database holds no environment of that name. |
 | =unknown_sprint= | 404 | No sprint of that name, or none is =STARTED=. |
@@ -199,9 +208,19 @@ the transport's behaviour table says.
 
 =/mcp= lists one tool per route: the name is =:tool:=, the title
 =:summary:=, the description the request's prose and the input schema the
-request's MCP argument schema. A read sets =readOnlyHint=; a write sets
-=destructiveHint= and =idempotentHint= from =:destructive:= and
-=:idempotent:=. No route is left out, so no property takes one out.
+request's MCP argument schema. Every tool states all three hints. A read
+states =readOnlyHint= true, =destructiveHint= false and =idempotentHint=
+true; a write states =readOnlyHint= false and =destructiveHint= and
+=idempotentHint= from =:destructive:= and =:idempotent:=. No route is left
+out, so no property takes one out: the router refuses to start with a route
+that is neither MCP's transport nor a tool MCP can call.
+
+A tool's call runs the same handler as its route. The generated route
+declares both: the HTTP handler binds the request from the path, the query
+and the body, and the tool call reads it from the MCP arguments with the
+request's own reader, so the input schema is the reader's refusals. The
+tools are the routes the router holds, so a write is listed once its route
+is added and no sooner.
 
 * See also
 

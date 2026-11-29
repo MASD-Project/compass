@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :serve_the_documents:sprint_01:v0:
 #+owner: marco
-#+branch: feature/serve-http-reads
-#+pr: 202
+#+branch: feature/serve-http-writes
+#+pr: 205
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
@@ -34,9 +34,9 @@ and every write records its subject and actor in =activity.action=. See
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | The read half is in review: =compass serve=, the twelve read routes, views compiled to SQL, the gateway's secret and the local caller. |
-| Waiting on   | Review of the read half.               |
-| Next         | The writes: the campaign write handlers, the caller headers on writes and =activity.action=. |
+| Now          | The read half merged in #202; the writes, =activity.action= and the note kinds are in review in #205, with its review's fixes. |
+| Waiting on   | Review of the write half.              |
+| Next         | Close the task once #205 merges.       |
 | Last touched | 2026-11-29                             |
 
 * Acceptance
@@ -53,8 +53,8 @@ and every write records its subject and actor in =activity.action=. See
 
 * Plan
 
-The task lands in two pull requests: the reads, then the writes. This
-records the reads.
+The task lands in two pull requests: the reads, then the writes. Steps 1
+to 5 are the reads; 6 to 9 the writes.
 
 1. *Routes from the models.* The =masd.cpp.http-routes= facet writes, per
    routed request of an operation model, a handler type, a binder and an
@@ -108,6 +108,50 @@ records the reads.
    mode 0700 and the socket 0700, because the superuser is trusted on it;
    a test runs the fallback. The server's own suite drives =http_server=
    over loopback sockets.
+6. *=activity.action=.* An entity model, =compass.db.action=, with the
+   =activity-record= profile, generates the table into =schema.sql= and the
+   row =action_row=; migration 3 creates the same table by hand, because
+   migrations 1 and 2 shipped in v0.0.13 and are frozen. One row per write:
+   =at=, =operation=, =subject=, a nullable =actor=, and the =run=, =note=,
+   =step_ord= and =attachment= it touched, each a foreign key, so nothing a
+   write touched can be deleted under its record.
+7. *The writes move to the messages.* The six writes leave
+   =compass.db/query/campaign.hpp= for =compass.serve/query/writes.hpp=, and
+   take the generated message and the caller, never a =tester= field.
+   =compass.db/types/campaign.hpp= is deleted: every struct of it but
+   =note_kinds= was a message's twin, and =compass.db= cannot see
+   =compass::serve::messages=, or the caller, without depending on the
+   component above it. Each write refuses a blank subject, sees only rows
+   of its environment inside the caller's view, as the reads do, and adds
+   its =activity.action= row in its own transaction. =compass-bench
+   campaign= and the tests call the new writes.
+8. *The handlers.* =service::add_write_routes= wires each write to its
+   generated route. A =rejected_write= answers =invalid= 400, =not_found=
+   404 or =conflict= 409, as =compass.serve.errors= maps them; an unknown
+   environment answers =unknown_environment= 404; a request with no
+   =Compass-Subject= is refused =no_subject= 401 before it binds.
+9. *Note kinds and the export.* =compass serve= reads the =* Note kinds=
+   table of =.compass.org=, one kind a row, and refuses a blank or repeated
+   kind. =compass test export= writes an =Agent= row for each agent that
+   touched a run or a note, the actors of its =activity.action= rows that
+   differ from their subject, one agent a row, since an actor may hold a
+   comma; and no row where the person acted, so a page with no agent is
+   byte for byte what it was.
+10. *The review of the write half.* With no gateway secret, admission
+    refuses a page of another site on every route, =POST /v1/{env}/sync=
+    among them, and =/mcp= once #204 adds it: a =Sec-Fetch-Site= of =cross-site= or
+    =same-site=, or an =Origin= other than =http://= and the request's
+    =Host=, as =app::from_another_site= tells. A route that reads a JSON
+    body answers 415 =unsupported_media_type= to one that is not
+    =application/json=, in the server and in =binding::body=, through
+    =net::require_json=. Writes run through =connection_pool::write=,
+    which drops the idle connections when one turns out broken and runs
+    again only a write whose =BEGIN= broke. A screenshot's bytes carry its
+    media type's signature; =start_run= needs the view to see the
+    scenario's story; a blank subject is =no_subject= 401 everywhere.
+    Activity is never deleted, and the design and =compass.db='s overview
+    say why =activity.action='s keys win over the cascades beside them;
+    migration 3 is unchanged.
 
 * Measurements
 
@@ -139,8 +183,45 @@ task and name that file in the Command column.
 | =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at the merge base | the command | =9fee2827= |
 | The review's probes, rerun over compass's own =doc/= | wildcard listen with no secret refused, exit 2; =Host: evil.example= 403; a repeated =Compass-View= 400; =limit=4294967295= 400; =q=%ff%fe= and =q=%00= 400; a 2 MiB body with =Content-Length= 413; =public= sees no environment; six reads after =pg_ctl restart= all 200; above 256 idle connections a new one is reset, and served again once they close | =evidence/serve_review_setup.sh= and =serve_review_probe.sh=, output in =evidence/serve_review_probe.txt=; =serve_review_probe2.sh= for the restart alone | =1c42fb47= |
 | The review's surviving mutations, and the new code's | 21 of 21 caught; the secret's length term and the connection cap survived the first run, and their tests were tightened until they caught them | =evidence/serve_review_mutations.py=, output in =evidence/serve_review_mutations.txt= | =1c42fb47= |
+| A whole campaign through the write routes on ORE Studio's main, with the gateway's secret and headers | a run of an 11-step scenario started, 11 steps recorded, a 2 MiB PNG attached in a 2.8 MB body, a note added, addressed by another person, the run finished =failed=: every call 200 or 204 | =evidence/serve_writes_ore_studio.sh=, output in =evidence/serve_writes_ore_studio.txt= | =f1b54df5= |
+| =activity.action= after that campaign | 16 rows, one per write: 14 by =ana= with actor =agent:G-42=, =address_note= by =ben= and =finish_run= by =ana= with no actor; =run.tester= =ana=, =note.author= =ana=, =note.addressed_by= =ben= | the same | =f1b54df5= |
+| Write refusals | no subject 401 =no_subject=; a wrong secret 403; a step of a finished run 409; an unknown note kind 400; a note addressed twice 409; an unknown run 404; 16 action rows before and after them | the same | =f1b54df5= |
+| =compass test export= of that campaign | the page and the screenshot written; the run and the note each carry an =Agents= row naming =agent:G-42= | the same | =f1b54df5= |
+| Faults injected into the write half | 5 of 5 caught: no actor recorded, a run of another environment seen, a conflict answered 400, migration 3 without its note index, the person named as an agent | =evidence/serve_writes_faults.sh=, output in =evidence/serve_writes_faults.txt= | =f1b54df5= |
+| ORE Studio's generated output, the read half's binary against this branch's | 34524 files each, one tree hash, =diff -r= finds no file that differs | =evidence/ore_generate_unchanged.sh=, output in =evidence/serve_writes_generate_unchanged.txt= | =9fee2827= against =f1b54df5= |
+| The full test suite, with the writes | 1933 of 1933 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =f1b54df5= |
+| =compass check --ratchet --no-blame=, against the read half and against =origin/main= | 0 new diagnostics each, 70 excused at the merge base | the command | =f1b54df5= |
+| =compass generate=, run twice | the second run writes nothing | the command | =f1b54df5= |
+| The review's cross-site write, =POST /v1/main/runs= with =Origin: https://evil.example=, =Sec-Fetch-Site: cross-site= and a =text/plain= body | 403 =forbidden=, and no action row; it answered 200 and wrote =start_run= at =6342163a= | =evidence/serve_writes_review_probe.sh=, the review's =probe.sh= with each part of the attack alone added, output in =evidence/serve_writes_review_probe.txt= | =197aa9c7= |
+| Each part alone, in local mode | a foreign =Origin= 403; =Sec-Fetch-Site= =cross-site= 403 and =same-site= 403; =Origin: null= 403; =Origin: http://127.0.0.1:3000=, another local port, 403; =text/plain= with no =Origin= 415; =POST .../sync= from =https://evil.example= 403; JSON from the service's own origin 200 | the same | =197aa9c7= |
+| Writes after =pg_ctl restart=, with 16 idle pooled connections | 20 of 20 =start_run= calls 200; the review measured 8 of 20 answering 500 at =6342163a= | the same | =197aa9c7= |
+| Concurrency, media type and size, live | 16 parallel =finish_run=: one 200, fifteen 409, one action row; 16 parallel =address_note=: one 204, fifteen 409; an HTML page declared =image/png= 400 =invalid=; a 17 MiB body 413 | the same | =197aa9c7= |
+| The review's three surviving mutations of =writes.cpp= | 3 of 3 now caught by =[writes]=: a note of another environment seen, no =FOR UPDATE= on the run or the note, the action row written after the commit | =evidence/serve_writes_review_mutations.sh=, the review's =mutate.sh=, output in =evidence/serve_writes_review_mutations.txt= | =197aa9c7= |
+| The full test suite, with the review fixes and =origin/main= merged | 1939 of 1939 pass | =ctest -j2= in =build/output/linux-clang-release-ninja= | =a7df452e= |
+| =compass check --ratchet --no-blame=, against the branch's upstream and against =origin/main= | 0 new diagnostics each, 70 excused at the merge base | the command | =a7df452e= |
 
 * Notes
+
+- *=run.tester=, =note.author= and =note.addressed_by= stay, filled from the
+  caller's subject.* They are the subject of the write that made or
+  addressed the row, which =get_run=, =list_notes= and the export already
+  read. Dropping them would make every reader join =activity.action=, and
+  the three tables are retained: the migration guard refuses to lose a
+  column of one without a recorded decision, and nothing here would justify
+  losing values a released database holds.
+- *The writes live in =compass.serve=, not =compass.db=.* The alignment
+  design put the =caller= type in =compass.db/types/campaign.hpp=; the
+  caller is now generated in =compass.serve= and the messages are its, so
+  the writes moved up to them rather than each taking a copy. =compass.db=
+  keeps the tables, the outcome rule and the export.
+- *A write goes through the caller's view.* A run, a campaign or a note the
+  view does not see is not found to a write, as it is to a read, so a
+  narrower view cannot write to what it cannot read.
+- =evidence/service_model_struct_check.py= no longer pins the six requests'
+  loss of =tester=: their structs are gone, and the ten write messages are
+  pinned new. Four failures it reports, =environment_summary=,
+  =run_summary=, =run_finish= and =campaign_snapshot=, predate this branch:
+  they are on the read half's tree too.
 
 - The latency figures are serial: each call is one =curl= on a new TCP
   connection, from one client, so they say nothing of concurrency or of
@@ -219,6 +300,7 @@ via its "Verifies task" field.
 | PR | Title |
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/202][#202]] | [serve] Serve the documents' read routes over HTTP |
+| [[https://github.com/MASD-Project/compass/pull/205][#205]] | [serve] Serve the campaign writes over HTTP |
 
 * Review
 

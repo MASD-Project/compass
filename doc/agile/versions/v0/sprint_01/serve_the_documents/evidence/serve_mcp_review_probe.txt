@@ -1,0 +1,98 @@
+# serve_mcp_review_probe.py 18205
+== browser-shaped requests (the #205 hole)
+cross-site Origin, text/plain -> 403 {"code":"forbidden","message":"A service with no gateway answers no page of another site: the Origin https://evil.example is not this service, http://127.0.0.1:18205."}
+no Origin, text/plain -> 415 {"code":"unsupported_media_type","message":"The body is of type text/plain; send it as application/json."}
+no Origin, Sec-Fetch-Site cross-site -> 403 {"code":"forbidden","message":"A service with no gateway answers no page of another site: Sec-Fetch-Site is cross-site."}
+Origin http://localhost:9999, cross-site, text/plain -> 403 {"code":"forbidden","message":"A service with no gateway answers no page of another site: Sec-Fetch-Site is cross-site."}
+Origin null -> 403 {"code":"forbidden","message":"A service with no gateway answers no page of another site: the Origin null is not this service, http://127.0.0.1:18205."}
+Origin http://localhost:1@evil.example -> 403 {"code":"forbidden","message":"A service with no gateway answers no page of another site: the Origin http://localhost:1@evil.example is not this service, http://127.0.0.1:18205."}
+Origin http://127.0.0.1.evil.example -> 403 {"code":"forbidden","message":"A service with no gateway answers no page of another site: the Origin http://127.0.0.1.evil.example is not this service, http://127.0.0.1:18205."}
+Host evil.example, no Origin -> 403 {"code":"forbidden","message":"A service with no gateway answers only a Host of localhost or a loopback address."}
+HTTP read route, cross-site Origin -> 403 {"code":"forbidden","message":"A service with no gateway answers no page of another site: the Origin https://evil.example is not this service, http://127.0.0.1:18205."}
+== sessions
+session id: fd6454dc4714c30c052eee3100b6ef67 len 32
+50 more ids distinct: True
+ping -> 404 {"jsonrpc":"2.0","id":2,"error":{"code":-32600,"message":"The session is not open."}}
+oldest of 51 same-owner sessions -> 404 {"jsonrpc":"2.0","id":2,"error":{"code":-32600,"message":"The session is not open."}}
+another subject's use -> 404 {"jsonrpc":"2.0","id":2,"error":{"code":-32600,"message":"The session is not open."}}
+another view's use -> 404 {"jsonrpc":"2.0","id":2,"error":{"code":-32600,"message":"The session is not open."}}
+notification without session -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"The request names no Mcp-Session-Id."}}
+header version 2025-03-26 on a 2025-11-25 session -> 400 {"code":"invalid","message":"The MCP-Protocol-Version is not one this endpoint serves."}
+batch at 2025-03-26 -> 400 {"code":"invalid","message":"The MCP-Protocol-Version is not one this endpoint serves."}
+== JSON-RPC
+id null -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"A request's id is a string or an integer."}}
+id 1.5 -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"A request's id is a string or an integer."}}
+initialize, id an object -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"A request's id is a string or an integer."}}
+request without method -> 202 
+tools/call params a string -> 200 {"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"tools/call names no tool."}}
+== tools
+content-type: application/json tools: 18
+  search_documents         keys=['$defs', '$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'q'] addl=False
+  list_facets              keys=['$defs', '$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment'] addl=False
+  list_documents           keys=['$defs', '$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment'] addl=False
+  get_document             keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'id'] addl=False
+  list_backlinks           keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'id'] addl=False
+  list_environments        keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=[] addl=False
+  get_version              keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=[] addl=False
+  get_sprint_state         keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment'] addl=False
+  list_scenarios_to_test   keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment'] addl=False
+  get_run                  keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'run'] addl=False
+  list_notes               keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'campaign'] addl=False
+  get_catalogue            keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=[] addl=False
+  start_run                keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'scenario_id'] addl=False
+  record_step_result       keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'run', 'step_ord'] addl=False
+  finish_run               keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'run'] addl=False
+  attach_screenshot        keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'media_type', 'bytes'] addl=False
+  add_note                 keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'campaign', 'kind', 'text'] addl=False
+  address_note             keys=['$schema', 'additionalProperties', 'properties', 'required', 'type'] required=['environment', 'note'] addl=False
+{"name": "search_documents", "title": "Search the documents", "description": "Sections of an environment's documents matching a web-style query, best first, inside the caller's view.", "inputSchema": {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"environment": {"type": "string"}, "q": {"type": "string"}, "filter": {"$ref": "#/$defs/serve.messages.document_filter"}, "limit": {"type": "integer", "minimum": 0, "maximum": 4294967295}, "offset": {"type": "integer", "minimum": 0, "maximum": 4294967295}}, "required": ["environment", "q"], "additionalProperties": false, "$defs": {"serve.messages.document_filter": {"type": "object", "properties": {"type": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "tags": {"type": "array", "items": {"type": "string"}}, "state": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "sprint": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "level": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "audience": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "keywords": {"type": "array", "items": {"$ref": "#/$defs/serve.messages.metadata_match"}}, "properties": {"type": "array", "items": {"$ref": "#/$defs/serve.messages.metadata_match"}}}, "required": [], "additionalProperties": false}, "serve.messages.metadata_match": {"type": "object", "properties": {"name": {"type": "string"}, "value": {"type": "string"}}, "required": ["name", "value"], "additionalProperties": false}}}, "annotations": {"title":
+get_version -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"api_version\":\"v1\",\"compass_version\":\"0.0.13\"}"}],"structuredContent":{"api_version":"v1","compass_version":"0.0.13"},"isError":false}}
+search limit 101 -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"code\":\"invalid\",\"message\":\"The parameter limit is at most 100, not 101.\"}"}],"structuredContent":{"code":"invalid","message":"The parameter limit is at most 100, not 101."},"isError":true}}
+search limit 4294967295 -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"code\":\"invalid\",\"message\":\"The parameter limit is at most 100, not 4294967295.\"}"}],"structuredContent":{"code":"invalid",
+search NUL in q -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"code\":\"invalid\",\"message\":\"The arguments are not UTF-8 text.\"}"}],"structuredContent":{"code":"invalid","message":"The arguments are not UTF-8 text."},"isError":true}}
+search lone surrogate -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"The body is not JSON."}}
+search via public view session -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"documents\":[],\"total\":0,\"synced_at\":\"2026-11-29T01:11:41Z\"}"}],"structuredContent":{"documents":[],"total":0,"synced_at":"
+list_documents team -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"documents\":[{\"org_id\":\"571CC11B-E2A2-47C0-AE13-8BD4B974F0C3\",\"title\":\"Agile recipes\",\"type\":\"knowledge\",\"descriptio
+list_environments -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"environments\":[{\"name\":\"main\",\"kind\":\"worktree\",\"synced_at\":\"2026-11-29T01:11:41Z\",\"documents\":81}]}"}],"structuredContent":{"environments":[{"name":"main","kind":"worktree","synced_at":"2026-11-29T01:11:41Z","docu
+unknown view -> 401 {"code":"no_view","message":"The view nope is not one this service serves."}
+get_version, no clientInfo -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"api_version\":\"v1\",\"compass_version\":\"0.0.13\"}"}],"structuredContent":{"api_version":"v1","compass_version":"0.0.13"},"isEr
+== size and depth
+900 kB client name accepted: 200 session False
+initialize, id nested 1000 deep -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"A request's id is a
+  server alive -> 200 {"api_version":"v1","compass_version":"0.0.13"}
+initialize, id nested 20000 deep -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"A request's id is a
+  server alive -> 200 {"api_version":"v1","compass_version":"0.0.13"}
+initialize, id nested 100000 deep -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"A request's id is a
+  server alive -> 200 {"api_version":"v1","compass_version":"0.0.13"}
+initialize, id nested 400000 deep -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"A request's id is a
+  server alive -> 200 {"api_version":"v1","compass_version":"0.0.13"}
+tools/call, arguments.q nested 20000 deep -> 200 {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"{\"code\":\"invalid\",\"message\":\"The arguments ar
+  server alive -> 200 {"api_version":"v1","compass_version":"0.0.13"}
+tools/call, arguments.q nested 400000 deep -> 200 {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"{\"code\":\"invalid\",\"message\":\"The arguments ar
+  server alive -> 200 {"api_version":"v1","compass_version":"0.0.13"}
+# serve_mcp_review_probe2.py 18205
+arguments.q nested 20000 -> 200 {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"{\"code\":\"invalid\",\"message\":\"The ar | alive: 200
+arguments.filter nested 20000 -> 200 {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"{\"code\":\"invalid\",\"message\":\"The ar | alive: 200
+params.extra, unknown tool nested 20000 -> 200 {"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"No tool is named nope."}} | alive: 200
+id on a missing session nested 20000 -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"A request's id is a string or an integer."}} | alive: 200
+arguments.q nested 400000 -> 200 {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"{\"code\":\"invalid\",\"message\":\"The ar | alive: 200
+arguments.filter nested 400000 -> 413 {"code":"too_large","message":"The body is longer than this route reads."} | alive: 200
+params.extra, unknown tool nested 400000 -> 200 {"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"No tool is named nope."}} | alive: 200
+id on a missing session nested 400000 -> 400 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"A request's id is a string or an integer."}} | alive: 200
+# serve_mcp_review_probe3.py 18205
+a 2025-06-18 session, header 2025-11-25 -> 400 {"jsonrpc":"2.0","id":2,"error":{"code":-32600,"message":"The MCP-Protocol-Version is not the one the session settled."}}
+the same session, its own header -> 200 {"jsonrpc":"2.0","id":2,"result":{}}
+initialize asking 2025-03-26 -> 200 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"compass serve","version":"0.0.13"}}}
+client name of 65 characters -> 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"clientInfo's name is 1 to 64 letters, digits, dots, underscores, spaces or hyphens."}}
+client name with a newline -> 200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"clientInfo's name is 1 to 64 letters, digits, dots, underscores, spaces or hyphens."}}
+list_environments, public view -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"environments\":[]}"}],"structuredContent":{"environments":[]},"isError":false}}
+list_environments, team view -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"environments\":[{\"name\":\"main\",\"kind\":\"worktree\",\"synced_at\":\"2026-11-29T01:11:41Z\",\"documents\":81}]}"}],"structuredContent":{"environments":[{"name":"main","kind":"worktree","synced_at":"2026-11-29T01:11:41Z","docu
+own Origin, same-origin -> 200 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":false}},"serverI
+no Content-Type -> 415 {"code":"unsupported_media_type","message":"The body is of no declared type; send it as application/json."}
+# list_environments and search_documents with the cluster stopped, then the tail of serve.log
+list_environments, database stopped -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"code\":\"internal\",\"message\":\"The service could not answer.\"}"}],"structuredContent":{"code":"internal","message":"The service could not answer."},"isError":true}}
+search_documents, database stopped -> 200 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"code\":\"internal\",\"message\":\"The service could not answer.\"}"}],"structuredContent":{"code":"internal","message":"The service could not answer."},"isError":true}}
+compass serve: list_environments failed: cannot connect to the database: connection to server on socket "<socket dir>/.s.PGSQL.54378" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?
+compass serve: search_documents failed: cannot connect to the database: connection to server on socket "<socket dir>/.s.PGSQL.54378" failed: No such file or directory
+	Is the server running locally and accepting connections on that socket?

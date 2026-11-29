@@ -1,0 +1,44 @@
+{{! GENERATED FILE — tangled from share/masd/templates/masd.cpp.http-service.mcp_route_tools.org. Edit the org source. }}
+{{=<% %>=}}
+<%& cpp_license%>
+<%#masd_component%>
+#ifndef <%guard_prefix%>MCP_ROUTE_TOOLS_HPP
+#define <%guard_prefix%>MCP_ROUTE_TOOLS_HPP
+
+#include "<%component_root%>/mcp/tools.hpp"
+#include "<%component_root%>/net/router.hpp"
+
+namespace <%component_namespace%>::mcp {
+
+/**
+ * @brief One direct tool per route of a router: the route's tool name, its
+ * summary as the title, its description, its input schema and MCP's hints
+ * from whether it writes, is destructive and is idempotent.
+ *
+ * A call reads the caller the route needs from the request, as the route
+ * does, and runs the route's tool call, which runs the route's own handler.
+ * A refusal answers a result with is_error set whose text is the refusal's
+ * body, the one HTTP answers. The tools are the routes the router holds when
+ * asked, so a route added later is listed without a change here; a transport
+ * is no tool.
+ */
+class route_tools final : public tool_provider {
+public:
+    /// The router must outlive the provider.
+    explicit route_tools(const net::router& r);
+
+    [[nodiscard]] std::vector<tool> list(const domain::http_request& caller) const override;
+
+    boost::asio::awaitable<std::optional<tool_result>>
+    call(const domain::http_request& caller,
+         std::string name,
+         <%wire_namespace%>::json_value arguments) const override;
+
+private:
+    const net::router& router_;
+};
+
+}
+
+#endif
+<%/masd_component%>

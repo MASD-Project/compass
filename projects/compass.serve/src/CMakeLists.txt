@@ -25,6 +25,9 @@ add_library(${lib_target_name}
     domain/http_request.cpp
     domain/http_response.cpp
     domain/route.cpp
+    mcp/endpoint.cpp
+    mcp/route_tools.cpp
+    mcp/session_registry.cpp
     messages/campaign_writes_protocol.cpp
     messages/document_queries_protocol.cpp
     messages/errors_protocol.cpp
@@ -35,6 +38,7 @@ add_library(${lib_target_name}
     ops/views.cpp
     query/convert.cpp
     query/reads.cpp
+    query/writes.cpp
     routes/campaign_writes_routes.cpp
     routes/document_queries_routes.cpp
     routes/testing_queries_routes.cpp)

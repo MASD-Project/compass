@@ -261,6 +261,17 @@ jobs:
         with:
           doNotCache: false
 
+      - name: Install Node.js for the MCP conformance runner
+        # The CI image has no Node.js.
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Fetch the MCP conformance runner
+        # compass.serve.tests runs the runner from npx's cache with --offline,
+        # and skips its test when the runner is not there.
+        run: npx --yes @modelcontextprotocol/conformance@0.1.16 list > /dev/null
+
       - name: Run CTest workflow
         id: ctest
         # The job limit is 360 minutes. A job that reaches it is torn down about

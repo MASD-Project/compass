@@ -58,13 +58,14 @@ struct run_finish {
 };
 
 /**
- * @brief One run of a scenario: who ran it, when, against which
- * definition (a hex blob ID), its steps and its screenshots. finished is
- * empty while the run is in progress.
+ * @brief One run of a scenario: who ran it, the agents that acted on it for
+ * a person, when, against which definition (a hex blob ID), its steps and
+ * its screenshots. finished is empty while the run is in progress.
  */
 struct exported_run {
     std::int64_t id = 0;
     std::string tester;
+    std::vector<std::string> agents;
     std::string started_at;
     std::optional<run_finish> finished;
     std::string definition;
@@ -93,7 +94,8 @@ struct note_address {
 
 /**
  * @brief A note on the campaign, optionally naming a scenario and one of
- * its steps. addressed is empty while the note is open.
+ * its steps, and the agents that acted on it for a person. addressed is
+ * empty while the note is open.
  */
 struct exported_note {
     std::int64_t id = 0;
@@ -102,6 +104,7 @@ struct exported_note {
     std::string kind;
     std::string text;
     std::string author;
+    std::vector<std::string> agents;
     std::string created_at;
     std::optional<note_address> addressed;
     std::vector<exported_screenshot> screenshots;

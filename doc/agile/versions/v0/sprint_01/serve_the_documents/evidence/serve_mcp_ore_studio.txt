@@ -1,0 +1,100 @@
+== sync
+compass: the database is at schema version 2 with text search configuration english; its connection is in <checkout>/build/output/e2e/ore/.git/compass/local.org
+compass: synced ore: 11548 documents placed, 11546 new to the corpus (0 parsed), placements 11548 added, 0 changed, 0 removed, in <n> ms
+compass: collected the corpus: 0 documents removed, 11546 left
+== serve
+compass: serving 15 routes on http://127.0.0.1:18081, for local callers through the team view
+compass: MCP at http://127.0.0.1:18081/mcp
+== a session, driven by curl
+200 initialize
+    {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"compass serve","version":"0.0.13"}}}
+    Mcp-Session-Id: <32 hex digits>
+202 notifications/initialized
+    
+200 ping
+    {"jsonrpc":"2.0","id":2,"result":{}}
+200 tools/list
+    
+    12 tools; name, readOnlyHint destructiveHint idempotentHint, input properties
+    search_documents         101  environment,q,filter,limit,offset
+    list_facets              101  environment,q,filter,keywords,properties
+    list_documents           101  environment,filter,limit,offset
+    get_document             101  environment,id,format
+    list_backlinks           101  environment,id
+    list_environments        101  
+    get_version              101  
+    get_sprint_state         101  environment,sprint
+    list_scenarios_to_test   101  environment,sprint
+    get_run                  101  environment,run
+    list_notes               101  environment,campaign
+    get_catalogue            101  
+200 tools/call search_documents
+    {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"{\"hits\":[{\"org_id\":\"1D07E7C3-96F7-4760-9ED0-D96888E20EF0\",\"title\":\"Task: Add the trade-side verb units (lifecycle_event, trade, trade_identifier, trade_party_role)\",\"type\":\"task\",\"description\":\"Add lifecycle_event_commands, trade_commands, trade_identifier_commands and trade_party_role_commands to the trading comm
+    isError False, total 350, hits:
+      Task: Add the trade-side verb units (lifecycle_event, trade, trade_ide (task)
+      Task: Add the trade-side verb units (lifecycle_event, trade, trade_ide (task)
+200 tools/call get_sprint_state
+    {"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"{\"sprint\":{\"org_id\":\"C863DD3D-740F-4234-B5AB-BD9F3950E09D\",\"title\":\"Sprint 31\",\"state\":\"STARTED\"},\"stories\":[{\"story\":{\"org_id\":\"D13B9134-652D-4CE5-A39C-EA0ACE8E90C7\",\"title\":\"Story: Adjust a published set by a spread overlay\",\"state\":\"BACKLOG\",\"path\":\"doc/agile/versions/v0/sprint_31/adjust_a_publi
+    isError False, sprint Sprint 31 STARTED, 15 stories
+200 tools/call search_documents, an argument its schema does not allow
+    {"jsonrpc":"2.0","id":6,"result":{"content":[{"type":"text","text":"{\"code\":\"invalid\",\"message\":\"The arguments are not valid: Unknown member: colour\"}"}],"structuredContent":{"code":"invalid","message":"The arguments are not valid: Unknown member: colour"},"isError":true}}
+200 tools/call get_sprint_state, an environment the database lacks
+    {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{\"code\":\"unknown_environment\",\"message\":\"The database holds no environment named nowhere.\"}"}],"structuredContent":{"code":"unknown_environment","message":"The database holds no environment named nowhere."},"isError":true}}
+200 tools/call on a tool no route declares
+    {"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"No tool is named drop_tables."}}
+200 an unknown method
+    {"jsonrpc":"2.0","id":9,"error":{"code":-32601,"message":"The method resources/list is not served."}}
+204 DELETE
+404 ping on the ended session
+    {"jsonrpc":"2.0","id":10,"error":{"code":-32600,"message":"The session is not open."}}
+405 GET
+403 POST from a foreign Origin
+== the official MCP conformance runner, @modelcontextprotocol/conformance@0.1.16
+Running client scenario 'server-initialize' against server: http://127.0.0.1:18081/mcp
+Checks:
+[server-initialize] SUCCESS Server responds to initialize request with valid structure
+
+Test Results:
+Passed: 1/1, 0 failed, 0 warnings
+-- server-initialize: exit status 0
+Running client scenario 'ping' against server: http://127.0.0.1:18081/mcp
+Checks:
+[ping] SUCCESS Server responds to ping requests
+
+Test Results:
+Passed: 1/1, 0 failed, 0 warnings
+-- ping: exit status 0
+Running client scenario 'tools-list' against server: http://127.0.0.1:18081/mcp
+Checks:
+[tools-list] SUCCESS Server lists available tools with valid structure
+
+Test Results:
+Passed: 1/1, 0 failed, 0 warnings
+-- tools-list: exit status 0
+Running client scenario 'dns-rebinding-protection' against server: http://127.0.0.1:18081/mcp
+Checks:
+[localhost-host-rebinding-rejected] SUCCESS Server rejects requests with non-localhost Host/Origin headers
+[localhost-host-valid-accepted    ] SUCCESS Server accepts requests with valid localhost Host/Origin headers
+
+Test Results:
+Passed: 2/2, 0 failed, 0 warnings
+-- dns-rebinding-protection: exit status 0
+== Claude Code's MCP client, from a scratch project
+{
+  "mcpServers": {
+    "compass": {
+      "type": "http",
+      "url": "http://127.0.0.1:18081/mcp"
+    }
+  }
+}
+compass: http://127.0.0.1:18081/mcp (HTTP) - ✔ Connected
+-- claude mcp list: exit status 0
+    result: Sprint 31 — STARTED
+-- claude -p calling get_sprint_state: exit status 0
+== SIGTERM
+exit status 0
+compass: serving 15 routes on http://127.0.0.1:18081, for local callers through the team view
+compass: MCP at http://127.0.0.1:18081/mcp
+compass: stopped serving
+script exit 0

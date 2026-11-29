@@ -25,6 +25,7 @@
 #ifndef COMPASS_SERVE_DOMAIN_ROUTE_HPP
 #define COMPASS_SERVE_DOMAIN_ROUTE_HPP
 
+#include "compass.serve/domain/caller.hpp"
 #include "compass.serve/domain/http_method.hpp"
 #include "compass.serve/domain/http_request.hpp"
 #include "compass.serve/domain/http_response.hpp"
@@ -34,6 +35,7 @@
 #include <optional>
 #include <regex>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace compass::serve::domain {
@@ -95,6 +97,16 @@ enum class caller_need : std::uint8_t { view, subject };
 using request_handler = std::function<boost::asio::awaitable<http_response>(const http_request&)>;
 
 /**
+ * @brief A route's tool as MCP's tools/call reaches it: the caller and the
+ * call's arguments, a JSON object, answered with the JSON of the route's
+ * response.
+ *
+ * @throws refusal when the caller, the arguments or the handler refuse the
+ * call, as the route would refuse it.
+ */
+using tool_handler = std::function<std::string(const caller&, std::string_view arguments)>;
+
+/**
  * @brief Where a route belongs in the operation catalogue an LLM agent walks,
  * and how it is described.
  *
@@ -117,6 +129,24 @@ struct route_catalogue final {
      * tell an empty body from an undeclared one.
      */
     bool takes_no_body = false;
+    /**
+     * @brief True when the route is a transport, such as MCP's, that carries
+     * calls to other routes.
+     *
+     * It changes nothing itself, so it does not write whatever its method,
+     * and each call it carries is held and recorded as its own route.
+     */
+    bool transport = false;
+    /**
+     * @brief On a route that writes: the call may replace or remove what an
+     * earlier call wrote. MCP's destructiveHint.
+     */
+    bool destructive = false;
+    /**
+     * @brief On a route that writes: repeating the call with the same
+     * arguments changes nothing more. MCP's idempotentHint.
+     */
+    bool idempotent = false;
     std::string summary;
     std::string description;
     std::vector<std::string> tags;
@@ -176,6 +206,12 @@ struct route final {
      * query and body fields as one object. Empty when the route takes nothing.
      */
     std::string input_schema;
+
+    /**
+     * @brief The route's tool as MCP reaches it, calling the route's handler.
+     * Empty on a transport, which no tool names.
+     */
+    tool_handler tool_call;
 
     /**
      * @brief The most this route will read for one request body, in bytes.

@@ -24,7 +24,7 @@
 #include <istream>
 #include <ostream>
 #include <string>
-#include "compass.db/types/campaign.hpp"
+#include <vector>
 
 namespace compass::bench::ops {
 
@@ -32,6 +32,8 @@ namespace compass::bench::ops {
  * @brief Plays a script of campaign writes against the environment
  * @p environment of the database at @p conninfo, one write a line, and
  * reports each write's result, or why it was rejected, and its latency.
+ * Each write is made as the tester the script names, with no agent, through
+ * a view that sees every document; a note's kind is one of @p kinds.
  *
  * A line is one of, words separated by spaces:
  *
@@ -52,7 +54,7 @@ namespace compass::bench::ops {
  * stands for none, so "start SC-1 -" is a write with no tester.
  */
 void run_campaign_stage(const std::string& conninfo,
-    const std::string& environment, const db::types::note_kinds& kinds,
+    const std::string& environment, const std::vector<std::string>& kinds,
     std::istream& script, const std::filesystem::path& base,
     std::ostream& os);
 

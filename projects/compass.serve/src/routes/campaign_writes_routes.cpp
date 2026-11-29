@@ -24,7 +24,7 @@
  */
 #include "compass.serve/routes/campaign_writes_routes.hpp"
 
-#include <utility>
+#include <string_view>
 #include "compass.serve/net/answer.hpp"
 #include "compass.serve/net/binding.hpp"
 
@@ -52,7 +52,10 @@ void add_start_run(net::router& r, start_run_handler h) {
         .body<compass::serve::messages::start_run_request>()
         .input<compass::serve::messages::start_run_request>()
         .response<compass::serve::messages::start_run_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::start_run_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_start_run(req)); }));
         })
@@ -79,10 +82,15 @@ void add_record_step_result(net::router& r, record_step_result_handler h) {
         .summary("Record a step's outcome")
         .description("Records, or replaces, the outcome of a step of an unfinished run.")
         .catalogue("record_step_result", "qa", "run", true)
+        .destructive()
+        .idempotent()
         .caller(domain::caller_need::subject)
         .body<compass::serve::messages::step_result_request>()
         .input<compass::serve::messages::step_result_request>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::step_result_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_record_step_result(req)); }));
         })
@@ -111,7 +119,10 @@ void add_finish_run(net::router& r, finish_run_handler h) {
         .no_body()
         .input<compass::serve::messages::finish_run_request>()
         .response<compass::serve::messages::finish_run_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::finish_run_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_finish_run(req)); }));
         })
@@ -136,12 +147,17 @@ void add_attach_screenshot(net::router& r, attach_screenshot_handler h) {
         .summary("Attach a screenshot")
         .description("Attaches a screenshot to a run, at one of its steps or to the run as a whole, or to a note, storing its bytes once. Attaching the same bytes to the same place again changes only the caption.")
         .catalogue("attach_screenshot", "qa", "attachment", true)
+        .destructive()
+        .idempotent()
         .caller(domain::caller_need::subject)
         .body<compass::serve::messages::attach_request>()
         .max_body(16777216)
         .input<compass::serve::messages::attach_request>()
         .response<compass::serve::messages::attach_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::attach_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_attach_screenshot(req)); }));
         })
@@ -171,7 +187,10 @@ void add_add_note(net::router& r, add_note_handler h) {
         .body<compass::serve::messages::add_note_request>()
         .input<compass::serve::messages::add_note_request>()
         .response<compass::serve::messages::add_note_response>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::add_note_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_add_note(req)); }));
         })
@@ -200,7 +219,10 @@ void add_address_note(net::router& r, address_note_handler h) {
         .caller(domain::caller_need::subject)
         .body<compass::serve::messages::address_note_request>()
         .input<compass::serve::messages::address_note_request>()
-        .handler([h = std::move(h)](const domain::http_request& req) {
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::serve::messages::address_note_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::subject,
                 [&](const domain::caller& c) { return h(c, bind_address_note(req)); }));
         })

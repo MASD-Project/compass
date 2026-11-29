@@ -22,6 +22,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/types/search.hpp"
@@ -29,6 +30,13 @@
 #include "compass.serve/messages/testing_queries_protocol.hpp"
 
 namespace compass::serve::query {
+
+/**
+ * @brief Whether the view @p v sees, in the environment the parameter
+ * @p environment names, the document of :ID: @p id: a SQL condition.
+ */
+[[nodiscard]] std::string sees_document(const db::types::view_filter& v,
+                                        std::string_view environment, std::string_view id);
 
 /**
  * @brief The documents of @p r's environment inside @p v and the request's

@@ -2,7 +2,7 @@
 :ID: 58BCC011-F984-4DAA-B054-F3692C529F38
 :END:
 #+title: masd.cpp.http-service
-#+description: The HTTP route runtime, ORE Studio's route, route catalogue, router, route builder with its start-up gates and typed bodies copied into the MASD library, with compass's own caller and binding runtime, rendered into the component that switches it on. Off unless a component's model switches it on.
+#+description: The HTTP route runtime, ORE Studio's route, route catalogue, router, route builder with its start-up gates and typed bodies copied into the MASD library, with compass's own caller, binding runtime and MCP transport, rendered into the component that switches it on. Off unless a component's model switches it on.
 #+type: facet
 #+model_types: masd_component
 #+default: off
@@ -28,8 +28,9 @@ route the catalogue cannot accept, and its =endpoint_registry= writes the
 OpenAPI document of the routes. compass copies these files from ORE Studio's
 =main= at commit =bc0702ad46b8a6097ce5242ece7ba01067699f60= (2026-11-23), as
 [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]]
-decided, and adds the runtime its generated routes bind with. It leaves out
-what compass.serve does not use: the =endpoint_registry=, because nothing
+decided, and adds the runtime its generated routes bind with and the MCP
+transport at =/mcp= that lists them as tools. It leaves out what
+compass.serve does not use: the =endpoint_registry=, because nothing
 serves an OpenAPI document, and the streamed bodies and rate policies,
 because its server reads and writes every body as a string and the gateway
 limits. The files are verbatim code with five parameters, not generated from
@@ -43,8 +44,8 @@ of its =masd.codegen.component= model, and links =Boost::beast= and the
 component holding the JSON codec runtime. In compass that component is
 =compass.serve=, whose model is
 [[id:E6B2C0C4-2B6E-4E0B-9C61-7F2A6E1E9C35][compass.serve.component]]. The
-runtime lands in =include/<component>/domain/= and =net/= and =src/=
-beside them:
+runtime lands in =include/<component>/domain/=, =net/= and =mcp/= and
+=src/= beside them:
 
 | Parameter | ORE Studio's value | compass.serve's value |
 |-----------+--------------------+-----------------------|
@@ -75,6 +76,11 @@ the copy differs. In brief:
 | A typed body's schema | =body<T>()= states =json_schema<T>()= | =body<T>()= states =body_json_schema()= where the request has one, the schema of its body fields | compass's own: a request's path and query fields are not in its body |
 | Query arrays | A parameter is one value | =query_array()= and =query_param::items= | compass's own: =tag=, =keyword= and =property= are given once per value |
 | Refusals | =http_response::api_error= at each call site | =domain::refusal= thrown and answered by =net::answer= as =api_error= | compass's own |
+| The MCP transport | Uncommitted work in progress in =ores.http.api/mcp= | =mcp/endpoint=, =mcp/session_registry= and =mcp/tools=, written by compass to that design and the alignment design's behaviour table | Separate code, one bar: the conformance runner |
+| MCP's tools | Five catalogue tools | =mcp/route_tools=: one direct tool per route, through =route::tool_call=, which runs the route's own handler | Separate provider behind the same seam |
+| MCP's hints | =readOnlyHint= | =readOnlyHint=, =destructiveHint= and =idempotentHint=, from =writes= and the route's =destructive()= and =idempotent()= | compass's own |
+| The transport flag | =route_catalogue::transport= in work in progress | Taken now, so =/mcp= passes the write gate | Ahead of ORE Studio's main |
+| Every route a tool | No such gate | =uncatalogued()= refuses a route that is neither a transport nor a tool MCP can call | compass's own |
 | File header | ORE Studio's licence header and the year its file was written | compass's licence header with a 2026 copyright line, then the AUTO-GENERATED banner naming the template | Rendering: every MASD template writes this header |
 | ORE Studio's residue in comments | Route specificity explained by the BFF's framework and =/parties/children=; path decoding as the BFF's framework read it | The same rules, stated with a compass route and without the BFF | Text |
 

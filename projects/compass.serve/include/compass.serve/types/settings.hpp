@@ -37,13 +37,14 @@ struct view_definition {
 };
 
 /**
- * @brief How compass serve answers: the views it serves, the URLs the HTML
- * gives documents, the secret a gateway must send when one is set, and the
- * caller a request without the gateway's headers takes when serving
- * locally.
+ * @brief How compass serve answers: the views it serves, the kinds a
+ * campaign note may have, the URLs the HTML gives documents, the secret a
+ * gateway must send when one is set, and the caller a request without the
+ * gateway's headers takes when serving locally.
  */
 struct settings {
     std::vector<view_definition> views;
+    std::vector<std::string> note_kinds;
     html::types::render_config render;
     std::string gateway_secret;
     std::optional<std::string> local_view;

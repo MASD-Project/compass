@@ -1,0 +1,114 @@
+== sync
+compass: the database is at schema version 3 with text search configuration english; its connection is in /home/marco/Vault/Development/masd/compass/.claude/worktrees/agent-a95566ea46be098cf/build/output/serve-writes-evidence/ore/.git/compass/local.org
+database: configured in /home/marco/Vault/Development/masd/compass/.claude/worktrees/agent-a95566ea46be098cf/build/output/serve-writes-evidence/ore/.git/compass/local.org
+schema: version 3 of 3
+text search: english
+compass: synced ore: 11548 documents placed, 11546 new to the corpus (11546 parsed), placements 11548 added, 0 changed, 0 removed, in <n> ms
+compass: collected the corpus: 0 documents removed, 11546 left
+scenario 2BCB9FC2-7D48-4046-85C2-86D49A9E0921, 11 steps
+== serve
+compass: serving 18 routes on http://127.0.0.1:18081, behind the gateway
+== a whole campaign, through the gateway's headers
+200 POST   /v1/ore/runs as ana by agent:G-42
+    {"run":1,"campaign":1,"definition":"b343e359504dcef94b5a483d0326241745116a7e","scenario_hash":"bae923812ddc64cbf75918f82c1878fc85d2fb0f","started_at":"2026-11-28T23:17:18Z","steps":[{"ord":0,"title":"Log in as the tenant administrator","body":"- Run =./compass.sh open-as tenant_admin=.\n- The sign-i
+204 PUT    /v1/ore/runs/1/steps/0 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/1 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/2 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/3 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/4 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/5 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/6 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/7 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/8 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/9 as ana by agent:G-42
+    
+204 PUT    /v1/ore/runs/1/steps/10 as ana by agent:G-42
+    
+attach body: 2796381 bytes
+200 POST   /v1/ore/attachments as ana by agent:G-42
+    {"attached":1,"attachment":"d5e0ddd52c9acd1f0698f273ed93c85ec638189c"}
+200 POST   /v1/ore/campaigns/1/notes as ana by agent:G-42
+    {"note":1}
+204 PATCH  /v1/ore/notes/1 as ben
+    
+200 POST   /v1/ore/runs/1/finish as ana
+    {"outcome":"failed","finished_at":"2026-11-28T23:17:29Z"}
+200 GET    /v1/ore/runs/1 as ana
+    {"id":1,"campaign":1,"scenario_id":"2BCB9FC2-7D48-4046-85C2-86D49A9E0921","tester":"ana","definition":"b343e359504dcef94b5a483d0326241745116a7e","started_at":"2026-11-28T23:17:18Z","finished":{"at":"2026-11-28T23:17:29Z","outcome":"failed"},"steps":[{"ord":0,"title":"Log in as the tenant administrat
+== activity.action
+    1|23:17:18|start_run|ana|agent:G-42|1|-|-|-
+    2|23:17:19|record_step_result|ana|agent:G-42|1|-|0|-
+    3|23:17:20|record_step_result|ana|agent:G-42|1|-|1|-
+    4|23:17:21|record_step_result|ana|agent:G-42|1|-|2|-
+    5|23:17:21|record_step_result|ana|agent:G-42|1|-|3|-
+    6|23:17:22|record_step_result|ana|agent:G-42|1|-|4|-
+    7|23:17:22|record_step_result|ana|agent:G-42|1|-|5|-
+    8|23:17:23|record_step_result|ana|agent:G-42|1|-|6|-
+    9|23:17:23|record_step_result|ana|agent:G-42|1|-|7|-
+    10|23:17:24|record_step_result|ana|agent:G-42|1|-|8|-
+    11|23:17:24|record_step_result|ana|agent:G-42|1|-|9|-
+    12|23:17:25|record_step_result|ana|agent:G-42|1|-|10|-
+    13|23:17:26|attach_screenshot|ana|agent:G-42|1|-|1|d5e0ddd52c9a
+    14|23:17:27|add_note|ana|agent:G-42|-|1|-|-
+    15|23:17:28|address_note|ben|-|-|1|-|-
+    16|23:17:29|finish_run|ana|-|1|-|-|-
+    run.tester ana; note.author ana; note.addressed_by ben
+== refusals
+401 POST   /v1/ore/runs as (nobody)
+    {"code":"no_subject","message":"The request names no subject in Compass-Subject."}
+403 POST   /v1/ore/runs as ana
+    {"code":"forbidden","message":"The request does not carry the gateway's secret."}
+401 POST   /v1/ore/runs as  
+    {"code":"no_subject","message":"The request names no subject in Compass-Subject."}
+409 PUT    /v1/ore/runs/1/steps/0 as ana
+    {"code":"conflict","message":"run 1 has finished"}
+400 POST   /v1/ore/campaigns/1/notes as ana
+    {"code":"invalid","message":"no note kind 'rant'; the project's kinds are: defect, question"}
+409 PATCH  /v1/ore/notes/1 as ana
+    {"code":"conflict","message":"note 1 is already addressed"}
+404 PUT    /v1/ore/runs/999999/steps/0 as ana
+    {"code":"not_found","message":"the environment ore has no run 999999 in this view"}
+activity.action rows before the refusals 16, after 16
+== compass test export
+compass: wrote doc/agile/product_backlog/inbox/author_the_report_configurations/test_campaign_1.org
+compass: wrote doc/agile/product_backlog/inbox/author_the_report_configurations/test_campaign_1/d5e0ddd52c9acd1f0698f273ed93c85ec638189c.png
+compass: exported 1 test campaigns of ore: 2 files written, 0 unchanged
+-- doc/agile/product_backlog/inbox/author_the_report_configurations/test_campaign_1.org, the run and the note
+*** Run 1: failed
+:PROPERTIES:
+:ID: E3D5727A-38F6-553D-9571-A8C83FDF6079
+:END:
+
+| Field      | Value                |
+|------------+----------------------|
+| Tester     | ana                  |
+| Agents     | agent​:G-42           |
+| Started    | 2026-11-28T23:17:18Z |
+| Finished   | 2026-11-28T23:17:29Z |
+| Definition | b343e359504d         |
+| Outcome    | failed               |
+*** DONE Note 1 on [[id:2BCB9FC2-7D48-4046-85C2-86D49A9E0921][Test Scenario: Verify the pricing engine screens]], step 2
+:PROPERTIES:
+:ID: E156036F-A567-5CDF-80FF-57623B800C96
+:END:
+
+| Field        | Value                |
+|--------------+----------------------|
+| Author       | ana                  |
+| Agents       | agent​:G-42           |
+| Written      | 2026-11-28T23:17:27Z |
+| Addressed by | ben                  |
+| Addressed    | 2026-11-28T23:17:28Z |
+
+#+begin_example
+?? doc/agile/product_backlog/inbox/author_the_report_configurations/test_campaign_1.org
+?? doc/agile/product_backlog/inbox/author_the_report_configurations/test_campaign_1/d5e0ddd52c9acd1f0698f273ed93c85ec638189c.png
