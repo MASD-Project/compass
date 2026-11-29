@@ -25,6 +25,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "compass.cli/types/open_reports.hpp"
 #include "compass.codec/types/exception.hpp"
 
 namespace compass::cli::types {
@@ -66,14 +67,17 @@ struct sourced_path {
 /**
  * @brief What one source of configuration sets, as written: the output
  * root and the contract directory, relative to the checkout unless
- * absolute, codec settings in the order they appear, and the exceptions
- * its table states.
+ * absolute, codec settings in the order they appear, the exceptions its
+ * table states, the kinds of report it keeps open, and the prefix the
+ * name of a checkout's directory drops to name its environment.
  */
 struct layer {
     std::optional<sourced_path> output;
     std::optional<sourced_path> meta;
     std::vector<setting> settings;
     codec::types::exception_set exceptions;
+    std::vector<report_kind> report_kinds;
+    std::string environment_prefix;
 };
 
 /**

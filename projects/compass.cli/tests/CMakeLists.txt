@@ -22,6 +22,7 @@ set(tests_target_name ${name}.tests)
 add_executable(${tests_target_name}
     app_application_tests.cpp
     app_attribution_tests.cpp
+    app_blames_tests.cpp
     app_blame_tests.cpp
     app_checks_tests.cpp
     app_codecs_tests.cpp
@@ -45,6 +46,7 @@ add_executable(${tests_target_name}
     io_version_tests.cpp
     ops_attribution_tests.cpp
     ops_blame_tests.cpp
+    ops_open_reports_tests.cpp
     ops_provenance_tests.cpp
     ops_ratchet_tests.cpp)
 

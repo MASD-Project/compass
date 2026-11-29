@@ -285,11 +285,13 @@ TEST_CASE("db hooks install writes the git hooks and leaves another's alone",
     CHECK(r.status == app::exit_findings);
     CHECK_THAT(r.err, ContainsSubstring("post-merge exists and is not "
         "compass's"));
+    CHECK_THAT(r.err, ContainsSubstring("blames -C \"$PWD\" --brief"));
     CHECK(scoped_git_repo::read_file(hooks / "post-merge") ==
         "#!/bin/sh\necho mine\n");
     for (const auto* name : {"post-checkout", "post-rewrite"}) {
         const auto text = scoped_git_repo::read_file(hooks / name);
         CHECK_THAT(text, ContainsSubstring("sync -C \"$PWD\""));
+        CHECK_THAT(text, ContainsSubstring("blames -C \"$PWD\" --brief"));
         CHECK_THAT(text, ContainsSubstring("Written by compass db hooks "
             "install"));
     }

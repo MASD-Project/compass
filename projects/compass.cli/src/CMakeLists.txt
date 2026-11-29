@@ -45,6 +45,7 @@ add_library(${lib_target_name}
     io/version.cpp
     ops/attribution.cpp
     ops/blame.cpp
+    ops/open_reports.cpp
     ops/provenance.cpp
     ops/ratchet.cpp)
 

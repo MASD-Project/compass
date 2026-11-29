@@ -47,6 +47,7 @@
 #include "compass.cli/io/history.hpp"
 #include "compass.cli/io/listing.hpp"
 #include "compass.cli/ops/attribution.hpp"
+#include "compass.cli/ops/open_reports.hpp"
 #include "compass.cli/ops/provenance.hpp"
 #include "compass.cli/app/blame.hpp"
 #include "compass.cli/app/codecs.hpp"
@@ -1841,7 +1842,25 @@ types::check_result check(const types::options& o) {
     auto r = check_in(p, o);
     if (o.blame != types::blame_mode::off && !o.commit && !r.run.failed())
         r.blame = blame(o, r.findings, document_ids_of(p), p.run.record);
+    if (!o.commit)
+        r.open = ops::select_open_reports(o.report_kinds, p.corpus,
+            o.environment, o.today);
     return r;
+}
+
+types::open_reports open_reports(const types::options& o) {
+    if (o.report_kinds.empty())
+        return ops::select_open_reports({}, {}, o.environment, o.today);
+    listing l;
+    list(l, o.checkout);
+    auto files = open_files(o.checkout,
+        store::io::packs_dir(store::io::git_common_dir(o.checkout)),
+        l.documents);
+    resolve(files, o.threads);
+    load(files, o.threads);
+    return ops::select_open_reports(o.report_kinds,
+        corpus_of(files, org::types::type_registry{}), o.environment,
+        o.today);
 }
 
 types::check_result blame_one(const types::options& o,
@@ -2337,6 +2356,8 @@ types::ratchet_result ratchet(const types::options& o,
     r.current = check_in(p, o);
     if (!r.current.run.failed())
         r.provenance = provenance_of(p, o, r.merge_base, head);
+    r.current.open = ops::select_open_reports(o.report_kinds, p.corpus,
+        o.environment, o.today);
     auto at_base = o;
     at_base.commit = r.merge_base;
     // A codec HEAD's configuration enables may need files the merge base

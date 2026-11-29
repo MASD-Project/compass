@@ -74,7 +74,8 @@ serve::app::environment_sync environment_sync_of(const fs::path& checkout,
     sync_request r;
     r.checkout = checkout;
     r.threads = threads;
-    r.environment = config::environment_name(checkout, s, {});
+    r.environment = config::environment_name(checkout, s, {},
+            config::environment_prefix(checkout));
     auto name = r.environment;
     return {std::move(name), [r = std::move(r), database = s.database] {
         db::io::connection c(database);

@@ -125,18 +125,32 @@ fs::path hooks_dir(const fs::path& checkout) {
     return p.is_absolute() ? p : checkout / p;
 }
 
+/**
+ * @brief The lines a git hook runs: list the open reports this
+ * environment owns, after a merge, a rewrite or a checkout of a branch,
+ * not of a file, then sync in the background.
+ */
+std::string hook_lines(std::string_view program) {
+    return std::format(
+        "if [ \"${{0##*/}}\" != post-checkout ] || [ \"$3\" = 1 ]; then\n"
+        "    \"{0}\" blames -C \"$PWD\" --brief 2>/dev/null\n"
+        "fi\n"
+        "\"{0}\" sync -C \"$PWD\" >/dev/null 2>&1 &\n", program);
+}
+
 int install_hooks(const fs::path& checkout, std::ostream& out,
     std::ostream& err) {
     const auto dir = hooks_dir(checkout);
     const auto program = hook_program();
     const auto text = std::format(
         "#!/bin/sh\n"
-        "{}; it syncs compass's database in the\n"
-        "# background after a checkout, merge or rewrite. Keep this line to "
-        "let a\n"
-        "# later install rewrite the file.\n"
-        "\"{}\" sync -C \"$PWD\" >/dev/null 2>&1 &\n",
-        hook_marker, program);
+        "{}; after a checkout, merge or\n"
+        "# rewrite it lists the open reports this environment owns, then "
+        "syncs\n"
+        "# compass's database in the background. Keep this line to let a "
+        "later\n"
+        "# install rewrite the file.\n"
+        "{}", hook_marker, hook_lines(program));
     int status = exit_success;
     for (const auto name : hook_names) {
         const auto path = dir / name;
@@ -146,9 +160,9 @@ int install_hooks(const fs::path& checkout, std::ostream& out,
             const std::string old{std::istreambuf_iterator<char>(is), {}};
             if (old.find(hook_marker) == std::string::npos) {
                 err << "compass: " << path.generic_string() << " exists and "
-                    "is not compass's, so it was left as it is; to sync "
-                    "there too, add this line to it:\n  \"" << program
-                    << "\" sync -C \"$PWD\" >/dev/null 2>&1 &\n";
+                    "is not compass's, so it was left as it is; to list the "
+                    "open reports and sync there too, add these lines to "
+                    "it:\n" << hook_lines(program);
                 status = exit_findings;
                 continue;
             }
@@ -285,7 +299,7 @@ int run_sync(const types::invocation& i, std::ostream& out,
         r.checkout = i.checkout;
         r.threads = i.threads;
         r.environment = config::environment_name(i.checkout, s,
-            i.environment);
+            i.environment, config::environment_prefix(i.checkout));
         if (!i.revision.empty())
             r.commit = io::resolve_commit(i.checkout, i.revision);
         const auto report = sync_environment(c, r);
@@ -304,7 +318,7 @@ int run_test(const types::invocation& i, std::ostream& out,
         auto c = connect(s);
         db::io::require_current(c);
         const auto environment = config::environment_name(i.checkout, s,
-            i.environment);
+            i.environment, config::environment_prefix(i.checkout));
         const auto r = export_campaigns(c, i.checkout, environment,
             i.test.story);
         if (i.test.story && r.campaigns == 0 && r.skipped.empty()) {
@@ -342,7 +356,8 @@ void sync_after_run(const fs::path& checkout, unsigned threads, bool timings,
         sync_request r;
         r.checkout = checkout;
         r.threads = threads;
-        r.environment = config::environment_name(checkout, s, {});
+        r.environment = config::environment_name(checkout, s, {},
+            config::environment_prefix(checkout));
         const auto report = sync_environment(c, r);
         if (timings)
             write_sync(err, report, true);
@@ -363,7 +378,8 @@ void sync_after_edit(const fs::path& checkout, std::string_view path,
         auto c = connect(s);
         db::io::require_current(c);
         const auto report = sync_file(c, checkout,
-            config::environment_name(checkout, s, {}), path);
+            config::environment_name(checkout, s, {},
+                config::environment_prefix(checkout)), path);
         if (timings)
             write_sync(err, report, false);
         else

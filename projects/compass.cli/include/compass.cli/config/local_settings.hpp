@@ -84,11 +84,21 @@ void write_local_setting(const std::filesystem::path& file,
 /**
  * @brief The name of the environment of the worktree @p checkout:
  * @p given when not empty, else #+environment: of its local settings, else
- * the name of its directory.
+ * the name of its directory, less @p prefix when it starts with it and is
+ * longer: with the prefix ores_dev_, the directory ores_dev_eager_maxwell
+ * names the environment eager_maxwell.
  */
 [[nodiscard]] std::string environment_name(
     const std::filesystem::path& checkout, const local_settings& s,
-    std::string_view given);
+    std::string_view given, std::string_view prefix);
+
+/**
+ * @brief The #+environment_prefix: of the configuration file of
+ * @p checkout, empty when it states none.
+ * @throws std::runtime_error when the file cannot be read.
+ */
+[[nodiscard]] std::string environment_prefix(
+    const std::filesystem::path& checkout);
 
 }
 

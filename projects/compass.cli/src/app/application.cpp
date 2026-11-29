@@ -36,6 +36,7 @@
 #include "compass.cli/config/arguments.hpp"
 #include "compass.cli/config/precedence.hpp"
 #include "compass.cli/config/check_documents.hpp"
+#include "compass.cli/config/local_settings.hpp"
 #include "compass.cli/config/repository_file.hpp"
 #include "compass.codec/ops/data_tables.hpp"
 #include "compass.codec/ops/exceptions.hpp"
@@ -98,6 +99,23 @@ int run_ratchet(const types::options& o, std::string_view base,
     if (r.failed())
         return exit_failure;
     return types::fails(r.split.fresh) ? exit_findings : exit_success;
+}
+
+/**
+ * @brief Lists the open reports of the checkout of @p o: all of them, or
+ * when @p brief only those its environment owns and a count of the rest,
+ * as check prints them. Listing is not a verdict, so it succeeds.
+ */
+int run_blames(const types::options& o, bool brief, std::ostream& out,
+    std::ostream& err) {
+    const auto r = open_reports(o);
+    if (brief)
+        io::write_open_reports_brief(out, r);
+    else
+        io::write_open_reports(out, r);
+    for (const auto& p : r.problems)
+        err << "compass: warning: " << p << "\n";
+    return exit_success;
 }
 
 int run_blame(const types::options& o, std::string_view spec, bool timings,
@@ -228,6 +246,13 @@ std::expected<types::options, std::vector<std::string>> options_of(
         app::inventory_of(codecs(), *checks, committed));
     auto exceptions = file->exceptions;
     codec::ops::append(exceptions, std::move(checks->exceptions));
+    auto local = config::read_local_settings(i.checkout);
+    if (!local)
+        c.warnings.push_back(local.error() + "; the environment is named by "
+            "its directory");
+    auto environment = config::environment_name(i.checkout,
+        local ? *local : config::local_settings{}, i.environment,
+        file->environment_prefix);
     return types::options{.which = i.which,
         .checkout = i.checkout,
         .commit = commit,
@@ -246,7 +271,9 @@ std::expected<types::options, std::vector<std::string>> options_of(
         .blame = i.blame,
         .bisect_from = i.bisect_from,
         .scope = i.scope,
-        .skip_stale = i.skip_stale};
+        .skip_stale = i.skip_stale,
+        .report_kinds = file->report_kinds,
+        .environment = std::move(environment)};
 }
 
 /**
@@ -323,6 +350,8 @@ int run_command(const types::invocation& i, std::ostream& out,
         return exit_success;
     case types::command::blame:
         return run_blame(o, i.target, i.timings, out, err);
+    case types::command::blames:
+        return run_blames(o, i.brief, out, err);
     case types::command::hook:
     case types::command::env:
     case types::command::sync:

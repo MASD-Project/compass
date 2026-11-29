@@ -30,6 +30,7 @@
 #include <vector>
 #include "compass.cli/config/check_documents.hpp"
 #include "compass.cli/types/configuration.hpp"
+#include "compass.cli/types/open_reports.hpp"
 #include "compass.cli/types/results.hpp"
 #include "compass.codec/types/configuration.hpp"
 #include "compass.codec/types/exception.hpp"
@@ -43,7 +44,7 @@ namespace compass::cli::types {
  */
 enum class command : std::uint8_t {
     generate, diff, check, gc, config, hook, env, blame, sync, db, test,
-    serve
+    serve, blames
 };
 
 /**
@@ -123,9 +124,9 @@ struct serve_request {
  * and blame, and target the finding blame traces, as written. scope holds
  * each --scope of generate and diff as written, skip_stale is their
  * --skip-stale and list_files their --files. env holds the arguments of
- * compass env. environment is the --environment of sync, db prune and
- * test export, db the arguments of compass db and test those of compass
- * test export.
+ * compass env. environment is the --environment of sync, db prune, test
+ * export and blames, brief the --brief of blames, db the arguments of
+ * compass db and test those of compass test export.
  */
 struct invocation {
     command which = command::generate;
@@ -147,6 +148,7 @@ struct invocation {
     store::types::collection_options collection;
     env_request env;
     std::string environment;
+    bool brief = false;
     db_request db;
     test_request test;
     serve_request serve;
@@ -177,7 +179,9 @@ struct invocation {
  * and diff to the outputs of the units that read one of its paths, each
  * relative to the checkout, and to what those outputs feed, pass by pass;
  * empty is every output. skip_stale makes them leave alone the files that
- * were already stale at HEAD.
+ * were already stale at HEAD. report_kinds are the kinds of report the
+ * configuration file keeps open, and environment the name of the
+ * checkout's environment, which owns some of them.
  */
 struct options {
     command which = command::generate;
@@ -196,6 +200,8 @@ struct options {
     std::string bisect_from;
     std::vector<std::string> scope;
     bool skip_stale = false;
+    std::vector<report_kind> report_kinds;
+    std::string environment;
 };
 
 }

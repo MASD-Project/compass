@@ -59,6 +59,7 @@ thing with what the codecs produced:
 | =check --commit=  | The same diagnostics at a commit, read from git's objects with no checkout. | Store and result cache only.                   |
 | =check --ratchet= | Only the diagnostics the merge base of HEAD and a base lacks.            | Store and records, as =check=.                    |
 | =blame=           | Traces one finding to the commit, pull request and environment that likely caused it. | Store and result cache, for bisect.               |
+| =blames=          | Lists the open reports of the kinds =* Open reports= of =.compass.org= names, one line each, the current environment's first and marked =*=; =--brief= prints only the environment's and a count of the rest, as =check= and the git hooks do. Exits 0 whatever it lists. | Nothing. |
 | =check --today=   | The same diagnostics, with exception expiry judged as of another date.  | As =check=.                                       |
 | =gc=              | Drops old unreferenced objects and action objects from the store, rewriting its packs into one, and removes the first layout of the store. | Rewrites the packs, unless =--dry-run=. |
 | =hook=            | Checks the one file a Claude Code PostToolUse payload on standard input names, running only the units that read or report on it. | Nothing.                                          |
@@ -71,7 +72,7 @@ thing with what the codecs produced:
 | =db init=         | Creates the database's schemas, or migrates them, with =--text-search= as the configuration, and records =--database= in the local settings. | The database and =<git common dir>/compass/local.org=, owner-only. |
 | =db migrate=      | Applies the migrations the database lacks.                               | The database.                                     |
 | =db status=       | Prints the schema version, the text search configuration, row counts, the size and every environment; exits 1 when the schema is not current. | Nothing.                     |
-| =db hooks install= | Writes git's =post-checkout=, =post-merge= and =post-rewrite= hooks to run =compass sync= in the background, leaving a hook that is not compass's as it is and exiting 1. | The hooks directory git names. |
+| =db hooks install= | Writes git's =post-checkout=, =post-merge= and =post-rewrite= hooks to run =compass blames --brief= after a merge, a rewrite or a branch checkout, then =compass sync= in the background, leaving a hook that is not compass's as it is and exiting 1. | The hooks directory git names. |
 | =db prune=        | Drops the environments whose worktree is gone, or the one =--environment= names, then collects the corpus. | The database. |
 | =test export=     | Writes each test campaign of =--environment= (default: as =sync= names it), or only that of =--story <id>=, into its story's folder as a =test_campaign= page with its screenshots beside it, writing only the files whose bytes change, then sets the campaigns' =exported_at=. Exits 1 when a campaign's story is no longer in the environment. | The story folders; the database's =exported_at=. |
 
@@ -596,6 +597,8 @@ record again, and 0.8 s reading it.
 | =--blame[=bisect]=, =--no-blame= | line, added and drift               | =check= only: which blame methods run on the findings already on main; =bisect= adds bisect, =--no-blame= runs none. |
 | =--bisect-from <rev>=           | the oldest of main's last 128 merges     | =check= and =blame=: the commit, without the finding, bisect starts from. |
 | =--all-findings=                | no                                       | =hook= only: report every finding on the edited file, not only those the last check did not record. |
+| =--environment <name>=          | =#+environment:= of the local settings, else the checkout's directory less =#+environment_prefix:= | =sync=, =test export=, =db prune= and =blames=: the environment; for =blames=, the one whose reports come first. |
+| =--brief=                       | no                                       | =blames= only: only the current environment's open reports of the kinds that surface, and a count of the rest; nothing when none is open. |
 | =--dry-run=, =--cap=, =--grace= | no, 0 bytes, 3600 s                      | =gc= only.                                      |
 | =--input <name>=<value>=        | none                                     | =env generate= only: an input the format declares; repeatable. Every declared input must be given, and no other. |
 | =--var <NAME>=<value>=          | none                                     | =env generate= only: a variable's value, whatever its kind; repeatable. |
@@ -632,6 +635,15 @@ the name keeps it apart from ORE Studio's Python =compass=.
   expires, approver and reason. =config::parse_repository_file= reads it
   into =layer::exceptions= with =codec::ops::add_exception_row=; a row
   that does not hold is a malformed exception on its line, not an error.
+  The first table under the level-1 heading =* Open reports=, which is
+  optional, has one kind of report per row: =type=, the =#+type:= of its
+  pages; =owner=, the field of their =* Status= table that names the
+  environments owning one; =open=, the states that count as open, or
+  nothing for each page's =#+todo:= keywords before its =|=; and
+  =surface=, =yes=, =no= or nothing for yes, whether =check= and the git
+  hooks show the open ones. =#+environment_prefix:= is the prefix the
+  checkout's directory drops to name its environment, wherever compass
+  names it: with =ores_dev_=, =ores_dev_eager_maxwell= is =eager_maxwell=.
 
 #+begin_example
 #+output: build/output/compass
@@ -758,6 +770,7 @@ range, 1-based, the column counted in bytes. The rule is written as
 | =include/compass.cli/ops/attribution.hpp=        | The pure parts of attribution: the unit behind each output, the units that read a path, why a file changes, narrowing the outputs and grouping them for the report. |
 | =include/compass.cli/ops/ratchet.hpp=            | =split_new= and =exact_renames=: the pure matching of ratchet mode.                |
 | =include/compass.cli/app/blame.hpp=              | =blame= and =blame_method_of=: tracing findings to commits by each rule's method.  |
+| =include/compass.cli/ops/open_reports.hpp=       | =select_open_reports=: the open reports of the kinds a project names among the parsed documents, by =#+type:= and the State and owner of their =* Status= table, the current environment's first. |
 | =include/compass.cli/ops/blame.hpp=              | The pure parts of blame: =git blame --porcelain=, pull request subjects, the lines drift differs on, and the messages by environment. |
 | =include/compass.cli/ops/provenance.hpp=         | =trailers_of=, =provenance_rules_of= and =check_provenance=: the pure checks of commit provenance. |
 | =include/compass.cli/io/history.hpp=             | =branch_commits=, from =git log=; =head_branch=; =find_pull_request=, from =gh pr view=; =git_lines=, =read_commit= and =is_ancestor= for blame. |
@@ -771,6 +784,8 @@ range, 1-based, the column counted in bytes. The rule is written as
 | =include/compass.cli/app/sync.hpp=               | =sync_environment= and =sync_file=: the corpus sync over the pipeline's steps.     |
 | =include/compass.cli/app/database.hpp=           | =run_sync=, =run_db=, =run_test=, and the syncs at the end of a run and in the edit hook. |
 | =include/compass.cli/app/test_export.hpp=        | =export_campaigns=: reads, renders and writes an environment's test campaigns.   |
+| =tests/app_blames_tests.cpp=                     | =blames= and =--brief= over fixture blame reports, from each owner's environment; =check='s summary of them; a kind that does not surface; =* Open reports= errors; the environment's name and its prefix. |
+| =tests/ops_open_reports_tests.cpp=               | Picking the open reports from parsed pages: owners, open states, order, evidence and the pages that cannot be judged. |
 | =tests/app_sync_tests.cpp=                       | =db init=, =sync=, =--commit=, the syncs of a run and of the hook, =db prune= and =db hooks install=, against a throwaway cluster. |
 | =tests/app_test_export_tests.cpp=                | =test export=: the files it writes, a second export that writes nothing, stable IDs when a note is added, and an unknown environment, against a throwaway cluster. |
 | =src/main.cpp=                                   | The executable.                                                                    |
