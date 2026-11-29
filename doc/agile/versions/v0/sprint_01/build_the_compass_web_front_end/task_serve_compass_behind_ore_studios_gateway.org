@@ -1,0 +1,129 @@
+:PROPERTIES:
+:ID: D6F014EB-CB9F-44D6-B14A-9544B2691943
+:END:
+#+title: Task: Serve compass behind ORE Studio's gateway
+#+description: Run compass.http behind ores.http as its gateway and compass.web inside ores.web on ores.web's session, while compass on its own keeps running with no sign-in, and hand ORE Studio the forwarder and view mapping its side needs.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One compass runs two ways, as the product owner directed on 2026-11-29
+(decision 6 and Views and roles in the story's Decisions).
+
+- *On its own,* with no sign-in: =compass serve= listens on a loopback
+  address with no secret, reads every request through the =team= view, and
+  serves compass.web. compass.http does all but the last today.
+- *Inside ORE Studio,* ores.http is the gateway. It signs the user in with
+  ORE Studio's own machinery, maps the user's roles to a compass view name,
+  and forwards the request to compass.http with the shared secret and the
+  =Compass-View=, =Compass-Subject= and =Compass-Actor= headers.
+  compass.web's pages run inside ores.web on ores.web's session and call
+  compass through ores.http, never directly.
+
+compass needs no new authentication for either; this task makes compass.web
+work under both and proves compass.http keeps the view's documents to itself
+behind a gateway. ORE Studio's side is written down here for ORE Studio's
+product owner, not done from this repository.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Stand up compass.web on the ores.web stack; Serve the OpenAPI document. |
+| Next         | Plan the task once its wait clears. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- compass.web takes its HTTP base as an input and sends no credentials and no =Compass-*= header of its own, so the same build reads =/v1= on compass.http and a prefix under ores.http.
+- On a 401 or 403 compass.web shows the service's message on its own, and calls a function the host supplies when embedded, so ores.web can send the user to sign in.
+- An integration test runs compass.http with =#+serve_secret:= set behind a stand-in gateway that forwards with the secret and the three headers, and shows that a request naming the =knowledge= view finds no sprint page in search, facets, list, read, backlinks, the graph or a link target; that a request without the secret is refused; and that a write without a subject is refused.
+- The same build, with no secret, still refuses a non-loopback =Host= and a cross-site page, as today.
+- Notes hold ORE Studio's side as a hand-off: what ores.http forwards, how it maps roles to views, the =* Views= ORE Studio's =.compass.org= declares and where the secret lives.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+** ORE Studio's side, a hand-off
+
+None of this changes ORE Studio from this repository; ORE Studio's product
+owner decides it.
+
+1. *Forward.* ores.http forwards compass's routes to compass.http, as
+   proposal P3 of Design: aligning the document service with ORE Studio's
+   HTTP and MCP describes: the shared secret and the three caller headers,
+   never the user's token, and =503= with =Retry-After= when compass is down.
+   It reads compass's =/openapi.json= to know the routes and to list them in
+   its own Swagger.
+2. *Map roles to views.* ores.http turns the signed-in user's roles or
+   permissions into one compass view name, for example a developer to
+   =team= and every other user to =knowledge=. The mapping is ORE Studio's
+   data; compass never sees a role.
+3. *Declare the views.* ORE Studio's =.compass.org= gains a =* Views= table
+   with the names the mapping uses; it has none at =main= on 2026-11-29.
+4. *Keep the secret.* The secret is in compass's local settings
+   (=#+serve_secret:=) on the compass host and in ores.http's configuration,
+   never in a repository.
+5. *Mount the pages.* ores.web adds compass.web's package as a dependency and
+   mounts its pages under its own routes, with ores.http's prefix as the HTTP
+   base (Open compass.web from ores.web).
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

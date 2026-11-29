@@ -2,7 +2,7 @@
 :ID: 44146C3F-FE10-4832-9311-7C2A87D17CDC
 :END:
 #+title: Task: Open compass.web from ores.web
-#+description: Make compass.web reachable from ores.web: first an external menu entry, then compass.web's pages as a package ores.web imports behind ores.http, so ORE Studio's Development area can move onto it.
+#+description: Make compass.web reachable from ores.web: first an external menu entry, then compass.web's pages as a package ores.web adds as a dependency and mounts, reading compass through ores.http, so ORE Studio can decommission its own documentation screens.
 #+type: task
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
@@ -21,8 +21,13 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 * Goal
 
 An ORE Studio user reaches compass.web from ores.web's menu, and ores.web
-can show compass.web's pages inside its own shell, reading compass through
-ores.http, with the user's role naming the view.
+shows compass.web's pages inside its own shell, reading compass through
+ores.http on ores.web's session. In TypeScript terms, compass.web is
+consumed the idiomatic way (decision 5 of the story): ores.web adds
+compass.web's package as a dependency and mounts its pages under its own
+routes, as it does with =@ores/org= today. Once they are mounted, every
+documentation screen the inventory lists is decommissioned in ORE Studio
+(decision 8); that removal is ORE Studio's work.
 
 * Status
 
@@ -31,15 +36,15 @@ ores.http, with the user's role naming the view.
 | State        | BACKLOG                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Stand up compass.web on the ores.web stack; ORE Studio's product owner for the ORE side. |
+| Waiting on   | Serve compass behind ORE Studio's gateway; ORE Studio's product owner for the ORE side. |
 | Next         | Plan the task once its wait clears. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
 
 - ores.web's menu has an entry with =external: true= in =projects/ores.web/packages/web/src/shell/areas.ts= that opens compass.web; this change is an ORE Studio pull request, raised from this task.
-- compass.web's pages are published as a package that takes its HTTP base and its link builder as inputs, so ores.web can import it as it imports =@ores/org=, and one page renders inside ores.web's shell in a spike.
-- The way ores.http forwards compass's routes follows proposal P3 of the alignment design.
+- compass.web's pages package is published where ores.web's npm workspace can depend on it, with its HTTP base, its link builder and its 401 or 403 function as inputs, and one page renders inside ores.web's shell in a spike, reading through ores.http.
+- Each row of Inventory ORE Studio's documentation screens has its compass.web page named, so ORE Studio can decommission the screen, the BFF route and =@ores/org= behind it.
 
 * Plan
 

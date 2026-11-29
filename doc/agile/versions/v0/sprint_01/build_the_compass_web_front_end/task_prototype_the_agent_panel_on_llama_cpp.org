@@ -2,7 +2,7 @@
 :ID: 297D358B-46FD-4793-BAC3-6B48D84F4DCD
 :END:
 #+title: Task: Prototype the agent panel on llama.cpp
-#+description: Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass serve and citing documents, for the product owner to sign off the model, the loop and the panel.
+#+description: Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel.
 #+type: task
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
@@ -20,14 +20,16 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A prototype under =doc/prototypes/compass_web_agent/= is a chat panel that
+A prototype at =doc/prototypes/web/agent-panel/= is a chat panel that
 answers questions about this repository's documents with a local model served
-by llama.cpp's =llama-server=. The loop searches =compass serve= itself, as ORE
+by llama.cpp's =llama-server=. The loop searches compass.http itself, as ORE
 Studio's investigation into answering from its knowledge base concluded (the
 model is not trusted to decide to search or to write a link), hands the model
 the matching sections with their heading paths, streams the answer, and cites
-each document as a link the shell opens. The product owner signs off the
-model, the loop and the panel.
+each document as a link the shell opens. A prototype has no backend (decision
+7), so the panel replays answers recorded from a real run; the run itself is
+the task's evidence. The product owner signs off the model, the loop and the
+panel, and decides where the loop runs (decision 4, still open).
 
 * Status
 
@@ -42,10 +44,11 @@ model, the loop and the panel.
 
 * Acceptance
 
-- A README in the prototype states the =llama-server= build, the model file and its checksum, and the command that starts it; nothing reaches the network beyond localhost.
-- Ten questions about compass's own documents, kept beside the prototype with the documents each should cite, are asked; each answer, its citations, the time to the first token and the tokens per second are recorded in Measurements.
+- The panel is built exactly as ORE Studio's =doc/prototypes/index.org= at =main= says (decision 7), as Prototype the shell and the document view lists it, with a design note at =doc/prototypes/web/agent-panel.org= and a row in =doc/prototypes/web/index.org=. It replays recorded answers token by token, so it opens with no model and no server.
+- The run that recorded them is a script under the task's =evidence/= folder with a README stating the =llama-server= build, the model file and its checksum, and the command that starts it; nothing reaches the network beyond localhost.
+- Ten questions about compass's own documents, kept beside the script with the documents each should cite, are asked; each answer, its citations, the time to the first token and the tokens per second are recorded in Measurements.
 - Every citation opens the cited document at its heading.
-- *Sign-off:* the product owner approves the model, where the loop runs and the panel; the choice goes into the story's Decisions (open decision 4).
+- *Sign-off:* the product owner approves the model, where the loop runs and the panel; the choice goes into the story's Decisions (decision 4).
 
 * Plan
 

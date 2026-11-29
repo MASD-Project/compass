@@ -2,7 +2,7 @@
 :ID: 2733BFA3-FD64-49F9-838F-47F85A4125CA
 :END:
 #+title: Task: Show the sprint board, its stories and its tasks
-#+description: Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the story view and the task view, read-only.
+#+description: Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only.
 #+type: task
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
@@ -21,8 +21,8 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 * Goal
 
 A developer opens the board of the environment's present sprint, or of an
-earlier one, sees its stories by state with each story's task progress, and
-opens a story or a task to see its goal, status, tasks and scenarios.
+earlier one, sees its stories by state with each story's task progress, sees
+the backlog, and opens a story or a task to see its goal, status, tasks and scenarios.
 
 * Status
 
@@ -38,7 +38,7 @@ opens a story or a task to see its goal, status, tasks and scenarios.
 * Acceptance
 
 - The board reads =GET /v1/{environment}/sprint=; a route the views need and the service lacks is added to compass's operation models and generated, not written by hand in the client.
-- The board, story and task views match the signed-off prototype; nothing in them writes a document.
+- The board, backlog, story and task views match the signed-off prototype; nothing in them writes a document.
 - The board marks which environment it shows, so a worktree's board is never mistaken for =main='s.
 - A Playwright test opens this repository's board and a story from it.
 

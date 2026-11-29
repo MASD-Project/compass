@@ -2,7 +2,7 @@
 :ID: 281DE720-C8FB-4437-8566-B70FE068FB7C
 :END:
 #+title: Task: Read a document in the browser
-#+description: Add the document view: a document by its :ID: with its metadata, its body rendered by the route signed off, links that open inside compass.web, stable heading anchors and backlinks.
+#+description: Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks.
 #+type: task
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
@@ -23,6 +23,9 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 A developer opens any document by its =:ID:= and reads it with its
 metadata; links to other documents open inside compass.web, headings have
 anchors a link can point at, and the documents that link here are listed.
+compass makes no HTML (decision 2 of the story): compass.http answers the
+org with the anchors and link targets the server resolved under the caller's
+view, and compass.web renders it in TypeScript with uniorg.
 
 * Status
 
@@ -37,11 +40,12 @@ anchors a link can point at, and the documents that link here are listed.
 
 * Acceptance
 
+- =get_document= answers, beside the org source, the response shape signed off in Prototype the shell and the document view: each heading's stored anchor, each =id:= and =file:= link target resolved under the caller's view (the document's =:ID:=, anchor and title, or nothing when the view does not hold it) and each image's address. The fields are added to the service's operation model and generated; the resolution reuses what the service's HTML path does today.
+- A route reads an image a document shows, under the caller's view, addressed through the document, never by a free path; it is added to the operation models and generated.
+- compass.web renders the body with uniorg, as =@ores/org= does: headings take the server's anchors, a link the view does not hold is plain text, and raw HTML in a document shows as text and never runs. The browser resolves no =:ID:= itself.
 - A document's address is =/docs/{id}#{anchor}=, never a path in the repository.
-- The body renders by the route signed off in Prototype the shell and the document view; =id:= links navigate inside compass.web.
 - Backlinks come from =GET /v1/{environment}/documents/{id}/backlinks=.
-- Images show under the caller's view; a link to a document outside the view is plain text, as the service renders it.
-- A Playwright test opens a story, follows a link to one of its tasks and back through a backlink.
+- A Playwright test opens a story, follows a link to one of its tasks and back through a backlink, and one test reads through the =knowledge= view and sees a sprint link as plain text.
 
 * Plan
 
