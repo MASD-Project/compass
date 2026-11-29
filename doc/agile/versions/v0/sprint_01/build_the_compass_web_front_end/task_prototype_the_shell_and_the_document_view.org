@@ -44,9 +44,9 @@ section. Search the documents in the browser then builds it.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Building the prototype, its snapshots and the browser check on feature/prototype-shell-and-document-view. |
-| Waiting on   | Nothing.                               |
-| Next         | Prove it in headless Chromium and open the pull request. |
+| Now          | In review, awaiting the product owner's sign-off of the shell, the search screen and its result order, and the document response. |
+| Waiting on   | The product owner's sign-off.          |
+| Next         | Record the sign-off in the story's Decisions; Read a document in the browser and Search the documents in the browser build from it. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -100,9 +100,50 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Browser checks passing | 9 of 9 | =CHROMIUM=… evidence/shell_and_reader_browser_check.py=; output in [[file:evidence/shell_and_reader_browser_check.org][the browser check]] | =c02f4ff1= |
+| Requests to a host other than the page's | 0 of 780 | the same, B08 | =c02f4ff1= |
+| Snapshot documents whose parsed headings equal compass's anchors, in order | 111 of 111 | the same, B04 | =c02f4ff1= |
+| Snapshot written | 18 searches, 111 documents, 4 images | =python3 doc/prototypes/web/shell-and-reader/snapshots/snapshot.py= against =compass= synced at 2026-11-29T23:30:20Z | =compass= at =05588abd=; files at =c02f4ff1= |
+| Snapshot size | 3.1 MB in 133 JSON files and 5 images | =du -sh doc/prototypes/web/shell-and-reader/snapshots= | =c02f4ff1= |
+| Prove compass on compass's questions whose answering document comes first | 9 of 15 (11 of all 18 queries) | =python3 doc/prototypes/web/shell-and-reader/snapshots/ranking.py= | =c02f4ff1= |
+| =compass check= diagnostics | 70, as on main once =compass generate= writes the untracked =document_index.tsv=; none in this branch's files | =compass check -C .= with =/home/marco/.local/opt/compass-dev/bin/compass= | =c02f4ff1= |
+| =prototypes= check diagnostics | 0; 1 (=review_cell=) with the row's review cell changed to =nobody=, then restored | =compass check -C . --codec prototypes= | =c02f4ff1= |
+| =vendor/uniorg.js= | 136,294 bytes, SHA-256 =04238f514843977d1f9dabd2ae3a1af2b98b9bb423d09075f22bad2d8deae786= | =vendor/build.sh <scratch dir>= | =c02f4ff1= |
 
 * Notes
+
+- *ORE Studio read.* Main at =14be52e7ab4d30914fbcd7af424c7af57a478d88=, from
+  the remote-tracking ref of =~/Development/OreStudio/ores_dev_brave_hopper=:
+  =doc/prototypes/index.org=, =doc/prototypes/testing/=,
+  =projects/ores.web/packages/web/src/styles.css= and
+  =projects/ores.web/packages/org/=. Nothing there was checked out, fetched
+  or run.
+- *The response shape.* The [[id:261253DD-7963-4C8C-AEF0-24B67B554027][design note]] proposes =body=, =anchors=,
+  =links= (each =id:=, =file:= and =proj:= link once as written, with
+  =target= =null= outside the view) and =images=. No route answers it
+  today; =snapshot.py= assembles it, and the note's table says from what.
+  The anchors come from the HTML answer, the only route that shows them, so
+  Retire the HTML document route must wait for Read a document in the
+  browser to put them in the org answer.
+- *Gaps found.* The search snippet carries =<b>= markup, which is HTML from
+  compass; the HTML answer renders a =proj:= image as its path and a =file:=
+  image at =/files/{path}=, which answers 404; no route serves an image.
+- *Ranking.* A near-empty section often ranks first (a test campaign's /No
+  notes./, a task's empty =Review= or =PRs= table), and inside the right
+  document =See also= often outranks the summary. /zettelkasten/'s answer
+  is not in the first ten sections. The design note lists each.
+- *Raw HTML.* =@ores/org= drops raw HTML in the sanitiser; the prototype
+  turns it into text first, so an export block shows as text as the
+  acceptance asks. No document compass holds has an export block, so a
+  hand-written fixture proves it, and the design note says so.
+- *Static server.* The page fetches its JSON snapshots, which a browser
+  refuses from a file, so it needs a static server, as the published site
+  is. Opened from a file, it says so and gives the command.
+- *The =prototypes= check* was off in =.compass.org=; this task turns it on,
+  which regenerates the check inventory page.
+- *Browser.* The Debian =python3-playwright= has no driver, so the check ran
+  from Playwright 1.65.2 in a scratch virtual environment with the cached
+  =chromium-1248=.
 
 * Test Scenarios
 

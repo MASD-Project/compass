@@ -1,0 +1,99 @@
+:PROPERTIES:
+:ID: 7481B362-7D62-4D73-9F84-B770A8D519B6
+:END:
+#+title: Investigation: the shell and reader prototype in headless Chromium
+#+description: What the shell-and-reader prototype did in headless Chromium on 2026-11-29: the shell, a ranked search opening its document at the heading, every document kind, a link outside the view, raw HTML, and every request it made.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:prototype:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:035104F6-EF08-4889-84DF-F74B1EBBA979][Prototype the shell and the document view]] task in a real browser. It
+was written on 2026-11-29, before the pull request was reviewed.
+
+* Context
+
+The prototype is static: =doc/prototypes/web/shell-and-reader/= with its
+JSON snapshots of the live compass. This page records what a browser does
+with it, so the product owner signs off what was seen working, not what was
+described.
+
+* Methodology
+
+- The snapshots were written by =snapshots/snapshot.py= from the live
+  =compass serve= on =127.0.0.1:8433=, environment =compass=, synced at
+  2026-11-29T23:30:20Z from main at =05588abd=. The script sent only GETs.
+  The live service was not restarted and no write route was called.
+- [[file:shell_and_reader_browser_check.py][shell_and_reader_browser_check.py]] serves the prototype's folder with
+  Python's =http.server= on a free loopback port it starts and stops itself,
+  and drives Playwright 1.65.2's headless Chromium (the cached
+  =chromium-1248= build, named by =CHROMIUM=) at 1440 by 900. It records
+  every request, every page error and every response of 400 or more across
+  all the pages it opens.
+- It ran on =feature/prototype-shell-and-document-view= at =c02f4ff1=.
+
+#+begin_src sh
+CHROMIUM=$HOME/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome \
+  python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/shell_and_reader_browser_check.py
+#+end_src
+
+* Findings
+
+#+begin_example
+PASS	B01	the shell renders	rail ['Search', 'Documents', 'Sprint', 'Testing', 'Graph', 'Agent'], 18 environments in the picker
+PASS	B02	a search ranks its results and a result opens its document at its heading	10 sections in falling rank; the first result opens index.html?screen=doc&id=9C7D654B-204C-5C4A-B0F8-76F5496DB307#notes at 'Notes', y=385; technical space opens at 'Projecting into many technical spaces', y=72
+PASS	B03	every document kind renders with compass's anchors	story 24 anchors; task 10 anchors; knowledge 6 anchors; images 17 anchors; 4 images loaded; a missing image shows its path
+PASS	B04	every snapshot document's headings take compass's anchors in order	111 snapshot documents, each heading carries compass's anchor
+PASS	B05	a link outside the view shows as plain text	under knowledge, Handle a hotfix is plain text and Agile process a link; under team both are links
+PASS	B06	an export html block shows as text and never runs	the export block, the inline snippet and the prose show as text; nothing ran
+PASS	B07	the light palette applies	light palette
+PASS	B08	no request leaves the page's own origin	780 requests, all to http://127.0.0.1:57175
+PASS	B09	the pages raise no errors	no page error and no console error
+PASS: 0 failed
+#+end_example
+
+- B02 opens the first result of /serve the documents/, a test campaign's
+  =Notes= section near the foot of its page, so the heading lands at y=385
+  with the page scrolled to its end; the check accepts that and also opens
+  /technical space/, whose section lands at the top.
+- B04 matters most for the response shape: for all 111 documents in the
+  snapshot, the headings uniorg parsed are exactly as many as the anchors
+  compass sent, in the same order, so giving the n-th heading the n-th
+  anchor holds on this corpus.
+- B06 reads =window.rawHtmlRan=, which every piece of raw HTML in the
+  fixture would set if it ran, after hovering the inline snippet, and finds
+  no =script=, =img=, =style= or event attribute in the article.
+
+The screenshots are in =shell_and_reader/=:
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:shell_and_reader/01_search_home.png][01_search_home]] | The shell and the search screen's home: the query box and the snapshot's queries |
+| [[file:shell_and_reader/02_search_results.png][02_search_results]] | /serve the documents/ by document: the answering story third, marked |
+| [[file:shell_and_reader/03_search_by_section.png][03_search_by_section]] | /prototype the shell/ by section, with each rank: the empty =PRs= table first |
+| [[file:shell_and_reader/04_search_result_opened.png][04_search_result_opened]] | The first result opened at its =Notes= heading |
+| [[file:shell_and_reader/04_search_result_opened_mid_page.png][04_search_result_opened_mid_page]] | /technical space/'s first result opened at its heading |
+| [[file:shell_and_reader/05_doc_story.png][05_doc_story]] | A story, with its outline and what links to it |
+| [[file:shell_and_reader/05_doc_task.png][05_doc_task]] | A task |
+| [[file:shell_and_reader/05_doc_knowledge.png][05_doc_knowledge]] | A knowledge page with a table and a source block, through =team= |
+| [[file:shell_and_reader/05_doc_images.png][05_doc_images]] | The release notes, whose charts are images |
+| [[file:shell_and_reader/05_doc_images_charts.png][05_doc_images_charts]] | The charts rendered from their snapshot addresses |
+| [[file:shell_and_reader/06_doc_knowledge_view.png][06_doc_knowledge_view]] | The knowledge page through =knowledge=: /sprint/ and /Handle a hotfix/ as plain text |
+| [[file:shell_and_reader/07_doc_raw_html.png][07_doc_raw_html]] | The raw HTML fixture, every piece shown as text |
+| [[file:shell_and_reader/08_doc_task_light.png][08_doc_task_light]] | The task in the light palette |
+| [[file:shell_and_reader/09_doc_response.png][09_doc_response]] | The story's response, as the design note proposes it |
+
+* Conclusions
+
+The prototype renders the story, the task, the knowledge page, the page
+with images and the raw HTML fixture from their org with uniorg; a search
+result opens its document at its heading; a link outside the view is text;
+raw HTML never runs; and the page asks nothing of any host but its own.
+
+* Recommendations
+
+None for the prototype. The ranking it shows is the server's, and the design
+note lists what the search snapshots show for Search the documents in the
+browser to weigh.
