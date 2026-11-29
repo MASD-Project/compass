@@ -95,16 +95,6 @@ void write_sync(std::ostream& to, const sync_report& r, bool steps) {
 }
 
 /**
- * @brief The compass a git hook runs: compass-ng from PATH when it is
- * there, as an install puts it, else this binary.
- */
-std::string hook_program() {
-    if (platform::process::find_program("compass-ng"))
-        return "compass-ng";
-    return platform::process::executable_path().generic_string();
-}
-
-/**
  * @brief The directory git runs the hooks of @p checkout from, as git
  * rev-parse --git-path hooks names it, so core.hooksPath and linked
  * worktrees are followed.
@@ -128,18 +118,24 @@ fs::path hooks_dir(const fs::path& checkout) {
 int install_hooks(const fs::path& checkout, std::ostream& out,
     std::ostream& err) {
     const auto dir = hooks_dir(checkout);
-    const auto program = hook_program();
-    const auto text = std::format(
-        "#!/bin/sh\n"
-        "{}; it syncs compass's database in the\n"
-        "# background after a checkout, merge or rewrite. Keep this line to "
-        "let a\n"
-        "# later install rewrite the file.\n"
-        "\"{}\" sync -C \"$PWD\" >/dev/null 2>&1 &\n",
-        hook_marker, program);
+    const auto program = hook_program(platform::process::executable_path(),
+        platform::process::find_program("compass-ng"));
+    const std::string_view follows = program == "compass-ng"
+        ? "# compass-ng is looked up on PATH each time the hook runs, so the "
+          "hook runs\n# whatever compass-ng PATH names then.\n"
+        : "";
     int status = exit_success;
     for (const auto name : hook_names) {
         const auto path = dir / name;
+        const auto lines = hook_lines(program, name);
+        const auto text = std::format(
+            "#!/bin/sh\n"
+            "{}; it syncs compass's database in the\n"
+            "# background after a checkout, merge or rewrite. Keep this line "
+            "to let a\n"
+            "# later install rewrite the file.\n"
+            "{}{}",
+            hook_marker, follows, lines);
         std::error_code ec;
         if (fs::exists(path, ec)) {
             std::ifstream is(path, std::ios::binary);
@@ -147,8 +143,8 @@ int install_hooks(const fs::path& checkout, std::ostream& out,
             if (old.find(hook_marker) == std::string::npos) {
                 err << "compass: " << path.generic_string() << " exists and "
                     "is not compass's, so it was left as it is; to sync "
-                    "there too, add this line to it:\n  \"" << program
-                    << "\" sync -C \"$PWD\" >/dev/null 2>&1 &\n";
+                    "there too, add these lines to it:\n"
+                    << lines;
                 status = exit_findings;
                 continue;
             }
@@ -255,6 +251,36 @@ int prune(const types::invocation& i, std::ostream& out) {
     return exit_success;
 }
 
+}
+
+std::string hook_program(const fs::path& self,
+    const std::optional<fs::path>& on_path) {
+    std::error_code ec;
+    if (on_path && (self.empty() || fs::equivalent(*on_path, self, ec)))
+        return "compass-ng";
+    if (self.empty())
+        throw std::runtime_error("the system cannot name this compass's "
+            "executable and no compass-ng is on PATH, so a git hook would "
+            "have no compass to run; fix: install compass with "
+            "build/scripts/install_compass.sh so compass-ng is on PATH, then "
+            "run compass db hooks install again");
+    return self.generic_string();
+}
+
+std::string hook_lines(std::string_view program, std::string_view hook) {
+    std::string quoted = "'";
+    for (const char c : program) {
+        if (c == '\'')
+            quoted += "'\\''";
+        else
+            quoted += c;
+    }
+    quoted += '\'';
+    return std::format(
+        "compass_log=\"$(git rev-parse --git-dir 2>/dev/null)/"
+        "compass-sync-{}.log\" ||\n"
+        "    compass_log=/dev/null\n"
+        "{} sync -C \"$PWD\" >\"$compass_log\" 2>&1 &\n", hook, quoted);
 }
 
 int run_db(const types::invocation& i, std::ostream& out,

@@ -21,7 +21,9 @@
 #define COMPASS_CLI_APP_DATABASE_HPP
 
 #include <filesystem>
+#include <optional>
 #include <ostream>
+#include <string>
 #include <string_view>
 #include "compass.cli/types/options.hpp"
 
@@ -49,6 +51,29 @@ int run_sync(const types::invocation& i, std::ostream& out,
  */
 int run_test(const types::invocation& i, std::ostream& out,
     std::ostream& err);
+
+/**
+ * @brief The compass a git hook runs: compass-ng, looked up on PATH each
+ * time the hook runs, when @p on_path, the compass-ng PATH names now, is
+ * this binary @p self, as an install puts it; else @p self by its path, so
+ * a hook never runs another compass than the one that installed it. When
+ * the system cannot name @p self, which is then empty, compass-ng when
+ * PATH has one.
+ * @throws std::runtime_error when @p self is empty and PATH has no
+ * compass-ng.
+ */
+[[nodiscard]] std::string hook_program(const std::filesystem::path& self,
+    const std::optional<std::filesystem::path>& on_path);
+
+/**
+ * @brief The lines of the git hook @p hook that run @p program's sync in
+ * the background, @p program single-quoted for sh, leaving the sync's
+ * output in compass-sync-<hook>.log in the git directory, one log per hook
+ * so hooks that run at once do not write the same file, or in /dev/null
+ * when git cannot name the git directory.
+ */
+[[nodiscard]] std::string hook_lines(std::string_view program,
+    std::string_view hook);
 
 /**
  * @brief The sync at the end of a run over the worktree @p checkout. Does
