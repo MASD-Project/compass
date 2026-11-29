@@ -1,0 +1,103 @@
+:PROPERTIES:
+:ID: 9BDBF276-1240-4001-A9C2-3987CEFFD231
+:END:
+#+title: Task: Retire the HTML document route
+#+description: Remove the html format from GET /v1/{environment}/documents/{id} and the service's call to compass.html's renderer once compass.web renders org in the browser, keeping the heading anchors compass stores.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+compass stops making HTML. The product owner's direction on 2026-11-29
+(decision 2 of the story): "we do not need to generate any HTML at all".
+Once Read a document in the browser renders org in TypeScript, the read
+route =GET /v1/{environment}/documents/{id}= loses its =format= parameter,
+whose default today is =html=, and answers only the org source with the
+anchors and link targets that task adds. The service no longer calls
+=compass.html='s renderer.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Read a document in the browser; the product owner's call on Export HTML identical to Emacs. |
+| Next         | Plan the task once its wait clears. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- =format= and =document_format= leave =get_document_request= and =get_document_response= in the service's =document_queries= model; the route, the MCP tool =get_document= and the OpenAPI document follow by generation. The MCP tool answers the org source, which a model reads as it reads the files.
+- The service's =link_template= and =image_template= settings go, with the =render_html= path in the service; the link resolution it used (heading =:ID:= to document, =file:= link to document, visibility under the view) serves the org response instead.
+- =compass.html='s =heading_anchors= stays: =compass.db= stores the anchors that a search hit, a backlink, an agent citation and compass.web's headings all use.
+- The system model's rows for =compass.http= and =compass.html= say what each does after the change.
+- =compass check --ratchet origin/main= reports no new finding.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+*Recommendation on the renderer.* After this task nothing in the service
+calls =compass.html::ops::render=; its other callers are its tests and the
+=html= stage of =compass-bench=. Export HTML identical to Emacs is the only
+plan that needs it, and the story recommends abandoning that. If the product
+owner abandons it, delete the renderer, its tests and the bench stage in this
+task, leaving =compass.html= with the anchors alone; renaming what is left is
+a separate call.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

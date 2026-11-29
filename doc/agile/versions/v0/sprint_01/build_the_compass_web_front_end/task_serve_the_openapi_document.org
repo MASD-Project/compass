@@ -1,0 +1,108 @@
+:PROPERTIES:
+:ID: E0812EF2-D653-4979-A6D1-79D31D89B1CC
+:END:
+#+title: Task: Serve the OpenAPI document
+#+description: Build compass.http's OpenAPI document from the route declarations its operation models generate and serve it at /openapi.json with a Swagger page at /swagger, as ores.http serves its own.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+compass.http answers =GET /openapi.json= with an OpenAPI document of every
+route and =GET /swagger= with a page that browses it, as ores.http does
+(=projects/ores.http/api/src/net/http_server.cpp= at ORE Studio's =main=).
+The product owner asked for it on 2026-11-29 (decision 6 of the story):
+compass.http must include its own Swagger. The document comes from the route
+declarations generated from the operation models in
+=projects/compass.http/modeling/= (today =projects/compass.serve/modeling/=),
+the same declarations =GET /v1/catalogue= answers, so it cannot drift from the
+routes. Inside ORE Studio, ores.http reads it to forward compass's routes and
+list them.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Rename compass.serve to compass.http. |
+| Next         | Plan the task once its wait clears. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- Every route the router registers is in the document with its method, path, parameters, request body and response schema, summary and tags; a test fails when a route is registered and missing from it.
+- The document validates against the OpenAPI schema of the version ores.http emits, checked in CI.
+- =/swagger= loads nothing from the network: its files ship with compass, so a machine with no internet browses it.
+- Both routes pass the same admission as =/v1/catalogue=: loopback with no secret on its own, the gateway's secret behind ores.http.
+- MCP is unchanged; its tool list already comes from the same declarations.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+*Recommendation:* build the document at run time from the router's registry,
+as ores.http's =endpoint_registry::generate_openapi_json= does. Generate JSON
+codecs and Generate the HTTP and MCP service already copied ORE Studio's route
+registry with its OpenAPI fields (=domain/route.hpp=, =net/router.hpp=:
+summary, description, tags, query parameters, body and response schemas), and
+the routes that fill it are generated from the models. The generator of the
+document and the Swagger page are the missing pieces. A document generated at
+build time from the models would need a second walk of the same models and
+could disagree with what the router serves.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

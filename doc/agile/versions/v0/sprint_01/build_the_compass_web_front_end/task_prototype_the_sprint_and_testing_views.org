@@ -2,7 +2,7 @@
 :ID: 5E34E2ED-23FF-459F-96D5-E3291C34B0C2
 :END:
 #+title: Task: Prototype the sprint and testing views
-#+description: Prototype the sprint board, the story and task views and a test scenario run with screenshots as static pages, starting from ores.web's Development area, for the product owner to sign off the views compass.web builds.
+#+description: Prototype the sprint board, the backlog, the story and task views and a test scenario run with screenshots as static pages, starting from the inventory of ORE Studio's documentation screens, for the product owner to sign off the views compass.web builds.
 #+type: task
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
@@ -20,13 +20,16 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A static prototype under =doc/prototypes/compass_web_sprint/= shows the
+A static prototype at =doc/prototypes/web/sprint-and-testing/= shows the
 present sprint of this repository as a kanban board (stories by state, each
-card with its task progress), a story view (goal, status, tasks, scenarios and
-their testing state) and a task view, and walks one test scenario step by step
-with a pasted screenshot. It starts from ORE Studio's Development area (the
-board, backlog and QA runner its sprint 27 built) and from ORE Studio's
-=doc/prototypes/testing/=, rather than designing them again.
+card with its task progress), a backlog view, a story view (goal, status,
+tasks, scenarios and their testing state) and a task view, and walks one test
+scenario step by step with a pasted screenshot. Every documentation screen of
+ORE Studio moves to compass.web (decision 8 of the story), so the prototype
+starts from the screens Inventory ORE Studio's documentation screens lists
+(ores.web's board, backlog and QA runner from ORE Studio's sprint 27) and
+from ORE Studio's =doc/prototypes/testing/=, rather than designing them
+again.
 
 * Status
 
@@ -35,15 +38,16 @@ board, backlog and QA runner its sprint 27 built) and from ORE Studio's
 | State        | BACKLOG                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Work in flight to settle; product owner direction: start once it has. |
+| Waiting on   | Inventory ORE Studio's documentation screens. |
 | Next         | Plan the task once its wait clears. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
 
-- The board, story and task views read the shapes of =GET /v1/{environment}/sprint= and the runner those of =GET /v1/{environment}/testing= and the run routes, from a running =compass serve= or a committed snapshot.
-- Each difference from ores.web's Development area is listed in Notes with its reason.
-- *Sign-off:* the product owner approves the views, and says which of ores.web's board, backlog and charts compass.web takes over (open decision 8).
+- Built exactly as ORE Studio's =doc/prototypes/index.org= at =main= says (decision 7), as Prototype the shell and the document view lists it, with a design note at =doc/prototypes/web/sprint-and-testing.org= and a row in =doc/prototypes/web/index.org=.
+- The board, backlog, story and task views read the shapes of =GET /v1/{environment}/sprint= and the runner those of =GET /v1/{environment}/testing= and the run routes, from JSON snapshots written from a running compass by a script kept beside the prototype.
+- Each screen of the inventory that this story replaces appears, and each difference from ores.web's version is listed in the design note with its reason.
+- *Sign-off:* the product owner approves the views.
 
 * Plan
 

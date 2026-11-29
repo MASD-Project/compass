@@ -2,7 +2,7 @@
 :ID: 035104F6-EF08-4889-84DF-F74B1EBBA979
 :END:
 #+title: Task: Prototype the shell and the document view
-#+description: Prototype compass.web's shell and a document view as static pages on ores.web's design tokens, rendering the same documents from compass's HTML and from org parsed in TypeScript, for the product owner to sign off the look and the rendering route.
+#+description: Prototype compass.web's shell and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look and the document response.
 #+type: task
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
@@ -20,13 +20,17 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A static prototype under =doc/prototypes/compass_web_shell/= shows
+A static prototype at =doc/prototypes/web/shell-and-reader/= shows
 compass.web's shell (top bar with the environment picker, a left rail with
 Search, Documents, Sprint, Testing, Graph and Agent, a content pane) in
-ores.web's look, and opens real documents of this repository two ways side by
-side: as the HTML =GET /v1/{environment}/documents/{id}= returns, and as org
-parsed in the browser with uniorg, as ORE Studio's =@ores/org= does. The
-product owner signs off the shell's layout and decides open decision 2.
+ores.web's look, and renders real documents of this repository from their org
+in the browser with uniorg, as ORE Studio's =@ores/org= does. compass makes no
+HTML (decision 2 of the story), so the prototype reads what compass.http would
+answer for a document under that decision: the org source, the heading
+anchors compass stores, every =id:= and =file:= link target resolved under
+the caller's view, and the address of every image. The browser resolves no
+=:ID:= itself. The product owner signs off the shell and that response shape,
+which Read a document in the browser then builds.
 
 * Status
 
@@ -41,10 +45,11 @@ product owner signs off the shell's layout and decides open decision 2.
 
 * Acceptance
 
-- The prototype is plain HTML, CSS and JavaScript under =doc/prototypes/compass_web_shell/=, with its design tokens copied from ORE Studio's =projects/ores.web/packages/web/src/styles.css=, and is listed in =doc/prototypes/index.org=.
-- It reads a running =compass serve= on this repository, or a JSON snapshot of its answers committed beside it, and opens at least a story, a task, a knowledge page with a table and a source block, and a page with images.
-- The same five documents render both ways side by side; =id:= links and heading anchors work in both, and the differences are listed in the task's Notes.
-- *Sign-off:* the product owner approves the shell's layout and navigation and picks the rendering route; the choice goes into the story's Decisions.
+- Built exactly as ORE Studio's =doc/prototypes/index.org= at =main= says (decision 7): =index.html=, with =prototype.css= and =prototype.js= when needed; plain HTML, CSS and JavaScript with no framework, no build step and no backend; variants and states switched by query parameters; design tokens copied from =projects/ores.web/packages/web/src/styles.css=; a design note at =doc/prototypes/web/shell-and-reader.org= stating what it argues, its variants and states, what is fake, where the code lives and the verdict; a row in the group page =doc/prototypes/web/index.org= with its review cell =none=; and the group in =doc/prototypes/index.org=, which this first prototype creates. compass's =prototypes= check passes on this repository.
+- uniorg ships beside the prototype as one pre-built browser file, with its version and licence in the design note, because a prototype has no build step; nothing loads from a CDN.
+- The documents are JSON snapshots beside the prototype, written from a running compass by a script kept with them, in the response shape the design note proposes: =body= (org source), =anchors= (each heading's anchor in document order), =links= (each link as written, with the document's =:ID:=, anchor and title when the caller's view holds it, or nothing when it does not) and =images= (each image path as written, with its address).
+- It opens at least a story, a task, a knowledge page with a table and a source block, and a page with images. Every heading carries compass's stored anchor; a link to a document outside the view (read through =knowledge=) shows as plain text; raw HTML in a document (an =#+begin_export html= block) shows as text and never runs.
+- *Sign-off:* the product owner approves the shell's layout and navigation and the response shape; both go into the story's Decisions.
 
 * Plan
 
