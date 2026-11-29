@@ -485,11 +485,19 @@ TEST_CASE("the gates refuse a route that answers no tool and writes or answers a
                     .caller(domain::caller_need::view)
                     .handler(handler)
                     .build());
+    r.add_route(r.get("/z")
+                    .catalogue("get_z", "documents", "service", true)
+                    .no_tool()
+                    .caller(domain::caller_need::subject)
+                    .handler(handler)
+                    .build());
     const auto refused = joined(r.uncatalogued());
-    CHECK_THAT(refused, ContainsSubstring("POST /x states that it answers no tool, and its "
-                                          "method changes something"));
+    CHECK_THAT(refused, ContainsSubstring("POST /x states that it answers no tool, and it "
+                                          "writes or its method changes something"));
     CHECK_THAT(refused, ContainsSubstring("GET /y states that it answers no tool, and also a "
                                           "tool call"));
+    CHECK_THAT(refused, ContainsSubstring("GET /z states that it answers no tool, and it "
+                                          "writes or its method changes something"));
 }
 
 TEST_CASE("compass serves its OpenAPI document and Swagger UI with no network",

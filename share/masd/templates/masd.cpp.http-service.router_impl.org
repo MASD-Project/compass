@@ -26,8 +26,9 @@ two body rules, which no longer name a stream; the transport, which ORE
 Studio's work in progress exempts from the write gate as this copy does; and
 the gate that every route but a transport, or one that states it answers no
 tool, answers a tool call, which is compass's own, as is the gate that a
-route which answers no tool changes nothing and answers no tool call. The comment on route specificity states the rule with a
-compass route, not ORE Studio's BFF and its parties routes.
+route which answers no tool neither writes, nor changes something by its
+method, nor answers a tool call. The comment on route specificity states the
+rule with a compass route, not ORE Studio's BFF and its parties routes.
 
 * Context
 
@@ -416,9 +417,9 @@ std::vector<std::string> router::uncatalogued() const {
                           route.catalogue.tool);
         if (route.catalogue.answers_no_tool && route.tool_call)
             out.push_back(name + " states that it answers no tool, and also a tool call");
-        if (route.catalogue.answers_no_tool && changes)
-            out.push_back(name + " states that it answers no tool, and its method changes "
-                                 "something");
+        if (route.catalogue.answers_no_tool && (changes || route.catalogue.writes))
+            out.push_back(name + " states that it answers no tool, and it writes or its "
+                                 "method changes something");
         // A tool names one operation, so two routes may not share one.
         const auto [it, fresh] = first_with_tool.emplace(route.catalogue.tool, name);
         if (!fresh)

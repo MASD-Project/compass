@@ -390,9 +390,9 @@ std::vector<std::string> router::uncatalogued() const {
                           route.catalogue.tool);
         if (route.catalogue.answers_no_tool && route.tool_call)
             out.push_back(name + " states that it answers no tool, and also a tool call");
-        if (route.catalogue.answers_no_tool && changes)
-            out.push_back(name + " states that it answers no tool, and its method changes "
-                                 "something");
+        if (route.catalogue.answers_no_tool && (changes || route.catalogue.writes))
+            out.push_back(name + " states that it answers no tool, and it writes or its "
+                                 "method changes something");
         // A tool names one operation, so two routes may not share one.
         const auto [it, fresh] = first_with_tool.emplace(route.catalogue.tool, name);
         if (!fresh)
