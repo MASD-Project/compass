@@ -39,9 +39,9 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. The product owner answered seven of the eight open decisions on 2026-11-29 and accepted Possibly missed; where the agent's loop runs is still open. The views design awaits sign-off. Rename compass.serve to compass.http is in review. |
+| Now           | Captured with its tasks. The product owner answered seven of the eight open decisions on 2026-11-29 and accepted Possibly missed; where the agent's loop runs is still open. The views design awaits sign-off. Rename compass.serve to compass.http merged in #227. |
 | Waiting on    | Work in flight to settle; product owner direction: start once it has. |
-| Next          | Rename compass.serve to compass.http, then the inventory of ORE Studio's documentation screens and the four prototypes. |
+| Next          | Serve the OpenAPI document, then the inventory of ORE Studio's documentation screens and the four prototypes. |
 | Last touched  | 2026-11-29 |
 
 * Acceptance
@@ -91,7 +91,7 @@ its own documentation screens in its favour.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:FBB18A45-1709-48E0-8853-05C5796379B8][Rename compass.serve to compass.http]] | STARTED | | | Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way. |
+| [[id:FBB18A45-1709-48E0-8853-05C5796379B8][Rename compass.serve to compass.http]] | DONE | | | Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way. |
 | [[id:E0812EF2-D653-4979-A6D1-79D31D89B1CC][Serve the OpenAPI document]] | BACKLOG | | | Build compass.http's OpenAPI document from the route declarations its operation models generate and serve it at /openapi.json with a Swagger page at /swagger, as ores.http serves its own. |
 | [[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's documentation screens]] | BACKLOG | | | List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind. |
 | [[id:035104F6-EF08-4889-84DF-F74B1EBBA979][Prototype the shell and the document view]] | BACKLOG | | | Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response. |
