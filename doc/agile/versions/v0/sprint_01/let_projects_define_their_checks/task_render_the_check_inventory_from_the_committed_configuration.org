@@ -8,7 +8,7 @@
 #+filetags: :let_projects_define_their_checks:sprint_01:v0:
 #+owner: marco
 #+branch: feature/render-check-inventory-from-checked-in-config
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/216
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -39,7 +39,7 @@ what the page says.
 |--------------+----------------------------------------|
 | State        | STARTED |
 | Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |
-| Now          | Fix and test on the branch, in review. |
+| Now          | Fix and test in review in #216. |
 | Waiting on   | Review of the pull request. |
 | Next         | Merge; then #214 and #215 regenerate the page with compass generate. |
 | Last touched | 2026-11-29 |
@@ -102,7 +102,7 @@ committed ones, which is the code before this task.
 
 | PR | Title |
 |----+-------|
-| | |
+| [[https://github.com/MASD-Project/compass/pull/216][#216]] | [cli] Render the check inventory from the committed configuration |
 
 * Review
 
