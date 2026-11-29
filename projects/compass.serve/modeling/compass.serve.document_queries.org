@@ -82,7 +82,8 @@ Only documents in this state.
 :cpp_type: std::optional<std::string>
 :END:
 
-Only documents of this sprint.
+Only documents of this sprint, named by its =:ID:=, its title or its
+directory, as =get_sprint_state= names it.
 
 *** level
 :PROPERTIES:
