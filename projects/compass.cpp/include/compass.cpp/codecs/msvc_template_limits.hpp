@@ -42,8 +42,8 @@ namespace compass::cpp::codecs {
  * names a file of the checkout, by the includer's directory or by its path
  * below an include directory, each header once and after the headers it
  * includes. Counting every binding of every operator| chain in that order,
- * MSVC fails at the first that is the budget-th of the unit or later and
- * the length-th of its chain or later. Rule unit_over_budget: a unit
+ * MSVC fails at the first that is binding budget of the unit or later and
+ * binding length of its chain or later. Rule unit_over_budget: a unit
  * reaches that binding, reported on the line MSVC names, two bindings
  * before it. Rule struct_over_budget: one chain is longer than the widest
  * MSVC compiled alone, 600; it ran out of heap on 1,000. Each such chain

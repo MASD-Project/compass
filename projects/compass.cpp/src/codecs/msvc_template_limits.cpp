@@ -47,9 +47,9 @@ namespace ct = compass::codec::types;
 namespace pt = compass::platform::text;
 
 constexpr std::array<ct::rule, 3> rules{{
-    {"unit_over_budget", "No translation unit applies a column binding that "
-        "is at least the budget-th of the unit and the length-th of its "
-        "operator| chain: MSVC stops there with C1202."},
+    {"unit_over_budget", "No translation unit reaches a column binding "
+        "that is binding budget of the unit or later and binding length of "
+        "its operator| chain or later: MSVC stops there with C1202."},
     {"struct_over_budget", "No operator| column list is longer than the "
         "widest one MSVC was measured to compile alone."},
     {"bad_option", "budget, length, widest and batch are whole numbers.",
