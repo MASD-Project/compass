@@ -220,8 +220,12 @@ std::expected<types::options, std::vector<std::string>> options_of(
             settings.set(n, codec::types::enabled_key,
                 std::ranges::contains(i.only, n) ? "true" : "false");
     }
+    // The inventory page is committed, so it states what the checked-in
+    // configuration enables; --set and --codec would make it drift.
+    const auto committed = config::settings_of(config::resolve(codecs(),
+        i.checkout, i.checkout / config::repository_file_name, *file, {}));
     settings.set("check_inventory", app::inventory_option,
-        app::inventory_of(codecs(), *checks, settings));
+        app::inventory_of(codecs(), *checks, committed));
     auto exceptions = file->exceptions;
     codec::ops::append(exceptions, std::move(checks->exceptions));
     return types::options{.which = i.which,
