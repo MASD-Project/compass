@@ -120,6 +120,8 @@ about 10.
 | Sections matched, last and fallback against exclude | the same as before for both; exclude drops "release notes" from 991 to 926, "market data" from 5,354 to 5,181 | as above | as above |
 | Warm latency of a 20-hit page, two passes each, interleaved | median 10.1 and 11.5 ms before, 10.7 and 12.1 ms with last; p95 114.5 and 129.6 ms before, 117.2 and 131.2 ms with last; 125 queries a pass, load average 10 to 15 | as above | as above |
 | =a heading with no text of its own ranks below a section with text= | fails on =d216d116=, 5 of 7 assertions; passes with the fix | =compass.db.tests= | as above |
+| The full test suite, origin/main merged | 1973 of 1973 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =48633841= |
+| =compass check --ratchet --no-blame= | 0 new diagnostics, 70 excused at the merge base =d216d116= | the command | =48633841= |
 
 * Notes
 
@@ -204,6 +206,7 @@ via its "Verifies task" field.
 | PR | Title |
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/180][#180]] | Search the corpus: query layer, filters, facets and a measured ranking |
+| [[https://github.com/MASD-Project/compass/pull/209][#209]] | [db] Rank headings with no text below the sections with text |
 
 * Review
 
