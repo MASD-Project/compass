@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -35,12 +35,12 @@ ORE Studio's models and data alone.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |
-| Now          | Built and verified on a copy of ORE Studio's main; in review. |
-| Waiting on   | Review.                                |
-| Next         | Merge; ORE Studio adds the Value set entities table and names curve_sections_wiring in its :CODEC:. |
-| Last touched | 2026-11-22                               |
+| Now          | Merged in #183 and released in v0.0.13. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -125,3 +125,6 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Merged in #183 on 2026-11-22. ORE Studio adds the Value set entities table
+and names =curve_sections_wiring= in its =:CODEC:=.

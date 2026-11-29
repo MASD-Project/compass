@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,12 +31,12 @@ every page a codec targets must be renameable without a compass change.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE                                |
 | Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |
-| Now          | The codecs find their pages by the :ID: an option names; the pull request is open. |
-| Waiting on   | Review of the pull request.            |
-| Next         | ORE Studio sets the options, from the handoff, when it takes the build. |
-| Last touched | 2026-11-22                               |
+| Now          | Merged in #172 and released in v0.0.13. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -119,3 +119,6 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Merged in #172 on 2026-11-22. ORE Studio sets the options when it takes
+the build.

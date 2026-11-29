@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :sprint_01:v0:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-11-29
 #+environment:
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -34,12 +34,12 @@ check carries no exception rows.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                                |
+| State         | DONE                                |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Built: the codec, its tests, and ORE Studio's draft check document, proved on a copy of ORE Studio's tree. |
-| Waiting on    | Review of the pull request.            |
-| Next          | Release, then ORE Studio adds the check document and enables the codec. |
-| Last touched  | 2026-11-22                             |
+| Now           | Done. The codec is merged in #171 and released in v0.0.13. |
+| Waiting on    | Nothing. |
+| Next          | Nothing. |
+| Last touched  | 2026-11-29 |
 
 * Acceptance
 
@@ -59,7 +59,7 @@ check carries no exception rows.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:9319FA44-5C0E-466A-A40E-3CC1DE2954D8][Build the knowledge titles codec]] | STARTED | 2026-11-22 | | The knowledge_titles check codec, its tests, and the check document ORE Studio adopts, proved on a copy of ORE Studio's tree. |
+| [[id:9319FA44-5C0E-466A-A40E-3CC1DE2954D8][Build the knowledge titles codec]] | DONE | 2026-11-22 | 2026-11-22 | The knowledge_titles check codec, its tests, and the check document ORE Studio adopts, proved on a copy of ORE Studio's tree. |
 
 * Decisions
 
