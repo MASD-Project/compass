@@ -35,7 +35,7 @@ write the operation models of Serve the documents' endpoints and tools, as
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |
-| Now          | Started early: four operation models in =projects/compass.serve/modeling/= cover every endpoint and tool of the design and of the alignment design, with the review of #193 addressed and two committed checks holding them. |
+| Now          | Started early: four operation models in =projects/compass.http/modeling/= cover every endpoint and tool of the design and of the alignment design, with the review of #193 addressed and two committed checks holding them. |
 | Waiting on   | [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]], for the feature pages of the new properties. |
 | Next         | The product owner reviews the models and the gaps under Notes. |
 | Last touched | 2026-11-29 |

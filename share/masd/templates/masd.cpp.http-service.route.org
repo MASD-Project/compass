@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -24,7 +24,7 @@ The authentication position, requires_auth, auth_declared and
 required_roles, is caller_need caller and caller_declared: what the gateway
 must present. input_schema is added, the JSON Schema of everything the
 route's tool takes. query_param has items, the type of each value of an
-array-valued parameter. sink and rate_policy are left out: compass.serve's
+array-valued parameter. sink and rate_policy are left out: compass.http's
 server reads every body into a string and has no rate limiter. No export
 macro.
 

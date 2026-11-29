@@ -137,7 +137,7 @@ jobs:
     name: service-model-checks
     needs: guard
     if: needs.guard.outputs.should_build == 'true'
-    # compass.serve's models are the source of its messages, and compass.db's
+    # compass.http's models are the source of its messages, and compass.db's
     # structs are what the service reads. The two scripts hold the models to
     # those structs and to the binding rules, with no build, so a model that
     # drifts fails here in seconds. Python -I ignores the environment and the
@@ -268,7 +268,7 @@ jobs:
           node-version: 22
 
       - name: Fetch the MCP conformance runner
-        # compass.serve.tests runs the runner from npx's cache with --offline,
+        # compass.http.tests runs the runner from npx's cache with --offline,
         # and skips its test when the runner is not there.
         run: npx --yes @modelcontextprotocol/conformance@0.1.16 list > /dev/null
 

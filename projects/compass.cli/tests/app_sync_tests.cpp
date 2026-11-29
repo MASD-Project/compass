@@ -38,7 +38,7 @@
 #include "compass.platform/process/environment.hpp"
 #include "compass.platform/process/executable.hpp"
 #include "compass.platform/process/run_program.hpp"
-#include "compass.serve/ops/views.hpp"
+#include "compass.http/ops/views.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
 #include "scoped_git_repo.hpp"
 
@@ -236,22 +236,22 @@ TEST_CASE("the edit hook syncs the one file it names", "[app][sync]") {
 
 TEST_CASE("compass serve's sync route syncs the checkout's environment as "
     "compass sync does, and no other", "[app][sync][serve]") {
-    namespace serve = compass::serve;
+    namespace http = compass::http;
     const synced_repo s;
     const auto local = config::read_local_settings(s.repo.checkout());
     REQUIRE(local);
-    serve::app::connection_pool pool(s.database);
-    serve::types::settings settings;
-    settings.views = serve::ops::default_views();
+    http::app::connection_pool pool(s.database);
+    http::types::settings settings;
+    settings.views = http::ops::default_views();
     settings.local_view = "team";
     settings.local_subject = "dev";
-    serve::app::service service(settings, pool,
+    http::app::service service(settings, pool,
         app::environment_sync_of(s.repo.checkout(), *local, 2));
-    serve::net::router router;
+    http::net::router router;
     service.add_write_routes(router);
     const auto post = [&](const std::string& target) {
-        serve::domain::http_request req;
-        req.method = serve::domain::http_method::post;
+        http::domain::http_request req;
+        req.method = http::domain::http_method::post;
         req.target = target;
         req.headers["host"] = "localhost";
         REQUIRE_FALSE(service.admit(req));
@@ -268,7 +268,7 @@ TEST_CASE("compass serve's sync route syncs the checkout's environment as "
     const auto synced = post("/v1/checkout/sync");
 
     INFO(synced.body);
-    CHECK(synced.status == serve::domain::http_status::ok);
+    CHECK(synced.status == http::domain::http_status::ok);
     CHECK_THAT(synced.body, ContainsSubstring("\"environment\":\"checkout\"") &&
         ContainsSubstring("\"placed\":4") &&
         ContainsSubstring("\"loaded\":4"));
@@ -280,11 +280,11 @@ TEST_CASE("compass serve's sync route syncs the checkout's environment as "
     s.repo.write("doc/task_c.org", "#+title: Task: c\n#+type: task\n");
     s.repo.git("add doc/task_c.org");
     CHECK(post("/v1/checkout/sync").status ==
-        serve::domain::http_status::ok);
+        http::domain::http_status::ok);
     CHECK(s.placed("checkout") == "5");
 
     const auto other = post("/v1/other/sync");
-    CHECK(other.status == serve::domain::http_status::conflict);
+    CHECK(other.status == http::domain::http_status::conflict);
     CHECK_THAT(other.body, ContainsSubstring("syncs only checkout"));
     CHECK(s.query("SELECT count(*) FROM corpus.environment") == "1");
     CHECK(s.query("SELECT count(*) FROM activity.action") == "2");

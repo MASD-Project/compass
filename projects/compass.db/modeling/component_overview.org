@@ -64,7 +64,7 @@ The component has four parts.
   those =STARTED=, unless the request names one. Their types are in
   =types/testing.hpp=, shaped as search's are.
 - *Campaigns.* The campaign writes are
-  [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.serve]]'s, which take
+  [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]]'s, which take
   the generated messages and the caller. This component holds the tables
   they write, among them =activity.action=, and the run outcome rule,
   =ops::derive_run_outcome= (=ops/run_outcome.hpp=), a pure function.

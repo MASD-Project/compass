@@ -1,4 +1,4 @@
-"""Holds the route, tool and binding properties of compass.serve's operation
+"""Holds the route, tool and binding properties of compass.http's operation
 models to the rules of the component overview, and prints the routes and the
 MCP tools they declare.
 
@@ -29,8 +29,8 @@ ERROR_CODES = ["invalid", "no_view", "no_subject", "forbidden", "not_found",
 
 def models(root):
     out = {}
-    for model in sorted((root / "projects/compass.serve/modeling")
-                        .glob("compass.serve.*.org")):
+    for model in sorted((root / "projects/compass.http/modeling")
+                        .glob("compass.http.*.org")):
         current = section = None
         for n, line in enumerate(model.read_text().splitlines(), 1):
             if line.startswith("* "):

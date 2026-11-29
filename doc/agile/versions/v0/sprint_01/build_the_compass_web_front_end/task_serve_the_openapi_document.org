@@ -26,10 +26,9 @@ route and =GET /swagger= with a page that browses it, as ores.http does
 The product owner asked for it on 2026-11-29 (decision 6 of the story):
 compass.http must include its own Swagger. The document comes from the route
 declarations generated from the operation models in
-=projects/compass.http/modeling/= (today =projects/compass.serve/modeling/=),
-the same declarations =GET /v1/catalogue= answers, so it cannot drift from the
-routes. Inside ORE Studio, ores.http reads it to forward compass's routes and
-list them.
+=projects/compass.http/modeling/=, the same declarations =GET /v1/catalogue=
+answers, so it cannot drift from the routes. Inside ORE Studio, ores.http
+reads it to forward compass's routes and list them.
 
 * Status
 

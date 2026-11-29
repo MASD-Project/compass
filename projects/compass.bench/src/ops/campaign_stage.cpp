@@ -28,15 +28,15 @@
 #include <sstream>
 #include <stdexcept>
 #include "compass.db/io/connection.hpp"
-#include "compass.serve/query/writes.hpp"
+#include "compass.http/query/writes.hpp"
 
 namespace compass::bench::ops {
 
 namespace {
 
-namespace messages = serve::messages;
+namespace messages = http::messages;
 using messages::step_outcome;
-using serve::query::rejected_write;
+using http::query::rejected_write;
 
 std::string rest_of(std::istringstream& in) {
     std::string rest;
@@ -92,10 +92,10 @@ struct session {
     std::int64_t run = 0;
     std::int64_t campaign = 0;
     std::int64_t note = 0;
-    serve::domain::caller tester;
+    http::domain::caller tester;
 
-    static serve::domain::caller as(const std::string& word) {
-        serve::domain::caller out;
+    static http::domain::caller as(const std::string& word) {
+        http::domain::caller out;
         out.subject = tester_of(word);
         return out;
     }
@@ -107,7 +107,7 @@ struct session {
             std::string who;
             in >> r.scenario_id >> who;
             tester = as(who);
-            const auto out = serve::query::start_run(c, all, tester, r);
+            const auto out = http::query::start_run(c, all, tester, r);
             run = out.run;
             campaign = out.campaign;
             return std::format("run {} campaign {} steps {} definition {}",
@@ -128,7 +128,7 @@ struct session {
             r.run = run;
             r.outcome = outcome_of(outcome);
             r.notes = optional_rest(in);
-            serve::query::record_step_result(c, all, tester, r);
+            http::query::record_step_result(c, all, tester, r);
             return "recorded";
         }
         if (verb == "attach") {
@@ -147,7 +147,7 @@ struct session {
             r.media_type = media_type_of(file);
             r.bytes.bytes = read_file(base / file);
             r.caption = optional_rest(in);
-            const auto out = serve::query::attach_screenshot(c, all, tester, r);
+            const auto out = http::query::attach_screenshot(c, all, tester, r);
             return std::format("attached {} as {}", out.attached,
                 out.attachment.substr(0, 10));
         }
@@ -163,7 +163,7 @@ struct session {
             if (step != "-")
                 r.step_ord = std::stoi(step);
             r.text = rest_of(in);
-            note = serve::query::add_note(c, all, tester, kinds, r).note;
+            note = http::query::add_note(c, all, tester, kinds, r).note;
             return std::format("note {}", note);
         }
         if (verb == "address") {
@@ -173,14 +173,14 @@ struct session {
             in >> who;
             r.note = note;
             r.reply = optional_rest(in);
-            serve::query::address_note(c, all, as(who), r);
+            http::query::address_note(c, all, as(who), r);
             return "addressed";
         }
         if (verb == "finish") {
             messages::finish_run_request r;
             r.environment = environment;
             r.run = run;
-            const auto out = serve::query::finish_run(c, all, tester, r);
+            const auto out = http::query::finish_run(c, all, tester, r);
             return std::format("outcome {}", messages::to_string(out.outcome));
         }
         throw std::runtime_error("no script verb " + verb);

@@ -199,9 +199,9 @@ of work is a document with a lifecycle state, read through the same tables.
 | Component     | Role                                                                                                                                 |
 |---------------+--------------------------------------------------------------------------------------------------------------------------------------|
 | =compass.cli= | The =compass= executable: loads the corpus, runs codecs, writes outputs or prints diffs, collects the store, and checks one edited file for a Claude Code hook. The one host of the pipeline. |
-| =compass.serve= | The document service: HTTP routes and MCP tools over the corpus, the sprint and the test campaigns, on Boost.Beast, with its tests. Its routes, messages and MCP tool list are generated from its operation models; its query functions are written by hand. Build the compass web front end renames it =compass.http=. |
+| =compass.http= | The document service: HTTP routes and MCP tools over the corpus, the sprint and the test campaigns, on Boost.Beast, with its tests. Its routes, messages and MCP tool list are generated from its operation models; its query functions are written by hand. Build the compass web front end renames it =compass.http=. |
 
-=compass.serve= is in the application layer because it is an entry point,
+=compass.http= is in the application layer because it is an entry point,
 not a library the domain calls: it depends on =compass.db= for the queries
 and =compass.html= for a document's HTML, and =compass.cli='s =compass serve=
 hosts it. The HTTP server's libraries stay in it, so =compass.db= never

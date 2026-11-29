@@ -1,0 +1,34 @@
+followed past the move: 72, lost: 0
+
+old name left in the tree (pattern: compass::serve, compass.serve, compass_serve, COMPASS_SERVE_, relative serve::):
+     52 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/evidence/service_model_load_probe.txt
+     23 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/evidence/http_service_family.py
+     20 doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/serve_review_mutations.py
+     17 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_rename_compass_serve_to_compass_http.org
+     15 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_service.org
+     15 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/evidence/service_model_mutations.txt
+     13 doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/mcp_transport_family.py
+     11 doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/mcp_injected_faults.py
+     11 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_json_codecs.org
+      9 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org
+      7 doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/serve_writes_faults.sh
+      7 doc/agile/versions/v0/sprint_01/publish_installable_binaries/evidence/werror_deliberate_warning.txt
+      6 doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_the_documents_over_http.org
+      6 doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/serve_writes_review_mutations.sh
+      5 doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org
+      5 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/evidence/service_model_mutations.sh
+      5 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/evidence/json_schema_probe.py
+      4 doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org
+      3 doc/agile/versions/v0/sprint_01/serve_the_documents/design.org
+      3 doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_fix_the_msvc_test_failures.org
+      3 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/evidence/service_model_load_probe.sh
+      2 doc/agile/versions/v0/sprint_01/publish_installable_binaries/story.org
+      2 doc/agile/versions/v0/sprint_01/publish_installable_binaries/evidence/cdash_warnings_before.txt
+      2 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org
+      1 doc/agile/versions/v0/sprint_01/serve_the_documents/task_render_documents_as_html.org
+      1 doc/agile/versions/v0/sprint_01/serve_the_documents/task_prove_compass_on_compass.org
+      1 doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_fix_the_msvc_nightlys_store_stage_crash.org
+      1 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_the_http_and_mcp_service.org
+      1 doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/evidence/json_schema_validate.txt
+      1 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_stand_up_compass_web_on_the_ores_web_stack.org
+      1 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_the_openapi_document.org

@@ -1,4 +1,4 @@
-"""Holds compass.serve's operation models to compass.db's hand-written types.
+"""Holds compass.http's operation models to compass.db's hand-written types.
 
 Every message is either the struct of its name, member for member (name,
 type and default, in order), or one of the pinned new messages; every struct
@@ -113,8 +113,8 @@ def query_functions(text):
 
 def models(root):
     out = {}
-    for model in sorted((root / "projects/compass.serve/modeling")
-                        .glob("compass.serve.*.org")):
+    for model in sorted((root / "projects/compass.http/modeling")
+                        .glob("compass.http.*.org")):
         current = section = None
         for line in model.read_text().splitlines():
             if line.startswith("* "):
@@ -270,7 +270,7 @@ def check_against_header(header, msgs, report):
     declared = set(generated) | set(enums(text))
     names = [n for n, m in msgs.items()
              if header.name.endswith(
-                 m["model"].removeprefix("compass.serve.").removesuffix(".org")
+                 m["model"].removeprefix("compass.http.").removesuffix(".org")
                  + "_protocol.hpp")]
     for name in names:
         if name not in generated:

@@ -368,9 +368,9 @@ mtypes::masd_message message(std::string name,
 
 mtypes::masd_operation writes_model() {
     mtypes::masd_operation op;
-    op.component = "serve";
+    op.component = "http";
     op.entity = "writes";
-    op.ns = "compass::serve::messages";
+    op.ns = "compass::http::messages";
     op.includes = {"<vector>", "<string>"};
     op.messages = {
         message("start_response",
@@ -408,7 +408,7 @@ TEST_CASE("an operation's messages follow the messages they hold, declare "
     CHECK_THAT(header, ContainsSubstring(
         "#include \"compass.db/codec/base64.hpp\""));
     CHECK_THAT(header, ContainsSubstring(
-        "struct wire_traits<compass::serve::messages::run_step> {"));
+        "struct wire_traits<compass::http::messages::run_step> {"));
 }
 
 TEST_CASE("an operation's enumerations are named by their fields' types and "
@@ -451,15 +451,15 @@ TEST_CASE("an operation's enumerations are named by their fields' types and "
         sibling.messages[0].fields[1].values = {"pass", "fail", "skipped"};
         sibling.messages[1].fields[1].values = {"pass", "fail", "skipped"};
         const ops::sibling_operation siblings[] = {
-            {"projects/compass.serve/modeling/other.org", sibling}};
+            {"projects/compass.http/modeling/other.org", sibling}};
         CHECK_THROWS_WITH(ops::masd_operation_context(b, b.detached_object(),
             writes_model(), "compass", "db", siblings), ContainsSubstring(
-            "compass::serve::messages::step_outcome lists pass, fail here "
+            "compass::http::messages::step_outcome lists pass, fail here "
             "and pass, fail, skipped in "
-            "projects/compass.serve/modeling/other.org"));
+            "projects/compass.http/modeling/other.org"));
         sibling.ns = "compass::other";
         const ops::sibling_operation elsewhere[] = {
-            {"projects/compass.serve/modeling/other.org", sibling}};
+            {"projects/compass.http/modeling/other.org", sibling}};
         CHECK_NOTHROW(ops::masd_operation_context(b, b.detached_object(),
             writes_model(), "compass", "db", elsewhere));
     }
@@ -507,18 +507,18 @@ TEST_CASE("a routed request states which fields a document may leave out "
     CHECK(header.find("body_fields(std::type_identity<run_step>)") ==
         std::string::npos);
     CHECK_THAT(header, ContainsSubstring(
-        "static compass::serve::messages::note_request read_body_json("));
+        "static compass::http::messages::note_request read_body_json("));
     const auto impl = rendered("masd_cpp_protocol.cpp.mustache", make);
     CHECK_THAT(impl, ContainsSubstring("return json_schema(body_fields("
-        "std::type_identity<compass::serve::messages::note_request>{}));"));
+        "std::type_identity<compass::http::messages::note_request>{}));"));
 }
 
 TEST_CASE("a routed request binds each field where :http_in: puts it and "
     "declares its route", "[codegen][masd]") {
     mtypes::masd_operation op;
-    op.component = "serve";
+    op.component = "http";
     op.entity = "queries";
-    op.ns = "compass::serve::messages";
+    op.ns = "compass::http::messages";
     auto limit = message_field("limit", "std::uint32_t");
     limit.default_value = "50";
     limit.http_name = "max";
@@ -571,9 +571,9 @@ TEST_CASE("a routed request binds each field where :http_in: puts it and "
         "        .query_param(\"max\", \"integer\", \"\", false, \"\")\n"
         "        .query_array(\"tag\", \"string\", false, "
         "\"A tag each page has.\")\n"
-        "        .body<compass::serve::messages::search_request>()\n"));
+        "        .body<compass::http::messages::search_request>()\n"));
     CHECK_THAT(impl, ContainsSubstring(
-        ".response<compass::serve::messages::search_response>()"));
+        ".response<compass::http::messages::search_response>()"));
     CHECK(impl.find("no_body") == std::string::npos);
     CHECK(impl.find("bind_filter") == std::string::npos);
     CHECK(impl.find("bind_search_response") == std::string::npos);
@@ -585,9 +585,9 @@ TEST_CASE("a routed request binds each field where :http_in: puts it and "
         });
     CHECK_THAT(header, ContainsSubstring(
         "using search_documents_handler = std::function<"
-        "compass::serve::messages::search_response(\n"
+        "compass::http::messages::search_response(\n"
         "    const domain::caller&, const "
-        "compass::serve::messages::search_request&)>;"));
+        "compass::http::messages::search_request&)>;"));
     CHECK_THAT(header, ContainsSubstring(
         "@brief Adds POST /v1/{environment}/search, the tool "
         "search_documents"));
@@ -595,7 +595,7 @@ TEST_CASE("a routed request binds each field where :http_in: puts it and "
     CHECK_THAT(impl, ContainsSubstring(
         "        .tool_call([h](const domain::caller& c, std::string_view "
         "arguments) {\n"
-        "            return net::call_tool<compass::serve::messages::"
+        "            return net::call_tool<compass::http::messages::"
         "search_request>(c, arguments, h);\n"));
     CHECK(impl.find(".destructive()") == std::string::npos);
     CHECK(impl.find(".idempotent()") == std::string::npos);

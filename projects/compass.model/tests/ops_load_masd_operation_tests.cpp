@@ -27,7 +27,7 @@ using compass::model::tests::checkout;
 namespace types = compass::model::types;
 
 constexpr std::string_view operation_path =
-    "projects/compass.serve/modeling/compass.serve.notes.org";
+    "projects/compass.http/modeling/compass.http.notes.org";
 
 constexpr std::string_view component_path =
     "projects/compass.db/modeling/compass.db.component.org";
@@ -40,9 +40,9 @@ constexpr std::string_view component_path =
 std::string operation(std::string_view header, std::string_view request,
     std::string_view environment, std::string_view reply,
     std::string_view plain = ":cpp_type: std::string\n") {
-    return std::string(R"org(#+title: compass.serve.notes
+    return std::string(R"org(#+title: compass.http.notes
 #+type: masd.codegen.operation
-#+component: serve
+#+component: http
 #+entity_singular: notes
 )org") + std::string(header) + R"org(
 * Includes
@@ -82,7 +82,7 @@ std::string operation(std::string_view header, std::string_view request,
 }
 
 constexpr std::string_view namespace_line =
-    "#+namespace: compass::serve::messages\n";
+    "#+namespace: compass::http::messages\n";
 constexpr std::string_view routed =
     ":http_method: post\n:http_path:   /v1/{environment}/reply\n"
     ":tool:        reply_to_note\n:area:        qa\n:entity:      note\n"
@@ -125,9 +125,9 @@ TEST_CASE("a masd.codegen.operation model reads its messages and where a "
         body_field));
     REQUIRE(c.load_error(operation_path).empty());
     const auto m = c.masd_operation(operation_path);
-    CHECK(m.component == "serve");
+    CHECK(m.component == "http");
     CHECK(m.entity == "notes");
-    CHECK(m.ns == "compass::serve::messages");
+    CHECK(m.ns == "compass::http::messages");
     CHECK(m.includes == std::vector<std::string>{"<optional>", "<string>"});
     REQUIRE(m.messages.size() == 2);
     const auto& request = m.messages[0];
