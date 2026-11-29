@@ -159,7 +159,7 @@ enum class http_in : std::uint8_t { none, path, query, body };
  * enumeration the field's type names. encoding is base64 for a string that
  * holds bytes, else empty. http_name is the query parameter's name when it
  * is not the field's. required is false when the model states :required:
- * false.
+ * false. description is the field's prose.
  */
 struct masd_field {
     std::string name;
@@ -170,19 +170,40 @@ struct masd_field {
     types::http_in http_in = types::http_in::none;
     std::string http_name;
     bool required = true;
+    std::string description;
+};
+
+/**
+ * @brief How the catalogue and the gateway see a routed request: its tool,
+ * the area and entity it belongs to, whether it writes, its one-line
+ * summary, the caller it needs and the largest body it takes, empty for the
+ * router's default.
+ */
+struct masd_route {
+    std::string tool;
+    std::string area;
+    std::string entity;
+    bool writes = false;
+    bool destructive = false;
+    bool idempotent = false;
+    std::string summary;
+    std::string caller;
+    std::string max_body_size;
 };
 
 /**
  * @brief One message of a masd.codegen.operation model, in model order,
  * and the message it is answered with, when it names one. A routed request
- * states its HTTP method, lower case, and its path; any other message
- * states neither.
+ * states its HTTP method, lower case, its path and its route; any other
+ * message states none of them. description is the message's prose.
  */
 struct masd_message {
     std::string name;
     std::string response;
     std::string http_method;
     std::string http_path;
+    std::string description;
+    masd_route route;
     std::vector<masd_field> fields;
 };
 

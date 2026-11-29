@@ -43,6 +43,13 @@ public:
      * compass.store.tests, so a directory left behind says whose it is.
      */
     explicit scoped_directory(std::string_view prefix);
+
+    /**
+     * @brief Creates the directory under @p parent rather than the
+     * temporary directory.
+     */
+    scoped_directory(std::string_view prefix,
+        const std::filesystem::path& parent);
     ~scoped_directory();
     scoped_directory(const scoped_directory&) = delete;
     scoped_directory& operator=(const scoped_directory&) = delete;

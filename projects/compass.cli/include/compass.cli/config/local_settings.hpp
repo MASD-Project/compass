@@ -37,12 +37,16 @@ namespace compass::cli::config {
  * repository's compass database, empty when none is configured;
  * environment is #+environment:, the name of this worktree's environment,
  * empty for the default. database_file is the file the database came
- * from.
+ * from. serve_secret is #+serve_secret:, the secret a gateway in front of
+ * compass serve sends in Compass-Secret, and serve_listen is
+ * #+serve_listen:, the address it listens on, each empty when not set.
  */
 struct local_settings {
     std::string database;
     std::string environment;
     std::filesystem::path database_file;
+    std::string serve_secret;
+    std::string serve_listen;
 };
 
 /**

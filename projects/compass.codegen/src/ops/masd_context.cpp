@@ -609,6 +609,98 @@ bool may_be_absent(const mtypes::masd_field& f,
         !f.required;
 }
 
+/**
+ * @brief @p text as the body of a C++ string literal on one line: its lines
+ * joined by a space, quotes and backslashes escaped.
+ */
+std::string literal(std::string_view text) {
+    std::string out;
+    bool space = false;
+    for (const char c : text) {
+        if (c == '\n' || c == '\r' || c == ' ' || c == '\t') {
+            space = !out.empty();
+            continue;
+        }
+        if (space)
+            out += ' ';
+        space = false;
+        if (c == '"' || c == '\\')
+            out += '\\';
+        out += c;
+    }
+    return out;
+}
+
+/**
+ * @brief The OpenAPI type of one value of C++ type @p t, an optional's held
+ * type or a vector's element.
+ */
+std::string_view openapi_type(std::string_view t) {
+    if (t == "bool")
+        return "boolean";
+    if (is_arithmetic(t))
+        return "integer";
+    if (t == "double" || t == "float")
+        return "number";
+    return "string";
+}
+
+/**
+ * @brief How @p msg, a routed request of @p op, is declared and bound: its
+ * catalogue entry and its query parameters, a message-typed query field
+ * spread into one parameter per member of that message.
+ */
+void add_route(builder& b, value_id item, const mtypes::masd_operation& op,
+    const mtypes::masd_message& msg, const std::set<std::string>& names) {
+    const auto& r = msg.route;
+    b.set(item, "tool", r.tool);
+    b.set(item, "area", r.area);
+    b.set(item, "entity", r.entity);
+    b.set(item, "writes", r.writes ? "true" : "false");
+    b.set(item, "summary", literal(r.summary));
+    b.set(item, "description", literal(msg.description));
+    b.set(item, "http_verb", upper(msg.http_method));
+    b.set(item, "builder",
+        msg.http_method == "delete" ? "delete_" : msg.http_method);
+    b.set(item, "caller", r.caller);
+    b.set(item, "has_response", !msg.response.empty());
+    b.set(item, "response", msg.response.empty() ? std::string("void")
+        : op.ns + "::" + msg.response);
+    b.set(item, "max_body_size", r.max_body_size);
+    b.set(item, "has_max_body_size", !r.max_body_size.empty());
+    const bool body = std::ranges::any_of(msg.fields,
+        [](const auto& f) { return f.http_in == mtypes::http_in::body; });
+    b.set(item, "takes_no_body", msg.http_method != "get" && !body);
+
+    const auto params = b.list(item, "query_params");
+    const auto add_param = [&](std::string member,
+                               const mtypes::masd_field& f) {
+        const auto p = b.append_object(params);
+        const bool list = f.cpp_type.starts_with("std::vector<");
+        b.set(p, "member", member);
+        b.set(p, "http_name", f.http_name.empty() ? f.name : f.http_name);
+        b.set(p, "required", f.cpp_type.starts_with("std::optional<") ||
+            may_be_absent(f, names) ? "false" : "true");
+        b.set(p, "is_array", list);
+        b.set(p, "type", list ? std::string_view("array")
+            : openapi_type(held_type(f.cpp_type)));
+        b.set(p, "items", openapi_type(held_type(f.cpp_type)));
+        b.set(p, "description", literal(f.description));
+    };
+    for (const auto& f : msg.fields) {
+        if (f.http_in != mtypes::http_in::query)
+            continue;
+        const auto inner = std::ranges::find(op.messages, f.cpp_type,
+            &mtypes::masd_message::name);
+        if (inner == op.messages.end()) {
+            add_param(f.name, f);
+            continue;
+        }
+        for (const auto& g : inner->fields)
+            add_param(f.name + "." + g.name, g);
+    }
+}
+
 std::string_view http_in_name(mtypes::http_in in) {
     switch (in) {
     case mtypes::http_in::path: return "path";
@@ -640,6 +732,13 @@ value_id masd_operation_context(builder& b, value_id library,
         "_protocol.hpp"));
     b.set(m, "protocol_include", component + "/messages/" + op.entity +
         "_protocol.hpp");
+    b.set(m, "component_root", component);
+    b.set(m, "component_namespace", std::string(product) + "::" +
+        op.component);
+    b.set(m, "routes_guard", upper(component + "/routes/" + op.entity +
+        "_routes.hpp"));
+    b.set(m, "routes_include", component + "/routes/" + op.entity +
+        "_routes.hpp");
 
     std::set<std::string> message_names;
     for (const auto& msg : op.messages)
@@ -704,6 +803,8 @@ value_id masd_operation_context(builder& b, value_id library,
         b.set(item, "http_path", msg->http_path);
         b.set(item, "has_body", std::ranges::any_of(msg->fields,
             [](const auto& f) { return f.http_in == mtypes::http_in::body; }));
+        if (routed)
+            add_route(b, item, op, *msg, message_names);
         const auto fields = b.list(item, "fields");
         const auto path_fields = b.list(item, "path_fields");
         const auto query_fields = b.list(item, "query_fields");
@@ -746,16 +847,26 @@ value_id masd_operation_context(builder& b, value_id library,
 }
 
 value_id masd_component_context(builder& b, value_id library,
-    std::string_view component_dir) {
+    std::string_view component_dir, std::string_view codec_dir) {
     const auto context = with_library(b, library);
     const auto m = b.object(context, "masd_component");
-    std::string ns;
-    for (const char c : component_dir)
-        ns += c == '.' ? std::string("::") : std::string(1, c);
+    const auto namespace_of = [](std::string_view dir) {
+        std::string ns;
+        for (const char c : dir)
+            ns += c == '.' ? std::string("::") : std::string(1, c);
+        return ns;
+    };
+    const auto ns = namespace_of(component_dir);
     b.set(m, "codec_namespace", ns + "::codec");
     b.set(m, "codec_root", std::string(component_dir) + "/codec");
     b.set(m, "codec_guard_prefix", upper(std::string(component_dir) +
         "/codec/"));
+    b.set(m, "component_namespace", ns);
+    b.set(m, "component_root", std::string(component_dir));
+    b.set(m, "guard_prefix", upper(std::string(component_dir) + "/"));
+    const auto wire = codec_dir.empty() ? component_dir : codec_dir;
+    b.set(m, "wire_namespace", namespace_of(wire) + "::codec");
+    b.set(m, "wire_root", std::string(wire) + "/codec");
     return context;
 }
 

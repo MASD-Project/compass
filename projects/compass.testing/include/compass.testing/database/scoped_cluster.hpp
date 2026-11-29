@@ -75,10 +75,12 @@ public:
         std::string_view database) const;
 
     /**
-     * @brief The directory the cluster lives in, its socket included.
+     * @brief The directory of the server's socket: the cluster's own, or a
+     * new one under /tmp when the cluster's is too long for a socket path.
+     * Only this user may enter it.
      */
-    [[nodiscard]] const std::filesystem::path& directory() const noexcept {
-        return directory_.path();
+    [[nodiscard]] const std::filesystem::path& socket_directory() const {
+        return socket_;
     }
 
 private:
@@ -86,6 +88,8 @@ private:
         bool as_server) const;
 
     filesystem::scoped_directory directory_;
+    std::optional<filesystem::scoped_directory> short_socket_;
+    std::filesystem::path socket_;
     std::filesystem::path programs_;
     std::filesystem::path data_;
     bool as_postgres_ = false;

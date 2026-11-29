@@ -44,6 +44,20 @@ namespace {
 namespace fs = std::filesystem;
 namespace process = compass::platform::process;
 
+/**
+ * @brief The port the cluster's socket is named by. The server listens on
+ * no TCP address, so the port names a file and is never PostgreSQL's
+ * default, 5432, which a server on the machine may hold.
+ */
+constexpr std::string_view socket_port = "54329";
+
+/**
+ * @brief The longest socket directory a server's socket path fits after:
+ * a socket path is at most 103 bytes on macOS and 107 on Linux, and the
+ * server appends /.s.PGSQL.<port>.
+ */
+constexpr std::size_t longest_socket_directory = 103 - 16;
+
 bool holds_initdb(const fs::path& dir) {
     std::error_code ec;
     return fs::is_regular_file(dir / "initdb", ec) ||
@@ -117,15 +131,31 @@ scoped_cluster::scoped_cluster(std::string_view prefix,
     : directory_(prefix), programs_(programs),
       data_(directory_.path() / "data"),
       as_postgres_(needs_postgres_user()) {
-    if (as_postgres_)
+    socket_ = directory_.path();
+#ifndef _WIN32
+    // A long TMPDIR puts the socket past the length a socket path may
+    // have; /tmp is short on every POSIX machine.
+    if (socket_.string().size() > longest_socket_directory) {
+        short_socket_.emplace("cpg", "/tmp");
+        socket_ = short_socket_->path();
+    }
+#endif
+    // The superuser is trusted on the socket, so only this user may reach
+    // it, wherever the directory is.
+    fs::permissions(socket_, fs::perms::owner_all, fs::perm_options::replace);
+    if (as_postgres_) {
         hand_to_postgres(directory_.path());
+        if (short_socket_)
+            hand_to_postgres(socket_);
+    }
     run("initdb", {"-D", data_.string(), "-U", "compass", "-A", "trust",
         "-E", "UTF8", "--locale=C", "-N"}, true);
     {
         std::ofstream conf(data_ / "postgresql.conf", std::ios::app);
         conf << "\nlisten_addresses = ''\n"
-             << "unix_socket_directories = '" << directory_.path().string()
-             << "'\n"
+             << "port = " << socket_port << "\n"
+             << "unix_socket_directories = '" << socket_.string() << "'\n"
+             << "unix_socket_permissions = 0700\n"
              << "fsync = off\n"
              << "synchronous_commit = off\n"
              << "full_page_writes = off\n";
@@ -170,15 +200,15 @@ void scoped_cluster::run(const std::string& program,
 
 std::string scoped_cluster::create_database() {
     const auto name = "test_" + std::to_string(++databases_);
-    run("createdb", {"-h", directory_.path().string(), "-U", "compass",
-        name}, false);
+    run("createdb", {"-h", socket_.string(), "-p", std::string(socket_port),
+        "-U", "compass", name}, false);
     return connection_string(name);
 }
 
 std::string scoped_cluster::connection_string(
     std::string_view database) const {
-    return "host='" + directory_.path().string() + "' user=compass dbname=" +
-        std::string(database);
+    return "host='" + socket_.string() + "' port=" + std::string(socket_port) +
+        " user=compass dbname=" + std::string(database);
 }
 
 scoped_cluster* shared_cluster(std::string_view prefix, std::string& why) {

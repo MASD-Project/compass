@@ -80,11 +80,14 @@ void remove_orphans(const std::filesystem::path& temp,
 
 }
 
-scoped_directory::scoped_directory(std::string_view prefix) {
+scoped_directory::scoped_directory(std::string_view prefix)
     // Windows may name the temporary directory by its short 8.3 name, and
     // git prints the long one.
-    const auto temp =
-        std::filesystem::canonical(std::filesystem::temp_directory_path());
+    : scoped_directory(prefix, std::filesystem::canonical(
+          std::filesystem::temp_directory_path())) {}
+
+scoped_directory::scoped_directory(std::string_view prefix,
+    const std::filesystem::path& temp) {
     remove_orphans(temp, prefix);
 
     static std::atomic<std::uint64_t> counter = 0;

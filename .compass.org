@@ -2,12 +2,12 @@
 :ID: 8D892211-DC91-40C4-A49F-8DFD460BE6CD
 :END:
 #+title: Compass configuration
-#+description: The configuration compass reads at the root of this repository: the output root, the contract directory, and which codecs run with which options.
+#+description: The configuration compass reads at the root of this repository: the output root, the contract directory, which codecs run with which options, and what compass serve listens on and serves.
 #+type: meta
 #+level: cross
 #+filetags: :meta:configuration:compass:
 #+created: 2026-11-16
-#+updated: 2026-11-21
+#+updated: 2026-11-28
 #+output: .
 #+meta: doc/meta
 
@@ -57,3 +57,31 @@ compass's own commits carry no story, task or environment trailers, so
 | no_pr_triggers    | no      |                                                  |
 | commit_provenance | no      |                                                  |
 | codegen | yes | library=share/masd,projects/compass.codegen/library product=compass year=2026 convention_component=db codec_component=db |
+
+* Serve
+
+What =compass serve= reads besides its database and the gateway's secret,
+which the local settings give as =#+database:= and =#+serve_secret:=. The
+listen address is the =--listen= flag, else =#+serve_listen:= of the local
+settings, else this table's. =link_template= and =image_template= are where
+a rendered page's links and images point; compass fills in ={id}=,
+={anchor}= and ={path}=.
+
+| setting        | value               |
+|----------------+---------------------|
+| listen         | 127.0.0.1:8080      |
+| link_template  | /docs/{id}#{anchor} |
+| image_template | /files/{path}       |
+
+* Views
+
+The views =compass serve= serves, each a name and the documents it shows:
+=all=, or conditions on =type=, =level=, =audience=, =state= and =tag=,
+separated by semicolons. A request names its view in =Compass-View=. With
+no gateway secret, a request that names none reads through =team=.
+
+| view      | documents              |
+|-----------+------------------------|
+| team      | all                    |
+| knowledge | type: knowledge manual |
+| public    | audience: user         |

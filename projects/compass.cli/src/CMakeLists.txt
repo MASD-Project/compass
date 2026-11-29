@@ -27,6 +27,7 @@ add_library(${lib_target_name}
     app/database.cpp
     app/env.cpp
     app/pipeline.cpp
+    app/serve.cpp
     app/steps.cpp
     app/sync.cpp
     app/test_export.cpp
@@ -36,6 +37,7 @@ add_library(${lib_target_name}
     config/org_reader.cpp
     config/precedence.cpp
     config/repository_file.cpp
+    config/serve_settings.cpp
     io/history.cpp
     io/hook_payload.cpp
     io/listing.cpp
@@ -67,6 +69,7 @@ target_link_libraries(${lib_target_name}
         compass.model.lib
         compass.org.lib
         compass.platform.lib
+        compass.serve.lib
         compass.store.lib
     PRIVATE
         compass.ingest.lib

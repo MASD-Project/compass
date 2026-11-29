@@ -84,7 +84,13 @@ std::string operation(std::string_view header, std::string_view request,
 constexpr std::string_view namespace_line =
     "#+namespace: compass::serve::messages\n";
 constexpr std::string_view routed =
-    ":http_method: post\n:http_path:   /v1/{environment}/reply\n";
+    ":http_method: post\n:http_path:   /v1/{environment}/reply\n"
+    ":tool:        reply_to_note\n:area:        qa\n:entity:      note\n"
+    ":writes:      true\n:summary:     Reply to a note\n:caller:      subject\n";
+constexpr std::string_view routed_get =
+    ":http_method: get\n:http_path:   /v1/{environment}/reply\n"
+    ":tool:        read_reply\n:area:        qa\n:entity:      note\n"
+    ":summary:     Read a reply\n:caller:      view\n";
 constexpr std::string_view path_field =
     ":cpp_type: std::string\n:http_in:  path\n";
 constexpr std::string_view body_field =
@@ -128,6 +134,12 @@ TEST_CASE("a masd.codegen.operation model reads its messages and where a "
     CHECK(request.response == "reply_response");
     CHECK(request.http_method == "post");
     CHECK(request.http_path == "/v1/{environment}/reply");
+    CHECK(request.route.tool == "reply_to_note");
+    CHECK(request.route.area == "qa");
+    CHECK(request.route.entity == "note");
+    CHECK(request.route.writes);
+    CHECK(request.route.summary == "Reply to a note");
+    CHECK(request.route.caller == "subject");
     REQUIRE(request.fields.size() == 3);
     CHECK(request.fields[0].http_in == types::http_in::path);
     CHECK(request.fields[0].required);
@@ -189,10 +201,29 @@ TEST_CASE("an operation model that says what the format does not have is "
             "reply_request.environment is a path field");
     }
     SECTION("a body on a GET") {
-        refused(operation(namespace_line,
-            ":http_method: get\n:http_path: /v1/{environment}/reply\n",
-            path_field, body_field),
+        refused(operation(namespace_line, routed_get, path_field, body_field),
             "reply_request.reply is a body field of a GET");
+    }
+    SECTION("a caller the gateway does not present") {
+        refused(operation(namespace_line, std::string(routed_get) +
+            ":caller: admin\n", path_field, path_field),
+            "reply_request's :caller: is 'admin'");
+    }
+    SECTION("a routed request without its tool") {
+        refused(operation(namespace_line, ":http_method: get\n"
+            ":http_path: /v1/{environment}/reply\n:caller: view\n",
+            path_field, path_field),
+            "reply_request is routed and lacks one of :tool:");
+    }
+    SECTION("a GET that writes") {
+        refused(operation(namespace_line, std::string(routed_get) +
+            ":writes: true\n", path_field, path_field),
+            "reply_request is a GET that writes");
+    }
+    SECTION("a flag that is not true or false") {
+        refused(operation(namespace_line, std::string(routed) +
+            ":destructive: yes\n", path_field, body_field),
+            "reply_request's :destructive: is 'yes'; it is true or false");
     }
     SECTION("a method HTTP does not have") {
         refused(operation(namespace_line,

@@ -1,0 +1,125 @@
+:PROPERTIES:
+:ID: CCBF183A-BF72-415D-B28F-8DF5418E945C
+:END:
+#+title: masd.cpp.http-routes.impl
+#+description: The definitions of an operation model's routes: each binds its request from the path, the query and the body by the service's rules, and declares its route through the copied builder with its catalogue place, caller, parameters, input, body and response. Output projects/{component_dir}/src/routes/{entity}_routes.cpp.
+#+type: archetype
+#+output: projects/{component_dir}/src/routes/{entity}_routes.cpp
+#+facet: masd.cpp.http-routes
+#+level: cross
+#+filetags: :codegen:templates:literate:archetype:masd:
+#+created: 2026-11-23
+#+updated: 2026-11-28
+
+This page is the archetype that writes the translation unit of an operation
+model's routes for the
+[[id:FAFD18B3-BB36-40EE-8C25-DAA9B93D5529][masd.cpp.http-routes]] facet.
+
+* Context
+
+The context is the library's values and =masd_operation=:
+
+- =routes_include=, =component_root= and =component_namespace=.
+- =messages=: each message, of which this page writes those that are
+  =routed=, with
+  - =tool=, =area=, =entity=, =writes=, =summary=, =description=,
+    =http_path=, =builder=, the router call of its method, and =caller=;
+  - =qualified=, the request, and =response= and =has_response=;
+  - =path_fields=, each a =member= and its =http_name=, the placeholder;
+  - =query_params=: each query parameter's =member=, which may be a member
+    of a message-typed field, its =http_name=, whether it is =required=,
+    its OpenAPI =type=, =is_array= and the =items= type of a list, and its
+    =description=;
+  - =has_body=, =takes_no_body=, =has_max_body_size= and =max_body_size=.
+
+The body is read by the request's =read_body_json=, which takes the body
+fields and no other, and its schema is the request's =body_json_schema=,
+which =.body<T>()= states. A query value of an enumeration is read by the
+enumeration's text form, so it is one of its values. A list-valued
+parameter is an OpenAPI array, given once per value.
+
+Summaries and descriptions are C++ literal text the context escapes, so
+they are written with triple braces.
+
+* Template
+
+The template source. compass's =tangle= codec writes it to
+=masd_cpp_http_routes.cpp.mustache= beside this page.
+
+#+begin_src mustache :tangle masd_cpp_http_routes.cpp.mustache
+{{! GENERATED FILE — tangled from share/masd/templates/masd.cpp.http-routes.impl.org. Edit the org source. }}
+{{{cpp_license}}}
+{{#masd_operation}}
+#include "{{routes_include}}"
+
+#include <utility>
+#include "{{component_root}}/net/answer.hpp"
+#include "{{component_root}}/net/binding.hpp"
+
+namespace {{component_namespace}}::routes {
+{{#messages}}
+{{#routed}}
+
+namespace {
+
+{{qualified}} bind_{{tool}}(const domain::http_request& req) {
+    net::binding b(req);
+    {{qualified}} r;
+{{#has_body}}
+    b.body(r);
+{{/has_body}}
+{{#path_fields}}
+    b.path("{{http_name}}", r.{{member}});
+{{/path_fields}}
+{{#query_params}}
+    b.query("{{http_name}}", r.{{member}}, {{required}});
+{{/query_params}}
+    b.finish();
+    return r;
+}
+
+}
+
+void add_{{tool}}(net::router& r, {{tool}}_handler h) {
+    r.add_route(r.{{builder}}("{{http_path}}")
+        .summary("{{{summary}}}")
+        .description("{{{description}}}")
+        .catalogue("{{tool}}", "{{area}}", "{{entity}}", {{writes}})
+        .caller(domain::caller_need::{{caller}})
+{{#query_params}}
+{{#is_array}}
+        .query_array("{{http_name}}", "{{items}}", {{required}}, "{{{description}}}")
+{{/is_array}}
+{{^is_array}}
+        .query_param("{{http_name}}", "{{type}}", "", {{required}}, "{{{description}}}")
+{{/is_array}}
+{{/query_params}}
+{{#takes_no_body}}
+        .no_body()
+{{/takes_no_body}}
+{{#has_body}}
+        .body<{{qualified}}>()
+{{/has_body}}
+{{#has_max_body_size}}
+        .max_body({{max_body_size}})
+{{/has_max_body_size}}
+        .input<{{qualified}}>()
+{{#has_response}}
+        .response<{{response}}>()
+{{/has_response}}
+        .handler([h = std::move(h)](const domain::http_request& req) {
+            return net::ready(net::answer(req, domain::caller_need::{{caller}},
+                [&](const domain::caller& c) { return h(c, bind_{{tool}}(req)); }));
+        })
+        .build());
+}
+{{/routed}}
+{{/messages}}
+
+}
+{{/masd_operation}}
+#+end_src
+
+* See also
+
+- Parent facet: [[id:FAFD18B3-BB36-40EE-8C25-DAA9B93D5529][masd.cpp.http-routes]]

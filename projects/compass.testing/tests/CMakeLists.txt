@@ -20,6 +20,7 @@ set(lib_target_name ${name}.lib)
 set(tests_target_name ${name}.tests)
 
 add_executable(${tests_target_name}
+    database_scoped_cluster_tests.cpp
     filesystem_scoped_directory_tests.cpp)
 
 target_link_libraries(${tests_target_name}
