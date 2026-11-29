@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/prototype-shell-and-document-view
-#+pr:
+#+pr: 234
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -44,7 +44,7 @@ section. Search the documents in the browser then builds it.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | In review, awaiting the product owner's sign-off of the shell, the search screen and its result order, and the document response. |
+| Now          | In review, awaiting the product owner's sign-off of the shell, the search screen and its result order, and the document response, in #234. |
 | Waiting on   | The product owner's sign-off.          |
 | Next         | Record the sign-off in the story's Decisions; Read a document in the browser and Search the documents in the browser build from it. |
 | Last touched | 2026-11-29                               |
@@ -160,7 +160,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/234][#234]] | [web] Prototype the shell, search and the document view |
 
 * Review
 

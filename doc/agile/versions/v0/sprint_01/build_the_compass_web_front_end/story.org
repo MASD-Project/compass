@@ -39,9 +39,9 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. The product owner answered seven of the eight open decisions on 2026-11-29 and accepted Possibly missed; where the agent's loop runs is still open. The views design awaits sign-off. Rename compass.serve to compass.http merged in #227. Serve the OpenAPI document merged in #230 and its Swagger page is signed off. Inventory ORE Studio's documentation screens is signed off; the sprint charts joined the story as Draw the sprint charts. |
+| Now           | Captured with its tasks. The product owner answered seven of the eight open decisions on 2026-11-29 and accepted Possibly missed; where the agent's loop runs is still open. The views design awaits sign-off. Rename compass.serve to compass.http merged in #227. Serve the OpenAPI document merged in #230 and its Swagger page is signed off. Inventory ORE Studio's documentation screens is signed off; the sprint charts joined the story as Draw the sprint charts. Prototype the shell and the document view is in review in #234, awaiting the product owner's sign-off. |
 | Waiting on    | Work in flight to settle; product owner direction: start once it has. |
-| Next          | Prototype the shell and the document view, then the other three prototypes. |
+| Next          | The product owner signs off the shell and the document view; then the other three prototypes. |
 | Last touched  | 2026-11-29 |
 
 * Acceptance
