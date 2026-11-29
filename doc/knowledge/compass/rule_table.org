@@ -18,7 +18,7 @@ memories no rule cites are the candidates for the next checks.
 
 * Detail
 
-215 rules, 44 of which cite a memory or a document that states them. Of the 61 memories of this repository, 58 are cited by no rule.
+218 rules, 44 of which cite a memory or a document that states them. Of the 61 memories of this repository, 58 are cited by no rule.
 
 ** Rules
 
@@ -120,6 +120,9 @@ memories no rule cites are the candidates for the next checks.
 | =model_rules= | unregistered_unit | A component's route aggregate registers the route unit of every model that opts into one. |  |
 | =model_rules= | twice_registered | An aggregate registers each unit once. |  |
 | =model_rules= | missing_unit | Every unit an aggregate registers has its source in the component. |  |
+| =msvc_template_limits= | unit_over_budget | No translation unit applies a column binding that is at least the budget-th of the unit and the length-th of its operator\vert{} chain: MSVC stops there with C1202. |  |
+| =msvc_template_limits= | struct_over_budget | No operator\vert{} column list is so long that it alone reaches the budget: MSVC stops on it in any unit. |  |
+| =msvc_template_limits= | bad_option | budget, length and batch are whole numbers. |  |
 | =no_pr_triggers= | pull_request_trigger | No workflow triggers on a pull request. | =B83064E5-6357-4FC6-A8BE-395DD429ED2A=, =BC85C0DF-99BE-4079-A649-88A236AE0ACF= |
 | =no_pr_triggers= | no_workflows | The repository has workflow files to read. |  |
 | =open_reads= | open_read | A generated handler's read checks a permission, or Authorised reads allow-lists its subject. |  |

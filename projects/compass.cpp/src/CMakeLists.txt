@@ -26,6 +26,7 @@ add_library(${lib_target_name}
     codecs/forbid.cpp
     codecs/format_check.cpp
     codecs/limit.cpp
+    codecs/msvc_template_limits.cpp
     codecs/forward_declarable_includes.cpp
     codecs/registrars.cpp
     codecs/route_auth.cpp
@@ -36,6 +37,7 @@ add_library(${lib_target_name}
     codecs/unique_type_names.cpp
     codecs/unity_collisions.cpp
     codecs/xml_family_census.cpp
+    ops/column_chains.cpp
     ops/declarations.cpp
     ops/exported_types.cpp
     ops/forbid.cpp
