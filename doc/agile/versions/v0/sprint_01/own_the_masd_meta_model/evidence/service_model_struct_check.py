@@ -5,7 +5,7 @@ type and default, in order), or one of the pinned new messages; every struct
 is a message, a table row (a struct named *_row, which compass.db's
 schema generates or holds) or one of the pinned unmodelled structs. A field of an
 enumerated type lists the enumerators of its enum class in :values:, in
-order. A request's :response: is the return type of a query function that
+order, except where TEXT_IN_STRUCT pins a struct that holds it as text. A request's :response: is the return type of a query function that
 takes the request's struct, or nothing when that function returns void. Each
 pin below must still hold, so a pin goes stale, and fails, when the code it
 excuses changes.
@@ -41,7 +41,18 @@ UNMODELLED = {
     "view_filter", "ranking", "note_kinds", "environment", "placement",
     "exported_screenshot", "exported_step", "exported_run",
     "exported_scenario", "exported_note", "exported_image", "page_ref",
-    "campaign_rows", "exported_file", "corpus_document",
+    "campaign_rows", "exported_file", "corpus_document", "campaign_snapshot",
+}
+
+# A message of the name of a struct that holds an enumerated member as the
+# text of its database column. The message types the member as an enum class
+# and lists its :values:; the struct keeps std::string, because compass.db
+# reads the column as text and does not own the wire vocabulary. The pin names
+# the members, and every other member must still match.
+TEXT_IN_STRUCT = {
+    "environment_summary": {"kind"},
+    "run_summary": {"outcome"},
+    "run_finish": {"outcome"},
 }
 
 # The alignment design moves the caller out of the six write requests and
@@ -173,6 +184,21 @@ def check_against_types(root, msgs, report):
         if name in NEW:
             report.fail(f"{name}: pinned new but struct {struct} exists")
         model, theirs = shape(msg), cpp[struct]
+        for member in sorted(TEXT_IN_STRUCT.get(name, ())):
+            fields = {f["name"]: f for f in msg["fields"]}
+            theirs_types = {m[0]: m[1] for m in theirs}
+            if (member not in fields
+                    or not fields[member]["props"].get("values")
+                    or fields[member]["props"].get("cpp_type")
+                    == "std::string"):
+                report.fail(f"{name}: pin types {member} as text, but the "
+                            "model does not give it an enumerated type")
+            elif theirs_types.get(member) != "std::string":
+                report.fail(f"{name}: pin types {member} as text, but "
+                            f"{struct}.{member} is not std::string")
+            else:
+                model = [(n, "std::string" if n == member else t, d)
+                         for n, t, d in model]
         change = CHANGED.get(name, {"drops": [], "adds": []})
         for field in change["drops"]:
             if field not in [m[0] for m in theirs]:
@@ -192,7 +218,9 @@ def check_against_types(root, msgs, report):
         mine = [m for m in model if m[0] not in change["adds"]]
         if mine == kept:
             pinned = "".join(f" -{d}" for d in change["drops"]) + \
-                "".join(f" +{a}" for a in change["adds"])
+                "".join(f" +{a}" for a in change["adds"]) + \
+                "".join(f" {t} as text"
+                        for t in sorted(TEXT_IN_STRUCT.get(name, ())))
             report.ok(f"matches  {name} = {struct} ({len(model)} members"
                       f"{pinned})")
         else:
@@ -214,6 +242,9 @@ def check_against_types(root, msgs, report):
                             f"functions taking {struct} return {returns}")
 
     for name in CHANGED:
+        if name not in msgs:
+            report.fail(f"pin for {name}, which is not a message")
+    for name in TEXT_IN_STRUCT:
         if name not in msgs:
             report.fail(f"pin for {name}, which is not a message")
     for name in NEW:
