@@ -61,7 +61,7 @@ endif()
 
 option(WITH_PROFILING "Generate profiling information for code coverage." OFF)
 option(WITH_MEMCHECK "Configure the tests for a run under valgrind." OFF)
-option(COMPASS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors." OFF)
+option(COMPASS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors." ON)
 
 #
 # Compiler cache. CI always uses sccache. A local build uses the tool named by

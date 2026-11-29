@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :publish_installable_binaries:sprint_01:v0:
 #+owner: marco
-#+branch: feature/fix-compiler-warnings
-#+pr:
+#+branch: feature/warnings-as-errors
+#+pr: 219
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-18
@@ -29,9 +29,9 @@ builds clean everywhere.
 |--------------+----------------------------------------|
 | State        | STARTED |
 | Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
-| Now          | The six distinct compiler warnings and the Windows configure warning that the nightlies of 2026-11-29 reported are fixed on feature/fix-compiler-warnings. |
-| Waiting on   | The nightly runs on the branch, to show every leg at zero warnings. |
-| Next         | Open the -Werror pull request on top of the fixes. |
+| Now          | #219 fixes the six compiler warnings and the Windows configure warning the nightlies of 2026-11-29 reported. On top of it, feature/warnings-as-errors defaults COMPASS_WARNINGS_AS_ERRORS to ON; a deliberate warning fails the gcc and clang builds. |
+| Waiting on   | The nightly runs on both branches, to show every leg at zero warnings and building with -Werror and /WX; then the product owner's call on how long the dashboard stays clean before the switch merges. |
+| Next         | Record the branch runs' CDash counts under Measurements; merge #219, then the switch. |
 | Last touched | 2026-11-29 |
 
 * Acceptance
@@ -73,6 +73,7 @@ task and name that file in the Command column.
 | A warning new on main since those nightlies | =app_checks_tests.cpp:554=: =configuration= shadows the file's global (clang =-Wshadow=, MSVC C4459; gcc does not report it) | the branch's first runs, CDash builds 4656549 (clang) and 4656926 (MSVC) | 33e0db5c and de2ea5c1 |
 | CI gcc warnings in http_server.cpp, before and after the fix | 1, then 0 | the build's compile command for that one file, run in =ghcr.io/masd-project/compass-ci:ubuntu26.04-clang21-gcc16-25110e7c2a27= (g++ 16.0.1 20260322) | f1fbf09a, then the branch |
 | Local gcc 16.2.0 release build, warnings | 0 over the whole tree with the fixes. Also 0 for http_server.cpp before them: only the CI compiler reports the maybe-uninitialized | =cmake --preset linux-gcc-release-ninja=, =cmake --build -j2=, =grep -c warning:= on the log | the branch |
+| A deliberate unused variable with the option at its new default | gcc 16.2.0 and the CI image's clang 21 both fail with =-Werror=unused-variable= | =evidence/werror_deliberate_warning.txt= | feature/warnings-as-errors |
 
 * Notes
 
@@ -125,7 +126,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/219][#219]] | [build] Fix every warning the nightlies report |
 
 * Review
 
