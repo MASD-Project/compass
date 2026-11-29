@@ -48,7 +48,7 @@ candidates says which engine each needs and what the format lacks.
 |-----------+------+--------+-------|
 | Portable C++ facilities | 34 | =forbid= | DONE: ORE Studio's =compass/checks/portable_cpp.org= since its #4859 |
 | TypeScript formatting | 229 | =format=, built here | DONE: ORE Studio's =compass/checks/typescript_format.org= since =eafd002896= |
-| A generated domain header's includes | 93 | =forbid=, as data | STARTED: proven; the document is =evidence/domain_includes.org.txt=, and waits for ORE Studio |
+| A generated domain header's includes | 93 | =forbid=, as data | STARTED: proven; the document is [[file:evidence/domain_includes.org][evidence/domain_includes.org]], and waits for ORE Studio |
 | Site links | 52 | =org_links=, rule =unresolved_link= | STARTED: proven; runs in ORE Studio after a pin bump, as =org_links= is enabled there |
 | Pasted blocks | 33 | a codec, =paste_block_symbols= | STARTED: proven; ORE Studio enables it in =.compass.org= after a pin bump |
 
@@ -126,7 +126,7 @@ task and name that file in the Command column.
 | typescript_format at ORE Studio main =4248f5bdbc= | 0 findings; =prettier --check .= passes | the same | feature/format-check-engine |
 | Run time over ORE Studio main | 15.4 s cold (2,024 files, 5 prettier processes); 0.70 s warm, no process; 0.75 s after one edit, 1 process | the same, -j 2, timed | feature/format-check-engine |
 | Every test | 1257 of 1257 pass | =ctest -j2= in =linux-clang-release-ninja= | feature/format-check-engine |
-| domain_includes at =9aff426f08= (run 37811487307) | 1 =unused_optional=, =structure.hpp:30=, the file CI named; and 124 =undeclared_chrono= | =evidence/prove_on_ore_studio.sh <compass> <ores.git> <scratch> <commit> domain_includes evidence/domain_includes.org.txt= | feature/catch-llm-error-checks |
+| domain_includes at =9aff426f08= (run 37811487307) | 1 =unused_optional=, =structure.hpp:30=, the file CI named; and 124 =undeclared_chrono= | =evidence/prove_on_ore_studio.sh <compass> <ores.git> <scratch> <commit> domain_includes evidence/domain_includes.org= | feature/catch-llm-error-checks |
 | domain_includes =unused_optional= at =d9c218d635^= and at =177a2d6196= | 0 and 0 | the same | feature/catch-llm-error-checks |
 | domain_includes =undeclared_chrono= at =177a2d6196^= and =177a2d6196= | 129, then 0: =177a2d6196= is ORE Studio's =<chrono>= fix | the same | feature/catch-llm-error-checks |
 | domain_includes at ORE Studio main =7ecea3088c= | 1: =script_input_code.hpp=, added in =3feac1c968= after the gate was deleted; 0 at =3feac1c968^= | the same | feature/catch-llm-error-checks |
@@ -163,9 +163,12 @@ task and name that file in the Command column.
   =ores.trading.script_input_code.org='s =Domain includes= with the header
   regenerated, and regenerates =check_inventory.org=. With it, a full
   =compass check= over ORE Studio's main reports nothing from these checks.
-  =evidence/domain_includes.org.txt= is the document the patch adds, byte
-  for byte, so the domain includes rows above can be rerun without the
-  patch.
+  =evidence/domain_includes.org= is the document the patch adds, with
+  =evidence= added to its =#+filetags:=. The tag keeps compass from taking
+  the copy as a live check. =prove_on_ore_studio.sh= drops the tag when it
+  places the copy in =compass/checks/=, so the placed file is the patch's,
+  byte for byte, and the domain includes rows above can be rerun without
+  the patch.
 - The paste_block_symbols rows ran before =nothing_to_check= existed and
   again after; the counts did not change.
 - The site link at =79eefb38ad= is not caught: no file of the commit holds
