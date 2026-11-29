@@ -735,7 +735,7 @@ When it was last synced, empty when never.
 *** documents
 :PROPERTIES:
 :cpp_type: std::uint64_t
-:default:  1
+:default:  0
 :END:
 
 How many paths it places.
