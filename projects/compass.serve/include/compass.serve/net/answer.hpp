@@ -30,6 +30,7 @@
 #include "compass.serve/domain/http_response.hpp"
 #include "compass.serve/domain/refusal.hpp"
 #include "compass.serve/domain/route.hpp"
+#include "compass.serve/net/binding.hpp"
 #include "compass.db/codec/wire_traits_fwd.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <exception>
@@ -107,6 +108,8 @@ answer(const domain::http_request& request, domain::caller_need need, Call&& cal
  */
 template <typename Request, typename Call>
 std::string call_tool(const domain::caller& c, std::string_view arguments, const Call& call) {
+    if (!is_json_text(arguments))
+        throw domain::refusal::invalid("The arguments are not UTF-8 text.");
     Request request;
     try {
         request = compass::db::codec::wire_traits<Request>::read_json(arguments);

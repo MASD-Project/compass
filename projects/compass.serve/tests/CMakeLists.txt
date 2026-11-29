@@ -22,6 +22,7 @@ set(tests_target_name ${name}.tests)
 add_executable(${tests_target_name}
     app_http_server_tests.cpp
     app_service_tests.cpp
+    mcp_conformance_tests.cpp
     mcp_endpoint_tests.cpp
     messages_campaign_writes_protocol_tests.cpp
     messages_codec_tests.cpp
@@ -33,6 +34,7 @@ add_executable(${tests_target_name}
 target_link_libraries(${tests_target_name}
     PRIVATE
         ${lib_target_name}
+        compass.platform.lib
         compass.store.lib
         compass.testing.lib
         Catch2::Catch2WithMain)

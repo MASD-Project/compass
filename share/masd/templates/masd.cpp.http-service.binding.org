@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -79,6 +79,13 @@ query_parameters(std::string_view target);
  * no surrogate or overlong form, and no NUL.
  */
 [[nodiscard]] bool is_text(std::string_view text);
+
+/**
+ * @brief Whether every string of @p json, JSON text, is text by is_text():
+ * the bytes are, and no string escapes a NUL. The HTTP body and the MCP
+ * arguments both pass through it, so the two doors refuse the same values.
+ */
+[[nodiscard]] bool is_json_text(std::string_view json);
 
 namespace binding_detail {
 
@@ -157,6 +164,8 @@ public:
      */
     template <typename T>
     void body(T& into) const {
+        if (!is_json_text(request_.body))
+            throw domain::refusal::invalid("The body is not UTF-8 text.");
         try {
             into = <%wire_namespace%>::wire_traits<T>::read_body_json(
                 request_.body.empty() ? std::string_view("{}")

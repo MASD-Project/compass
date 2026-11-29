@@ -56,6 +56,13 @@ struct endpoint_options final {
      * a client that is not a browser names none.
      */
     std::vector<std::string> allowed_origins;
+    /**
+     * @brief Whether the service answers local callers, with no gateway.
+     *
+     * Only then does a tool call that names no Compass-Actor take the actor
+     * mcp: and the client's name; behind a gateway the gateway names it.
+     */
+    bool local = false;
 };
 
 /**

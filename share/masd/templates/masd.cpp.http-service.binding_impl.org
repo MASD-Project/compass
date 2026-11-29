@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -141,6 +141,21 @@ bool is_text(std::string_view text) {
         }
         if (point < least || point > 0x10FFFF || (point >= 0xD800 && point <= 0xDFFF))
             return false;
+    }
+    return true;
+}
+
+bool is_json_text(std::string_view json) {
+    if (!is_text(json))
+        return false;
+    // A backslash is only ever an escape inside a string, so a scan that
+    // skips each escaped character finds every escaped NUL.
+    for (std::size_t i = 0; i < json.size(); ++i) {
+        if (json[i] != '\\')
+            continue;
+        if (json.substr(i + 1, 5) == "u0000")
+            return false;
+        ++i;
     }
     return true;
 }

@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:mcp:
 #+created: 2026-11-28
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of compass's MCP transport, rendered into the component that switches
@@ -50,6 +50,7 @@ The template source. compass's =tangle= codec writes it to
 #include "<%component_root%>/net/answer.hpp"
 #include <algorithm>
 #include <exception>
+#include <iostream>
 
 namespace <%component_namespace%>::mcp {
 
@@ -100,7 +101,9 @@ route_tools::call(const domain::http_request& caller,
                .structured = true};
     } catch (const domain::refusal& r) {
         out = refused(r.status(), r.code(), r.what());
-    } catch (const std::exception&) {
+    } catch (const std::exception& e) {
+        std::cerr << ("compass serve: " + found->catalogue.tool + " failed: " + e.what() + "\n")
+                  << std::flush;
         out = refused(domain::http_status::internal_server_error, "internal",
                       "The service could not answer.");
     }

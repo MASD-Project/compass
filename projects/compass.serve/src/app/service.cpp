@@ -378,7 +378,8 @@ void service::add_mcp_routes(net::router& r) const {
         std::move(tools), mcp::endpoint_options{.server_name = "compass serve",
                                                 .server_version = settings_.version,
                                                 .instructions = {},
-                                                .allowed_origins = {}});
+                                                .allowed_origins = {},
+                                                .local = settings_.gateway_secret.empty()});
     mcp::register_routes(served, r);
 }
 

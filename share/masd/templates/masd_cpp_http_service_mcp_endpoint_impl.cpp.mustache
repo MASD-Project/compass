@@ -11,6 +11,7 @@
 #include <cctype>
 #include <cstdint>
 #include <exception>
+#include <iostream>
 #include <utility>
 
 namespace <%component_namespace%>::mcp {
@@ -24,7 +25,7 @@ using <%wire_namespace%>::json_value;
 namespace {
 
 constexpr auto served_versions =
-    std::to_array<std::string_view>({"2025-11-25", "2025-06-18", "2025-03-26"});
+    std::to_array<std::string_view>({"2025-11-25", "2025-06-18"});
 
 /// JSON-RPC 2.0's error codes.
 namespace code {
@@ -90,7 +91,7 @@ std::string lowercase(std::string_view text) {
 /// stranger DNS rebinding disguises, which names its own host.
 bool is_local_origin(std::string_view origin) {
     const auto scheme = origin.find("://");
-    if (scheme == std::string_view::npos)
+    if (scheme == std::string_view::npos || origin.find('@') != std::string_view::npos)
         return false;
     auto host = origin.substr(scheme + 3);
     if (host.starts_with("[::1]"))
@@ -99,9 +100,26 @@ bool is_local_origin(std::string_view origin) {
     return host == "localhost" || host == "127.0.0.1";
 }
 
+/// Whether a client's name may be recorded in an actor: 1 to 64 letters,
+/// digits, dots, underscores, spaces and hyphens.
+bool is_client_name(std::string_view name) {
+    return !name.empty() && name.size() <= 64 && std::ranges::all_of(name, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+               c == '.' || c == '_' || c == ' ' || c == '-';
+    });
+}
+
+/// Writes a failure the answer does not name to standard error, as the
+/// routes' answers do.
+void log_failure(std::string_view what, const std::exception& e) {
+    std::cerr << ("compass serve: " + std::string(what) + " failed: " + e.what() + "\n")
+              << std::flush;
+}
+
 /// A JSON Schema as a member of a tool: the schema stated, else any object.
 void add_input_schema(json_value entry, const std::string& schema) {
     if (!schema.empty()) {
+        // add() copies by recursion; the schema is the service's, not the caller's.
         if (const auto parsed = json_document::parse(schema); parsed && parsed->root().is_object()) {
             entry.add("inputSchema", parsed->root());
             return;
@@ -157,7 +175,14 @@ boost::asio::awaitable<http_response> endpoint::post(const http_request& req) co
                             "The body is not a JSON-RPC 2.0 message.",
                             http_status::bad_request);
 
+    // Every answer copies the id, and the copy recurses, so a nested id is
+    // refused before anything copies it.
     const auto id = message.member("id");
+    if (id.exists() && !id.is_string() && !id.is_integer())
+        co_return rpc_error({},
+                            code::invalid_request,
+                            "A request's id is a string or an integer.",
+                            http_status::bad_request);
     const auto method = message.member("method").text_or();
     const auto owner = owner_of(req);
 
@@ -170,7 +195,13 @@ boost::asio::awaitable<http_response> endpoint::post(const http_request& req) co
             co_return rpc_error(id, code::invalid_params, "initialize's params are an object.");
         const auto asked = params.member("protocolVersion").text_or();
         const auto version = serves_version(asked) ? asked : std::string(latest_version);
-        const auto client = params.member("clientInfo").member("name").text_or();
+        const auto name = params.member("clientInfo").member("name");
+        const auto client = name.exists() ? name.text_or() : std::string("unknown");
+        if (!is_client_name(client))
+            co_return rpc_error(id,
+                                code::invalid_params,
+                                "clientInfo's name is 1 to 64 letters, digits, dots, "
+                                "underscores, spaces or hyphens.");
         const auto session = sessions_->open(owner, {version, client});
 
         auto doc = envelope(id);
@@ -198,15 +229,15 @@ boost::asio::awaitable<http_response> endpoint::post(const http_request& req) co
     if (!session)
         co_return rpc_error(
             id, code::invalid_request, "The session is not open.", http_status::not_found);
+    if (const auto version = req.get_header("MCP-Protocol-Version");
+        !version.empty() && version != session->protocol_version)
+        co_return rpc_error(id,
+                            code::invalid_request,
+                            "The MCP-Protocol-Version is not the one the session settled.",
+                            http_status::bad_request);
 
     if (!id.exists() || method.empty())
         co_return accepted();
-
-    if (!id.is_string() && !id.is_integer())
-        co_return rpc_error({},
-                            code::invalid_request,
-                            "A request's id is a string or an integer.",
-                            http_status::bad_request);
 
     if (method == "ping") {
         auto doc = envelope(id);
@@ -218,7 +249,8 @@ boost::asio::awaitable<http_response> endpoint::post(const http_request& req) co
         std::vector<tool> tools;
         try {
             tools = tools_->list(req);
-        } catch (const std::exception&) {
+        } catch (const std::exception& e) {
+            log_failure("tools/list", e);
             co_return rpc_error(id, code::internal_error, "The tools could not be listed.");
         }
         auto doc = envelope(id);
@@ -250,16 +282,17 @@ boost::asio::awaitable<http_response> endpoint::post(const http_request& req) co
         if (arguments.exists() && !arguments.is_object())
             co_return rpc_error(id, code::invalid_params, "A tool's arguments are an object.");
 
-        // The session's client is the actor when the gateway names none, so
-        // a local agent's writes say which agent made them.
+        // Locally the session's client is the actor when the request names
+        // none, so a local agent's writes say which agent made them.
         auto as_session = req;
-        if (as_session.get_header("Compass-Actor").empty())
+        if (options_.local && as_session.get_header("Compass-Actor").empty())
             as_session.headers["compass-actor"] = "mcp:" + session->client;
 
         std::optional<tool_result> answered;
         try {
             answered = co_await tools_->call(as_session, name, arguments);
-        } catch (const std::exception&) {
+        } catch (const std::exception& e) {
+            log_failure("tools/call", e);
             answered =
                 tool_result{.text = "The tool failed; nothing more is known.", .is_error = true};
         }
@@ -271,6 +304,7 @@ boost::asio::awaitable<http_response> endpoint::post(const http_request& req) co
         auto content = result.add_array("content").push_object();
         content.set("type", "text");
         content.set("text", answered->text);
+        // add() copies by recursion; the answer is the service's, not the caller's.
         if (answered->structured) {
             if (const auto structured = json_document::parse(answered->text);
                 structured && structured->root().is_object())

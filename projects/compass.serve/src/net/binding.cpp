@@ -127,6 +127,21 @@ bool is_text(std::string_view text) {
     return true;
 }
 
+bool is_json_text(std::string_view json) {
+    if (!is_text(json))
+        return false;
+    // A backslash is only ever an escape inside a string, so a scan that
+    // skips each escaped character finds every escaped NUL.
+    for (std::size_t i = 0; i < json.size(); ++i) {
+        if (json[i] != '\\')
+            continue;
+        if (json.substr(i + 1, 5) == "u0000")
+            return false;
+        ++i;
+    }
+    return true;
+}
+
 binding::binding(const domain::http_request& request)
     : request_(request)
     , parameters_(query_parameters(request.target))

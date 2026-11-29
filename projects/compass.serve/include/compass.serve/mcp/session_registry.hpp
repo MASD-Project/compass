@@ -27,6 +27,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -58,9 +59,13 @@ public:
         std::string client;
     };
 
+    /// What tells the registry the time; a test passes one it sets.
+    using now_function = std::function<clock::time_point()>;
+
     explicit session_registry(std::chrono::seconds idle_limit = std::chrono::hours(1),
                               std::size_t capacity = 10000,
-                              std::size_t per_owner = 16);
+                              std::size_t per_owner = 16,
+                              now_function now = clock::now);
 
     /**
      * @brief Opens a session for an owner and answers its identifier.
@@ -93,6 +98,7 @@ private:
     std::chrono::seconds idle_limit_;
     std::size_t capacity_;
     std::size_t per_owner_;
+    now_function now_;
     mutable std::mutex mutex_;
     std::unordered_map<std::string, entry> entries_;
 };

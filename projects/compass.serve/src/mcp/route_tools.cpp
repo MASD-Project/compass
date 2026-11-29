@@ -28,6 +28,7 @@
 #include "compass.serve/net/answer.hpp"
 #include <algorithm>
 #include <exception>
+#include <iostream>
 
 namespace compass::serve::mcp {
 
@@ -78,7 +79,9 @@ route_tools::call(const domain::http_request& caller,
                .structured = true};
     } catch (const domain::refusal& r) {
         out = refused(r.status(), r.code(), r.what());
-    } catch (const std::exception&) {
+    } catch (const std::exception& e) {
+        std::cerr << ("compass serve: " + found->catalogue.tool + " failed: " + e.what() + "\n")
+                  << std::flush;
         out = refused(domain::http_status::internal_server_error, "internal",
                       "The service could not answer.");
     }

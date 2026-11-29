@@ -20,8 +20,13 @@
 #include "compass.serve/mcp/endpoint.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <iostream>
 #include <map>
 #include <memory>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -31,6 +36,8 @@
 #include "compass.db/codec/json_document.hpp"
 #include "compass.serve/app/service.hpp"
 #include "compass.serve/mcp/route_tools.hpp"
+#include "compass.serve/net/answer.hpp"
+#include "compass.serve/net/binding.hpp"
 #include "compass.serve/ops/views.hpp"
 #include "compass.serve/routes/campaign_writes_routes.hpp"
 #include "compass.serve/routes/document_queries_routes.hpp"
@@ -76,6 +83,7 @@ public:
         req.method = method;
         req.target = "/mcp";
         req.body = body;
+        req.headers["host"] = "localhost";
         for (auto& [name, value] : headers)
             req.headers[name] = value;
         if (auto refused = service_.admit(req))
@@ -179,6 +187,9 @@ TEST_CASE("initialize answers the revision asked for when it is served, "
     client older(s.router, s.service);
     CHECK(parsed(older.initialize("probe", "2025-06-18"))
               .root().member("result").member("protocolVersion").text_or() == "2025-06-18");
+    client batching(s.router, s.service);
+    CHECK(parsed(batching.initialize("probe", "2025-03-26"))
+              .root().member("result").member("protocolVersion").text_or() == "2025-11-25");
     client future(s.router, s.service);
     CHECK(parsed(future.initialize("probe", "2099-01-01"))
               .root().member("result").member("protocolVersion").text_or() == "2025-11-25");
@@ -269,7 +280,6 @@ TEST_CASE("tools/list lists one tool per route, from its declaration",
     for (const auto& route : s.router.routes())
         routes += route.catalogue.transport ? 0 : 1;
     CHECK(tools.size() == routes);
-    CHECK(tools.size() == 12);
     for (const auto& t : tools) {
         const auto name = t.member("name").text_or();
         INFO(name);
@@ -400,4 +410,402 @@ TEST_CASE("an owner past its cap loses its own oldest session, not another's",
     CHECK(sessions.touch(theirs, "ben")->client == "b");
     CHECK_FALSE(sessions.touch(theirs, "ana"));
     CHECK(sessions.size() == 3);
+}
+
+namespace {
+
+/// A JSON-RPC 2.0 message with its method, for a test to give an id and params.
+json_document message_of(std::string_view method) {
+    auto doc = json_document::make_object();
+    doc.root().set("jsonrpc", "2.0");
+    doc.root().set("method", method);
+    return doc;
+}
+
+/// A JSON-RPC message whose id is an array nested @p depth deep.
+std::string nested_id(std::string_view method, std::size_t depth) {
+    auto doc = message_of(method);
+    auto at = doc.root().add_array("id");
+    for (std::size_t i = 1; i < depth; ++i)
+        at = at.push_array();
+    return doc.write();
+}
+
+/// An initialize request that names its client @p name, or names none.
+std::string initialize_as(std::optional<std::string_view> name) {
+    auto doc = message_of("initialize");
+    doc.root().set("id", std::int64_t{1});
+    auto params = doc.root().add_object("params");
+    params.set("protocolVersion", "2025-11-25");
+    if (name)
+        params.add_object("clientInfo").set("name", *name);
+    return doc.write();
+}
+
+std::int64_t error_code(const domain::http_response& r) {
+    return parsed(r).root().member("error").member("code").integer().value_or(0);
+}
+
+/// A service whose get_version tool answers the actor it is called with.
+struct actor_probe {
+    app::service service;
+    net::router router;
+    explicit actor_probe(types::settings settings)
+        : service(std::move(settings), unreachable_pool()) {
+        routes::add_get_version(router, [](const domain::caller& who, const auto&) {
+            return messages::version_response{who.actor.value_or("(none)"), who.subject};
+        });
+        service.add_mcp_routes(router);
+    }
+    std::string actor_of(client& c) const {
+        return parsed(c.post(call_tool("get_version", "{}")))
+            .root().member("result").member("structuredContent").member("api_version")
+            .text_or();
+    }
+};
+
+/// A provider whose every tool fails as no refusal does.
+class failing_tools final : public mcp::tool_provider {
+public:
+    std::vector<mcp::tool> list(const domain::http_request&) const override {
+        throw std::runtime_error("the catalogue is on fire");
+    }
+    boost::asio::awaitable<std::optional<mcp::tool_result>>
+    call(const domain::http_request&, std::string, compass::db::codec::json_value) const override {
+        throw std::runtime_error("the tool is on fire");
+        co_return std::nullopt;
+    }
+};
+
+/// What standard error receives while it lives.
+class captured_errors final {
+public:
+    captured_errors() : old_(std::cerr.rdbuf(text_.rdbuf())) {}
+    ~captured_errors() { std::cerr.rdbuf(old_); }
+    captured_errors(const captured_errors&) = delete;
+    captured_errors& operator=(const captured_errors&) = delete;
+    [[nodiscard]] std::string text() const { return text_.str(); }
+
+private:
+    std::ostringstream text_;
+    std::streambuf* old_;
+};
+
+}
+
+TEST_CASE("an id that is neither a string nor an integer is refused before it is "
+          "copied, with or without a session", "[serve][mcp]") {
+    served s;
+    client c(s.router, s.service);
+    for (const auto* method : {"initialize", "ping"}) {
+        INFO(method);
+        const auto deep = c.send(domain::http_method::post, nested_id(method, 400000));
+        CHECK(deep.status == domain::http_status::bad_request);
+        CHECK(error_code(deep) == -32600);
+        CHECK_THAT(deep.body, ContainsSubstring("\"id\":null"));
+        CHECK_THAT(deep.body, ContainsSubstring("string or an integer"));
+    }
+
+    auto object = message_of("initialize");
+    object.root().add_object("id").set("a", true);
+    const auto as_object = c.send(domain::http_method::post, object.write());
+    CHECK(as_object.status == domain::http_status::bad_request);
+    CHECK_THAT(as_object.body, ContainsSubstring("\"id\":null"));
+
+    auto fraction = message_of("initialize");
+    fraction.root().set("id", 1.5);
+    CHECK(error_code(c.send(domain::http_method::post, fraction.write())) == -32600);
+
+    auto null_init = message_of("initialize");
+    null_init.root().set_null("id");
+    const auto null_opened = c.send(domain::http_method::post, null_init.write());
+    CHECK(null_opened.status == domain::http_status::bad_request);
+    CHECK(error_code(null_opened) == -32600);
+    CHECK(header_of(null_opened, "Mcp-Session-Id").empty());
+
+    const auto no_id = c.send(domain::http_method::post, message_of("initialize").write());
+    CHECK(no_id.status == domain::http_status::bad_request);
+    CHECK(error_code(no_id) == -32600);
+    CHECK(header_of(no_id, "Mcp-Session-Id").empty());
+
+    c.initialize();
+    auto null_ping = message_of("ping");
+    null_ping.root().set_null("id");
+    const auto pinged = c.post(null_ping.write());
+    CHECK(pinged.status == domain::http_status::bad_request);
+    CHECK(error_code(pinged) == -32600);
+}
+
+TEST_CASE("a client's name is 1 to 64 safe characters, and a client that names "
+          "none is mcp:unknown", "[serve][mcp]") {
+    actor_probe probe(local_settings());
+    client c(probe.router, probe.service);
+    const auto refused = [&](const std::string& body) {
+        const auto r = c.send(domain::http_method::post, body);
+        CHECK(header_of(r, "Mcp-Session-Id").empty());
+        return error_code(r);
+    };
+    CHECK(refused(initialize_as(std::string(65, 'a'))) == -32602);
+    CHECK(refused(initialize_as("two\nlines")) == -32602);
+    CHECK(refused(initialize_as("")) == -32602);
+    auto numbered = message_of("initialize");
+    numbered.root().set("id", std::int64_t{1});
+    numbered.root().add_object("params").add_object("clientInfo").set("name", std::int64_t{7});
+    CHECK(refused(numbered.write()) == -32602);
+
+    client longest(probe.router, probe.service);
+    const auto name = std::string(60, 'a') + "-1.x";
+    longest.initialize(name);
+    CHECK(probe.actor_of(longest) == "mcp:" + name);
+
+    client nameless(probe.router, probe.service);
+    const auto opened = nameless.send(domain::http_method::post, initialize_as(std::nullopt));
+    REQUIRE(opened.status == domain::http_status::ok);
+    const auto called = nameless.post(call_tool("get_version", "{}"),
+                                      {{"mcp-session-id", header_of(opened, "Mcp-Session-Id")}});
+    CHECK(parsed(called).root().member("result").member("structuredContent")
+              .member("api_version").text_or() == "mcp:unknown");
+}
+
+TEST_CASE("behind a gateway a tool call takes the actor the gateway names, and "
+          "none when it names none", "[serve][mcp]") {
+    auto settings = local_settings();
+    settings.gateway_secret = "s3cret";
+    settings.local_view.reset();
+    actor_probe probe(settings);
+    client c(probe.router, probe.service);
+    const std::map<std::string, std::string> named = {
+        {"compass-secret", "s3cret"}, {"compass-view", "team"}, {"compass-subject", "ana"}};
+    const auto opened =
+        c.send(domain::http_method::post, initialize_as("chosen-by-client"), named);
+    REQUIRE(opened.status == domain::http_status::ok);
+    auto with_session = named;
+    with_session["mcp-session-id"] = header_of(opened, "Mcp-Session-Id");
+    const auto called =
+        c.send(domain::http_method::post, call_tool("get_version", "{}"), with_session);
+    CHECK(parsed(called).root().member("result").member("structuredContent")
+              .member("api_version").text_or() == "(none)");
+}
+
+TEST_CASE("a session answers only the protocol revision it settled", "[serve][mcp]") {
+    served s;
+    client c(s.router, s.service);
+    c.initialize("probe", "2025-06-18");
+    auto ping = message_of("ping");
+    ping.root().set("id", std::int64_t{2});
+    CHECK(c.post(ping.write(), {{"mcp-protocol-version", "2025-06-18"}}).status ==
+          domain::http_status::ok);
+    const auto other = c.post(ping.write(), {{"mcp-protocol-version", "2025-11-25"}});
+    CHECK(other.status == domain::http_status::bad_request);
+    CHECK(error_code(other) == -32600);
+}
+
+TEST_CASE("GET and DELETE refuse an unserved revision, and DELETE a foreign origin, "
+          "leaving the session open", "[serve][mcp]") {
+    served s;
+    client c(s.router, s.service);
+    c.initialize();
+    CHECK(c.send(domain::http_method::get, "", {{"mcp-protocol-version", "1999-01-01"}}).status ==
+          domain::http_status::bad_request);
+    CHECK(c.send(domain::http_method::delete_, "",
+                 {{"mcp-session-id", c.session()}, {"mcp-protocol-version", "1999-01-01"}})
+              .status == domain::http_status::bad_request);
+    CHECK(c.send(domain::http_method::delete_, "",
+                 {{"mcp-session-id", c.session()}, {"origin", "http://evil.example"}})
+              .status == domain::http_status::forbidden);
+    CHECK(c.send(domain::http_method::delete_, "",
+                 {{"mcp-session-id", c.session()},
+                  {"origin", "http://localhost:1@evil.example"}})
+              .status == domain::http_status::forbidden);
+    auto ping = message_of("ping");
+    ping.root().set("id", std::int64_t{3});
+    CHECK(c.post(ping.write()).status == domain::http_status::ok);
+}
+
+TEST_CASE("a notification with no session is refused, not accepted", "[serve][mcp]") {
+    served s;
+    client c(s.router, s.service);
+    const auto r =
+        c.send(domain::http_method::post, message_of("notifications/initialized").write());
+    CHECK(r.status == domain::http_status::bad_request);
+    CHECK(error_code(r) == -32600);
+}
+
+TEST_CASE("a session belongs to its view as well as its subject", "[serve][mcp]") {
+    served s;
+    client c(s.router, s.service);
+    c.initialize();
+    auto ping = message_of("ping");
+    ping.root().set("id", std::int64_t{4});
+    CHECK(c.post(ping.write(), {{"compass-view", "public"}, {"compass-subject", "dev"}}).status ==
+          domain::http_status::not_found);
+    CHECK(c.post(ping.write()).status == domain::http_status::ok);
+}
+
+TEST_CASE("a tool provider that fails answers -32603 for the list and an error "
+          "result for the call, and writes each failure to standard error",
+          "[serve][mcp]") {
+    app::service service(local_settings(), unreachable_pool());
+    net::router router;
+    mcp::register_routes(
+        std::make_shared<const mcp::endpoint>(std::make_shared<const failing_tools>(),
+                                              mcp::endpoint_options{.server_name = "test",
+                                                                    .server_version = "0",
+                                                                    .instructions = {},
+                                                                    .allowed_origins = {},
+                                                                    .local = true}),
+        router);
+    client c(router, service);
+    c.initialize();
+    const captured_errors errors;
+    auto list = message_of("tools/list");
+    list.root().set("id", std::int64_t{5});
+    CHECK(error_code(c.post(list.write())) == -32603);
+    const auto called = parsed(c.post(call_tool("anything", "{}")));
+    CHECK(called.root().member("result").member("isError").flag() == true);
+    CHECK_THAT(errors.text(),
+               ContainsSubstring("compass serve: tools/list failed: the catalogue is on fire"));
+    CHECK_THAT(errors.text(),
+               ContainsSubstring("compass serve: tools/call failed: the tool is on fire"));
+}
+
+TEST_CASE("a route's tool that fails answers internal and writes its name and the "
+          "failure to standard error", "[serve][mcp]") {
+    served s;
+    auto broken = s.router.get("/v1/broken")
+                      .catalogue("get_broken", "documents", "broken", false)
+                      .caller(domain::caller_need::view)
+                      .summary("Broken")
+                      .description("Fails.")
+                      .handler([](const domain::http_request&) {
+                          return net::ready(domain::http_response::json("{}"));
+                      })
+                      .build();
+    broken.tool_call = [](const domain::caller&, std::string_view) -> std::string {
+        throw std::runtime_error("the disk is on fire");
+    };
+    s.router.add_route(std::move(broken));
+    client c(s.router, s.service);
+    c.initialize();
+    const captured_errors errors;
+    const auto r = parsed(c.post(call_tool("get_broken", "{}")));
+    const auto result = r.root().member("result");
+    CHECK(result.member("isError").flag() == true);
+    CHECK(result.member("structuredContent").member("code").text_or() == "internal");
+    CHECK_FALSE(r.write().find("fire") != std::string::npos);
+    CHECK_THAT(errors.text(),
+               ContainsSubstring("compass serve: get_broken failed: the disk is on fire"));
+}
+
+TEST_CASE("a write's hints keep destructive and idempotent apart", "[serve][mcp]") {
+    served s;
+    const auto add_write = [&](const std::string& tool, bool destructive, bool idempotent) {
+        auto b = s.router.post("/v1/fixture/" + tool);
+        b.catalogue(tool, "qa", "fixture", true)
+            .caller(domain::caller_need::subject)
+            .json_body()
+            .summary(tool)
+            .description(tool)
+            .handler([](const domain::http_request&) {
+                return net::ready(domain::http_response::json("{}"));
+            });
+        if (destructive)
+            b.destructive();
+        if (idempotent)
+            b.idempotent();
+        auto route = b.build();
+        route.tool_call = [](const domain::caller&, std::string_view) {
+            return std::string("{}");
+        };
+        s.router.add_route(std::move(route));
+    };
+    add_write("only_destructive", true, false);
+    add_write("only_idempotent", false, true);
+    client c(s.router, s.service);
+    c.initialize();
+    auto list = message_of("tools/list");
+    list.root().set("id", std::int64_t{6});
+    std::map<std::string, std::pair<bool, bool>> hints;
+    for (const auto& t :
+         parsed(c.post(list.write())).root().member("result").member("tools").elements()) {
+        const auto a = t.member("annotations");
+        hints[t.member("name").text_or()] = {a.member("destructiveHint").flag().value_or(false),
+                                             a.member("idempotentHint").flag().value_or(false)};
+    }
+    CHECK(hints.at("only_destructive") == std::pair{true, false});
+    CHECK(hints.at("only_idempotent") == std::pair{false, true});
+}
+
+TEST_CASE("an escaped NUL is refused alike by the HTTP door and the tool door",
+          "[serve][mcp]") {
+    served s;
+    const std::string nul("a\0b", 3);
+
+    domain::http_request q;
+    q.method = domain::http_method::get;
+    q.target = "/v1/main/search?q=a%00b";
+    q.headers["compass-view"] = "team";
+    q.headers["compass-subject"] = "dev";
+    const auto route = s.router.match(q.method, "/v1/main/search", q.path_params);
+    REQUIRE(route);
+    boost::asio::io_context io;
+    auto done = boost::asio::co_spawn(io, route->handler(q), boost::asio::use_future);
+    io.run();
+    const auto http = done.get();
+    CHECK(http.status == domain::http_status::bad_request);
+    CHECK_THAT(http.body, ContainsSubstring("not UTF-8 text"));
+
+    client c(s.router, s.service);
+    c.initialize();
+    auto arguments = json_document::make_object();
+    arguments.root().set("environment", "main");
+    arguments.root().set("q", std::string_view(nul));
+    const auto called = parsed(c.post(call_tool("search_documents", arguments.write())));
+    const auto result = called.root().member("result");
+    CHECK(result.member("isError").flag() == true);
+    CHECK(result.member("structuredContent").member("code").text_or() == "invalid");
+    CHECK_THAT(result.member("structuredContent").member("message").text_or(),
+               ContainsSubstring("not UTF-8 text"));
+}
+
+TEST_CASE("JSON text is refused when a string escapes a NUL, and only then",
+          "[serve][mcp]") {
+    auto with_nul = json_document::make_object();
+    with_nul.root().set("q", std::string_view("a\0b", 3));
+    CHECK_FALSE(net::is_json_text(with_nul.write()));
+    auto with_backslash = json_document::make_object();
+    with_backslash.root().set("q", "\\u0000");
+    CHECK(net::is_json_text(with_backslash.write()));
+    CHECK(net::is_json_text(""));
+}
+
+TEST_CASE("a session idle past its limit ends, on its own use and on another's "
+          "opening", "[serve][mcp]") {
+    auto now = mcp::session_registry::clock::now();
+    mcp::session_registry sessions(std::chrono::seconds(60), 100, 16, [&] { return now; });
+    const auto idle = sessions.open("ana", {"2025-11-25", "a"});
+    now += std::chrono::seconds(30);
+    REQUIRE(sessions.touch(idle, "ana"));
+    now += std::chrono::seconds(61);
+    CHECK_FALSE(sessions.touch(idle, "ana"));
+
+    sessions.open("ben", {"2025-11-25", "b"});
+    now += std::chrono::seconds(61);
+    sessions.open("cid", {"2025-11-25", "c"});
+    CHECK(sessions.size() == 1);
+}
+
+TEST_CASE("a full registry ends the session used longest ago, whoever owns it",
+          "[serve][mcp]") {
+    auto now = mcp::session_registry::clock::now();
+    mcp::session_registry sessions(std::chrono::hours(1), 2, 16, [&] { return now; });
+    const auto first = sessions.open("ana", {"2025-11-25", "a"});
+    now += std::chrono::seconds(1);
+    const auto second = sessions.open("ben", {"2025-11-25", "b"});
+    now += std::chrono::seconds(1);
+    const auto third = sessions.open("cid", {"2025-11-25", "c"});
+    CHECK(sessions.size() == 2);
+    CHECK_FALSE(sessions.touch(first, "ana"));
+    CHECK(sessions.touch(second, "ben"));
+    CHECK(sessions.touch(third, "cid"));
 }

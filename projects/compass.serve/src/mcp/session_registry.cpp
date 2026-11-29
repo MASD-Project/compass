@@ -52,10 +52,12 @@ std::string mint_identifier() {
 
 session_registry::session_registry(std::chrono::seconds idle_limit,
                                    std::size_t capacity,
-                                   std::size_t per_owner)
+                                   std::size_t per_owner,
+                                   now_function now)
     : idle_limit_(idle_limit)
     , capacity_(capacity)
-    , per_owner_(per_owner) {}
+    , per_owner_(per_owner)
+    , now_(std::move(now)) {}
 
 void session_registry::evict_idle(clock::time_point now) {
     std::erase_if(entries_,
@@ -63,7 +65,7 @@ void session_registry::evict_idle(clock::time_point now) {
 }
 
 std::string session_registry::open(const std::string& owner, session opened) {
-    const auto now = clock::now();
+    const auto now = now_();
     std::scoped_lock lock(mutex_);
     evict_idle(now);
     const auto owned = std::ranges::count_if(
@@ -88,7 +90,7 @@ std::string session_registry::open(const std::string& owner, session opened) {
 
 std::optional<session_registry::session>
 session_registry::touch(const std::string& identifier, const std::string& owner) {
-    const auto now = clock::now();
+    const auto now = now_();
     std::scoped_lock lock(mutex_);
     const auto found = entries_.find(identifier);
     if (found == entries_.end() || found->second.owner != owner)
