@@ -17,8 +17,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef COMPASS_SERVE_QUERY_CONVERT_HPP
-#define COMPASS_SERVE_QUERY_CONVERT_HPP
+#ifndef COMPASS_HTTP_QUERY_CONVERT_HPP
+#define COMPASS_HTTP_QUERY_CONVERT_HPP
 
 #include <string>
 #include <string_view>
@@ -26,8 +26,8 @@
 #include "compass.db/codec/text_form.hpp"
 #include "compass.db/types/search.hpp"
 #include "compass.db/types/testing.hpp"
-#include "compass.serve/messages/document_queries_protocol.hpp"
-#include "compass.serve/messages/testing_queries_protocol.hpp"
+#include "compass.http/messages/document_queries_protocol.hpp"
+#include "compass.http/messages/testing_queries_protocol.hpp"
 
 /**
  * @file convert.hpp
@@ -36,7 +36,7 @@
  * members before the messages were generated, and keep them until they move
  * to the messages.
  */
-namespace compass::serve::query {
+namespace compass::http::query {
 
 /// Sets @p into from text the database holds: as is, or as its enumerator.
 template <typename T>

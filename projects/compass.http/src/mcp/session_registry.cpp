@@ -22,13 +22,13 @@
  * Template: masd_cpp_http_service_mcp_session_registry_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/mcp/session_registry.hpp"
+#include "compass.http/mcp/session_registry.hpp"
 
 #include <algorithm>
 #include <random>
 #include <utility>
 
-namespace compass::serve::mcp {
+namespace compass::http::mcp {
 
 namespace {
 

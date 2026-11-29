@@ -1,14 +1,14 @@
 :PROPERTIES:
 :ID: 805D86C5-90CA-433F-B17C-16E3B4107CA9
 :END:
-#+title: compass.serve.errors
+#+title: compass.http.errors
 #+description: Codegen operation model for the document service's refusal: the one message every route and tool answers when it refuses a call, with a code from a closed list and a sentence.
 #+type: masd.codegen.operation
-#+component: serve
-#+namespace: compass::serve::messages
+#+component: http
+#+namespace: compass::http::messages
 #+entity_singular: errors
 #+brief: The document service's refusal.
-#+filetags: :model:operation:serve:
+#+filetags: :model:operation:http:
 #+created: 2026-11-23
 #+updated: 2026-11-29
 
@@ -55,4 +55,4 @@ The refusal in a sentence, naming the field or the row when there is one.
 
 * See also
 
-- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.serve]], which maps each code to its status.
+- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]], which maps each code to its status.

@@ -22,19 +22,19 @@
  * Template: masd_cpp_protocol.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/messages/errors_protocol.hpp"
+#include "compass.http/messages/errors_protocol.hpp"
 
 #include "compass.db/codec/json_schema.hpp"
 #include "compass.db/codec/struct_codec.hpp"
 
 namespace compass::db::codec {
 
-std::string wire_traits<compass::serve::messages::error_response>::write_json(const compass::serve::messages::error_response& v) {
+std::string wire_traits<compass::http::messages::error_response>::write_json(const compass::http::messages::error_response& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::error_response wire_traits<compass::serve::messages::error_response>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::error_response>(text);
+compass::http::messages::error_response wire_traits<compass::http::messages::error_response>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::error_response>(text);
 }
 
 }

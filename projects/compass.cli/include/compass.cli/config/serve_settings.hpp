@@ -24,8 +24,8 @@
 #include <string>
 #include <string_view>
 #include "compass.cli/config/local_settings.hpp"
-#include "compass.serve/app/http_server.hpp"
-#include "compass.serve/types/settings.hpp"
+#include "compass.http/app/http_server.hpp"
+#include "compass.http/types/settings.hpp"
 
 namespace compass::cli::config {
 
@@ -34,8 +34,8 @@ namespace compass::cli::config {
  * server's address and the database it reads.
  */
 struct serve_settings {
-    serve::types::settings service;
-    serve::app::server_options server;
+    http::types::settings service;
+    http::app::server_options server;
     std::string database;
 };
 

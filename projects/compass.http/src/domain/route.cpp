@@ -22,9 +22,9 @@
  * Template: masd_cpp_http_service_route_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/domain/route.hpp"
+#include "compass.http/domain/route.hpp"
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 namespace {
 

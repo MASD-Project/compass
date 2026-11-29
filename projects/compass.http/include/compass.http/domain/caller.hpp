@@ -22,13 +22,13 @@
  * Template: masd_cpp_http_service_caller.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_DOMAIN_CALLER_HPP
-#define COMPASS_SERVE_DOMAIN_CALLER_HPP
+#ifndef COMPASS_HTTP_DOMAIN_CALLER_HPP
+#define COMPASS_HTTP_DOMAIN_CALLER_HPP
 
 #include <optional>
 #include <string>
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 /**
  * @brief Who calls, as the gateway names them: the view they read through,

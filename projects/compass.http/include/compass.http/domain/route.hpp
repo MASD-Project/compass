@@ -22,13 +22,13 @@
  * Template: masd_cpp_http_service_route.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_DOMAIN_ROUTE_HPP
-#define COMPASS_SERVE_DOMAIN_ROUTE_HPP
+#ifndef COMPASS_HTTP_DOMAIN_ROUTE_HPP
+#define COMPASS_HTTP_DOMAIN_ROUTE_HPP
 
-#include "compass.serve/domain/caller.hpp"
-#include "compass.serve/domain/http_method.hpp"
-#include "compass.serve/domain/http_request.hpp"
-#include "compass.serve/domain/http_response.hpp"
+#include "compass.http/domain/caller.hpp"
+#include "compass.http/domain/http_method.hpp"
+#include "compass.http/domain/http_request.hpp"
+#include "compass.http/domain/http_response.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <cstdint>
 #include <functional>
@@ -38,7 +38,7 @@
 #include <string_view>
 #include <vector>
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 /**
  * @brief Describes a query parameter for OpenAPI.

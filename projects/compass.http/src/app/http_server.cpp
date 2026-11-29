@@ -17,7 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "compass.serve/app/http_server.hpp"
+#include "compass.http/app/http_server.hpp"
 
 #include <algorithm>
 #include <array>
@@ -40,9 +40,9 @@
 #include <boost/asio/use_awaitable.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
-#include "compass.serve/net/binding.hpp"
+#include "compass.http/net/binding.hpp"
 
-namespace compass::serve::app {
+namespace compass::http::app {
 
 namespace asio = boost::asio;
 namespace beast = boost::beast;

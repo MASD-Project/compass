@@ -27,7 +27,7 @@
 #include "compass.cli/config/org_reader.hpp"
 #include "compass.ingest/org/parser.hpp"
 #include "compass.org/types/tables.hpp"
-#include "compass.serve/ops/views.hpp"
+#include "compass.http/ops/views.hpp"
 
 namespace compass::cli::config {
 
@@ -40,7 +40,7 @@ constexpr std::string_view default_listen = "127.0.0.1:8080";
  * host:port.
  */
 std::expected<void, std::string> parse_listen(std::string_view listen,
-    serve::app::server_options& into) {
+    http::app::server_options& into) {
     const auto colon = listen.rfind(':');
     if (colon == std::string_view::npos || colon == 0)
         return std::unexpected(std::format("the listen address '{}' is not "
@@ -99,7 +99,7 @@ std::expected<serve_settings, std::string> read_serve_settings(
                 std::string(verbatim(c[1]))});
         }
     if (out.service.views.empty())
-        out.service.views = serve::ops::default_views();
+        out.service.views = http::ops::default_views();
     if (const auto table = r.table_under("Note kinds"); !table.is_none())
         for (const auto row : r.rows(table, "kind")) {
             const auto c = r.cells(row);
@@ -112,7 +112,7 @@ std::expected<serve_settings, std::string> read_serve_settings(
                     kind));
             out.service.note_kinds.push_back(kind);
         }
-    if (const auto views = serve::ops::compile_views(out.service.views);
+    if (const auto views = http::ops::compile_views(out.service.views);
         !views)
         return std::unexpected(views.error());
 

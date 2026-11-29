@@ -17,13 +17,13 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "compass.serve/ops/views.hpp"
+#include "compass.http/ops/views.hpp"
 
 #include <algorithm>
 #include <array>
 #include <utility>
 
-namespace compass::serve::ops {
+namespace compass::http::ops {
 
 namespace {
 

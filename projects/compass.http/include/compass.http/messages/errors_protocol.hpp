@@ -22,8 +22,8 @@
  * Template: masd_cpp_protocol.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_MESSAGES_ERRORS_PROTOCOL_HPP
-#define COMPASS_SERVE_MESSAGES_ERRORS_PROTOCOL_HPP
+#ifndef COMPASS_HTTP_MESSAGES_ERRORS_PROTOCOL_HPP
+#define COMPASS_HTTP_MESSAGES_ERRORS_PROTOCOL_HPP
 
 #include <optional>
 #include <stdexcept>
@@ -34,9 +34,9 @@
 #include "compass.db/codec/wire_fields.hpp"
 #include "compass.db/codec/wire_traits_fwd.hpp"
 
-namespace compass::serve::messages {
+namespace compass::http::messages {
 
-#ifndef COMPASS_SERVE_MESSAGES_ERROR_CODE_ENUM
+#ifndef COMPASS_HTTP_MESSAGES_ERROR_CODE_ENUM
 /**
  * @brief The values :values: lists for error_code.
  */
@@ -115,25 +115,25 @@ struct error_response {
 
 namespace compass::db::codec {
 
-#ifndef COMPASS_SERVE_MESSAGES_ERROR_CODE_ENUM
-#define COMPASS_SERVE_MESSAGES_ERROR_CODE_ENUM
+#ifndef COMPASS_HTTP_MESSAGES_ERROR_CODE_ENUM
+#define COMPASS_HTTP_MESSAGES_ERROR_CODE_ENUM
 /**
  * @brief error_code travels as the name of its value.
  */
 template <>
-struct text_form<compass::serve::messages::error_code> {
+struct text_form<compass::http::messages::error_code> {
     static constexpr std::string_view wire_name = "a error_code";
 
     static constexpr std::string_view names[] = { "invalid", "no_view", "no_subject", "forbidden", "not_found", "unknown_environment", "unknown_sprint", "conflict", "too_large", "unsupported_media_type", "internal" };
 
-    static constexpr compass::serve::messages::error_code values[] = { compass::serve::messages::error_code::invalid, compass::serve::messages::error_code::no_view, compass::serve::messages::error_code::no_subject, compass::serve::messages::error_code::forbidden, compass::serve::messages::error_code::not_found, compass::serve::messages::error_code::unknown_environment, compass::serve::messages::error_code::unknown_sprint, compass::serve::messages::error_code::conflict, compass::serve::messages::error_code::too_large, compass::serve::messages::error_code::unsupported_media_type, compass::serve::messages::error_code::internal };
+    static constexpr compass::http::messages::error_code values[] = { compass::http::messages::error_code::invalid, compass::http::messages::error_code::no_view, compass::http::messages::error_code::no_subject, compass::http::messages::error_code::forbidden, compass::http::messages::error_code::not_found, compass::http::messages::error_code::unknown_environment, compass::http::messages::error_code::unknown_sprint, compass::http::messages::error_code::conflict, compass::http::messages::error_code::too_large, compass::http::messages::error_code::unsupported_media_type, compass::http::messages::error_code::internal };
 
-    static std::string to_text(compass::serve::messages::error_code v) {
+    static std::string to_text(compass::http::messages::error_code v) {
         return std::string(to_string(v));
     }
 
-    static compass::serve::messages::error_code from_text(std::string_view text) {
-        if (const auto v = compass::serve::messages::error_code_of(text))
+    static compass::http::messages::error_code from_text(std::string_view text) {
+        if (const auto v = compass::http::messages::error_code_of(text))
             return *v;
         throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
                                     std::string(text) + "' is not one of invalid, no_view, no_subject, forbidden, not_found, unknown_environment, unknown_sprint, conflict, too_large, unsupported_media_type, internal");
@@ -142,12 +142,12 @@ struct text_form<compass::serve::messages::error_code> {
 #endif
 
 template <>
-struct wire_traits<compass::serve::messages::error_response> {
+struct wire_traits<compass::http::messages::error_response> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::error_response& v);
+    static std::string write_json(const compass::http::messages::error_response& v);
 
-    static compass::serve::messages::error_response read_json(std::string_view text);
+    static compass::http::messages::error_response read_json(std::string_view text);
 };
 
 }

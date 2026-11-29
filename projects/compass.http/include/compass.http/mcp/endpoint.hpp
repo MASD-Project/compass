@@ -22,13 +22,13 @@
  * Template: masd_cpp_http_service_mcp_endpoint.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_MCP_ENDPOINT_HPP
-#define COMPASS_SERVE_MCP_ENDPOINT_HPP
+#ifndef COMPASS_HTTP_MCP_ENDPOINT_HPP
+#define COMPASS_HTTP_MCP_ENDPOINT_HPP
 
-#include "compass.serve/domain/http_request.hpp"
-#include "compass.serve/domain/http_response.hpp"
-#include "compass.serve/mcp/session_registry.hpp"
-#include "compass.serve/mcp/tools.hpp"
+#include "compass.http/domain/http_request.hpp"
+#include "compass.http/domain/http_response.hpp"
+#include "compass.http/mcp/session_registry.hpp"
+#include "compass.http/mcp/tools.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <memory>
 #include <optional>
@@ -36,11 +36,11 @@
 #include <string_view>
 #include <vector>
 
-namespace compass::serve::net {
+namespace compass::http::net {
 class router;
 }
 
-namespace compass::serve::mcp {
+namespace compass::http::mcp {
 
 /**
  * @brief What an MCP endpoint states about itself, and whom it serves.

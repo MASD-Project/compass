@@ -22,19 +22,19 @@
  * Template: masd_cpp_http_routes.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/routes/document_queries_routes.hpp"
+#include "compass.http/routes/document_queries_routes.hpp"
 
 #include <string_view>
-#include "compass.serve/net/answer.hpp"
-#include "compass.serve/net/binding.hpp"
+#include "compass.http/net/answer.hpp"
+#include "compass.http/net/binding.hpp"
 
-namespace compass::serve::routes {
+namespace compass::http::routes {
 
 namespace {
 
-compass::serve::messages::search_request bind_search_documents(const domain::http_request& req) {
+compass::http::messages::search_request bind_search_documents(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::search_request r;
+    compass::http::messages::search_request r;
     b.path("environment", r.environment);
     b.query("q", r.q, true);
     b.query("type", r.filter.type, false);
@@ -70,10 +70,10 @@ void add_search_documents(net::router& r, search_documents_handler h) {
         .query_array("property", "string", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
         .query_param("limit", "integer", "", false, "The most hits to answer, at most 100; a larger limit is refused as invalid.")
         .query_param("offset", "integer", "", false, "How many hits to skip, for the next page.")
-        .input<compass::serve::messages::search_request>()
-        .response<compass::serve::messages::search_response>()
+        .input<compass::http::messages::search_request>()
+        .response<compass::http::messages::search_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::search_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::search_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -84,9 +84,9 @@ void add_search_documents(net::router& r, search_documents_handler h) {
 
 namespace {
 
-compass::serve::messages::facets_request bind_list_facets(const domain::http_request& req) {
+compass::http::messages::facets_request bind_list_facets(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::facets_request r;
+    compass::http::messages::facets_request r;
     b.path("environment", r.environment);
     b.query("q", r.q, false);
     b.query("type", r.filter.type, false);
@@ -122,10 +122,10 @@ void add_list_facets(net::router& r, list_facets_handler h) {
         .query_array("property", "string", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
         .query_array("facet_keyword", "string", false, "The keywords whose values to count, besides the fixed facets.")
         .query_array("facet_property", "string", false, "The top-level properties whose values to count.")
-        .input<compass::serve::messages::facets_request>()
-        .response<compass::serve::messages::facets_response>()
+        .input<compass::http::messages::facets_request>()
+        .response<compass::http::messages::facets_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::facets_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::facets_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -136,9 +136,9 @@ void add_list_facets(net::router& r, list_facets_handler h) {
 
 namespace {
 
-compass::serve::messages::list_documents_request bind_list_documents(const domain::http_request& req) {
+compass::http::messages::list_documents_request bind_list_documents(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::list_documents_request r;
+    compass::http::messages::list_documents_request r;
     b.path("environment", r.environment);
     b.query("type", r.filter.type, false);
     b.query("tag", r.filter.tags, false);
@@ -172,10 +172,10 @@ void add_list_documents(net::router& r, list_documents_handler h) {
         .query_array("property", "string", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
         .query_param("limit", "integer", "", false, "The most documents to answer, at most 100; a larger limit is refused as invalid.")
         .query_param("offset", "integer", "", false, "How many documents to skip, for the next page.")
-        .input<compass::serve::messages::list_documents_request>()
-        .response<compass::serve::messages::list_documents_response>()
+        .input<compass::http::messages::list_documents_request>()
+        .response<compass::http::messages::list_documents_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::list_documents_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::list_documents_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -186,9 +186,9 @@ void add_list_documents(net::router& r, list_documents_handler h) {
 
 namespace {
 
-compass::serve::messages::get_document_request bind_get_document(const domain::http_request& req) {
+compass::http::messages::get_document_request bind_get_document(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::get_document_request r;
+    compass::http::messages::get_document_request r;
     b.path("environment", r.environment);
     b.path("id", r.id);
     b.query("format", r.format, false);
@@ -205,10 +205,10 @@ void add_get_document(net::router& r, get_document_handler h) {
         .catalogue("get_document", "documents", "document", false)
         .caller(domain::caller_need::view)
         .query_param("format", "string", "", false, "The body's form: html or the org source.")
-        .input<compass::serve::messages::get_document_request>()
-        .response<compass::serve::messages::get_document_response>()
+        .input<compass::http::messages::get_document_request>()
+        .response<compass::http::messages::get_document_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::get_document_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::get_document_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -219,9 +219,9 @@ void add_get_document(net::router& r, get_document_handler h) {
 
 namespace {
 
-compass::serve::messages::backlinks_request bind_list_backlinks(const domain::http_request& req) {
+compass::http::messages::backlinks_request bind_list_backlinks(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::backlinks_request r;
+    compass::http::messages::backlinks_request r;
     b.path("environment", r.environment);
     b.path("id", r.id);
     b.finish();
@@ -236,10 +236,10 @@ void add_list_backlinks(net::router& r, list_backlinks_handler h) {
         .description("The documents of an environment that link to a document by its :ID:, each with the heading the link sits under, inside the caller's view.")
         .catalogue("list_backlinks", "documents", "document", false)
         .caller(domain::caller_need::view)
-        .input<compass::serve::messages::backlinks_request>()
-        .response<compass::serve::messages::backlinks_response>()
+        .input<compass::http::messages::backlinks_request>()
+        .response<compass::http::messages::backlinks_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::backlinks_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::backlinks_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -250,9 +250,9 @@ void add_list_backlinks(net::router& r, list_backlinks_handler h) {
 
 namespace {
 
-compass::serve::messages::list_environments_request bind_list_environments(const domain::http_request& req) {
+compass::http::messages::list_environments_request bind_list_environments(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::list_environments_request r;
+    compass::http::messages::list_environments_request r;
     b.finish();
     return r;
 }
@@ -265,10 +265,10 @@ void add_list_environments(net::router& r, list_environments_handler h) {
         .description("Every environment of the repository in which the caller's view sees at least one document, by name, with when each was last synced. A view that sees none of an environment's documents is not told the environment exists, and a view that sees no documents at all gets an empty list.")
         .catalogue("list_environments", "documents", "environment", false)
         .caller(domain::caller_need::view)
-        .input<compass::serve::messages::list_environments_request>()
-        .response<compass::serve::messages::list_environments_response>()
+        .input<compass::http::messages::list_environments_request>()
+        .response<compass::http::messages::list_environments_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::list_environments_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::list_environments_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -279,9 +279,9 @@ void add_list_environments(net::router& r, list_environments_handler h) {
 
 namespace {
 
-compass::serve::messages::version_request bind_get_version(const domain::http_request& req) {
+compass::http::messages::version_request bind_get_version(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::version_request r;
+    compass::http::messages::version_request r;
     b.finish();
     return r;
 }
@@ -294,10 +294,10 @@ void add_get_version(net::router& r, get_version_handler h) {
         .description("The API version the service answers and the version of compass serving it.")
         .catalogue("get_version", "documents", "service", false)
         .caller(domain::caller_need::view)
-        .input<compass::serve::messages::version_request>()
-        .response<compass::serve::messages::version_response>()
+        .input<compass::http::messages::version_request>()
+        .response<compass::http::messages::version_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::version_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::version_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -308,9 +308,9 @@ void add_get_version(net::router& r, get_version_handler h) {
 
 namespace {
 
-compass::serve::messages::sync_request bind_sync_environment(const domain::http_request& req) {
+compass::http::messages::sync_request bind_sync_environment(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::sync_request r;
+    compass::http::messages::sync_request r;
     b.path("environment", r.environment);
     b.finish();
     return r;
@@ -326,10 +326,10 @@ void add_sync_environment(net::router& r, sync_environment_handler h) {
         .idempotent()
         .caller(domain::caller_need::subject)
         .no_body()
-        .input<compass::serve::messages::sync_request>()
-        .response<compass::serve::messages::sync_response>()
+        .input<compass::http::messages::sync_request>()
+        .response<compass::http::messages::sync_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::sync_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::sync_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::subject,

@@ -22,15 +22,15 @@
  * Template: masd_cpp_http_service_answer.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_NET_ANSWER_HPP
-#define COMPASS_SERVE_NET_ANSWER_HPP
+#ifndef COMPASS_HTTP_NET_ANSWER_HPP
+#define COMPASS_HTTP_NET_ANSWER_HPP
 
-#include "compass.serve/domain/caller.hpp"
-#include "compass.serve/domain/http_request.hpp"
-#include "compass.serve/domain/http_response.hpp"
-#include "compass.serve/domain/refusal.hpp"
-#include "compass.serve/domain/route.hpp"
-#include "compass.serve/net/binding.hpp"
+#include "compass.http/domain/caller.hpp"
+#include "compass.http/domain/http_request.hpp"
+#include "compass.http/domain/http_response.hpp"
+#include "compass.http/domain/refusal.hpp"
+#include "compass.http/domain/route.hpp"
+#include "compass.http/net/binding.hpp"
 #include "compass.db/codec/wire_traits_fwd.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <exception>
@@ -40,7 +40,7 @@
 #include <string_view>
 #include <type_traits>
 
-namespace compass::serve::net {
+namespace compass::http::net {
 
 /**
  * @brief The caller the gateway names in the request's headers.

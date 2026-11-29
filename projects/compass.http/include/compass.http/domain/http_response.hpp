@@ -22,15 +22,15 @@
  * Template: masd_cpp_http_service_http_response.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_DOMAIN_HTTP_RESPONSE_HPP
-#define COMPASS_SERVE_DOMAIN_HTTP_RESPONSE_HPP
+#ifndef COMPASS_HTTP_DOMAIN_HTTP_RESPONSE_HPP
+#define COMPASS_HTTP_DOMAIN_HTTP_RESPONSE_HPP
 
-#include "compass.serve/domain/http_status.hpp"
+#include "compass.http/domain/http_status.hpp"
 #include <cstdint>
 #include <string>
 #include <unordered_map>
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 /**
  * @brief Represents an HTTP response to be sent to the client.

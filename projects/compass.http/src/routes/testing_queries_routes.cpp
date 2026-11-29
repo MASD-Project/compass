@@ -22,19 +22,19 @@
  * Template: masd_cpp_http_routes.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/routes/testing_queries_routes.hpp"
+#include "compass.http/routes/testing_queries_routes.hpp"
 
 #include <string_view>
-#include "compass.serve/net/answer.hpp"
-#include "compass.serve/net/binding.hpp"
+#include "compass.http/net/answer.hpp"
+#include "compass.http/net/binding.hpp"
 
-namespace compass::serve::routes {
+namespace compass::http::routes {
 
 namespace {
 
-compass::serve::messages::sprint_state_request bind_get_sprint_state(const domain::http_request& req) {
+compass::http::messages::sprint_state_request bind_get_sprint_state(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::sprint_state_request r;
+    compass::http::messages::sprint_state_request r;
     b.path("environment", r.environment);
     b.query("sprint", r.sprint, false);
     b.finish();
@@ -50,10 +50,10 @@ void add_get_sprint_state(net::router& r, get_sprint_state_handler h) {
         .catalogue("get_sprint_state", "agile", "sprint", false)
         .caller(domain::caller_need::view)
         .query_param("sprint", "string", "", false, "The sprint's :ID: or title; the present sprint when absent.")
-        .input<compass::serve::messages::sprint_state_request>()
-        .response<compass::serve::messages::sprint_state_response>()
+        .input<compass::http::messages::sprint_state_request>()
+        .response<compass::http::messages::sprint_state_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::sprint_state_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::sprint_state_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -64,9 +64,9 @@ void add_get_sprint_state(net::router& r, get_sprint_state_handler h) {
 
 namespace {
 
-compass::serve::messages::what_needs_testing_request bind_list_scenarios_to_test(const domain::http_request& req) {
+compass::http::messages::what_needs_testing_request bind_list_scenarios_to_test(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::what_needs_testing_request r;
+    compass::http::messages::what_needs_testing_request r;
     b.path("environment", r.environment);
     b.query("sprint", r.sprint, false);
     b.finish();
@@ -82,10 +82,10 @@ void add_list_scenarios_to_test(net::router& r, list_scenarios_to_test_handler h
         .catalogue("list_scenarios_to_test", "qa", "scenario", false)
         .caller(domain::caller_need::view)
         .query_param("sprint", "string", "", false, "The sprint's :ID: or title; the present sprint when absent.")
-        .input<compass::serve::messages::what_needs_testing_request>()
-        .response<compass::serve::messages::testing_response>()
+        .input<compass::http::messages::what_needs_testing_request>()
+        .response<compass::http::messages::testing_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::what_needs_testing_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::what_needs_testing_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -96,9 +96,9 @@ void add_list_scenarios_to_test(net::router& r, list_scenarios_to_test_handler h
 
 namespace {
 
-compass::serve::messages::get_run_request bind_get_run(const domain::http_request& req) {
+compass::http::messages::get_run_request bind_get_run(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::get_run_request r;
+    compass::http::messages::get_run_request r;
     b.path("environment", r.environment);
     b.path("run", r.run);
     b.finish();
@@ -113,10 +113,10 @@ void add_get_run(net::router& r, get_run_handler h) {
         .description("A run, finished or not, with the steps of the definition it tests and the outcome recorded for each so far.")
         .catalogue("get_run", "qa", "run", false)
         .caller(domain::caller_need::view)
-        .input<compass::serve::messages::get_run_request>()
-        .response<compass::serve::messages::get_run_response>()
+        .input<compass::http::messages::get_run_request>()
+        .response<compass::http::messages::get_run_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::get_run_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::get_run_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
@@ -127,9 +127,9 @@ void add_get_run(net::router& r, get_run_handler h) {
 
 namespace {
 
-compass::serve::messages::list_notes_request bind_list_notes(const domain::http_request& req) {
+compass::http::messages::list_notes_request bind_list_notes(const domain::http_request& req) {
     net::binding b(req);
-    compass::serve::messages::list_notes_request r;
+    compass::http::messages::list_notes_request r;
     b.path("environment", r.environment);
     b.path("campaign", r.campaign);
     b.finish();
@@ -144,10 +144,10 @@ void add_list_notes(net::router& r, list_notes_handler h) {
         .description("A campaign's notes, open and addressed, oldest first.")
         .catalogue("list_notes", "qa", "note", false)
         .caller(domain::caller_need::view)
-        .input<compass::serve::messages::list_notes_request>()
-        .response<compass::serve::messages::list_notes_response>()
+        .input<compass::http::messages::list_notes_request>()
+        .response<compass::http::messages::list_notes_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
-            return net::call_tool<compass::serve::messages::list_notes_request>(c, arguments, h);
+            return net::call_tool<compass::http::messages::list_notes_request>(c, arguments, h);
         })
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,

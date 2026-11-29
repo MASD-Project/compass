@@ -22,15 +22,15 @@
  * Template: masd_cpp_http_service_refusal.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_DOMAIN_REFUSAL_HPP
-#define COMPASS_SERVE_DOMAIN_REFUSAL_HPP
+#ifndef COMPASS_HTTP_DOMAIN_REFUSAL_HPP
+#define COMPASS_HTTP_DOMAIN_REFUSAL_HPP
 
-#include "compass.serve/domain/http_status.hpp"
+#include "compass.http/domain/http_status.hpp"
 #include <stdexcept>
 #include <string>
 #include <utility>
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 /**
  * @brief A call the service refuses: the status it answers, a code from the

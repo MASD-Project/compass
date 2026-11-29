@@ -22,10 +22,10 @@
  * Template: masd_cpp_http_service_router.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_NET_ROUTER_HPP
-#define COMPASS_SERVE_NET_ROUTER_HPP
+#ifndef COMPASS_HTTP_NET_ROUTER_HPP
+#define COMPASS_HTTP_NET_ROUTER_HPP
 
-#include "compass.serve/domain/route.hpp"
+#include "compass.http/domain/route.hpp"
 #include "compass.db/codec/json_schema.hpp"
 #include "compass.db/codec/struct_codec.hpp"
 #include "compass.db/codec/wire_fields.hpp"
@@ -36,7 +36,7 @@
 #include <string>
 #include <vector>
 
-namespace compass::serve::net {
+namespace compass::http::net {
 
 /**
  * @brief Writes an example in the codec's form for its type: through its wire

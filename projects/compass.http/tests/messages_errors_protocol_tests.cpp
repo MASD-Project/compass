@@ -22,7 +22,7 @@
  * Template: masd_cpp_protocol_tests.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/messages/errors_protocol.hpp"
+#include "compass.http/messages/errors_protocol.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
@@ -35,21 +35,21 @@
 #include "compass.db/codec/sample.hpp"
 #include "compass.db/codec/schema_check.hpp"
 
-static_assert(compass::db::codec::names_every_member<compass::serve::messages::error_response>(),
+static_assert(compass::db::codec::names_every_member<compass::http::messages::error_response>(),
     "error_response has a member its wire shape does not name");
 
 TEST_CASE("error_response reads back the JSON it writes, which its JSON Schema "
     "allows", "[codec][roundtrip][schema][protocol]") {
-    using traits = compass::db::codec::wire_traits<compass::serve::messages::error_response>;
-    const auto schema = compass::db::codec::json_schema<compass::serve::messages::error_response>();
+    using traits = compass::db::codec::wire_traits<compass::http::messages::error_response>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::error_response>();
     for (const auto which : {std::size_t(0), std::size_t(1)}) {
-        const auto v = compass::db::codec::sample<compass::serve::messages::error_response>(which);
+        const auto v = compass::db::codec::sample<compass::http::messages::error_response>(which);
         const auto text = traits::write_json(v);
         INFO(text);
         CHECK(traits::read_json(text) == v);
         CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
     }
-    const compass::serve::messages::error_response empty{};
+    const compass::http::messages::error_response empty{};
     const auto text = traits::write_json(empty);
     INFO(text);
     CHECK(traits::read_json(text) == empty);
@@ -58,19 +58,19 @@ TEST_CASE("error_response reads back the JSON it writes, which its JSON Schema "
 
 TEST_CASE("error_response's reader and JSON Schema refuse the same members",
     "[codec][schema][protocol]") {
-    using traits = compass::db::codec::wire_traits<compass::serve::messages::error_response>;
-    const auto schema = compass::db::codec::json_schema<compass::serve::messages::error_response>();
-    const auto text = traits::write_json(compass::db::codec::sample<compass::serve::messages::error_response>(0));
+    using traits = compass::db::codec::wire_traits<compass::http::messages::error_response>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::error_response>();
+    const auto text = traits::write_json(compass::db::codec::sample<compass::http::messages::error_response>(0));
     const auto added = compass::db::codec::with_unknown_member(text);
     CHECK_THROWS_AS(traits::read_json(added), std::invalid_argument);
     CHECK(compass::db::codec::schema_violation(schema, added).has_value());
-    for (const auto name : compass::db::codec::required_members<compass::serve::messages::error_response>()) {
+    for (const auto name : compass::db::codec::required_members<compass::http::messages::error_response>()) {
         INFO(name);
         const auto removed = compass::db::codec::without_member(text, name);
         CHECK_THROWS_AS(traits::read_json(removed), std::invalid_argument);
         CHECK(compass::db::codec::schema_violation(schema, removed).has_value());
     }
-    for (const auto name : compass::db::codec::absent_members<compass::serve::messages::error_response>()) {
+    for (const auto name : compass::db::codec::absent_members<compass::http::messages::error_response>()) {
         INFO(name);
         const auto removed = compass::db::codec::without_member(text, name);
         CHECK_NOTHROW(traits::read_json(removed));

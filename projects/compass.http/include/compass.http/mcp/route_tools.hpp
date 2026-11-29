@@ -22,13 +22,13 @@
  * Template: masd_cpp_http_service_mcp_route_tools.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_MCP_ROUTE_TOOLS_HPP
-#define COMPASS_SERVE_MCP_ROUTE_TOOLS_HPP
+#ifndef COMPASS_HTTP_MCP_ROUTE_TOOLS_HPP
+#define COMPASS_HTTP_MCP_ROUTE_TOOLS_HPP
 
-#include "compass.serve/mcp/tools.hpp"
-#include "compass.serve/net/router.hpp"
+#include "compass.http/mcp/tools.hpp"
+#include "compass.http/net/router.hpp"
 
-namespace compass::serve::mcp {
+namespace compass::http::mcp {
 
 /**
  * @brief One direct tool per route of a router: the route's tool name, its

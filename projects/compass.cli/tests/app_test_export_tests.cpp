@@ -29,7 +29,7 @@
 #include "compass.cli/app/application.hpp"
 #include "compass.db/io/connection.hpp"
 #include "compass.db/query/campaign_export.hpp"
-#include "compass.serve/query/writes.hpp"
+#include "compass.http/query/writes.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
 #include "scoped_git_repo.hpp"
 
@@ -38,12 +38,12 @@ namespace {
 namespace fs = std::filesystem;
 using namespace compass::cli;
 using tests::scoped_git_repo;
-namespace messages = compass::serve::messages;
-namespace writes = compass::serve::query;
+namespace messages = compass::http::messages;
+namespace writes = compass::http::query;
 
 const compass::db::types::view_filter all{"true"};
 
-compass::serve::domain::caller as(std::string subject,
+compass::http::domain::caller as(std::string subject,
     std::optional<std::string> actor = std::nullopt) {
     return {"team", std::move(subject), std::move(actor)};
 }

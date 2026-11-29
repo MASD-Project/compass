@@ -22,12 +22,12 @@
  * Template: masd_cpp_http_service_http_status.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_DOMAIN_HTTP_STATUS_HPP
-#define COMPASS_SERVE_DOMAIN_HTTP_STATUS_HPP
+#ifndef COMPASS_HTTP_DOMAIN_HTTP_STATUS_HPP
+#define COMPASS_HTTP_DOMAIN_HTTP_STATUS_HPP
 
 #include <cstdint>
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 /**
  * @brief Common HTTP status codes.

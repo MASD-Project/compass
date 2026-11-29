@@ -22,11 +22,11 @@
  * Template: masd_cpp_http_service_catalogue_rules_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/domain/catalogue_rules.hpp"
+#include "compass.http/domain/catalogue_rules.hpp"
 #include <algorithm>
 #include <array>
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 namespace {
 

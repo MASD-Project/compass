@@ -22,13 +22,13 @@
  * Template: masd_cpp_http_service_http_response_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/domain/http_response.hpp"
+#include "compass.http/domain/http_response.hpp"
 #include "compass.db/codec/json_codec.hpp"
 #include "compass.db/codec/member_count.hpp"
 #include "compass.db/codec/wire_fields.hpp"
 #include <tuple>
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 namespace {
 

@@ -22,10 +22,10 @@
  * Template: masd_cpp_http_service_http_request_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/domain/http_request.hpp"
+#include "compass.http/domain/http_request.hpp"
 #include <algorithm>
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 std::string http_request::get_header(const std::string& name) const {
     // Headers are stored with lowercase keys (normalized on insertion)

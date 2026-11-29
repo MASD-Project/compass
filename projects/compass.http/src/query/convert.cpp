@@ -17,11 +17,11 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "compass.serve/query/convert.hpp"
+#include "compass.http/query/convert.hpp"
 
 #include <utility>
 
-namespace compass::serve::query {
+namespace compass::http::query {
 
 namespace {
 

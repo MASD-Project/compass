@@ -28,16 +28,16 @@
 #include "compass.db/codec/json_document.hpp"
 #include "compass.platform/process/executable.hpp"
 #include "compass.platform/process/run_program.hpp"
-#include "compass.serve/app/http_server.hpp"
-#include "compass.serve/app/service.hpp"
-#include "compass.serve/mcp/endpoint.hpp"
-#include "compass.serve/mcp/route_tools.hpp"
-#include "compass.serve/net/router.hpp"
-#include "compass.serve/ops/views.hpp"
+#include "compass.http/app/http_server.hpp"
+#include "compass.http/app/service.hpp"
+#include "compass.http/mcp/endpoint.hpp"
+#include "compass.http/mcp/route_tools.hpp"
+#include "compass.http/net/router.hpp"
+#include "compass.http/ops/views.hpp"
 
 namespace {
 
-using namespace compass::serve;
+using namespace compass::http;
 using compass::db::codec::json_document;
 namespace process = compass::platform::process;
 

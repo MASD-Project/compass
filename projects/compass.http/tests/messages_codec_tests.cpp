@@ -27,16 +27,16 @@
 #include "compass.db/codec/json_document.hpp"
 #include "compass.db/codec/json_schema.hpp"
 #include "compass.db/codec/schema_check.hpp"
-#include "compass.serve/messages/campaign_writes_protocol.hpp"
-#include "compass.serve/messages/document_queries_protocol.hpp"
-#include "compass.serve/messages/testing_queries_protocol.hpp"
+#include "compass.http/messages/campaign_writes_protocol.hpp"
+#include "compass.http/messages/document_queries_protocol.hpp"
+#include "compass.http/messages/testing_queries_protocol.hpp"
 
 namespace {
 
 using Catch::Matchers::ContainsSubstring;
 using Catch::Matchers::MessageMatches;
 namespace codec = compass::db::codec;
-namespace messages = compass::serve::messages;
+namespace messages = compass::http::messages;
 using attach_traits = codec::wire_traits<messages::attach_request>;
 using step_traits = codec::wire_traits<messages::step_result_request>;
 using document_traits = codec::wire_traits<messages::get_document_request>;

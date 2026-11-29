@@ -1,16 +1,16 @@
 :PROPERTIES:
 :ID: F117FAAE-CA74-45EB-8FEB-6F5D82FB7550
 :END:
-#+title: compass.serve.testing_queries
+#+title: compass.http.testing_queries
 #+description: Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, what needs testing in an environment, a run with its step results and a campaign's notes.
 #+type: masd.codegen.operation
-#+component: serve
-#+namespace: compass::serve::messages
+#+component: http
+#+namespace: compass::http::messages
 #+entity_singular: testing_queries
 #+brief: The document service's reads of a sprint, its testing and its campaigns.
-#+filetags: :model:operation:serve:
+#+filetags: :model:operation:http:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-29
 
 What a sprint holds, what of it needs testing and what its test campaigns
 recorded, for an environment, over HTTP and MCP. The two sprint reads take the
@@ -584,5 +584,5 @@ Absent while the note is open.
 
 * See also
 
-- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.serve]], which lists the properties these models use.
+- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]], which lists the properties these models use.
 - [[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][Design: the document service]], "What needs testing".

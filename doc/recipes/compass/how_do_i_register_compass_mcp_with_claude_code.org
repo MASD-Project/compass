@@ -92,7 +92,7 @@ approve the server, and has =claude -p= call =get_sprint_state=.
 
 * Tested by
 
-The evidence script above, by hand; =compass.serve.tests "[mcp]"= tests the
+The evidence script above, by hand; =compass.http.tests "[mcp]"= tests the
 transport in CI, and runs the official MCP conformance runner against it.
 
 * See also

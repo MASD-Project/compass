@@ -1,14 +1,14 @@
 :PROPERTIES:
 :ID: DDEE277B-8F90-49E1-8D17-6A43B990C79E
 :END:
-#+title: compass.serve.campaign_writes
+#+title: compass.http.campaign_writes
 #+description: Codegen operation model for the document service's test campaign writes: start a run, record a step, finish the run, attach a screenshot, add a note and address it.
 #+type: masd.codegen.operation
-#+component: serve
-#+namespace: compass::serve::messages
+#+component: http
+#+namespace: compass::http::messages
 #+entity_singular: campaign_writes
 #+brief: The document service's test campaign writes.
-#+filetags: :model:operation:serve:
+#+filetags: :model:operation:http:
 #+created: 2026-11-23
 #+updated: 2026-11-29
 
@@ -426,7 +426,7 @@ The environment the note is in.
 
 * Notes
 
-- The writes of =compass.serve/query/writes.hpp= take these messages and
+- The writes of =compass.http/query/writes.hpp= take these messages and
   the caller, so no hand-written struct shadows them. They replaced the
   structs of =compass.db/types/campaign.hpp=, which had a =tester= member and
   no =environment=, in [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]].
@@ -458,6 +458,6 @@ The environment the note is in.
 
 * See also
 
-- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.serve]], which lists the properties these models use.
+- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]], which lists the properties these models use.
 - [[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][Design: the document service]], "Recording".
 - [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]], sections 2 to 4.

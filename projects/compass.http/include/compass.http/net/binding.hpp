@@ -22,11 +22,11 @@
  * Template: masd_cpp_http_service_binding.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_NET_BINDING_HPP
-#define COMPASS_SERVE_NET_BINDING_HPP
+#ifndef COMPASS_HTTP_NET_BINDING_HPP
+#define COMPASS_HTTP_NET_BINDING_HPP
 
-#include "compass.serve/domain/http_request.hpp"
-#include "compass.serve/domain/refusal.hpp"
+#include "compass.http/domain/http_request.hpp"
+#include "compass.http/domain/refusal.hpp"
 #include "compass.db/codec/text_form.hpp"
 #include "compass.db/codec/wire_traits_fwd.hpp"
 #include <iterator>
@@ -41,7 +41,7 @@
 #include <utility>
 #include <vector>
 
-namespace compass::serve::net {
+namespace compass::http::net {
 
 /**
  * @brief A request's query parameters in the order the target states them,

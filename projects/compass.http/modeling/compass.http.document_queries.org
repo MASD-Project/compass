@@ -1,14 +1,14 @@
 :PROPERTIES:
 :ID: 4152E925-E32D-40C3-AFF1-24F2AB244C5F
 :END:
-#+title: compass.serve.document_queries
+#+title: compass.http.document_queries
 #+description: Codegen operation model for the document service's reads of the corpus: search, facets, the document list, one document, its backlinks, the environments and the version, and the sync tool.
 #+type: masd.codegen.operation
-#+component: serve
-#+namespace: compass::serve::messages
+#+component: http
+#+namespace: compass::http::messages
 #+entity_singular: document_queries
 #+brief: The document service's reads of the corpus.
-#+filetags: :model:operation:serve:
+#+filetags: :model:operation:http:
 #+created: 2026-11-23
 #+updated: 2026-11-29
 
@@ -886,8 +886,8 @@ is inside it; such a caller sees only how many there were, in unreadable.
 - =sync_request= is not =compass::cli::app::sync_request=, which carries a
   checkout path, a commit and a thread count and never crosses the wire. The
   tool takes an environment; the service syncs it from its own checkout,
-  through =compass::serve::app::environment_sync=, which =compass serve=
-  builds from the sync =compass sync= runs, since =compass.serve= does not
+  through =compass::http::app::environment_sync=, which =compass serve=
+  builds from the sync =compass sync= runs, since =compass.http= does not
   depend on =compass.cli=. The design
   makes sync an MCP tool only; it has a route, =POST /v1/{environment}/sync=,
   because in ORE Studio a tool is a route's catalogue name.
@@ -904,6 +904,6 @@ is inside it; such a caller sees only how many there were, in unreadable.
 
 * See also
 
-- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.serve]], which lists the properties these models use.
+- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]], which lists the properties these models use.
 - [[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][Design: the document service]], "Interfaces".
 - [[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]], "A compass service model".

@@ -17,19 +17,19 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "compass.serve/app/service.hpp"
+#include "compass.http/app/service.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/use_future.hpp>
-#include "compass.serve/net/binding.hpp"
-#include "compass.serve/ops/views.hpp"
+#include "compass.http/net/binding.hpp"
+#include "compass.http/ops/views.hpp"
 
 namespace {
 
-using namespace compass::serve;
+using namespace compass::http;
 using Catch::Matchers::ContainsSubstring;
 
 /// A pool whose database is never reached: a test that touches it fails.

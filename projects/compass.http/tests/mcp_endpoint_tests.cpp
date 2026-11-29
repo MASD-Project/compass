@@ -17,7 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "compass.serve/mcp/endpoint.hpp"
+#include "compass.http/mcp/endpoint.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -34,17 +34,17 @@
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/use_future.hpp>
 #include "compass.db/codec/json_document.hpp"
-#include "compass.serve/app/service.hpp"
-#include "compass.serve/mcp/route_tools.hpp"
-#include "compass.serve/net/answer.hpp"
-#include "compass.serve/net/binding.hpp"
-#include "compass.serve/ops/views.hpp"
-#include "compass.serve/routes/campaign_writes_routes.hpp"
-#include "compass.serve/routes/document_queries_routes.hpp"
+#include "compass.http/app/service.hpp"
+#include "compass.http/mcp/route_tools.hpp"
+#include "compass.http/net/answer.hpp"
+#include "compass.http/net/binding.hpp"
+#include "compass.http/ops/views.hpp"
+#include "compass.http/routes/campaign_writes_routes.hpp"
+#include "compass.http/routes/document_queries_routes.hpp"
 
 namespace {
 
-using namespace compass::serve;
+using namespace compass::http;
 using compass::db::codec::json_document;
 using Catch::Matchers::ContainsSubstring;
 

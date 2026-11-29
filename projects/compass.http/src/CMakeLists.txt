@@ -15,7 +15,7 @@
 # this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
 # Street, Fifth Floor, Boston, MA 02110-1301, USA.
 #
-set(name "compass.serve")
+set(name "compass.http")
 set(lib_target_name ${name}.lib)
 
 add_library(${lib_target_name}
@@ -46,7 +46,7 @@ add_library(${lib_target_name}
 set_target_properties(${lib_target_name} PROPERTIES OUTPUT_NAME ${name})
 
 target_include_directories(${lib_target_name} PUBLIC
-    ${CMAKE_SOURCE_DIR}/projects/compass.serve/include)
+    ${CMAKE_SOURCE_DIR}/projects/compass.http/include)
 
 target_link_libraries(${lib_target_name}
     PUBLIC

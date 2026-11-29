@@ -22,21 +22,21 @@
  * Template: masd_cpp_http_routes.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_ROUTES_TESTING_QUERIES_ROUTES_HPP
-#define COMPASS_SERVE_ROUTES_TESTING_QUERIES_ROUTES_HPP
+#ifndef COMPASS_HTTP_ROUTES_TESTING_QUERIES_ROUTES_HPP
+#define COMPASS_HTTP_ROUTES_TESTING_QUERIES_ROUTES_HPP
 
 #include <functional>
-#include "compass.serve/domain/caller.hpp"
-#include "compass.serve/messages/testing_queries_protocol.hpp"
-#include "compass.serve/net/router.hpp"
+#include "compass.http/domain/caller.hpp"
+#include "compass.http/messages/testing_queries_protocol.hpp"
+#include "compass.http/net/router.hpp"
 
-namespace compass::serve::routes {
+namespace compass::http::routes {
 
 /**
  * @brief What answers get_sprint_state: Show a sprint's state.
  */
-using get_sprint_state_handler = std::function<compass::serve::messages::sprint_state_response(
-    const domain::caller&, const compass::serve::messages::sprint_state_request&)>;
+using get_sprint_state_handler = std::function<compass::http::messages::sprint_state_response(
+    const domain::caller&, const compass::http::messages::sprint_state_request&)>;
 
 /**
  * @brief Adds GET /v1/{environment}/sprint, the tool get_sprint_state, to @p r, answered by
@@ -47,8 +47,8 @@ void add_get_sprint_state(net::router& r, get_sprint_state_handler h);
 /**
  * @brief What answers list_scenarios_to_test: Show what needs testing.
  */
-using list_scenarios_to_test_handler = std::function<compass::serve::messages::testing_response(
-    const domain::caller&, const compass::serve::messages::what_needs_testing_request&)>;
+using list_scenarios_to_test_handler = std::function<compass::http::messages::testing_response(
+    const domain::caller&, const compass::http::messages::what_needs_testing_request&)>;
 
 /**
  * @brief Adds GET /v1/{environment}/testing, the tool list_scenarios_to_test, to @p r, answered by
@@ -59,8 +59,8 @@ void add_list_scenarios_to_test(net::router& r, list_scenarios_to_test_handler h
 /**
  * @brief What answers get_run: Read a test run.
  */
-using get_run_handler = std::function<compass::serve::messages::get_run_response(
-    const domain::caller&, const compass::serve::messages::get_run_request&)>;
+using get_run_handler = std::function<compass::http::messages::get_run_response(
+    const domain::caller&, const compass::http::messages::get_run_request&)>;
 
 /**
  * @brief Adds GET /v1/{environment}/runs/{run}, the tool get_run, to @p r, answered by
@@ -71,8 +71,8 @@ void add_get_run(net::router& r, get_run_handler h);
 /**
  * @brief What answers list_notes: List a campaign's notes.
  */
-using list_notes_handler = std::function<compass::serve::messages::list_notes_response(
-    const domain::caller&, const compass::serve::messages::list_notes_request&)>;
+using list_notes_handler = std::function<compass::http::messages::list_notes_response(
+    const domain::caller&, const compass::http::messages::list_notes_request&)>;
 
 /**
  * @brief Adds GET /v1/{environment}/campaigns/{campaign}/notes, the tool list_notes, to @p r, answered by

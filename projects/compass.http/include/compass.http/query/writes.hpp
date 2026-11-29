@@ -17,16 +17,16 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef COMPASS_SERVE_QUERY_WRITES_HPP
-#define COMPASS_SERVE_QUERY_WRITES_HPP
+#ifndef COMPASS_HTTP_QUERY_WRITES_HPP
+#define COMPASS_HTTP_QUERY_WRITES_HPP
 
 #include <stdexcept>
 #include <string>
 #include <vector>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/types/search.hpp"
-#include "compass.serve/domain/caller.hpp"
-#include "compass.serve/messages/campaign_writes_protocol.hpp"
+#include "compass.http/domain/caller.hpp"
+#include "compass.http/messages/campaign_writes_protocol.hpp"
 
 /**
  * @file writes.hpp
@@ -37,7 +37,7 @@
  * of its request's environment inside the caller's view: any other row is
  * not found, as a row that does not exist is.
  */
-namespace compass::serve::query {
+namespace compass::http::query {
 
 /**
  * @brief A campaign write the service refuses, and why: the request is

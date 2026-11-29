@@ -22,15 +22,15 @@
  * Template: masd_cpp_http_service_router_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/net/router.hpp"
-#include "compass.serve/domain/catalogue_rules.hpp"
+#include "compass.http/net/router.hpp"
+#include "compass.http/domain/catalogue_rules.hpp"
 #include <algorithm>
 #include <sstream>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
 
-namespace compass::serve::net {
+namespace compass::http::net {
 
 
 namespace {

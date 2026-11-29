@@ -156,7 +156,7 @@ An attachment a write recorded cannot be deleted.
 The generated row is =compass::db::types::action_row= of
 =compass.db/types/action_row.hpp=. =:values:= on =operation= generates
 =action_operation=. Nothing reads or writes the row: the writes of
-=compass.serve/query/writes.cpp= insert the table with their own SQL, and the
+=compass.http/query/writes.cpp= insert the table with their own SQL, and the
 export reads it with its own. The profile leaves the COPY writer off.
 
 * Notes

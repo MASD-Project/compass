@@ -17,8 +17,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef COMPASS_SERVE_APP_HTTP_SERVER_HPP
-#define COMPASS_SERVE_APP_HTTP_SERVER_HPP
+#ifndef COMPASS_HTTP_APP_HTTP_SERVER_HPP
+#define COMPASS_HTTP_APP_HTTP_SERVER_HPP
 
 #include <cstdint>
 #include <functional>
@@ -26,11 +26,11 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include "compass.serve/domain/http_request.hpp"
-#include "compass.serve/domain/http_response.hpp"
-#include "compass.serve/net/router.hpp"
+#include "compass.http/domain/http_request.hpp"
+#include "compass.http/domain/http_response.hpp"
+#include "compass.http/net/router.hpp"
 
-namespace compass::serve::app {
+namespace compass::http::app {
 
 /**
  * @brief Where and how the server listens. port 0 takes a free port.

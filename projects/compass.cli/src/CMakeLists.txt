@@ -70,7 +70,7 @@ target_link_libraries(${lib_target_name}
         compass.model.lib
         compass.org.lib
         compass.platform.lib
-        compass.serve.lib
+        compass.http.lib
         compass.store.lib
     PRIVATE
         compass.ingest.lib

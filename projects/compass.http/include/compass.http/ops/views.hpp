@@ -17,8 +17,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef COMPASS_SERVE_OPS_VIEWS_HPP
-#define COMPASS_SERVE_OPS_VIEWS_HPP
+#ifndef COMPASS_HTTP_OPS_VIEWS_HPP
+#define COMPASS_HTTP_OPS_VIEWS_HPP
 
 #include <expected>
 #include <map>
@@ -27,9 +27,9 @@
 #include <string_view>
 #include <vector>
 #include "compass.db/types/search.hpp"
-#include "compass.serve/types/settings.hpp"
+#include "compass.http/types/settings.hpp"
 
-namespace compass::serve::ops {
+namespace compass::http::ops {
 
 /**
  * @brief The views the design names, for a project that declares none:

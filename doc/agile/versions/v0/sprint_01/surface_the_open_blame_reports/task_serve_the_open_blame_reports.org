@@ -25,7 +25,7 @@ document service, over HTTP or MCP, should see the same open reports for the
 environment they ask about. The service answers from the database, so this is
 a query over the synced documents of an environment, by type and by the
 State and owner of their =* Status= table, added to the route models in
-=projects/compass.serve/modeling= and generated as the other routes are, not
+=projects/compass.http/modeling= and generated as the other routes are, not
 written by hand. It was left out of the first task because the database holds
 a document's State as a column (migration 2) but not the owner field a project
 names, and the service does not read =.compass.org='s =* Open reports=, so the

@@ -17,7 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "compass.serve/app/http_server.hpp"
+#include "compass.http/app/http_server.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -38,13 +38,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include "compass.db/codec/json_document.hpp"
-#include "compass.serve/app/service.hpp"
-#include "compass.serve/net/answer.hpp"
-#include "compass.serve/ops/views.hpp"
+#include "compass.http/app/service.hpp"
+#include "compass.http/net/answer.hpp"
+#include "compass.http/ops/views.hpp"
 
 namespace {
 
-using namespace compass::serve;
+using namespace compass::http;
 using Catch::Matchers::ContainsSubstring;
 namespace asio = boost::asio;
 namespace beast = boost::beast;

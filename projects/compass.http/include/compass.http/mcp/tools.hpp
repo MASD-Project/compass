@@ -22,10 +22,10 @@
  * Template: masd_cpp_http_service_mcp_tools.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_MCP_TOOLS_HPP
-#define COMPASS_SERVE_MCP_TOOLS_HPP
+#ifndef COMPASS_HTTP_MCP_TOOLS_HPP
+#define COMPASS_HTTP_MCP_TOOLS_HPP
 
-#include "compass.serve/domain/http_request.hpp"
+#include "compass.http/domain/http_request.hpp"
 #include "compass.db/codec/json_document.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <optional>
@@ -33,7 +33,7 @@
 #include <string_view>
 #include <vector>
 
-namespace compass::serve::mcp {
+namespace compass::http::mcp {
 
 /**
  * @brief A tool as MCP's tools/list states it.

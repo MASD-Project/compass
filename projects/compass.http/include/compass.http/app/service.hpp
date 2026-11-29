@@ -17,8 +17,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef COMPASS_SERVE_APP_SERVICE_HPP
-#define COMPASS_SERVE_APP_SERVICE_HPP
+#ifndef COMPASS_HTTP_APP_SERVICE_HPP
+#define COMPASS_HTTP_APP_SERVICE_HPP
 
 #include <functional>
 #include <map>
@@ -29,14 +29,14 @@
 #include <vector>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/types/search.hpp"
-#include "compass.serve/domain/caller.hpp"
-#include "compass.serve/domain/http_request.hpp"
-#include "compass.serve/domain/http_response.hpp"
-#include "compass.serve/messages/document_queries_protocol.hpp"
-#include "compass.serve/net/router.hpp"
-#include "compass.serve/types/settings.hpp"
+#include "compass.http/domain/caller.hpp"
+#include "compass.http/domain/http_request.hpp"
+#include "compass.http/domain/http_response.hpp"
+#include "compass.http/messages/document_queries_protocol.hpp"
+#include "compass.http/net/router.hpp"
+#include "compass.http/types/settings.hpp"
 
-namespace compass::serve::app {
+namespace compass::http::app {
 
 /**
  * @brief Connections to one database, each lent to one request at a time

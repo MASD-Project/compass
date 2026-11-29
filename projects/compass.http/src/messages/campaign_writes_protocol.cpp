@@ -22,139 +22,139 @@
  * Template: masd_cpp_protocol.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/messages/campaign_writes_protocol.hpp"
+#include "compass.http/messages/campaign_writes_protocol.hpp"
 
 #include "compass.db/codec/json_schema.hpp"
 #include "compass.db/codec/struct_codec.hpp"
 
 namespace compass::db::codec {
 
-std::string wire_traits<compass::serve::messages::start_run_request>::write_json(const compass::serve::messages::start_run_request& v) {
+std::string wire_traits<compass::http::messages::start_run_request>::write_json(const compass::http::messages::start_run_request& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::start_run_request wire_traits<compass::serve::messages::start_run_request>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::start_run_request>(text);
+compass::http::messages::start_run_request wire_traits<compass::http::messages::start_run_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::start_run_request>(text);
 }
 
-compass::serve::messages::start_run_request wire_traits<compass::serve::messages::start_run_request>::read_body_json(std::string_view text) {
-    return object::read_json(text, body_fields(std::type_identity<compass::serve::messages::start_run_request>{}));
+compass::http::messages::start_run_request wire_traits<compass::http::messages::start_run_request>::read_body_json(std::string_view text) {
+    return object::read_json(text, body_fields(std::type_identity<compass::http::messages::start_run_request>{}));
 }
 
-std::string wire_traits<compass::serve::messages::start_run_request>::body_json_schema() {
-    return json_schema(body_fields(std::type_identity<compass::serve::messages::start_run_request>{}));
+std::string wire_traits<compass::http::messages::start_run_request>::body_json_schema() {
+    return json_schema(body_fields(std::type_identity<compass::http::messages::start_run_request>{}));
 }
 
-std::string wire_traits<compass::serve::messages::run_step>::write_json(const compass::serve::messages::run_step& v) {
+std::string wire_traits<compass::http::messages::run_step>::write_json(const compass::http::messages::run_step& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::run_step wire_traits<compass::serve::messages::run_step>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::run_step>(text);
+compass::http::messages::run_step wire_traits<compass::http::messages::run_step>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::run_step>(text);
 }
 
-std::string wire_traits<compass::serve::messages::start_run_response>::write_json(const compass::serve::messages::start_run_response& v) {
+std::string wire_traits<compass::http::messages::start_run_response>::write_json(const compass::http::messages::start_run_response& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::start_run_response wire_traits<compass::serve::messages::start_run_response>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::start_run_response>(text);
+compass::http::messages::start_run_response wire_traits<compass::http::messages::start_run_response>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::start_run_response>(text);
 }
 
-std::string wire_traits<compass::serve::messages::step_result_request>::write_json(const compass::serve::messages::step_result_request& v) {
+std::string wire_traits<compass::http::messages::step_result_request>::write_json(const compass::http::messages::step_result_request& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::step_result_request wire_traits<compass::serve::messages::step_result_request>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::step_result_request>(text);
+compass::http::messages::step_result_request wire_traits<compass::http::messages::step_result_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::step_result_request>(text);
 }
 
-compass::serve::messages::step_result_request wire_traits<compass::serve::messages::step_result_request>::read_body_json(std::string_view text) {
-    return object::read_json(text, body_fields(std::type_identity<compass::serve::messages::step_result_request>{}));
+compass::http::messages::step_result_request wire_traits<compass::http::messages::step_result_request>::read_body_json(std::string_view text) {
+    return object::read_json(text, body_fields(std::type_identity<compass::http::messages::step_result_request>{}));
 }
 
-std::string wire_traits<compass::serve::messages::step_result_request>::body_json_schema() {
-    return json_schema(body_fields(std::type_identity<compass::serve::messages::step_result_request>{}));
+std::string wire_traits<compass::http::messages::step_result_request>::body_json_schema() {
+    return json_schema(body_fields(std::type_identity<compass::http::messages::step_result_request>{}));
 }
 
-std::string wire_traits<compass::serve::messages::finish_run_request>::write_json(const compass::serve::messages::finish_run_request& v) {
+std::string wire_traits<compass::http::messages::finish_run_request>::write_json(const compass::http::messages::finish_run_request& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::finish_run_request wire_traits<compass::serve::messages::finish_run_request>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::finish_run_request>(text);
+compass::http::messages::finish_run_request wire_traits<compass::http::messages::finish_run_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::finish_run_request>(text);
 }
 
-std::string wire_traits<compass::serve::messages::finish_run_response>::write_json(const compass::serve::messages::finish_run_response& v) {
+std::string wire_traits<compass::http::messages::finish_run_response>::write_json(const compass::http::messages::finish_run_response& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::finish_run_response wire_traits<compass::serve::messages::finish_run_response>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::finish_run_response>(text);
+compass::http::messages::finish_run_response wire_traits<compass::http::messages::finish_run_response>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::finish_run_response>(text);
 }
 
-std::string wire_traits<compass::serve::messages::attach_request>::write_json(const compass::serve::messages::attach_request& v) {
+std::string wire_traits<compass::http::messages::attach_request>::write_json(const compass::http::messages::attach_request& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::attach_request wire_traits<compass::serve::messages::attach_request>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::attach_request>(text);
+compass::http::messages::attach_request wire_traits<compass::http::messages::attach_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::attach_request>(text);
 }
 
-compass::serve::messages::attach_request wire_traits<compass::serve::messages::attach_request>::read_body_json(std::string_view text) {
-    return object::read_json(text, body_fields(std::type_identity<compass::serve::messages::attach_request>{}));
+compass::http::messages::attach_request wire_traits<compass::http::messages::attach_request>::read_body_json(std::string_view text) {
+    return object::read_json(text, body_fields(std::type_identity<compass::http::messages::attach_request>{}));
 }
 
-std::string wire_traits<compass::serve::messages::attach_request>::body_json_schema() {
-    return json_schema(body_fields(std::type_identity<compass::serve::messages::attach_request>{}));
+std::string wire_traits<compass::http::messages::attach_request>::body_json_schema() {
+    return json_schema(body_fields(std::type_identity<compass::http::messages::attach_request>{}));
 }
 
-std::string wire_traits<compass::serve::messages::attach_response>::write_json(const compass::serve::messages::attach_response& v) {
+std::string wire_traits<compass::http::messages::attach_response>::write_json(const compass::http::messages::attach_response& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::attach_response wire_traits<compass::serve::messages::attach_response>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::attach_response>(text);
+compass::http::messages::attach_response wire_traits<compass::http::messages::attach_response>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::attach_response>(text);
 }
 
-std::string wire_traits<compass::serve::messages::add_note_request>::write_json(const compass::serve::messages::add_note_request& v) {
+std::string wire_traits<compass::http::messages::add_note_request>::write_json(const compass::http::messages::add_note_request& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::add_note_request wire_traits<compass::serve::messages::add_note_request>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::add_note_request>(text);
+compass::http::messages::add_note_request wire_traits<compass::http::messages::add_note_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::add_note_request>(text);
 }
 
-compass::serve::messages::add_note_request wire_traits<compass::serve::messages::add_note_request>::read_body_json(std::string_view text) {
-    return object::read_json(text, body_fields(std::type_identity<compass::serve::messages::add_note_request>{}));
+compass::http::messages::add_note_request wire_traits<compass::http::messages::add_note_request>::read_body_json(std::string_view text) {
+    return object::read_json(text, body_fields(std::type_identity<compass::http::messages::add_note_request>{}));
 }
 
-std::string wire_traits<compass::serve::messages::add_note_request>::body_json_schema() {
-    return json_schema(body_fields(std::type_identity<compass::serve::messages::add_note_request>{}));
+std::string wire_traits<compass::http::messages::add_note_request>::body_json_schema() {
+    return json_schema(body_fields(std::type_identity<compass::http::messages::add_note_request>{}));
 }
 
-std::string wire_traits<compass::serve::messages::add_note_response>::write_json(const compass::serve::messages::add_note_response& v) {
+std::string wire_traits<compass::http::messages::add_note_response>::write_json(const compass::http::messages::add_note_response& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::add_note_response wire_traits<compass::serve::messages::add_note_response>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::add_note_response>(text);
+compass::http::messages::add_note_response wire_traits<compass::http::messages::add_note_response>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::add_note_response>(text);
 }
 
-std::string wire_traits<compass::serve::messages::address_note_request>::write_json(const compass::serve::messages::address_note_request& v) {
+std::string wire_traits<compass::http::messages::address_note_request>::write_json(const compass::http::messages::address_note_request& v) {
     return object::write_json(v);
 }
 
-compass::serve::messages::address_note_request wire_traits<compass::serve::messages::address_note_request>::read_json(std::string_view text) {
-    return object::read_json<compass::serve::messages::address_note_request>(text);
+compass::http::messages::address_note_request wire_traits<compass::http::messages::address_note_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::address_note_request>(text);
 }
 
-compass::serve::messages::address_note_request wire_traits<compass::serve::messages::address_note_request>::read_body_json(std::string_view text) {
-    return object::read_json(text, body_fields(std::type_identity<compass::serve::messages::address_note_request>{}));
+compass::http::messages::address_note_request wire_traits<compass::http::messages::address_note_request>::read_body_json(std::string_view text) {
+    return object::read_json(text, body_fields(std::type_identity<compass::http::messages::address_note_request>{}));
 }
 
-std::string wire_traits<compass::serve::messages::address_note_request>::body_json_schema() {
-    return json_schema(body_fields(std::type_identity<compass::serve::messages::address_note_request>{}));
+std::string wire_traits<compass::http::messages::address_note_request>::body_json_schema() {
+    return json_schema(body_fields(std::type_identity<compass::http::messages::address_note_request>{}));
 }
 
 }

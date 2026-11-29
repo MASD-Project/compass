@@ -31,16 +31,16 @@
 #include "compass.db/io/schema.hpp"
 #include "compass.db/ops/extract.hpp"
 #include "compass.ingest/org/parser.hpp"
-#include "compass.serve/app/service.hpp"
-#include "compass.serve/net/binding.hpp"
-#include "compass.serve/ops/views.hpp"
-#include "compass.serve/query/writes.hpp"
+#include "compass.http/app/service.hpp"
+#include "compass.http/net/binding.hpp"
+#include "compass.http/ops/views.hpp"
+#include "compass.http/query/writes.hpp"
 #include "compass.store/ops/blob_hash.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
 
 namespace {
 
-using namespace compass::serve;
+using namespace compass::http;
 using Catch::Matchers::ContainsSubstring;
 namespace db = compass::db;
 
@@ -86,7 +86,7 @@ const corpus& seeded() {
     if (made)
         return *made;
     std::string why;
-    auto* cluster = compass::testing::database::shared_cluster("compass.serve.tests", why);
+    auto* cluster = compass::testing::database::shared_cluster("compass.http.tests", why);
     if (cluster == nullptr)
         SKIP(why);
     auto out = std::make_unique<corpus>();

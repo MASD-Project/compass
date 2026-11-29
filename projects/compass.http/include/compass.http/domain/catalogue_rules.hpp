@@ -22,15 +22,15 @@
  * Template: masd_cpp_http_service_catalogue_rules.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_DOMAIN_CATALOGUE_RULES_HPP
-#define COMPASS_SERVE_DOMAIN_CATALOGUE_RULES_HPP
+#ifndef COMPASS_HTTP_DOMAIN_CATALOGUE_RULES_HPP
+#define COMPASS_HTTP_DOMAIN_CATALOGUE_RULES_HPP
 
-#include "compass.serve/domain/http_request.hpp"
-#include "compass.serve/domain/route.hpp"
+#include "compass.http/domain/http_request.hpp"
+#include "compass.http/domain/route.hpp"
 #include <string>
 #include <string_view>
 
-namespace compass::serve::domain {
+namespace compass::http::domain {
 
 /**
  * @brief Whether an area is one of the published areas.

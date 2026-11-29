@@ -22,9 +22,9 @@
  * Template: masd_cpp_http_service_mcp_endpoint_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/mcp/endpoint.hpp"
+#include "compass.http/mcp/endpoint.hpp"
 
-#include "compass.serve/net/router.hpp"
+#include "compass.http/net/router.hpp"
 #include "compass.db/codec/json_document.hpp"
 #include <algorithm>
 #include <array>
@@ -33,7 +33,7 @@
 #include <iostream>
 #include <utility>
 
-namespace compass::serve::mcp {
+namespace compass::http::mcp {
 
 using domain::http_request;
 using domain::http_response;

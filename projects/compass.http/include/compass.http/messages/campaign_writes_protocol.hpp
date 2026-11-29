@@ -22,8 +22,8 @@
  * Template: masd_cpp_protocol.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_MESSAGES_CAMPAIGN_WRITES_PROTOCOL_HPP
-#define COMPASS_SERVE_MESSAGES_CAMPAIGN_WRITES_PROTOCOL_HPP
+#ifndef COMPASS_HTTP_MESSAGES_CAMPAIGN_WRITES_PROTOCOL_HPP
+#define COMPASS_HTTP_MESSAGES_CAMPAIGN_WRITES_PROTOCOL_HPP
 
 #include <cstdint>
 #include <optional>
@@ -37,9 +37,9 @@
 #include "compass.db/codec/wire_fields.hpp"
 #include "compass.db/codec/wire_traits_fwd.hpp"
 
-namespace compass::serve::messages {
+namespace compass::http::messages {
 
-#ifndef COMPASS_SERVE_MESSAGES_RUN_OUTCOME_ENUM
+#ifndef COMPASS_HTTP_MESSAGES_RUN_OUTCOME_ENUM
 /**
  * @brief The values :values: lists for run_outcome.
  */
@@ -72,7 +72,7 @@ enum class run_outcome { passed, failed, blocked };
 }
 #endif
 
-#ifndef COMPASS_SERVE_MESSAGES_STEP_OUTCOME_ENUM
+#ifndef COMPASS_HTTP_MESSAGES_STEP_OUTCOME_ENUM
 /**
  * @brief The values :values: lists for step_outcome.
  */
@@ -403,25 +403,25 @@ struct address_note_request {
 
 namespace compass::db::codec {
 
-#ifndef COMPASS_SERVE_MESSAGES_RUN_OUTCOME_ENUM
-#define COMPASS_SERVE_MESSAGES_RUN_OUTCOME_ENUM
+#ifndef COMPASS_HTTP_MESSAGES_RUN_OUTCOME_ENUM
+#define COMPASS_HTTP_MESSAGES_RUN_OUTCOME_ENUM
 /**
  * @brief run_outcome travels as the name of its value.
  */
 template <>
-struct text_form<compass::serve::messages::run_outcome> {
+struct text_form<compass::http::messages::run_outcome> {
     static constexpr std::string_view wire_name = "a run_outcome";
 
     static constexpr std::string_view names[] = { "passed", "failed", "blocked" };
 
-    static constexpr compass::serve::messages::run_outcome values[] = { compass::serve::messages::run_outcome::passed, compass::serve::messages::run_outcome::failed, compass::serve::messages::run_outcome::blocked };
+    static constexpr compass::http::messages::run_outcome values[] = { compass::http::messages::run_outcome::passed, compass::http::messages::run_outcome::failed, compass::http::messages::run_outcome::blocked };
 
-    static std::string to_text(compass::serve::messages::run_outcome v) {
+    static std::string to_text(compass::http::messages::run_outcome v) {
         return std::string(to_string(v));
     }
 
-    static compass::serve::messages::run_outcome from_text(std::string_view text) {
-        if (const auto v = compass::serve::messages::run_outcome_of(text))
+    static compass::http::messages::run_outcome from_text(std::string_view text) {
+        if (const auto v = compass::http::messages::run_outcome_of(text))
             return *v;
         throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
                                     std::string(text) + "' is not one of passed, failed, blocked");
@@ -429,25 +429,25 @@ struct text_form<compass::serve::messages::run_outcome> {
 };
 #endif
 
-#ifndef COMPASS_SERVE_MESSAGES_STEP_OUTCOME_ENUM
-#define COMPASS_SERVE_MESSAGES_STEP_OUTCOME_ENUM
+#ifndef COMPASS_HTTP_MESSAGES_STEP_OUTCOME_ENUM
+#define COMPASS_HTTP_MESSAGES_STEP_OUTCOME_ENUM
 /**
  * @brief step_outcome travels as the name of its value.
  */
 template <>
-struct text_form<compass::serve::messages::step_outcome> {
+struct text_form<compass::http::messages::step_outcome> {
     static constexpr std::string_view wire_name = "a step_outcome";
 
     static constexpr std::string_view names[] = { "pass", "fail", "blocked", "skipped" };
 
-    static constexpr compass::serve::messages::step_outcome values[] = { compass::serve::messages::step_outcome::pass, compass::serve::messages::step_outcome::fail, compass::serve::messages::step_outcome::blocked, compass::serve::messages::step_outcome::skipped };
+    static constexpr compass::http::messages::step_outcome values[] = { compass::http::messages::step_outcome::pass, compass::http::messages::step_outcome::fail, compass::http::messages::step_outcome::blocked, compass::http::messages::step_outcome::skipped };
 
-    static std::string to_text(compass::serve::messages::step_outcome v) {
+    static std::string to_text(compass::http::messages::step_outcome v) {
         return std::string(to_string(v));
     }
 
-    static compass::serve::messages::step_outcome from_text(std::string_view text) {
-        if (const auto v = compass::serve::messages::step_outcome_of(text))
+    static compass::http::messages::step_outcome from_text(std::string_view text) {
+        if (const auto v = compass::http::messages::step_outcome_of(text))
             return *v;
         throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
                                     std::string(text) + "' is not one of pass, fail, blocked, skipped");
@@ -456,120 +456,120 @@ struct text_form<compass::serve::messages::step_outcome> {
 #endif
 
 template <>
-struct wire_traits<compass::serve::messages::start_run_request> {
+struct wire_traits<compass::http::messages::start_run_request> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::start_run_request& v);
+    static std::string write_json(const compass::http::messages::start_run_request& v);
 
-    static compass::serve::messages::start_run_request read_json(std::string_view text);
+    static compass::http::messages::start_run_request read_json(std::string_view text);
 
-    static compass::serve::messages::start_run_request read_body_json(std::string_view text);
+    static compass::http::messages::start_run_request read_body_json(std::string_view text);
 
     static std::string body_json_schema();
 };
 
 template <>
-struct wire_traits<compass::serve::messages::run_step> {
+struct wire_traits<compass::http::messages::run_step> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::run_step& v);
+    static std::string write_json(const compass::http::messages::run_step& v);
 
-    static compass::serve::messages::run_step read_json(std::string_view text);
+    static compass::http::messages::run_step read_json(std::string_view text);
 };
 
 template <>
-struct wire_traits<compass::serve::messages::start_run_response> {
+struct wire_traits<compass::http::messages::start_run_response> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::start_run_response& v);
+    static std::string write_json(const compass::http::messages::start_run_response& v);
 
-    static compass::serve::messages::start_run_response read_json(std::string_view text);
+    static compass::http::messages::start_run_response read_json(std::string_view text);
 };
 
 template <>
-struct wire_traits<compass::serve::messages::step_result_request> {
+struct wire_traits<compass::http::messages::step_result_request> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::step_result_request& v);
+    static std::string write_json(const compass::http::messages::step_result_request& v);
 
-    static compass::serve::messages::step_result_request read_json(std::string_view text);
+    static compass::http::messages::step_result_request read_json(std::string_view text);
 
-    static compass::serve::messages::step_result_request read_body_json(std::string_view text);
+    static compass::http::messages::step_result_request read_body_json(std::string_view text);
 
     static std::string body_json_schema();
 };
 
 template <>
-struct wire_traits<compass::serve::messages::finish_run_request> {
+struct wire_traits<compass::http::messages::finish_run_request> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::finish_run_request& v);
+    static std::string write_json(const compass::http::messages::finish_run_request& v);
 
-    static compass::serve::messages::finish_run_request read_json(std::string_view text);
+    static compass::http::messages::finish_run_request read_json(std::string_view text);
 };
 
 template <>
-struct wire_traits<compass::serve::messages::finish_run_response> {
+struct wire_traits<compass::http::messages::finish_run_response> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::finish_run_response& v);
+    static std::string write_json(const compass::http::messages::finish_run_response& v);
 
-    static compass::serve::messages::finish_run_response read_json(std::string_view text);
+    static compass::http::messages::finish_run_response read_json(std::string_view text);
 };
 
 template <>
-struct wire_traits<compass::serve::messages::attach_request> {
+struct wire_traits<compass::http::messages::attach_request> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::attach_request& v);
+    static std::string write_json(const compass::http::messages::attach_request& v);
 
-    static compass::serve::messages::attach_request read_json(std::string_view text);
+    static compass::http::messages::attach_request read_json(std::string_view text);
 
-    static compass::serve::messages::attach_request read_body_json(std::string_view text);
+    static compass::http::messages::attach_request read_body_json(std::string_view text);
 
     static std::string body_json_schema();
 };
 
 template <>
-struct wire_traits<compass::serve::messages::attach_response> {
+struct wire_traits<compass::http::messages::attach_response> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::attach_response& v);
+    static std::string write_json(const compass::http::messages::attach_response& v);
 
-    static compass::serve::messages::attach_response read_json(std::string_view text);
+    static compass::http::messages::attach_response read_json(std::string_view text);
 };
 
 template <>
-struct wire_traits<compass::serve::messages::add_note_request> {
+struct wire_traits<compass::http::messages::add_note_request> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::add_note_request& v);
+    static std::string write_json(const compass::http::messages::add_note_request& v);
 
-    static compass::serve::messages::add_note_request read_json(std::string_view text);
+    static compass::http::messages::add_note_request read_json(std::string_view text);
 
-    static compass::serve::messages::add_note_request read_body_json(std::string_view text);
+    static compass::http::messages::add_note_request read_body_json(std::string_view text);
 
     static std::string body_json_schema();
 };
 
 template <>
-struct wire_traits<compass::serve::messages::add_note_response> {
+struct wire_traits<compass::http::messages::add_note_response> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::add_note_response& v);
+    static std::string write_json(const compass::http::messages::add_note_response& v);
 
-    static compass::serve::messages::add_note_response read_json(std::string_view text);
+    static compass::http::messages::add_note_response read_json(std::string_view text);
 };
 
 template <>
-struct wire_traits<compass::serve::messages::address_note_request> {
+struct wire_traits<compass::http::messages::address_note_request> {
     static constexpr bool is_generated = true;
 
-    static std::string write_json(const compass::serve::messages::address_note_request& v);
+    static std::string write_json(const compass::http::messages::address_note_request& v);
 
-    static compass::serve::messages::address_note_request read_json(std::string_view text);
+    static compass::http::messages::address_note_request read_json(std::string_view text);
 
-    static compass::serve::messages::address_note_request read_body_json(std::string_view text);
+    static compass::http::messages::address_note_request read_body_json(std::string_view text);
 
     static std::string body_json_schema();
 };

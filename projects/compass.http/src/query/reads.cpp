@@ -17,7 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "compass.serve/query/reads.hpp"
+#include "compass.http/query/reads.hpp"
 
 #include <charconv>
 #include <cstdint>
@@ -25,9 +25,9 @@
 #include <utility>
 #include <vector>
 #include "compass.db/query/scope.hpp"
-#include "compass.serve/query/convert.hpp"
+#include "compass.http/query/convert.hpp"
 
-namespace compass::serve::query {
+namespace compass::http::query {
 
 namespace {
 

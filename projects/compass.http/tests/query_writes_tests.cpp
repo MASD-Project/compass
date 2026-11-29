@@ -17,7 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "compass.serve/query/writes.hpp"
+#include "compass.http/query/writes.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -42,15 +42,15 @@
 #include "compass.db/query/scope.hpp"
 #include "compass.db/query/testing.hpp"
 #include "compass.ingest/org/parser.hpp"
-#include "compass.serve/app/service.hpp"
-#include "compass.serve/net/binding.hpp"
-#include "compass.serve/ops/views.hpp"
+#include "compass.http/app/service.hpp"
+#include "compass.http/net/binding.hpp"
+#include "compass.http/ops/views.hpp"
 #include "compass.store/ops/blob_hash.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
 
 namespace {
 
-using namespace compass::serve;
+using namespace compass::http;
 using Catch::Matchers::ContainsSubstring;
 using compass::db::codec::json_document;
 using domain::http_method;
@@ -118,7 +118,7 @@ void place(db::io::connection& c, const std::string& environment,
 /// PostgreSQL server programs.
 std::string fresh() {
     std::string why;
-    auto* cluster = compass::testing::database::shared_cluster("compass.serve.tests", why);
+    auto* cluster = compass::testing::database::shared_cluster("compass.http.tests", why);
     if (cluster == nullptr)
         SKIP(why);
     auto conninfo = cluster->create_database();

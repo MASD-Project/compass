@@ -22,15 +22,15 @@
  * Template: masd_cpp_http_service_mcp_route_tools_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/mcp/route_tools.hpp"
+#include "compass.http/mcp/route_tools.hpp"
 
-#include "compass.serve/domain/refusal.hpp"
-#include "compass.serve/net/answer.hpp"
+#include "compass.http/domain/refusal.hpp"
+#include "compass.http/net/answer.hpp"
 #include <algorithm>
 #include <exception>
 #include <iostream>
 
-namespace compass::serve::mcp {
+namespace compass::http::mcp {
 
 namespace {
 

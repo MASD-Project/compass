@@ -22,9 +22,9 @@
  * Template: masd_cpp_http_service_answer_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/net/answer.hpp"
+#include "compass.http/net/answer.hpp"
 
-namespace compass::serve::net {
+namespace compass::http::net {
 
 domain::caller caller_of(const domain::http_request& request, domain::caller_need need) {
     domain::caller c;

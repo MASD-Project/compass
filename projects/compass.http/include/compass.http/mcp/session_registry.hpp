@@ -22,8 +22,8 @@
  * Template: masd_cpp_http_service_mcp_session_registry.hpp.mustache
  * To modify, update the template and regenerate.
  */
-#ifndef COMPASS_SERVE_MCP_SESSION_REGISTRY_HPP
-#define COMPASS_SERVE_MCP_SESSION_REGISTRY_HPP
+#ifndef COMPASS_HTTP_MCP_SESSION_REGISTRY_HPP
+#define COMPASS_HTTP_MCP_SESSION_REGISTRY_HPP
 
 #include <chrono>
 #include <cstddef>
@@ -33,7 +33,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace compass::serve::mcp {
+namespace compass::http::mcp {
 
 /**
  * @brief The MCP sessions an endpoint has opened, each bound to its owner.

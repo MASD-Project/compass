@@ -17,15 +17,15 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef COMPASS_SERVE_TYPES_SETTINGS_HPP
-#define COMPASS_SERVE_TYPES_SETTINGS_HPP
+#ifndef COMPASS_HTTP_TYPES_SETTINGS_HPP
+#define COMPASS_HTTP_TYPES_SETTINGS_HPP
 
 #include <optional>
 #include <string>
 #include <vector>
 #include "compass.html/types/render_config.hpp"
 
-namespace compass::serve::types {
+namespace compass::http::types {
 
 /**
  * @brief A view as the project's configuration declares it: its name and

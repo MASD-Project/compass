@@ -39,7 +39,7 @@
 #include "compass.db/io/schema.hpp"
 #include "compass.db/query/scope.hpp"
 #include "compass.platform/process/run_program.hpp"
-#include "compass.serve/app/service.hpp"
+#include "compass.http/app/service.hpp"
 
 namespace compass::cli::app {
 
@@ -69,7 +69,7 @@ std::string git_user(const fs::path& checkout) {
 
 }
 
-serve::app::environment_sync environment_sync_of(const fs::path& checkout,
+http::app::environment_sync environment_sync_of(const fs::path& checkout,
     const config::local_settings& s, unsigned threads) {
     sync_request r;
     r.checkout = checkout;
@@ -80,7 +80,7 @@ serve::app::environment_sync environment_sync_of(const fs::path& checkout,
         db::io::connection c(database);
         db::io::require_current(c);
         const auto report = sync_environment(c, r);
-        serve::messages::sync_response out;
+        http::messages::sync_response out;
         out.environment = report.environment;
         out.placed = report.placed;
         out.loaded = report.loaded + report.parsed;
@@ -112,10 +112,10 @@ int run_serve(const types::invocation& i, std::ostream& out,
         }
         s->service.version = COMPASS_VERSION;
 
-        serve::app::connection_pool pool(s->database);
-        serve::app::service service(s->service, pool,
+        http::app::connection_pool pool(s->database);
+        http::app::service service(s->service, pool,
             environment_sync_of(i.checkout, *local, i.threads));
-        serve::net::router router;
+        http::net::router router;
         service.add_read_routes(router);
         service.add_write_routes(router);
         service.add_mcp_routes(router);
@@ -127,8 +127,8 @@ int run_serve(const types::invocation& i, std::ostream& out,
             const std::lock_guard lock(log_mutex);
             err << line << "\n" << std::flush;
         };
-        serve::app::http_server server(router,
-            [&service](serve::domain::http_request& r) {
+        http::app::http_server server(router,
+            [&service](http::domain::http_request& r) {
                 return service.admit(r);
             },
             s->server);

@@ -17,7 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "compass.serve/app/service.hpp"
+#include "compass.http/app/service.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -33,19 +33,19 @@
 #include "compass.html/ops/render.hpp"
 #include "compass.ingest/org/parser.hpp"
 #include "compass.org/types/tables.hpp"
-#include "compass.serve/domain/refusal.hpp"
-#include "compass.serve/mcp/endpoint.hpp"
-#include "compass.serve/mcp/route_tools.hpp"
-#include "compass.serve/net/answer.hpp"
-#include "compass.serve/ops/views.hpp"
-#include "compass.serve/query/convert.hpp"
-#include "compass.serve/query/reads.hpp"
-#include "compass.serve/query/writes.hpp"
-#include "compass.serve/routes/campaign_writes_routes.hpp"
-#include "compass.serve/routes/document_queries_routes.hpp"
-#include "compass.serve/routes/testing_queries_routes.hpp"
+#include "compass.http/domain/refusal.hpp"
+#include "compass.http/mcp/endpoint.hpp"
+#include "compass.http/mcp/route_tools.hpp"
+#include "compass.http/net/answer.hpp"
+#include "compass.http/ops/views.hpp"
+#include "compass.http/query/convert.hpp"
+#include "compass.http/query/reads.hpp"
+#include "compass.http/query/writes.hpp"
+#include "compass.http/routes/campaign_writes_routes.hpp"
+#include "compass.http/routes/document_queries_routes.hpp"
+#include "compass.http/routes/testing_queries_routes.hpp"
 
-namespace compass::serve::app {
+namespace compass::http::app {
 
 namespace {
 

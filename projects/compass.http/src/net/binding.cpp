@@ -22,11 +22,11 @@
  * Template: masd_cpp_http_service_binding_impl.cpp.mustache
  * To modify, update the template and regenerate.
  */
-#include "compass.serve/net/binding.hpp"
+#include "compass.http/net/binding.hpp"
 #include <algorithm>
 #include <cctype>
 
-namespace compass::serve::net {
+namespace compass::http::net {
 
 namespace {
 

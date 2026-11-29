@@ -17,8 +17,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef COMPASS_SERVE_QUERY_READS_HPP
-#define COMPASS_SERVE_QUERY_READS_HPP
+#ifndef COMPASS_HTTP_QUERY_READS_HPP
+#define COMPASS_HTTP_QUERY_READS_HPP
 
 #include <optional>
 #include <string>
@@ -26,10 +26,10 @@
 #include <unordered_map>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/types/search.hpp"
-#include "compass.serve/messages/document_queries_protocol.hpp"
-#include "compass.serve/messages/testing_queries_protocol.hpp"
+#include "compass.http/messages/document_queries_protocol.hpp"
+#include "compass.http/messages/testing_queries_protocol.hpp"
 
-namespace compass::serve::query {
+namespace compass::http::query {
 
 /**
  * @brief Whether the view @p v sees, in the environment the parameter

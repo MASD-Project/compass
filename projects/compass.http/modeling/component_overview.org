@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: 277ECB9A-5B6A-4235-9207-D5EC3AB816C0
 :END:
-#+title: compass.serve
+#+title: compass.http
 #+description: compass's document service: the HTTP routes and MCP tools over the corpus, the sprint and the test campaigns, generated from operation models. Its messages and their JSON codecs are generated; its routes and tools are not yet.
 #+type: component
 #+level: cross
@@ -9,14 +9,14 @@
 #+created: 2026-11-23
 #+updated: 2026-11-29
 
-This page is the component overview for =compass.serve=, a simple component
+This page is the component overview for =compass.http=, a simple component
 of the [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System Model]]. It is
 partly built: its messages and their JSON codecs are generated into the
-library =compass.serve.lib=, and its routes and tools are not written yet.
+library =compass.http.lib=, and its routes and tools are not written yet.
 
 * Summary
 
-=compass.serve= will answer HTTP at =/v1/...= and MCP at =/mcp= for a
+=compass.http= will answer HTTP at =/v1/...= and MCP at =/mcp= for a
 repository's documents, as
 [[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][Design: the document service]]
 describes and the alignment design with ORE Studio's HTTP and MCP revises.
@@ -33,11 +33,11 @@ templates have a complete description to generate from.
 [[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]]
 sketched the form for search.
 
-The design puts the query layer in =compass.serve=; it was built in
+The design puts the query layer in =compass.http=; it was built in
 =compass.db=, whose functions take the hand-written messages of
 =compass.db/types=. The messages are now generated here, by the
 [[id:6BA0459B-525A-464F-954D-B0E83E83B92D][masd.cpp.protocol]] facet, in
-=compass::serve::messages=, which the models state as =#+namespace:=, so
+=compass::http::messages=, which the models state as =#+namespace:=, so
 they do not collide with the hand-written structs of the same names in
 =compass::db::types=. The campaign writes take the messages and the caller
 (=query/writes.hpp=), so their hand-written structs are gone; search, facets
@@ -62,21 +62,21 @@ subject and actor in =activity.action=.
 
 * Outputs
 
-The library =compass.serve.lib=: each operation model's messages, their
+The library =compass.http.lib=: each operation model's messages, their
 enumerations and their JSON codecs, generated into
-=include/compass.serve/messages/<model>_protocol.hpp= and
+=include/compass.http/messages/<model>_protocol.hpp= and
 =src/messages/<model>_protocol.cpp=, written against the codec runtime of
 =compass.db=. Each message's JSON Schema is =json_schema<T>()= of that
-runtime. =compass.serve.tests= checks that every message reads back the JSON
+runtime. =compass.http.tests= checks that every message reads back the JSON
 it writes and that its schema allows it.
 
 * Entry points
 
 | Path | Role |
 |------+------|
-| =include/compass.serve/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_write_routes=; =from_another_site=, the local-mode origin rule; =connection_pool=, whose =read= runs a read again on a new connection after the database restarts, and whose =write= drops the idle connections and runs again only a write whose =BEGIN= broke. |
-| =include/compass.serve/query/reads.hpp= | The reads of documents, backlinks, environments, a run and a campaign's notes. |
-| =include/compass.serve/query/writes.hpp= | =start_run=, =record_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =rejected_write=. Each takes the caller and records one =activity.action= row. |
+| =include/compass.http/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_write_routes=; =from_another_site=, the local-mode origin rule; =connection_pool=, whose =read= runs a read again on a new connection after the database restarts, and whose =write= drops the idle connections and runs again only a write whose =BEGIN= broke. |
+| =include/compass.http/query/reads.hpp= | The reads of documents, backlinks, environments, a run and a campaign's notes. |
+| =include/compass.http/query/writes.hpp= | =start_run=, =record_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =rejected_write=. Each takes the caller and records one =activity.action= row. |
 | =tests/query_writes_tests.cpp= | Each write and its refusals through the router: no subject, invalid, not found and conflict, the environment and the view, the action rows, screenshots stored once, states moved by recorded runs. |
 
 * Dependencies
@@ -94,10 +94,10 @@ responses and the types they hold.
 
 | Model | Messages | Routes and tools | Areas |
 |-------+----------+------------------+-------|
-| [[id:4152E925-E32D-40C3-AFF1-24F2AB244C5F][compass.serve.document_queries]] | 25 | 8 | =documents= |
-| [[id:F117FAAE-CA74-45EB-8FEB-6F5D82FB7550][compass.serve.testing_queries]] | 18 | 4 | =agile=, =qa= |
-| [[id:DDEE277B-8F90-49E1-8D17-6A43B990C79E][compass.serve.campaign_writes]] | 11 | 6 | =qa= |
-| [[id:805D86C5-90CA-433F-B17C-16E3B4107CA9][compass.serve.errors]] | 1 | 0 | |
+| [[id:4152E925-E32D-40C3-AFF1-24F2AB244C5F][compass.http.document_queries]] | 25 | 8 | =documents= |
+| [[id:F117FAAE-CA74-45EB-8FEB-6F5D82FB7550][compass.http.testing_queries]] | 18 | 4 | =agile=, =qa= |
+| [[id:DDEE277B-8F90-49E1-8D17-6A43B990C79E][compass.http.campaign_writes]] | 11 | 6 | =qa= |
+| [[id:805D86C5-90CA-433F-B17C-16E3B4107CA9][compass.http.errors]] | 1 | 0 | |
 
 ** Areas
 
@@ -179,7 +179,7 @@ once:
 ** Refusals
 
 A refused call answers =error_response= of
-[[id:805D86C5-90CA-433F-B17C-16E3B4107CA9][compass.serve.errors]]: a =code=
+[[id:805D86C5-90CA-433F-B17C-16E3B4107CA9][compass.http.errors]]: a =code=
 and a =message=, the shape of ORE Studio's =api_error= body. Nothing is
 written by a refused call.
 
