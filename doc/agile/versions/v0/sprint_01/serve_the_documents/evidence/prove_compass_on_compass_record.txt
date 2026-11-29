@@ -1,12 +1,37 @@
-# compass under test: 0.0.13; live 127.0.0.1:8433, environment agent-a4b76a119eb51fce9; load average 51.8 62.3 64.0 on 8 cores
-PASS	P01	search latency over the question set	150 searches: p50 6.1 ms, p95 21.6 ms, max 25.9 ms
-PASS	P02	MCP call latency	mcp_get_version_p50_ms 0.4, mcp_get_version_p95_ms 1.2, mcp_search_documents_p50_ms 5.5, mcp_search_documents_p95_ms 9.3, mcp_get_sprint_state_p50_ms 6.2, mcp_get_sprint_state_p95_ms 12.6
-PASS	P03	HTTP read latency per route	document p50 2.0 ms p95 2.1; sprint p50 6.0 ms p95 6.3; facets p50 5.7 ms p95 7.5; backlinks p50 2.6 ms p95 2.9
-PASS	step	Find the story by searching	first hit Story: Serve the documents, 6 ms
-PASS	step	Read the story as HTML	anchors on the headings; task links through /docs/{id}
-PASS	step	Ask where the sprint stands	Sprint 1 STARTED; 10 tasks of the story, states as filed
+# compass under test: /home/marco/.local/opt/compass-dev/bin/compass 0.0.13, commit f1fbf09ace2e28a3fad7dd65910f74181659446a (f1fbf09a), built 2026-11-29T14:34:34Z; sha256 576d4c5f346601ab082c941496673a6e78bef9c63437d92b3453d515258ade6e, mtime 2026-11-29T14:34:34Z
+# checkout /home/marco/Vault/Development/masd/compass at f1fbf09ace2e28a3fad7dd65910f74181659446a; live 127.0.0.1:8433, environment compass, writes to the live database allowed; load average 58.1 57.8 57.7 on 8 cores
+PASS	R00	sync the environment before comparing it with its files, unless read only	the route: 711 placed, 1 parsed, in 386 ms
+PASS	R01	GET /v1/catalogue lists every route	22 routes: 12 reads, 7 writes, 3 for /mcp
+PASS	R02	GET /v1/version	{"api_version":"v1","compass_version":"0.0.13"}
+PASS	R03	GET /v1/environments counts the checkout's org files	7 environments; compass holds 711, every org file but .compass.org
+PASS	R04	search ranks the page that answers each question	9 of 15 first, all in the top 6; document ranks: 'serve the documents'+{'type': 'story'}: 1; 'serve the documents': 2; 'check inventory': 1; 'rule table': 2; 'zettelkasten': 4; 'Typesense'+{'type': 'story'}: 1; 'cap C++ builds': 1; 'technical space': 1; 'test campaign document type': 1; 'MCP conformance runner': 2; 'release notes pipeline': 1; 'viable system model': 1; 'component architecture': 1; 'product vision': 2; 'load documents by content hash': 6
+PASS	R05	search filters by type and tag, highlights and pages	28 sections; filters, snippets and paging hold
+PASS	R06	GET a document as org gives the file's bytes	11932 bytes, identical to the file
+PASS	R07	GET a document as HTML: anchors and id links	anchors on every heading, 9 task links through /docs/{id}
+PASS	R08	a section hit's anchor is a heading of the rendered page	5 section hits each land on an anchor of their page's HTML
+PASS	R09	backlinks are the pages whose text links the story	16 pages link to the story, as grep finds
+PASS	R10	list documents by type and tag matches the files	9 tasks of the story
+PASS	R11	facets count each type as the files do	32 types, 657 typed documents, as the files say
+PASS	R12	sprint state matches the story and task pages	Sprint 1 STARTED, as its page says; 35 stories and 166 tasks, every state as filed
+PASS	R13	what needs testing lists the story's scenario	35 stories; Serve the documents has 1 scenario(s): Test Scenario: Use compass on compass untested
+PASS	R14	views: knowledge, public, unknown and repeated	knowledge sees 73 of types ['knowledge']; public sees 0 environments and not the story; an unknown view 401; a repeated view 400
+PASS	R15	errors and cross-site refusals have their status and shape	16 refusals with the documented status and code: 404 404 400 400 400 400 415 404 403 403 403 403 403 403 200 403
+PASS	R16	every answer says when its environment was synced	synced_at 2026-11-29T15:51:23Z
+PASS	R17	a link outside the caller's view renders as plain text	doc/agile/agile.org links meta 4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D: a link for team, text for knowledge
+FAIL	R18	keyword, state and sprint filters match the files	200 {"hits":[],"total":0,"synced_at":"2026-11-29T15:51:23Z"}
+PASS	R19	a sprint is named by its :ID:, title or directory	by :ID:, title and directory ('850C1BC8-FE02-4EE0-A5D6-6085DC34CE27', 'Sprint 1', 'sprint_01'); an unknown sprint 404 unknown_sprint
+PASS	M01	tools/list gives the 19 tools	19 tools, one per route; the seven writes are not read-only
+PASS	M02	each read tool answers as its HTTP route	10 read tools answer as their routes do
+PASS	M03	each tool refuses invalid input as an error result	22 refused, every tool at least once: {'invalid': 11, 'unknown_environment': 2, 'not_found': 7, 'unknown_sprint': 1, 'conflict': 1}
+PASS	M04	MCP protocol errors and the session lifecycle	unknown tool -32602, unknown method -32601, ping, bad JSON 400, text/plain 415, DELETE 204, the ended session 404
+PASS	P01	search latency over the question set, measured under the load it prints, not a claim	150 searches: p50 7.2 ms, p95 23.2 ms, max 39.6 ms; load average 56.7 57.5 57.6 on 8 cores
+PASS	P02	MCP call latency, measured under the load it prints	mcp_get_version_p50_ms 0.4, mcp_get_version_p95_ms 0.7, mcp_search_documents_p50_ms 4.2, mcp_search_documents_p95_ms 4.9, mcp_get_sprint_state_p50_ms 6.6, mcp_get_sprint_state_p95_ms 10.7; load average 56.7 57.5 57.6 on 8 cores
+PASS	P03	HTTP read latency per route, measured under the load it prints	document p50 2.0 ms p95 5.1; sprint p50 7.0 ms p95 12.3; facets p50 9.4 ms p95 12.4; backlinks p50 3.5 ms p95 7.4; load average 56.7 57.5 57.6 on 8 cores
+PASS	step	Find the story by searching	first hit Story: Serve the documents, 10 ms
+PASS	step	Read the story as HTML	anchors on the headings; the 9 task links through /docs/{id}
+PASS	step	Ask where the sprint stands	Sprint 1 STARTED; 9 tasks of the story, states as filed
 PASS	step	Find this scenario to test	Use compass on compass is listed under Serve the documents
-PASS	step	See an edit after a sync	dogfoodword1795964832 found on the edited page after compass sync, gone after the revert
-PASS	D01	the scenario played and recorded on the live service	run 1 of campaign 1: passed
-# timings {"search_p50_ms": 6.1, "search_p95_ms": 21.6, "search_max_ms": 25.9, "mcp_get_version_p50_ms": 0.4, "mcp_get_version_p95_ms": 1.2, "mcp_search_documents_p50_ms": 5.5, "mcp_search_documents_p95_ms": 9.3, "mcp_get_sprint_state_p50_ms": 6.2, "mcp_get_sprint_state_p95_ms": 12.6, "http_document_p50_ms": 2.0, "http_sprint_p50_ms": 6.0, "http_facets_p50_ms": 5.7, "http_backlinks_p50_ms": 2.6}
-# 4 of 4 checks pass
+PASS	step	See an edit after a sync	dogfoodword1795967487 found on the new untracked page doc/dogfood_dogfoodword1795967487.org after compass sync, gone after the page was removed
+PASS	D01	the scenario played and recorded on the live service	run 2 of campaign 2: passed
+# timings, measured under the load above, not claims: {"search_p50_ms": 7.2, "search_p95_ms": 23.2, "search_max_ms": 39.6, "mcp_get_version_p50_ms": 0.4, "mcp_get_version_p95_ms": 0.7, "mcp_search_documents_p50_ms": 4.2, "mcp_search_documents_p95_ms": 4.9, "mcp_get_sprint_state_p50_ms": 6.6, "mcp_get_sprint_state_p95_ms": 10.7, "http_document_p50_ms": 2.0, "http_sprint_p50_ms": 7.0, "http_facets_p50_ms": 9.4, "http_backlinks_p50_ms": 3.5}
+# 27 of 28 checks pass; failed: R18

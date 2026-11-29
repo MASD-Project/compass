@@ -1,0 +1,57 @@
+# compass under test: /tmp/claude-1000/-home-marco-Vault-Development-masd-compass/6fc2e654-6b06-470e-8f36-48cb2b46040a/scratchpad/fix224build/build/output/linux-clang-release-ninja/publish/bin/compass 0.0.13, commit c9b49491ca31b641aa4ae534f43749b76d695dc7 (c9b49491), built 2026-11-29T15:50:13Z; sha256 a5bb3a1113e5907b164f33a35fc693d4cff44c894a0599295ca909b8c1c3ea7c, mtime 2026-11-29T15:50:13Z
+# checkout /home/marco/Vault/Development/masd/compass at f1fbf09ace2e28a3fad7dd65910f74181659446a; live 127.0.0.1:8433, environment compass, live read only; load average 54.7 57.1 57.4 on 8 cores
+PASS	R00	sync the environment before comparing it with its files, unless read only	read only: not synced; the reads compare what was synced at 2026-11-29T14:34:51Z
+PASS	R01	GET /v1/catalogue lists every route	22 routes: 12 reads, 7 writes, 3 for /mcp
+PASS	R02	GET /v1/version	{"api_version":"v1","compass_version":"0.0.13"}
+PASS	R03	GET /v1/environments counts the checkout's org files	7 environments; compass holds 710, every org file but .compass.org
+PASS	R04	search ranks the page that answers each question	9 of 15 first, all in the top 6; document ranks: 'serve the documents'+{'type': 'story'}: 1; 'serve the documents': 2; 'check inventory': 1; 'rule table': 2; 'zettelkasten': 4; 'Typesense'+{'type': 'story'}: 1; 'cap C++ builds': 1; 'technical space': 1; 'test campaign document type': 1; 'MCP conformance runner': 2; 'release notes pipeline': 1; 'viable system model': 1; 'component architecture': 1; 'product vision': 2; 'load documents by content hash': 6
+PASS	R05	search filters by type and tag, highlights and pages	28 sections; filters, snippets and paging hold
+PASS	R06	GET a document as org gives the file's bytes	11932 bytes, identical to the file
+PASS	R07	GET a document as HTML: anchors and id links	anchors on every heading, 9 task links through /docs/{id}
+PASS	R08	a section hit's anchor is a heading of the rendered page	5 section hits each land on an anchor of their page's HTML
+PASS	R09	backlinks are the pages whose text links the story	15 pages link to the story, as grep finds
+PASS	R10	list documents by type and tag matches the files	9 tasks of the story
+PASS	R11	facets count each type as the files do	31 types, 656 typed documents, as the files say
+PASS	R12	sprint state matches the story and task pages	Sprint 1 STARTED, as its page says; 35 stories and 166 tasks, every state as filed
+PASS	R13	what needs testing lists the story's scenario	35 stories; Serve the documents has 0 scenario(s): 
+PASS	R14	views: knowledge, public, unknown and repeated	knowledge sees 73 of types ['knowledge']; public sees 0 environments and not the story; an unknown view 401; a repeated view 400
+PASS	R15	errors and cross-site refusals have their status and shape	14 refusals with the documented status and code: 404 404 400 400 400 404 403 403 403 403 403 403 200 403; 2 write refusals left to the proof server, read only
+PASS	R16	every answer says when its environment was synced	synced_at 2026-11-29T14:34:51Z
+PASS	R17	a link outside the caller's view renders as plain text	doc/agile/agile.org links meta 4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D: a link for team, text for knowledge
+FAIL	R18	keyword, state and sprint filters match the files	200 {"hits":[],"total":0,"synced_at":"2026-11-29T14:34:51Z"}
+PASS	R19	a sprint is named by its :ID:, title or directory	by :ID:, title and directory ('850C1BC8-FE02-4EE0-A5D6-6085DC34CE27', 'Sprint 1', 'sprint_01'); an unknown sprint 404 unknown_sprint
+PASS	M01	tools/list gives the 19 tools	19 tools, one per route; the seven writes are not read-only
+PASS	M02	each read tool answers as its HTTP route	10 read tools answer as their routes do
+PASS	M03	each tool refuses invalid input as an error result	15 refused, every read tool at least once: {'invalid': 8, 'unknown_environment': 2, 'not_found': 4, 'unknown_sprint': 1}; read only, so the 7 write tools are refused on the proof server, M05
+PASS	M04	MCP protocol errors and the session lifecycle	unknown tool -32602, unknown method -32601, ping, bad JSON 400, text/plain 415, DELETE 204, the ended session 404
+PASS	P01	search latency over the question set, measured under the load it prints, not a claim	150 searches: p50 8.8 ms, p95 27.3 ms, max 38.1 ms; load average 59.2 58.0 57.7 on 8 cores
+PASS	P02	MCP call latency, measured under the load it prints	mcp_get_version_p50_ms 0.6, mcp_get_version_p95_ms 1.7, mcp_search_documents_p50_ms 7.3, mcp_search_documents_p95_ms 10.7, mcp_get_sprint_state_p50_ms 10.3, mcp_get_sprint_state_p95_ms 18.0; load average 59.2 58.0 57.7 on 8 cores
+PASS	P03	HTTP read latency per route, measured under the load it prints	document p50 5.2 ms p95 7.8; sprint p50 10.3 ms p95 15.1; facets p50 8.8 ms p95 11.5; backlinks p50 6.5 ms p95 9.8; load average 59.2 58.0 57.7 on 8 cores
+PASS	S01	compass sync loads the clone, and a second sync changes nothing	compass: synced proofrepo: 712 documents placed, 712 new to the corpus (712 parsed), placements 712 added, 0 changed, 0 removed, in 1930 ms / again: compass: synced proofrepo: 712 documents placed, 0 new to the corpus (0 parsed), placements 0 added, 0 changed, 0 removed, in 62 ms
+PASS	S02	an uncommitted edit is found after compass sync	compass: synced proofrepo: 712 documents placed, 1 new to the corpus (1 parsed), placements 0 added, 1 changed, 0 removed, in 81 ms
+PASS	S03	an edit is found after POST /v1/{environment}/sync	POST /v1/proofrepo/sync 200, 712 placed, in 99 ms
+PASS	S04	an edit is found after the MCP tool sync_environment	sync_environment in 88 ms
+PASS	S05	an edit is found after the PostToolUse edit hook	compass hook exit 0
+PASS	S06	compass check syncs at its end	compass check exit 1, then found
+PASS	S07	db hooks install names the compass that installed it	compass: /tmp/claude-1000/-home-marco-Vault-Development-masd-compass/6fc2e654-6b06-470e-8f36-48cb2b46040a/scratchpad/fix224run/proofrepo/.git/hooks/post-checkout written; it runs /tmp/claude-1000/-home-marco-Vault-Development-masd-compass/6fc2e654-6b06-470e-8f36-48cb2b46040a/scratchpad/fix224build/build/output/linux-clang-release-ninja/publish/bin/compass
+PASS	S08	git's post-checkout hook syncs a branch switch	post-checkout synced each switch: the page left with main and came back
+PASS	S09	git's post-merge hook syncs a merge	post-merge synced the merged page
+PASS	S10	a rename keeps the :ID: at the new path; a deletion is gone	renamed: same :ID:, new path; deleted: 404 and no hit
+PASS	S11	a worktree is a second environment sharing the rows	placements {'proofrepo': '712', 'proofwt': '713'}; documents 718 then 718: the worktree shares main's rows, and only main sees its uncommitted edit
+PASS	S12	db prune drops the removed worktree's environment	compass: dropped proofwt, whose worktree /tmp/claude-1000/-home-marco-Vault-Development-masd-compass/6fc2e654-6b06-470e-8f36-48cb2b46040a/scratchpad/fix224run/proofwt is gone / compass: collected the corpus: 6 documents removed, 712 left
+PASS	S13	sync --commit loads a release from git's objects, without edits	compass: synced release: 713 documents placed, 2 new to the corpus (0 parsed), placements 713 added, 0 changed, 0 removed, in 59 ms
+PASS	W01	a green run moves the scenario from untested to passed	run 1: untested then passed, tester Proof Tester
+PASS	W02	a failed step fails the run and the scenario	run 2: a failed step fails the run and the scenario
+PASS	W03	a screenshot is stored once by its bytes	240-byte PNG stored once as 86309bf0550f
+PASS	W04	notes are added, listed and addressed	two notes, one addressed with a reply; open notes 2 then 1
+PASS	W05	a retest after a failure passes the scenario	run 3: the retest passes the scenario again
+PASS	W06	every write tool works through MCP and names the client	a run of 5 steps, a screenshot and a note through MCP in 84 ms, each write p50 5.4 ms, max 15.9 ms; actor mcp:prove-compass
+PASS	W07	refused writes answer their status and write nothing	13 refused writes (401 401 404 400 409 400 409 400 400 409 400 400 400) wrote no action; an unfinished run's finish names its steps
+PASS	W08	activity.action records each write with its subject and actor	add_note by Marco Craveiro via mcp:prove-compass x1; add_note by Proof Tester via prove_compass_on_compass x2; address_note by Marco Craveiro via mcp:prove-compass x1; address_note by Proof Tester via prove_compass_on_compass x1; attach_screenshot by Marco Craveiro via mcp:prove-compass x1; attach_screenshot by Proof Tester via prove_compass_on_compass x2; finish_run by Marco Craveiro via mcp:prove-compass x1; finish_run by Proof Tester via prove_compass_on_compass x3; record_step_result by Marco Craveiro via mcp:prove-compass x5; record_step_result by Proof Tester via prove_compass_on_compass x15; start_run by Marco Craveiro via mcp:prove-compass x1; start_run by Proof Tester via prove_compass_on_compass x4; sync_environment by Marco Craveiro via - x1; sync_environment by Marco Craveiro via mcp:prove-compass x1
+PASS	W09	editing a passed scenario's steps marks it changed	a passed scenario whose steps change is changed
+PASS	W10	test export writes the campaign page and PNGs, idempotently	doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_1.org, 2 PNGs; the second export touched nothing; compass check names nothing in it
+PASS	W11	the exported page is served, its screenshots through the image template	the synced campaign page renders its screenshots as /files/doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_1/86309bf0550f43f8b159174340c8fd4931009754.png
+PASS	M05	each write tool refuses invalid input, on the proof server	7 invalid write calls refused on 127.0.0.1:8436: {'not_found': 3, 'invalid': 3, 'conflict': 1}
+PASS	C01	every route is exercised over HTTP or MCP	all 19
+# timings, measured under the load above, not claims: {"search_p50_ms": 8.8, "search_p95_ms": 27.3, "search_max_ms": 38.1, "mcp_get_version_p50_ms": 0.6, "mcp_get_version_p95_ms": 1.7, "mcp_search_documents_p50_ms": 7.3, "mcp_search_documents_p95_ms": 10.7, "mcp_get_sprint_state_p50_ms": 10.3, "mcp_get_sprint_state_p95_ms": 18.0, "http_document_p50_ms": 5.2, "http_sprint_p50_ms": 10.3, "http_facets_p50_ms": 8.8, "http_backlinks_p50_ms": 6.5, "sync_first_ms": 1949.2, "sync_unchanged_ms": 62.0, "sync_one_file_ms": 90.5, "mcp_run_of_5_steps_ms": 83.8, "mcp_write_p50_ms": 5.4, "mcp_write_max_ms": 15.9}
+# 52 of 53 checks pass; failed: R18
