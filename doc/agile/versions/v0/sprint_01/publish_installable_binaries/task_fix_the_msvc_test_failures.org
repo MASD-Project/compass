@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :publish_installable_binaries:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/windows-mcp-test-names
+#+pr: 211
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-19
@@ -26,12 +26,12 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED |
 | Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
-| Now          | Not yet started.                       |
+| Now          | #211 fixes the three compass.serve causes the Nightly Windows of 2026-11-29 found. Nightly Windows run 46254313224 on its branch passes all 1940 tests on MSVC and clang-cl. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-19                               |
+| Next         | Merge #211 once Nightly Windows is green on its branch. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -59,6 +59,33 @@ task and name that file in the Command column.
 
 * Notes
 
+The Nightly Windows of 2026-11-29 (run 46240516502, on d3b95ce) failed
+compass.serve for three causes.
+
+- *A test name that starts with a slash.* Catch2 on Windows reads an
+  argument that starts with =/= as an option, and CTest passes each case's
+  name as an argument, so the three "/mcp over a socket ..." cases failed
+  with "Unrecognised token" before they ran. They are renamed.
+- *find_program matched npm's shell script.* The conformance case failed
+  with "CreateProcess C:\Program Files\nodejs\npx: %1 is not a valid
+  Win32 application". Node.js installs =npx=, a shell script for Git Bash,
+  beside =npx.cmd=, and =find_program= took the file of the bare name
+  before it tried PATHEXT. On Windows a name without an extension now
+  matches only with an extension from PATHEXT, as cmd.exe finds it. A
+  compass.platform case finds and runs =tool.cmd= beside a bare =tool=.
+  The nightly now fetches the conformance runner, so the case runs there.
+  The codegen formatters case had relied on the old match: its fixture's
+  extensionless script is now =fake-format.cmd= on Windows.
+- *A range-for over a temporary document.* "a write's hints keep
+  destructive and idempotent apart" crashed with SIGSEGV on MSVC only. It
+  looped over =parsed(...).root().member("result").member("tools").elements()=.
+  C++23 (P2718) keeps a range-for's temporaries alive through the loop;
+  GCC and Clang implement that, MSVC does not, so the =json_document= died
+  before the body and each =json_value= pointed into freed memory. GCC
+  with =-fno-range-for-ext-temps= and AddressSanitizer reproduces it as a
+  heap-use-after-free. =json_document::root()= on an rvalue is now
+  deleted, so the pattern no longer compiles anywhere.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -74,7 +101,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/211][#211]] | [serve] Name the /mcp socket tests so Windows Catch2 runs them |
 
 * Review
 

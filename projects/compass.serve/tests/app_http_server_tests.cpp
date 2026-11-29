@@ -504,7 +504,7 @@ private:
 
 }
 
-TEST_CASE("/mcp over a socket refuses a foreign Host before any JSON-RPC, and opens "
+TEST_CASE("The /mcp route over a socket refuses a foreign Host before any JSON-RPC, and opens "
           "a session for a local one", "[serve][http][mcp]") {
     mcp_served s;
     running server(s.router, s.admission());
@@ -521,7 +521,7 @@ TEST_CASE("/mcp over a socket refuses a foreign Host before any JSON-RPC, and op
     CHECK((*opened)["Mcp-Session-Id"].size() == 32);
 }
 
-TEST_CASE("/mcp over a socket caps a search's limit as the HTTP door does",
+TEST_CASE("The /mcp route over a socket caps a search's limit as the HTTP door does",
           "[serve][http][mcp]") {
     mcp_served s;
     running server(s.router, s.admission());
@@ -606,7 +606,7 @@ TEST_CASE("the server answers 415 to a body of a JSON route that is not applicat
     CHECK(s.posted == 3);
 }
 
-TEST_CASE("/mcp over a socket refuses a page of another site and a body that is not "
+TEST_CASE("The /mcp route over a socket refuses a page of another site and a body that is not "
           "application/json, by the rule every route shares", "[serve][http][mcp]") {
     mcp_served s;
     running server(s.router, s.admission());

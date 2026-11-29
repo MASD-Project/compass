@@ -184,15 +184,16 @@ TEST_CASE("an MCP session opens, answers and ends", "[serve][mcp]") {
 TEST_CASE("initialize answers the revision asked for when it is served, "
           "else the latest", "[serve][mcp]") {
     served s;
+    const auto settled = [](client& c, const std::string& asked) {
+        const auto opened = parsed(c.initialize("probe", asked));
+        return opened.root().member("result").member("protocolVersion").text_or();
+    };
     client older(s.router, s.service);
-    CHECK(parsed(older.initialize("probe", "2025-06-18"))
-              .root().member("result").member("protocolVersion").text_or() == "2025-06-18");
+    CHECK(settled(older, "2025-06-18") == "2025-06-18");
     client batching(s.router, s.service);
-    CHECK(parsed(batching.initialize("probe", "2025-03-26"))
-              .root().member("result").member("protocolVersion").text_or() == "2025-11-25");
+    CHECK(settled(batching, "2025-03-26") == "2025-11-25");
     client future(s.router, s.service);
-    CHECK(parsed(future.initialize("probe", "2099-01-01"))
-              .root().member("result").member("protocolVersion").text_or() == "2025-11-25");
+    CHECK(settled(future, "2099-01-01") == "2025-11-25");
 
     const auto unserved = older.post(R"({"jsonrpc":"2.0","id":3,"method":"ping"})",
                                      {{"mcp-protocol-version", "1999-01-01"}});
@@ -208,12 +209,14 @@ TEST_CASE("a request without its session, with an unknown one or with "
     const auto none = c.send(domain::http_method::post,
                              R"({"jsonrpc":"2.0","id":1,"method":"tools/list"})");
     CHECK(none.status == domain::http_status::bad_request);
-    CHECK(parsed(none).root().member("error").member("code").integer() == -32600);
+    const auto none_body = parsed(none);
+    CHECK(none_body.root().member("error").member("code").integer() == -32600);
 
     const auto unknown = c.post(R"({"jsonrpc":"2.0","id":1,"method":"tools/list"})",
                                 {{"mcp-session-id", "not-a-session"}});
     CHECK(unknown.status == domain::http_status::not_found);
-    CHECK(parsed(unknown).root().member("error").member("code").integer() == -32600);
+    const auto unknown_body = parsed(unknown);
+    CHECK(unknown_body.root().member("error").member("code").integer() == -32600);
 
     const auto stranger = c.post(R"({"jsonrpc":"2.0","id":1,"method":"tools/list"})",
                                  {{"compass-subject", "mallory"}});
@@ -233,7 +236,8 @@ TEST_CASE("the transport refuses what is not one JSON-RPC request it serves",
     client c(s.router, s.service);
     c.initialize();
     const auto code_of = [&](const std::string& body) {
-        return parsed(c.post(body)).root().member("error").member("code").integer();
+        const auto answer = parsed(c.post(body));
+        return answer.root().member("error").member("code").integer();
     };
     CHECK(code_of("not json") == -32700);
     CHECK(code_of(R"([{"jsonrpc":"2.0","id":1,"method":"ping"}])") == -32600);
@@ -374,8 +378,8 @@ TEST_CASE("a local tool call's actor is mcp: and the client's name, and a "
     });
     service.add_mcp_routes(router);
     const auto actor_of = [&](client& c) {
-        return parsed(c.post(call_tool("get_version", "{}")))
-            .root().member("result").member("structuredContent").member("api_version")
+        const auto called = parsed(c.post(call_tool("get_version", "{}")));
+        return called.root().member("result").member("structuredContent").member("api_version")
             .text_or();
     };
 
@@ -394,7 +398,8 @@ TEST_CASE("a local tool call's actor is mcp: and the client's name, and a "
     with_session["mcp-session-id"] = header_of(opened, "Mcp-Session-Id");
     const auto called = gateway.send(domain::http_method::post,
                                      call_tool("get_version", "{}"), with_session);
-    CHECK(parsed(called).root().member("result").member("structuredContent")
+    const auto answer = parsed(called);
+    CHECK(answer.root().member("result").member("structuredContent")
               .member("api_version").text_or() == "agent:g1");
 }
 
@@ -443,7 +448,8 @@ std::string initialize_as(std::optional<std::string_view> name) {
 }
 
 std::int64_t error_code(const domain::http_response& r) {
-    return parsed(r).root().member("error").member("code").integer().value_or(0);
+    const auto body = parsed(r);
+    return body.root().member("error").member("code").integer().value_or(0);
 }
 
 /// A service whose get_version tool answers the actor it is called with.
@@ -458,8 +464,8 @@ struct actor_probe {
         service.add_mcp_routes(router);
     }
     std::string actor_of(client& c) const {
-        return parsed(c.post(call_tool("get_version", "{}")))
-            .root().member("result").member("structuredContent").member("api_version")
+        const auto called = parsed(c.post(call_tool("get_version", "{}")));
+        return called.root().member("result").member("structuredContent").member("api_version")
             .text_or();
     }
 };
@@ -563,7 +569,8 @@ TEST_CASE("a client's name is 1 to 64 safe characters, and a client that names "
     REQUIRE(opened.status == domain::http_status::ok);
     const auto called = nameless.post(call_tool("get_version", "{}"),
                                       {{"mcp-session-id", header_of(opened, "Mcp-Session-Id")}});
-    CHECK(parsed(called).root().member("result").member("structuredContent")
+    const auto answer = parsed(called);
+    CHECK(answer.root().member("result").member("structuredContent")
               .member("api_version").text_or() == "mcp:unknown");
 }
 
@@ -583,7 +590,8 @@ TEST_CASE("behind a gateway a tool call takes the actor the gateway names, and "
     with_session["mcp-session-id"] = header_of(opened, "Mcp-Session-Id");
     const auto called =
         c.send(domain::http_method::post, call_tool("get_version", "{}"), with_session);
-    CHECK(parsed(called).root().member("result").member("structuredContent")
+    const auto answer = parsed(called);
+    CHECK(answer.root().member("result").member("structuredContent")
               .member("api_version").text_or() == "(none)");
 }
 
@@ -725,8 +733,8 @@ TEST_CASE("a write's hints keep destructive and idempotent apart", "[serve][mcp]
     auto list = message_of("tools/list");
     list.root().set("id", std::int64_t{6});
     std::map<std::string, std::pair<bool, bool>> hints;
-    for (const auto& t :
-         parsed(c.post(list.write())).root().member("result").member("tools").elements()) {
+    const auto listed = parsed(c.post(list.write()));
+    for (const auto& t : listed.root().member("result").member("tools").elements()) {
         const auto a = t.member("annotations");
         hints[t.member("name").text_or()] = {a.member("destructiveHint").flag().value_or(false),
                                              a.member("idempotentHint").flag().value_or(false)};

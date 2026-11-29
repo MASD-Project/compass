@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-29
 
 This page is an archetype of the [[id:7D0FA277-D3F7-48E9-BCDF-7A88592119E3][masd.cpp.codec]] facet: one
 file of the JSON codec runtime, rendered into the component that switches
@@ -21,7 +21,9 @@ ORE Studio's
 =projects/ores.utility/include/ores.utility/codec/json_document.hpp= at
 commit =bc0702ad46b8a6097ce5242ece7ba01067699f60=.
 
-Verbatim but for the parameters.
+Verbatim but for the parameters, and one change: =root()= of a temporary
+document is deleted, because the value it returns would point into freed
+memory.
 
 * Context
 
@@ -407,11 +409,18 @@ public:
     }
 
     /// The root value.
-    [[nodiscard]] json_value root() const {
+    [[nodiscard]] json_value root() const& {
         if (doc_ == nullptr)
             return json_value{};
         return json_value{doc_, yyjson_mut_doc_get_root(doc_)};
     }
+
+    /**
+     * @brief Refused: a value points into its document, so the root of a
+     * temporary document dangles. MSVC does not extend a temporary's life
+     * through a range-for, so a loop over its elements reads freed memory.
+     */
+    json_value root() const&& = delete;
 
     /// The document as text.
     [[nodiscard]] std::string write() const {

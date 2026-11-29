@@ -53,15 +53,15 @@ bool is_executable(const std::filesystem::path& p) {
 }
 
 /**
- * @brief @p p itself, else @p p with the first extension of PATHEXT that
- * names an executable, when @p p has no extension of its own.
+ * @brief @p p when it has an extension, else @p p with the first extension
+ * of PATHEXT that names an executable. A file with no extension is never
+ * the match: Windows cannot start one, and npm installs one beside each
+ * command's .cmd for shells such as Git Bash.
  */
 std::optional<std::filesystem::path> executable_named(
     const std::filesystem::path& p) {
-    if (is_executable(p))
-        return p;
     if (p.has_extension())
-        return std::nullopt;
+        return is_executable(p) ? std::optional(p) : std::nullopt;
     const auto listed = environment_variable("PATHEXT");
     std::string_view extensions =
         listed ? std::string_view(*listed) : ".COM;.EXE;.BAT;.CMD";
