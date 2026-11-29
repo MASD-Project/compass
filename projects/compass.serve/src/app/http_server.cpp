@@ -35,6 +35,7 @@
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/post.hpp>
+#include <boost/asio/redirect_error.hpp>
 #include <boost/asio/steady_timer.hpp>
 #include <boost/asio/thread_pool.hpp>
 #include <boost/asio/use_awaitable.hpp>
@@ -292,7 +293,11 @@ asio::awaitable<void> listen(http_server::state& s) {
     asio::steady_timer pause(s.io);
     bool failing = false;
     for (;;) {
-        auto [ec, socket] = co_await s.acceptor.async_accept(asio::as_tuple(asio::use_awaitable));
+        // Not as_tuple: gcc 16 at -O3 reports the tuple holding the accepted
+        // socket as maybe used uninitialized when the coroutine frame
+        // destroys it.
+        beast::error_code ec;
+        auto socket = co_await s.acceptor.async_accept(asio::redirect_error(asio::use_awaitable, ec));
         if (s.stopping || ec == asio::error::operation_aborted)
             co_return;
         if (ec) {

@@ -98,7 +98,7 @@ std::uint32_t within_ceiling(std::uint32_t limit) {
 /// Whether @p given is @p secret, in a time that does not depend on where they differ.
 bool same_secret(std::string_view given, std::string_view secret) {
     const auto n = std::max(given.size(), secret.size());
-    unsigned diff = given.size() ^ secret.size();
+    std::size_t diff = given.size() ^ secret.size();
     for (std::size_t i = 0; i < n; ++i) {
         const auto a = i < given.size() ? static_cast<unsigned char>(given[i]) : 0U;
         const auto b = i < secret.size() ? static_cast<unsigned char>(secret[i]) : 0U;

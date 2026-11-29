@@ -21,6 +21,16 @@ cmake_minimum_required(VERSION 3.28 FATAL_ERROR)
 # must come first.
 set(VCPKG_OVERLAY_PORTS "${CMAKE_CURRENT_SOURCE_DIR}/build/cmake/overlays/common")
 
+# boost-system's port warns on Windows when its build tree path is longer than
+# 37 characters, and a checkout's own vcpkg/buildtrees is longer than that on
+# every CI runner (D:/a/compass/compass/vcpkg/buildtrees is 37 before the
+# port's name). The warning reached CDash as a configure warning on each
+# Windows build that built boost-system, so the build trees move to the root
+# of the system drive, which is what the warning itself recommends.
+if(CMAKE_HOST_WIN32 AND NOT VCPKG_INSTALL_OPTIONS MATCHES "--x-buildtrees-root")
+    list(APPEND VCPKG_INSTALL_OPTIONS "--x-buildtrees-root=$ENV{SystemDrive}/vcpkg-buildtrees")
+endif()
+
 # CMake 4.4 enforces the warnings.uninitialized preset inside project()'s own
 # compiler detection and vcpkg's toolchain file, neither of which this
 # repository owns, as ORE Studio found. Silence it only around project(), so our
