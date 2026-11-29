@@ -19,9 +19,10 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-usage: masd_pages_copy_diff.sh <compass> <ORE Studio git dir> <scratch dir>
+usage: masd_pages_copy_diff.sh <compass> <ORE Studio git dir> <scratch dir> [<commit>]
 
-Runs compass diff over scratch copies of ORE Studio's main:
+Runs compass diff over scratch copies of ORE Studio at <commit>, by default
+7ecea3088c, the commit compass's copies were made from:
 
   own        ORE Studio's configuration as it is, its library alone;
   both       the library @compass,projects/ores.codegen/library with ORE
@@ -39,14 +40,15 @@ Runs compass diff over scratch copies of ORE Studio's main:
 copied must plan and write what own_off does. The compass binary must sit in a
 bin directory with share/compass/masd beside it, as a build lays it out.
 The scratch directory must not hold ore or ore_without_copies. Nothing
-is read from the ORE Studio repository but an archive of main.
+is read from the ORE Studio repository but an archive of <commit>. The files
+left out of the second copy are the ones masd_pages_copy.py --sources lists.
 EOF
 }
 
-[ $# -eq 3 ] || { usage >&2; exit 2; }
-compass="$1"; git_dir="$2"; scratch="$3"
+[ $# -eq 3 ] || [ $# -eq 4 ] || { usage >&2; exit 2; }
+compass="$1"; git_dir="$2"; scratch="$3"; commit="${4:-7ecea3088c}"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-masd="$(dirname "$compass")/../share/compass/masd/templates"
 templates=projects/ores.codegen/library/templates
 
 # Each run gets a fresh scratch copy, so nothing is deleted: ORE Studio
@@ -54,20 +56,22 @@ templates=projects/ores.codegen/library/templates
 extract() {
     local into="$1"; shift
     mkdir "$into"
-    git --git-dir="$git_dir" archive main | tar -x -C "$into" "$@"
+    git --git-dir="$git_dir" archive "$commit" | tar -x -C "$into" "$@"
     git -C "$into" init -q
     git -C "$into" add -A
     git -C "$into" -c user.name=scratch -c user.email=scratch@example.invalid \
-        commit -qm "ORE Studio main"
+        commit -qm "ORE Studio $commit"
 }
-
-shipped=()
-for f in "$masd"/ores.*.org "$masd"/cpp_*.mustache; do
-    shipped+=(--exclude="$templates/$(basename "$f")")
-done
 
 ore="$scratch/ore"
 extract "$ore"
+
+shipped=()
+while read -r src; do
+    case "$src" in
+        "$templates"/*) shipped+=(--exclude="$src") ;;
+    esac
+done < <(python3 -I "$here/masd_pages_copy.py" --sources "$ore")
 without="$scratch/ore_without_copies"
 extract "$without" "${shipped[@]}"
 
@@ -83,7 +87,7 @@ run() {
     return "$status"
 }
 
-echo "ORE Studio main: $(git --git-dir="$git_dir" rev-parse main)"
+echo "ORE Studio: $(git --git-dir="$git_dir" rev-parse "$commit")"
 run own "$ore"
 
 if run both "$ore" "${layered[@]}"; then

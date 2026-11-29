@@ -18,15 +18,21 @@
 """Copy the MASD-class pages and template families of ORE Studio into compass.
 
 usage: masd_pages_copy.py <ORE Studio extract> <compass checkout> [--write]
+       masd_pages_copy.py --sources <ORE Studio extract>
 
-The extract is ORE Studio's main, read without touching its repository:
-  git --git-dir=<ORE Studio git dir> archive main projects/modeling \
+The extract is ORE Studio at a commit, read without touching its repository.
+The copy in compass was made from 7ecea3088c:
+  git --git-dir=<ORE Studio git dir> archive 7ecea3088c projects/modeling \
       projects/ores.codegen/library | tar -x -C <extract>
 
 Without --write it prints the plan. The copy keeps every ORE :ID:, names the
 compass page in each tangle header, points an id: link whose target compass
 lacks at compass's 404 page, and points a compass link at the 404 page to the
-copied page whose title it names. Rerunning it rewrites the same bytes.
+copied page whose title it names. Run over compass d3b95ce5 it reproduces the
+same bytes; once the copies are tracked it refuses to overwrite them.
+
+With --sources it prints the ORE Studio path of every file it copies, one per
+line, and reads nothing from compass.
 """
 import pathlib
 import re
@@ -111,6 +117,10 @@ def adjust_template(text, page):
 
 
 def main():
+    if sys.argv[1] == "--sources":
+        for src, _, _ in plan(pathlib.Path(sys.argv[2])):
+            print(src)
+        return
     ore, compass = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     write = "--write" in sys.argv
     pairs = plan(ore)

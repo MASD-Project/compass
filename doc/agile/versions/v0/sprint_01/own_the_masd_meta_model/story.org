@@ -43,9 +43,10 @@ code.
   the tables Serve the documents created by hand.
 - Every page of ORE Studio's =projects/modeling= and its template library is
   classified as MASD (generic) or ORE Studio's own, with the reason.
-- The MASD pages and generic templates live in compass and are deleted from
-  ORE Studio in the same release; ORE Studio's code generation reads them
-  from compass and its output does not change by a byte.
+- The MASD pages and generic templates live in compass. After the product
+  owner signs off compass, ORE Studio deletes its copies in the change that
+  layers =@compass= under its library; ORE Studio's code generation then
+  reads them from compass and its output does not change by a byte.
 - compass's database schema and the row types over it are generated from
   compass's models, replacing the hand-written migrations, and the database
   tests pass unchanged.
@@ -63,7 +64,7 @@ code.
 |------+-------+-------+-----+-------------|
 | [[id:65C91AED-EE91-4730-94B0-598248F5921D][Name the product root]] | DONE | 2026-11-22 | 2026-11-22 | Make the physical-space root, the library path and the meta model directories configuration instead of the literal ores, so compass's codec, docs codecs and add command serve any project; ORE Studio's output does not change. |
 | [[id:10FBAF8A-D1B9-4800-A867-CF1BC77C95D3][Ship the MASD library with compass]] | DONE | 2026-11-22 | 2026-11-22 | Install the MASD library under share/compass/masd in every compass package, and let the codegen library option layer @compass under a project's own library, with the licence and product taken from the project. |
-| [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]] | STARTED | 2026-11-29 | | Move every page and template family the investigation classifies as MASD to compass, split the mixed ones, and delete them from ORE Studio in the same release, with ORE Studio's generated output unchanged by a byte. |
+| [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]] | STARTED | 2026-11-29 | | Copy every page and template family the investigation classifies as MASD to compass and split the mixed ones; after the product owner signs off compass, delete ORE Studio's copies in the ORE Studio change that layers @compass under its library, with ORE Studio's generated output unchanged by a byte. |
 | [[id:02089780-F445-4220-89E1-3CBCA0347B37][Model compass's tables]] | STARTED | 2026-11-22 | | Write the MASD entity context and the features compass's tables need (schema, key kinds, written_by, values, opclass, on_delete, computed and generated columns), the profiles content-addressed-row, owned-child-row and activity-record, and a model for each table of the corpus, test and activity schemas. |
 | [[id:B8F7849D-1477-4C30-80A1-49706AB2AA57][Generate compass's schema and row types]] | DONE | 2026-11-23 | 2026-11-23 | Write the masd.sql.table and masd.cpp.row templates, generate compass's schema and its row types, COPY writers and readers from the models, and replace the hand-written migration 1 and staging code, with the database tests passing unchanged. |
 | [[id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC][Migrate a generated schema]] | DONE | 2026-11-23 | 2026-11-23 | Keep hand-written, frozen migrations beside the generated schema, test that the migrations and the generated schema build the same catalog, and report a change to a retained table that has no migration. |
