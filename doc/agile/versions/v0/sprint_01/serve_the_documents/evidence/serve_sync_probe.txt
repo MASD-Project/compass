@@ -1,0 +1,15 @@
+compass: the database is at schema version 3 with text search configuration english; its connection is in <checkout>/build/output/scratch/serve_sync_probe/repo/.git/compass/local.org
+compass: serving 22 routes on http://127.0.0.1:55872, for local callers through the team view
+compass: MCP at http://127.0.0.1:55872/mcp
+== POST /v1/repo/sync
+{"environment":"repo","placed":670,"loaded":670,"parsed":670,"errors":[],"synced_at":"2026-11-29T03:48:41Z"} 200
+== POST /v1/other/sync
+{"code":"conflict","message":"This service syncs only repo, the environment of the checkout it serves from; run compass sync in the worktree of other."} 409
+== catalogue has sync_environment
+"tool":"sync_environment"
+== MCP tools/list and tools/call
+19 tools; True
+isError False {'environment': 'repo', 'placed': 670, 'loaded': 0, 'parsed': 0, 'errors': [], 'synced_at': '2026-11-29T03:48:43Z'}
+== activity.action
+sync_environment|prober|-|repo
+sync_environment|prober|mcp:probe|repo
