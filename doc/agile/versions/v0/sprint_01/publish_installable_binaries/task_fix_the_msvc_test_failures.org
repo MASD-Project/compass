@@ -2,7 +2,7 @@
 :ID: 9F8EB34C-083B-4438-846A-2E2784F80067
 :END:
 #+title: Task: Fix the MSVC test failures
-#+description: Make the MSVC build pass every test now each Catch2 case runs as its own process: four compass.bench store stage cases crash where they start a shell, and one compass.crosscheck case reports a convention it should not.
+#+description: Make the MSVC build pass every test now each Catch2 case runs as its own process. The four compass.bench store stage cases that crashed are fixed (#119); the Nightly Windows of 2026-11-29 fails five compass.serve cases on MSVC and four on clang-cl, and from 2026-11-24 to 2026-11-28 it failed a compass.db case.
 #+type: task
 #+level: s1
 #+filetags: :publish_installable_binaries:sprint_01:v0:
@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-19
-#+updated: 2026-11-19
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 

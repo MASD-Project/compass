@@ -8,11 +8,11 @@
 #+filetags: :port_the_gates_compass_ng_lacks:sprint_01:v0:
 #+owner: marco
 #+branch: feature/port-single-writer
-#+pr:
+#+pr: 130
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-21
-#+updated: 2026-11-21
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,12 +28,12 @@ populate script, unless the two write different tenants or rows.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C][Port the gates compass-ng lacks]] |
-| Now          | Built; matches the script on ORE Studio's main. |
-| Waiting on   | Nothing.                               |
-| Next         | Review and merge; then ORE adds the exception comments and enables the codec. |
-| Last touched | 2026-11-21                               |
+| Now          | Merged in #130 and released in v0.0.5; on ORE Studio's main it reports the script's 16 populate-file and table pairs over 9 tables. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -90,7 +90,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/130][#130]] | [crosscheck] Port ORE Studio's single-writer gate |
 
 * Review
 
@@ -99,3 +99,8 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Merged in #130 and released in v0.0.5. The codec =single_writer= is off by
+default, as the other ORE codecs are. ORE Studio adds the exception
+comments and enables it in its =.compass.org=, and then deletes
+=check_single_writer.py=.
