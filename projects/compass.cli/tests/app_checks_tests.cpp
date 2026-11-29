@@ -297,9 +297,11 @@ void write_format_checkout(const scoped_git_repo& repo,
     std::filesystem::permissions(fake, std::filesystem::perms::owner_all);
 }
 
-int generate(const scoped_git_repo& repo) {
-    const std::vector<std::string> args{"generate", "-C",
+int generate(const scoped_git_repo& repo,
+    std::vector<std::string> extra = {}) {
+    std::vector<std::string> args{"generate", "-C",
         repo.checkout().generic_string(), "-j", "2"};
+    args.insert(args.end(), extra.begin(), extra.end());
     const std::vector<std::string_view> views(args.begin(), args.end());
     std::istringstream in;
     std::ostringstream out;
@@ -543,6 +545,38 @@ TEST_CASE("the check inventory lists every codec and check of the run, "
     CHECK(changed.status == 1);
     CHECK(changed.findings() == std::vector<std::string>{
         "doc/knowledge/compass/check_inventory.org:12:check_inventory/drift"});
+}
+
+TEST_CASE("the check inventory states the committed configuration, "
+    "whatever --set or --codec a run gives", "[app][checks]") {
+    scoped_git_repo repo;
+    constexpr std::string_view off = "| document_index | no |";
+    std::string configuration(inventory_configuration);
+    configuration.replace(configuration.find(off), off.size(),
+        "| document_index | yes |");
+    repo.write(".compass.org", configuration);
+    repo.write("compass/checks/portable_cpp.org",
+        with_id("11111111-2222-3333-4444-555555555555", check_document()));
+    repo.write("src/core/a.cpp", "int a;\n");
+    repo.git("add -A");
+    REQUIRE(generate(repo) == 0);
+    const auto path = repo.checkout() /
+        "doc/knowledge/compass/check_inventory.org";
+    const auto page = scoped_git_repo::read_file(path);
+    REQUIRE_THAT(page, ContainsSubstring("| =document_index= | yes |"));
+    repo.git("add -A");
+    REQUIRE(check(repo).status == 0);
+
+    const auto overridden =
+        check(repo, {"--set", "document_index.enabled=false"});
+    CHECK(overridden.findings().empty());
+    CHECK(overridden.status == 0);
+    const auto selected = check(repo, {"--codec", "check_inventory"});
+    CHECK(selected.findings().empty());
+    CHECK(selected.status == 0);
+
+    REQUIRE(generate(repo, {"--set", "document_index.enabled=false"}) == 0);
+    CHECK(scoped_git_repo::read_file(path) == page);
 }
 
 namespace {
