@@ -236,7 +236,10 @@ Swagger UI over it. Both pass the admission every route passes.
 The document restates each schema the codec writes, which is JSON Schema
 2020-12, in OpenAPI 3.0's dialect: the definitions move to
 =components.schemas=, an optional's ={"type": "null"}= branch becomes
-=nullable=, and base64 content becomes =format: byte=. A route that states
+=nullable=, and base64 content becomes =format: byte=. OpenAPI 3.0.3's
+=nullable= admits null only beside a =type= in the same schema and an
+=enum= still refuses it, so an optional enum lists =null= and an optional
+reference is =anyOf= the reference and a schema of null alone. A route that states
 no tags, as no generated route does, is tagged with its area.
 =tests/openapi_document_tests.cpp= validates the document against the
 vendored OpenAPI 3.0 schema and fails when a route is missing from it.

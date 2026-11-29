@@ -91,18 +91,27 @@ json_value nullable_of(const json_value& any) {
  * @brief Writes @p in, a JSON Schema 2020-12 the codec states, into @p out
  * as an OpenAPI 3.0 schema object.
  *
- * An optional's {"type": "null"} branch becomes nullable, beside a reference
- * through allOf, since OpenAPI 3.0 reads no keyword beside $ref. Base64
- * content is format byte, and an empty required list is left out.
- * References point into components.schemas.
+ * An optional's {"type": "null"} branch becomes nullable. OpenAPI 3.0.3's
+ * nullable admits null only beside a type in the same schema, and an enum
+ * still refuses it, so an optional enum lists null and an optional reference
+ * keeps a branch that is null alone. Base64 content is format byte, and an
+ * empty required list is left out. References point into components.schemas.
  */
 void write_schema(const json_value& in, json_value out) {
     if (const auto inner = nullable_of(in.member("anyOf")); inner.exists() && in.size() == 1) {
-        if (inner.has("$ref"))
-            write_schema(inner, out.add_array("allOf").push_object());
-        else
-            write_schema(inner, out);
+        if (inner.has("$ref")) {
+            auto any = out.add_array("anyOf");
+            write_schema(inner, any.push_object());
+            auto null_only = any.push_object();
+            null_only.set("type", "object");
+            null_only.set("nullable", true);
+            null_only.add_array("enum").push_null();
+            return;
+        }
+        write_schema(inner, out);
         out.set("nullable", true);
+        if (auto names = out.member("enum"); names.is_array())
+            names.push_null();
         return;
     }
     for (const auto& [key, value] : in.members()) {

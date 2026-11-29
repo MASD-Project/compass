@@ -297,6 +297,33 @@ std::string joined(const std::vector<std::string>& lines) {
     return out;
 }
 
+/**
+ * @brief Whether @p schema admits null as OpenAPI 3.0.3 reads it: nullable
+ * adds null to a type stated beside it, and every other keyword keeps
+ * refusing what it refuses.
+ */
+bool admits_null(const json_value& schema, const json_value& schemas) {
+    if (const auto ref = schema.member("$ref"); ref.exists())
+        return admits_null(
+            schemas.member(ref.text_or().substr(std::string_view("#/components/schemas/").size())),
+            schemas);
+    if (schema.has("type") && schema.member("nullable").flag() != true)
+        return false;
+    if (const auto e = schema.member("enum");
+        e.exists() && std::ranges::none_of(e.elements(), [](const json_value& x) {
+            return x.write() == "null";
+        }))
+        return false;
+    const auto admits = [&](const json_value& s) { return admits_null(s, schemas); };
+    if (!std::ranges::all_of(schema.member("allOf").elements(), admits))
+        return false;
+    if (const auto any = schema.member("anyOf"); any.exists())
+        return std::ranges::any_of(any.elements(), admits);
+    if (const auto one = schema.member("oneOf"); one.exists())
+        return std::ranges::count_if(one.elements(), admits) == 1;
+    return true;
+}
+
 /// Every $ref in @p v, with where it was found.
 void references(const json_value& v, const std::string& at,
                 std::vector<std::pair<std::string, std::string>>& out) {
@@ -527,4 +554,35 @@ TEST_CASE("the OpenAPI routes pass the same admission as the catalogue", "[serve
         with.headers["compass-secret"] = "s3cret";
         CHECK_FALSE(service.admit(with));
     }
+}
+
+TEST_CASE("an optional member admits null in the OpenAPI document, and no other does",
+          "[serve][openapi]") {
+    served s;
+    const auto doc = parsed(openapi::document_json(s.router, {"compass", "test", "0"}));
+    const auto schemas = doc.root().member("components").member("schemas");
+    std::size_t optionals = 0;
+    for (const auto& route : s.router.routes()) {
+        for (const auto* stated : {route.body_schema ? &route.body_schema->json_schema : nullptr,
+                                   route.success_response_schema
+                                       ? &route.success_response_schema->json_schema
+                                       : nullptr}) {
+            if (stated == nullptr)
+                continue;
+            const auto codec = parsed(*stated);
+            for (const auto& [type, definition] : codec.root().member("$defs").members()) {
+                for (const auto& [name, member] : definition.member("properties").members()) {
+                    const bool optional =
+                        std::ranges::any_of(member.member("anyOf").elements(), [](const auto& b) {
+                            return b.member("type").text_or() == "null";
+                        });
+                    optionals += optional ? 1 : 0;
+                    INFO(type << "." << name);
+                    CHECK(admits_null(schemas.member(type).member("properties").member(name),
+                                      schemas) == optional);
+                }
+            }
+        }
+    }
+    CHECK(optionals > 0);
 }
