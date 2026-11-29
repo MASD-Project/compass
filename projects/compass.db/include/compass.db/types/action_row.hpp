@@ -36,7 +36,7 @@ namespace compass::db::types {
 /**
  * @brief The values of activity.action.operation.
  */
-enum class action_operation : std::uint8_t { start_run, record_step_result, attach_screenshot, add_note, address_note, finish_run };
+enum class action_operation : std::uint8_t { start_run, record_step_result, attach_screenshot, add_note, address_note, finish_run, sync_environment };
 
 /**
  * @brief Each value of action_operation as activity.action stores it.
@@ -49,6 +49,7 @@ enum class action_operation : std::uint8_t { start_run, record_step_result, atta
     case action_operation::add_note: return "add_note";
     case action_operation::address_note: return "address_note";
     case action_operation::finish_run: return "finish_run";
+    case action_operation::sync_environment: return "sync_environment";
     }
     return "start_run";
 }
@@ -70,11 +71,13 @@ enum class action_operation : std::uint8_t { start_run, record_step_result, atta
         return action_operation::address_note;
     if (text == "finish_run")
         return action_operation::finish_run;
+    if (text == "sync_environment")
+        return action_operation::sync_environment;
     return std::nullopt;
 }
 
 /**
- * @brief One campaign write: who made it and what it touched.
+ * @brief One write of the service: who made it and what it touched.
  *
  * A row of activity.action.
  */
@@ -86,6 +89,7 @@ struct action_row {
     std::optional<std::int64_t> note;
     std::optional<std::int32_t> step_ord;
     std::optional<store::types::blob_id> attachment;
+    std::optional<std::string> environment;
 
     bool operator==(const action_row&) const = default;
 };

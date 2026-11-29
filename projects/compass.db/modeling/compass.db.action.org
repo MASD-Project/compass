@@ -2,22 +2,24 @@
 :ID: CF91CA1C-3659-4318-97A9-6C0C5A896033
 :END:
 #+title: compass.db.action
-#+description: Codegen entity model for activity.action: one row per campaign write, naming who made it, the person and the agent acting for them, and what it touched.
+#+description: Codegen entity model for activity.action: one row per write of the service, a campaign write or a sync, naming who made it, the person and the agent acting for them, and what it touched.
 #+type: masd.codegen.entity
 #+component: db
 #+filetags: :model:entity:database:
-#+brief: One campaign write: who made it and what it touched.
+#+brief: One write of the service: who made it and what it touched.
 #+entity_singular: action
 #+entity_plural: actions
 #+created: 2026-11-28
 #+updated: 2026-11-29
 
-One row per write of a test campaign, written in the write's own
-transaction. It names the subject the caller acted as, the actor when an
-agent acted for the subject, and the run, note, step and attachment the
-write touched. Two writes change rows written earlier, =finish_run= and
-=address_note=, and three record no one on their own rows, so who did what is
-here and only here.
+One row per write of the service: each write of a test campaign, written
+in the write's own transaction, and each sync of an environment, written
+once the sync has committed. It names the subject the caller acted as, the
+actor when an agent acted for the subject, and the run, note, step,
+attachment or environment the write touched. Two writes change rows written
+earlier, =finish_run= and =address_note=, three record no one on their own
+rows, and a sync records no one anywhere else, so who did what is here and
+only here.
 
 * Flags
 :PROPERTIES:
@@ -52,7 +54,7 @@ When the write ran: the start of its transaction. The database writes it.
 ** operation
 :PROPERTIES:
 :type:    text
-:values:  start_run record_step_result attach_screenshot add_note address_note finish_run
+:values:  start_run record_step_result attach_screenshot add_note address_note finish_run sync_environment
 :END:
 
 The write, by the tool name the service gives it.
@@ -107,6 +109,16 @@ The step of the run the write recorded or attached at.
 
 The blob ID of the screenshot the write attached.
 
+** environment
+:PROPERTIES:
+:type:      text
+:nullable:  true
+:END:
+
+The environment the write synced, by name, as =activity.campaign= names it.
+A name, not a reference: =compass db prune= drops an environment, and the
+record of who synced it stays.
+
 * Foreign keys
 
 ** run
@@ -143,7 +155,7 @@ An attachment a write recorded cannot be deleted.
 
 The generated row is =compass::db::types::action_row= of
 =compass.db/types/action_row.hpp=. =:values:= on =operation= generates
-=action_operation=. Nothing reads or writes the row: the campaign writes of
+=action_operation=. Nothing reads or writes the row: the writes of
 =compass.serve/query/writes.cpp= insert the table with their own SQL, and the
 export reads it with its own. The profile leaves the COPY writer off.
 
@@ -155,8 +167,12 @@ export reads it with its own. The profile leaves the COPY writer off.
   =activity.attached= and =activity.step_result=, which can no longer
   fire, since a run or a note always has the action that made it. The
   component overview records why.
-- A write touches one place, so most of =run=, =note=, =step_ord= and
-  =attachment= are NULL on any row. The model states the table as it is; a
+- A sync runs in the transactions of =compass sync=, which the service
+  does not own, so its row is written after the sync commits, in a
+  transaction of its own: a sync that fails records nothing, and one whose
+  row then fails to write is answered as failed though it landed.
+- A write touches one place, so most of =run=, =note=, =step_ord=,
+  =attachment= and =environment= are NULL on any row. The model states the table as it is; a
   check per operation would repeat in SQL what each write already holds.
 
 * See also
