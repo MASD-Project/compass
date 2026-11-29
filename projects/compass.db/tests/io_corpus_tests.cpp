@@ -268,3 +268,66 @@ TEST_CASE("collection as part of a sync waits for the corpus to double",
     auto c = fresh();
     CHECK_FALSE(io::collect_when_grown(c).ran);
 }
+
+TEST_CASE("a write analyses the tables it changed by more than a tenth",
+    "[io][corpus]") {
+    auto c = fresh();
+    const auto analyses = [&c](const std::string& table) {
+        return std::stoull(std::string(c.exec("SELECT analyze_count FROM "
+            "pg_stat_user_tables WHERE relid = $1::regclass",
+            {table}).value(0, 0)));
+    };
+    const std::vector<std::string> loaded{"corpus.document",
+        "corpus.heading", "corpus.section", "corpus.link", "corpus.placement",
+        "test.scenario", "test.step"};
+    documents docs;
+    std::vector<types::corpus_document> batch;
+    std::vector<types::placement> placed;
+    for (int i = 0; i < 100; ++i) {
+        batch.push_back(docs.add(page("Page " + std::to_string(i),
+            "See [[id:X][the other]].")));
+        placed.push_back({std::to_string(i) + ".org", batch.back().hash});
+    }
+    batch.push_back(docs.add(R"(#+title: Test Scenario: Log in
+#+type: test_scenario
+
+* Steps
+
+** Sign in
+
+- Sign in.
+)"));
+    placed.push_back({"s.org", batch.back().hash});
+    io::write_environment(c, worktree("one"), batch, placed);
+    for (const auto& table : loaded) {
+        INFO(table);
+        CHECK(analyses(table) == 1);
+    }
+
+    const auto edited = docs.add(page("Page 0", "Edited."));
+    const std::vector<std::string> one{"0.org"};
+    io::write_environment(c, worktree("one"), std::vector{edited},
+        std::vector<types::placement>{{"0.org", edited.hash}}, one);
+    for (const auto& table : loaded) {
+        INFO(table);
+        CHECK(analyses(table) == 1);
+    }
+
+    std::vector<types::corpus_document> more;
+    auto both = placed;
+    for (int i = 0; i < 100; ++i) {
+        more.push_back(docs.add(page("More " + std::to_string(i), "Text.")));
+        both.push_back({"more/" + std::to_string(i) + ".org",
+            more.back().hash});
+    }
+    io::write_environment(c, worktree("two"), more, both);
+    CHECK(analyses("corpus.document") == 2);
+    CHECK(analyses("corpus.section") == 2);
+    CHECK(analyses("corpus.placement") == 2);
+    CHECK(analyses("test.scenario") == 1);
+
+    CHECK(io::drop_environment(c, "two"));
+    CHECK(io::collect(c).removed == 101);
+    CHECK(analyses("corpus.document") == 3);
+    CHECK(analyses("corpus.section") == 3);
+}

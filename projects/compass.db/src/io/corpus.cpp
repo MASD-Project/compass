@@ -189,6 +189,72 @@ ON CONFLICT DO NOTHING
     return inserted;
 }
 
+/**
+ * @brief The rows of each corpus and test table this connection has
+ * changed and not yet reported to the statistics system, taken when a
+ * transaction begins. PostgreSQL reports them only between transactions,
+ * at most once a second, so the counts a transaction ends with include
+ * those of the transactions before it until then; this is what they
+ * started from.
+ */
+class changes_before final {
+public:
+    explicit changes_before(connection& c) {
+        const auto r = c.exec("SELECT coalesce(array_agg(relid)::text, "
+            "'{}'), coalesce(array_agg(n_tup_ins + n_tup_upd + n_tup_del)"
+            "::text, '{}') FROM pg_stat_xact_user_tables "
+            "WHERE schemaname IN ('corpus', 'test')");
+        relids_ = r.value(0, 0);
+        counts_ = r.value(0, 1);
+    }
+
+    /**
+     * @brief The tables whose statistics the open transaction makes stale:
+     * those it changed and no ANALYZE has seen, and those whose changed
+     * rows pass autovacuum's default analyse threshold, 50 rows and a
+     * tenth of the table. Autovacuum, when it runs at all, gathers them up
+     * to a minute after the sync, and until then the planner estimates
+     * from none. An edited file changes a few rows of each table, which
+     * this leaves to autovacuum.
+     */
+    [[nodiscard]] std::vector<std::string> stale(connection& c) const {
+        const auto r = c.exec(R"sql(
+WITH changed AS (
+    SELECT s.schemaname, s.relname, k.reltuples,
+           s.n_tup_ins + s.n_tup_upd + s.n_tup_del - coalesce(b.n, 0) AS n
+    FROM pg_stat_xact_user_tables s JOIN pg_class k ON k.oid = s.relid
+    LEFT JOIN unnest($1::oid[], $2::bigint[]) b (relid, n)
+        ON b.relid = s.relid
+    WHERE s.schemaname IN ('corpus', 'test')
+)
+SELECT format('%I.%I', schemaname, relname) FROM changed
+WHERE n > 0 AND (reltuples < 0 OR n > 50 + 0.1 * reltuples)
+)sql", {relids_, counts_});
+        std::vector<std::string> out;
+        out.reserve(r.rows());
+        for (std::size_t row = 0; row < r.rows(); ++row)
+            out.emplace_back(r.value(row, 0));
+        return out;
+    }
+
+private:
+    std::string relids_;
+    std::string counts_;
+};
+
+/**
+ * @brief Analyses @p tables, skipping any that a concurrent ANALYZE or
+ * VACUUM holds, since that one gathers the same statistics.
+ */
+void analyse(connection& c, std::span<const std::string> tables) {
+    if (tables.empty())
+        return;
+    std::string sql = "ANALYZE (SKIP_LOCKED) ";
+    for (std::size_t i = 0; i < tables.size(); ++i)
+        sql += (i == 0 ? "" : ", ") + tables[i];
+    c.exec(sql);
+}
+
 std::string text_search_of(connection& c) {
     const auto r = c.exec(
         "SELECT value FROM compass.setting WHERE key = 'text_search'");
@@ -220,6 +286,7 @@ write_result write_environment(connection& c, const types::environment& e,
     write_result out;
     const auto text_search = text_search_of(c);
     transaction t(c);
+    const changes_before changes(c);
     const auto id = std::string(c.exec(R"sql(
 INSERT INTO corpus.environment (name, kind, root, head) VALUES ($1, $2, $3, $4)
 ON CONFLICT (name) DO UPDATE SET kind = EXCLUDED.kind, root = EXCLUDED.root
@@ -287,7 +354,9 @@ ON CONFLICT (environment, path) DO NOTHING
 )sql", {id}).affected();
     c.exec("UPDATE corpus.environment SET head = coalesce($2, head), "
         "synced_at = now() WHERE id = $1", {id, e.head});
+    const auto stale = changes.stale(c);
     t.commit();
+    analyse(c, stale);
     return out;
 }
 
@@ -301,6 +370,7 @@ collection_result collect(connection& c) {
         return out;
     }
     out.ran = true;
+    const changes_before changes(c);
     out.removed = c.exec(R"sql(
 WITH doomed AS (
     SELECT d.hash FROM corpus.document d
@@ -316,7 +386,9 @@ DELETE FROM corpus.document WHERE hash IN (SELECT hash FROM doomed)
     c.exec("INSERT INTO compass.setting (key, value) VALUES "
         "('collection_left', $1) ON CONFLICT (key) DO UPDATE SET value = "
         "EXCLUDED.value", {std::to_string(out.left)});
+    const auto stale = changes.stale(c);
     t.commit();
+    analyse(c, stale);
     return out;
 }
 

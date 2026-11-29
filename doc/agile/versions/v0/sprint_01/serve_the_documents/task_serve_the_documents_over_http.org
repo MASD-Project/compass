@@ -240,7 +240,16 @@ task and name that file in the Command column.
   not, the call still took 24 ms, against 3 ms after a full =ANALYZE=. A
   single edited file syncs often, so analysing on every sync costs more
   than it saves; a first sync or =db init= could analyse, which is the
-  database task's to decide.
+  database task's to decide. Load and sync the corpus now analyses each
+  table a sync changes by more than a tenth: =get_document= straight after
+  a fresh sync takes 5.0 ms at p50, against 42.3 ms before.
+- The 15 s =statement_timeout= stays. It frees a worker from a runaway
+  statement; it is not a latency bound. With the sync analysing, the
+  slowest of 4000 calls straight after a fresh sync took 250 ms, 60 times
+  under it, and the slowest without was 1.7 s, so the cold, unanalysed
+  plan that once reached 15 s under heavy load is no longer what a synced
+  database serves. A lower timeout would gain nothing measured and would
+  refuse a heavy statement that a loaded machine runs slowly but finishes.
 - The new link-target query is faster than the old one in both states for
   the 691-link inbox, and after =ANALYZE= for one link. Before =ANALYZE=
   it is the slower for one link, 65.0 against 36.0 ms, for the reason

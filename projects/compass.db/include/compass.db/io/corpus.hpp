@@ -66,7 +66,9 @@ struct write_result {
  * syncs may write one document at once. Every document a placement names
  * is locked against collection until the transaction ends. Readers see
  * the old placements or the new ones, never a mix. head and synced_at are
- * set; head only when @p e has one.
+ * set; head only when @p e has one. After the commit, each table the write
+ * changed by more than a tenth, or changed with no statistics yet, is
+ * analysed, so the first reads plan from the rows the sync left.
  *
  * @throws error when a statement fails; nothing is written then.
  */
@@ -96,7 +98,8 @@ inline constexpr std::uint64_t collection_floor = 4096;
  * @brief Removes every document no placement and no activity.run names,
  * with its headings, sections, links and test definition, unless another
  * collection holds the lock, and records how many documents are left. A
- * document a sync has locked is kept.
+ * document a sync has locked is kept. Analyses the tables it changed as
+ * write_environment() does.
  */
 collection_result collect(connection& c);
 

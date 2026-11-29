@@ -1,0 +1,87 @@
+ORE Studio copy: 11549 org files; 8 cores
+== warm the store, not measured
+== trial 1
+-- before: first sync 83159 ms wall, load average 55.85; 0 of 8 corpus and test tables analysed, 0 analyses
+   200 rounds served, load average 51.55
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50  11.50  p95  16.59  max  1101.31  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  55.69  p95  72.55  max  1674.15  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50  41.11  p95  55.80  max   591.89  not 200: 0
+   /v1/ore/documents/<document>                 p50  40.76  p95  51.10  max    78.25  not 200: 0
+   edit hook one-file syncs: 870 76 64 110 71 ms, load average 51.55; after them 0 of 8 corpus and test tables analysed, 0 analyses
+ANALYZE
+   the ANALYZE the after build runs, by hand: 1850 ms, load average 52.47
+-- after: first sync 65678 ms wall, load average 47.55; 8 of 8 corpus and test tables analysed, 8 analyses
+   200 rounds served, load average 49.82
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50   9.94  p95  15.03  max    22.58  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  66.45  p95  86.01  max   122.68  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50   5.25  p95   9.72  max    13.73  not 200: 0
+   /v1/ore/documents/<document>                 p50   5.36  p95  10.39  max    15.25  not 200: 0
+   edit hook one-file syncs: 129 39 54 58 46 ms, load average 50.00; after them 8 of 8 corpus and test tables analysed, 8 analyses
+== trial 2
+-- after: first sync 69487 ms wall, load average 62.81; 8 of 8 corpus and test tables analysed, 8 analyses
+   200 rounds served, load average 68.26
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50   9.78  p95  14.60  max    27.67  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  67.13  p95  85.09  max   122.61  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50   5.44  p95  10.03  max    17.05  not 200: 0
+   /v1/ore/documents/<document>                 p50   5.21  p95   9.68  max    12.49  not 200: 0
+   edit hook one-file syncs: 93 45 43 47 50 ms, load average 68.26; after them 8 of 8 corpus and test tables analysed, 8 analyses
+-- before: first sync 64365 ms wall, load average 67.41; 0 of 8 corpus and test tables analysed, 0 analyses
+   200 rounds served, load average 72.10
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50  11.20  p95  15.81  max    44.37  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  59.63  p95  81.45  max   507.16  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50  43.24  p95  52.04  max    73.02  not 200: 0
+   /v1/ore/documents/<document>                 p50  43.21  p95  51.45  max    71.35  not 200: 0
+   edit hook one-file syncs: 59 80 70 53 58 ms, load average 72.10; after them 0 of 8 corpus and test tables analysed, 0 analyses
+ANALYZE
+   the ANALYZE the after build runs, by hand: 1168 ms, load average 72.81
+== trial 3
+-- before: first sync 64038 ms wall, load average 86.75; 0 of 8 corpus and test tables analysed, 0 analyses
+   200 rounds served, load average 79.17
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50  11.34  p95  16.30  max    40.81  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  58.97  p95  80.67  max   109.37  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50  42.45  p95  56.33  max    72.25  not 200: 0
+   /v1/ore/documents/<document>                 p50  41.68  p95  50.50  max    76.87  not 200: 0
+   edit hook one-file syncs: 57 66 96 83 71 ms, load average 79.17; after them 0 of 8 corpus and test tables analysed, 0 analyses
+ANALYZE
+   the ANALYZE the after build runs, by hand: 991 ms, load average 79.87
+-- after: first sync 61902 ms wall, load average 71.82; 8 of 8 corpus and test tables analysed, 8 analyses
+   200 rounds served, load average 68.82
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50   9.38  p95  14.73  max    34.63  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  65.88  p95  98.09  max   140.40  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50   4.96  p95   9.84  max    16.57  not 200: 0
+   /v1/ore/documents/<document>                 p50   5.46  p95  10.27  max    17.91  not 200: 0
+   edit hook one-file syncs: 132 120 52 54 53 ms, load average 68.82; after them 8 of 8 corpus and test tables analysed, 8 analyses
+== trial 4
+-- after: first sync 67997 ms wall, load average 60.43; 8 of 8 corpus and test tables analysed, 8 analyses
+   200 rounds served, load average 57.52
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50   9.22  p95  13.41  max    24.62  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  67.30  p95  84.58  max   182.50  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50   4.28  p95   9.78  max    12.36  not 200: 0
+   /v1/ore/documents/<document>                 p50   4.90  p95   9.90  max    16.56  not 200: 0
+   edit hook one-file syncs: 62 38 58 55 47 ms, load average 57.52; after them 8 of 8 corpus and test tables analysed, 8 analyses
+-- before: first sync 59062 ms wall, load average 45.85; 0 of 8 corpus and test tables analysed, 0 analyses
+   200 rounds served, load average 44.22
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50  10.79  p95  16.20  max    31.07  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  56.70  p95  67.37  max   110.52  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50  42.26  p95  51.01  max    81.41  not 200: 0
+   /v1/ore/documents/<document>                 p50  41.89  p95  53.23  max    77.66  not 200: 0
+   edit hook one-file syncs: 48 79 62 48 67 ms, load average 44.22; after them 0 of 8 corpus and test tables analysed, 0 analyses
+ANALYZE
+   the ANALYZE the after build runs, by hand: 943 ms, load average 44.22
+== trial 5
+-- before: first sync 63728 ms wall, load average 43.49; 0 of 8 corpus and test tables analysed, 0 analyses
+   200 rounds served, load average 40.96
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50  11.07  p95  16.33  max    26.64  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  56.14  p95  72.44  max   109.42  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50  41.12  p95  51.59  max    74.98  not 200: 0
+   /v1/ore/documents/<document>                 p50  41.58  p95  53.22  max    73.21  not 200: 0
+   edit hook one-file syncs: 59 51 52 46 85 ms, load average 40.96; after them 0 of 8 corpus and test tables analysed, 0 analyses
+ANALYZE
+   the ANALYZE the after build runs, by hand: 895 ms, load average 40.96
+-- after: first sync 88564 ms wall, load average 52.28; 8 of 8 corpus and test tables analysed, 8 analyses
+   200 rounds served, load average 53.10
+   /v1/ore/search?q=trade%20lifecycle&limit=10  p50   9.26  p95  14.39  max   249.78  not 200: 0
+   /v1/ore/search?q=sprint&limit=10             p50  66.17  p95  91.63  max   197.28  not 200: 0
+   /v1/ore/documents/<document>?format=org      p50   4.68  p95  10.23  max    21.69  not 200: 0
+   /v1/ore/documents/<document>                 p50   4.94  p95  10.17  max    15.31  not 200: 0
+   edit hook one-file syncs: 487 137 108 86 79 ms, load average 53.10; after them 8 of 8 corpus and test tables analysed, 8 analyses

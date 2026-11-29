@@ -1,0 +1,6 @@
+synced by the after build, load average 54.04; 8 analyses of the corpus and test tables
+before: 116 78 60 77 139 58 56 63 112 91 83 54 76 69 65 79 104 84 56 77 67 71 77 83 87 72 125 52 84 114
+after:  62 83 89 84 76 69 105 91 52 86 67 82 90 54 73 64 66 109 89 69 69 81 87 56 77 78 90 66 87 68
+before 30 syncs, median 77 ms, quartiles 65 to 84 ms, min 52, max 139
+after  30 syncs, median 77 ms, quartiles 67 to 87 ms, min 52, max 109
+load average 57.03; 8 analyses of the corpus and test tables after the hooks
