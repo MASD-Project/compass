@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :publish_installable_binaries:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/warnings-as-errors
+#+pr: 219
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-18
-#+updated: 2026-11-18
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -27,12 +27,12 @@ builds clean everywhere.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED |
 | Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Several days of warning-free Linux, macOS and Windows builds on CDash. |
-| Next         | Watch the Compass dashboard; switch the default when every build has stayed clean. |
-| Last touched | 2026-11-18                               |
+| Now          | #219 fixes the six compiler warnings and the Windows configure warning the nightlies of 2026-11-29 reported. On top of it, feature/warnings-as-errors defaults COMPASS_WARNINGS_AS_ERRORS to ON; a deliberate warning fails the gcc and clang builds. |
+| Waiting on   | The nightly runs on both branches, to show every leg at zero warnings and building with -Werror and /WX; then the product owner's call on how long the dashboard stays clean before the switch merges. |
+| Next         | Record the branch runs' CDash counts under Measurements; merge #219, then the switch. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -44,9 +44,16 @@ builds clean everywhere.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Two pull requests, so the fixes can land on their own if the switch waits.
+
+1. Fixes. List every warning each nightly leg reported with
+   =build/scripts/cdash_build_warnings.py=, classify it as our code,
+   third-party headers or tooling, and fix each in our code at its cause.
+   Dispatch the nightly workflows on the branch and read the dashboard back
+   with the same script.
+2. Switch. Default =COMPASS_WARNINGS_AS_ERRORS= to ON, confirm third-party
+   headers reach the compiler as system headers on every toolchain, and show
+   that a deliberate warning fails the build.
 
 * Measurements
 
@@ -60,9 +67,49 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Build warnings CDash shows, nightlies of 2026-11-29 | linux-gcc-release 14, linux-gcc-debug 10, linux-clang-debug 6, linux-clang-release 6, macos-clang-release 4, macos-clang-debug 4, windows-clang-release 8, windows-msvc-release 4 | =python3 -I build/scripts/cdash_build_warnings.py 4654161 4654123 4654192 4654142 4655631 4655611 4655850 4655915= (=evidence/cdash_warnings_before.txt=) | d3b95ce5 (Linux, macOS), 86e5d02e (Windows) |
+| Distinct warnings behind those counts | 6 compiler warnings, all in compass code; 0 from third-party headers; 1 configure warning on each Windows leg, from vcpkg | same | same |
+| CDash entries per distinct warning | 2: every count above is twice the number of warnings | same | same |
+| A warning new on main since those nightlies | =app_checks_tests.cpp:554=: =configuration= shadows the file's global (clang =-Wshadow=, MSVC C4459; gcc does not report it) | the branch's first runs, CDash builds 4656549 (clang) and 4656926 (MSVC) | 33e0db5c and de2ea5c1 |
+| CI gcc warnings in http_server.cpp, before and after the fix | 1, then 0 | the build's compile command for that one file, run in =ghcr.io/masd-project/compass-ci:ubuntu26.04-clang21-gcc16-25110e7c2a27= (g++ 16.0.1 20260322) | f1fbf09a, then the branch |
+| Local gcc 16.2.0 release build, warnings | 0 over the whole tree with the fixes. Also 0 for http_server.cpp before them: only the CI compiler reports the maybe-uninitialized | =cmake --preset linux-gcc-release-ninja=, =cmake --build -j2=, =grep -c warning:= on the log | the branch |
+| A deliberate unused variable with the option at its new default | gcc 16.2.0 and the CI image's clang 21 both fail with =-Werror=unused-variable= | =evidence/werror_deliberate_warning.txt= | feature/warnings-as-errors |
 
 * Notes
+
+What the nightlies of 2026-11-29 reported, by cause. Every compiler warning
+is in compass code. None comes from a vcpkg header, because CMake passes the
+include directories of imported targets as system headers: =-isystem= for
+gcc and clang, and =/external:I= with =/external:W0= for MSVC.
+
+| Warning | Legs | Kind | Fix |
+|---------+------+------+-----|
+| =campaign_stage.cpp:192=: enumeration value =no_subject= not handled in switch | all eight | ours, and a real bug: the bench printed a no-subject rejection as =invalid= | Name =no_subject= in =reason_of=. |
+| =ops_physical_space_tests.cpp:286=: =nodes= shadows a global (C4459 on MSVC) | Linux gcc and clang, Windows clang and MSVC | ours | Rename the local to =rooted_nodes=. |
+| =ops_masd_context_tests.cpp:432=: lambda parameter =b= shadows a local | Linux gcc | ours | Rename the lambda's parameter to =builder=. |
+| =http_server.cpp:315=: =<anonymous>= may be used uninitialized | Linux gcc release | ours. A gcc 16 false positive on the =as_tuple= result that holds the accepted socket in the coroutine frame | Accept with =redirect_error=, which builds no tuple. |
+| =scoped_cluster.cpp:59=: unused =longest_socket_directory= | Windows clang | ours: only POSIX code reads it | Define it under =#ifndef _WIN32=, beside its one reader. |
+| =service.cpp:101=: C4267 =size_t= to =unsigned int= | Windows MSVC | ours | Hold =diff= in =std::size_t=. |
+| =app_checks_tests.cpp:554=: =configuration= shadows a global (C4459 on MSVC). New on main after the nightlies | Linux clang, Windows clang and MSVC | ours | Rename the local to =indexed=. |
+| CMake Warning: boost-system's buildsystem uses very long paths | Windows configure, both legs | tooling. vcpkg's port warns when its build tree path is longer than 37 characters | Put vcpkg's build trees under =%SystemDrive%/vcpkg-buildtrees= on a Windows host. |
+
+Every warning appeared twice in the nightlies of 2026-11-29, so each count
+is twice the number of warnings. The cause is not established. CTest.cmake
+submits the Build part early, so a hung test cannot keep the build off the
+dashboard, and the final =ctest_submit= sends every part again. That would
+explain it, but the main builds of the afternoon of 2026-11-29 show some
+legs with each warning once. With no warnings left it no longer changes
+what the dashboard shows.
+
+Two things about proving a branch on CDash:
+
+- Nightly Linux checked out main whatever ref it was dispatched on, so its
+  four legs on a branch built main. It now checks out the triggering ref,
+  which on the schedule is still main.
+- Every CI build submits as site =github= under its preset's name, and a
+  nightly's stamp is the day, so two nightly runs of one leg on one day,
+  on two branches, reach CDash as one build. Each branch's proof below
+  names the build of its own commit.
 
 * Test Scenarios
 
@@ -79,7 +126,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/219][#219]] | [build] Fix every warning the nightlies report |
 
 * Review
 

@@ -2,7 +2,7 @@
 :ID: 035104F6-EF08-4889-84DF-F74B1EBBA979
 :END:
 #+title: Task: Prototype the shell and the document view
-#+description: Prototype compass.web's shell and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look and the document response.
+#+description: Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.
 #+type: task
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
@@ -32,6 +32,12 @@ the caller's view, and the address of every image. The browser resolves no
 =:ID:= itself. The product owner signs off the shell and that response shape,
 which Read a document in the browser then builds.
 
+The prototype also has a search screen in the style of a web search engine,
+as the product owner asked on 2026-11-29: one query box, and below it the
+documents that match, closest match first. Each result shows the document's
+title, its type and the snippet that matched, and opens the document at that
+section. Search the documents in the browser then builds it.
+
 * Status
 
 | Field        | Value                                  |
@@ -49,7 +55,8 @@ which Read a document in the browser then builds.
 - uniorg ships beside the prototype as one pre-built browser file, with its version and licence in the design note, because a prototype has no build step; nothing loads from a CDN.
 - The documents are JSON snapshots beside the prototype, written from a running compass by a script kept with them, in the response shape the design note proposes: =body= (org source), =anchors= (each heading's anchor in document order), =links= (each link as written, with the document's =:ID:=, anchor and title when the caller's view holds it, or nothing when it does not) and =images= (each image path as written, with its address).
 - It opens at least a story, a task, a knowledge page with a table and a source block, and a page with images. Every heading carries compass's stored anchor; a link to a document outside the view (read through =knowledge=) shows as plain text; raw HTML in a document (an =#+begin_export html= block) shows as text and never runs.
-- *Sign-off:* the product owner approves the shell's layout and navigation and the response shape; both go into the story's Decisions.
+- The search screen is one query box and a list of results ordered by how closely each document matches, best first, from JSON snapshots of =GET /v1/{environment}/search= for a fixed set of queries kept with the snapshot script. The set includes the 15 questions of [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]], so the product owner sees the ranking misses it measured (a task's empty =PRs= or =Review= table above the page that answers) in the browser.
+- *Sign-off:* the product owner approves the shell's layout and navigation, the search screen and its result order, and the response shape; all three go into the story's Decisions.
 
 * Plan
 

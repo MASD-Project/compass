@@ -429,9 +429,9 @@ TEST_CASE("an operation's enumerations are named by their fields' types and "
         format.default_value = "\"org\"";
         op.messages.push_back(message("other", {format}));
         const auto header = rendered("masd_cpp_protocol.hpp.mustache",
-            [&](auto& b, auto library) {
-                return ops::masd_operation_context(b, library, op, "compass",
-                    "db");
+            [&](auto& builder, auto library) {
+                return ops::masd_operation_context(builder, library, op,
+                    "compass", "db");
             });
         CHECK_THAT(header, ContainsSubstring(
             "enum class other_format { html, org };"));

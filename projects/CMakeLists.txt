@@ -50,9 +50,13 @@ endif()
 # The designated-initializer variant is Clang's alone, hence the
 # separate guard.
 #
-# COMPASS_WARNINGS_AS_ERRORS sets -Werror and /WX. It is off until every
-# platform builds clean of warnings, so a warning reaches CDash as a warning
-# and the tests still run.
+# COMPASS_WARNINGS_AS_ERRORS sets -Werror and /WX, and is on by default, so a
+# new warning fails the build on every platform, locally and in CI. It covers
+# only our own sources: vcpkg's headers reach the compiler as system headers
+# (-isystem, or /external:I with /external:W0 on MSVC) because they come
+# through imported targets, so a warning inside them never fails the build.
+# Configure with -DCOMPASS_WARNINGS_AS_ERRORS=OFF to try a compiler that is
+# newer than CI's.
 add_compile_options(
     $<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>>:-Wall>
     $<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>>:-Wextra>

@@ -51,12 +51,14 @@ namespace process = compass::platform::process;
  */
 constexpr std::string_view socket_port = "54329";
 
+#ifndef _WIN32
 /**
  * @brief The longest socket directory a server's socket path fits after:
  * a socket path is at most 103 bytes on macOS and 107 on Linux, and the
  * server appends /.s.PGSQL.<port>.
  */
 constexpr std::size_t longest_socket_directory = 103 - 16;
+#endif
 
 bool holds_initdb(const fs::path& dir) {
     std::error_code ec;

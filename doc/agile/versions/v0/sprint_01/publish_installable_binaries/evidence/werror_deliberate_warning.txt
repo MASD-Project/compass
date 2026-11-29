@@ -1,0 +1,31 @@
+A deliberate warning fails the build once COMPASS_WARNINGS_AS_ERRORS
+defaults to ON. Measured on feature/warnings-as-errors, 2026-11-29.
+
+The build directory was configured with the option OFF (the old default),
+so its cache entry was removed to let the new default apply:
+
+$ cmake -U COMPASS_WARNINGS_AS_ERRORS -S . -B <build>
+$ grep COMPASS_WARNINGS_AS_ERRORS <build>/CMakeCache.txt
+COMPASS_WARNINGS_AS_ERRORS:BOOL=ON
+
+The first line of same_secret in projects/compass.serve/src/app/service.cpp
+was preceded by
+
+    int deliberate_warning = 0;
+
+gcc 16.2.0, linux-gcc-release-ninja:
+
+$ cmake --build <build> -j2 --target projects/compass.serve/src/CMakeFiles/compass.serve.lib.dir/app/service.cpp.o
+FAILED: [code=1] projects/compass.serve/src/CMakeFiles/compass.serve.lib.dir/app/service.cpp.o
+projects/compass.serve/src/app/service.cpp:100:9: error: unused variable ‘deliberate_warning’ [-Werror=unused-variable]
+cc1plus: all warnings being treated as errors
+build exit=1
+
+clang 21 of the CI image ghcr.io/masd-project/compass-ci:ubuntu26.04-clang21-gcc16-25110e7c2a27,
+the same compile command with clang++:
+
+projects/compass.serve/src/app/service.cpp:100:9: error: unused variable 'deliberate_warning' [-Werror,-Wunused-variable]
+1 error generated.
+exit=1
+
+The line was then removed, and the tree builds with the option ON.

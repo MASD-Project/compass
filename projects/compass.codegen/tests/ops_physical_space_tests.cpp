@@ -283,10 +283,10 @@ std::vector<std::string> compass_outputs(const std::string& json,
         names.push_back(rooted(std::string(n.name)));
         texts.push_back(rooted(std::string(n.text)));
     }
-    std::vector<codegen::ops::node_document> nodes;
+    std::vector<codegen::ops::node_document> rooted_nodes;
     for (std::size_t i = 0; i < names.size(); ++i)
-        nodes.push_back({names[i], texts[i]});
-    const auto g = codegen::ops::load_physical_space("compass", nodes);
+        rooted_nodes.push_back({names[i], texts[i]});
+    const auto g = codegen::ops::load_physical_space("compass", rooted_nodes);
     model::types::model_tables t;
     model::ops::builder b(t);
     const auto model = model::io::read_json(b,
