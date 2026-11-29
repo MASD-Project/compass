@@ -1,0 +1,1085 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "58BCC011-F984-4DAA-B054-F3692C529F38",
+   "title": "masd.cpp.http-service",
+   "type": "facet",
+   "description": "The HTTP route runtime, ORE Studio's route, route catalogue, router, route builder with its start-up gates and typed bodies copied into the MASD library, with compass's own caller, binding runtime and MCP transport, rendered into the component that switches it on. Off unless a component's model switches it on.",
+   "path": "share/masd/templates/masd.cpp.http-service.org",
+   "tags": [
+    "codegen",
+    "physical-space",
+    "cpp",
+    "http",
+    "masd"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 58BCC011-F984-4DAA-B054-F3692C529F38\n:END:\n#+title: masd.cpp.http-service\n#+description: The HTTP route runtime, ORE Studio's route, route catalogue, router, route builder with its start-up gates and typed bodies copied into the MASD library, with compass's own caller, binding runtime and MCP transport, rendered into the component that switches it on. Off unless a component's model switches it on.\n#+type: facet\n#+model_types: masd_component\n#+default: off\n#+level: cross\n#+facet_group: masd.cpp\n#+filetags: :codegen:physical-space:cpp:http:masd:\n#+created: 2026-11-23\n#+updated: 2026-11-29\n\nThis page is the node for the =masd.cpp.http-service= facet of the MASD\nlibrary. Each of its archetypes is one file of the runtime the routes of\n[[id:FAFD18B3-BB36-40EE-8C25-DAA9B93D5529][masd.cpp.http-routes]] are\ndeclared and bound with.\n\n* Summary\n\nORE Studio declares every route of ores.http through =net::route_builder=:\nits place in the operation catalogue (=route_catalogue=: tool, area, entity,\nwrites, =takes_no_body=, summary, description, tags), its authentication\nposition, its query parameters, and its body and response as types whose\nJSON Schema the codec runtime derives. Its router refuses to start with a\nroute the catalogue cannot accept, and its =endpoint_registry= writes the\nOpenAPI document of the routes. compass copies these files from ORE Studio's\n=main= at commit =bc0702ad46b8a6097ce5242ece7ba01067699f60= (2026-11-23), as\n[[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]]\ndecided, and adds the runtime its generated routes bind with and the MCP\ntransport at =/mcp= that lists them as tools. It leaves out what\ncompass.http does not use: the =endpoint_registry=, because nothing\nserves an OpenAPI document, and the streamed bodies and rate policies,\nbecause its server reads and writes every body as a string and the gateway\nlimits. The files are verbatim code with five parameters, not generated from\na model; the facet renders them into a component, in its namespace, so the\ncomponent's builds own their Boost and yyjson.\n\n* The masd.cpp.http-service facet\n\nOff by default. A component switches it on in the =* Physical space= table\nof its =masd.codegen.component= model, and links =Boost::beast= and the\ncomponent holding the JSON codec runtime. In compass that component is\n=compass.http=, whose model is\n[[id:E6B2C0C4-2B6E-4E0B-9C61-7F2A6E1E9C35][compass.http.component]]. The\nruntime lands in =include/<component>/domain/=, =net/= and =mcp/= and\n=src/= beside them:\n\n| Parameter | ORE Studio's value | compass.http's value |\n|-----------+--------------------+-----------------------|\n| Namespace | =ores::http= | =compass::http= |\n| Include directory | =ores.http.api= | =compass.http= |\n| Include guard prefix | =ORES_HTTP_= | =COMPASS_HTTP_= |\n| The codec runtime's namespace | =ores::utility::codec= | =compass::db::codec=, from the codegen option =codec_component= |\n| The codec runtime's include directory | =ores.utility/codec= | =compass.db/codec= |\n\nEach archetype page records the ORE Studio file it was copied from and how\nthe copy differs. In brief:\n\n| Divergence | ORE Studio | compass | Kind |\n|------------+------------+---------+------|\n| Names | =ores::http=, =ores.http.api= | =compass::http=, =compass.http= | Parameter |\n| Authentication position | =auth_required()=, =auth_optional()=, =roles()=; =requires_auth=, =auth_declared=, =required_roles= | =caller(caller_need::view)= or =caller(caller_need::subject)=; =caller=, =caller_declared= | Parameter: the builder's authentication call is the product's |\n| The caller on a request | JWT claims and the bearer token on =http_request= | Left out; the caller is read from the gateway's headers | Parameter |\n| A tool's input | None on main | =input<T>()= and =route::input_schema= | compass's own: the catalogue and MCP's =inputSchema= |\n| Published areas | ORE Studio's sixteen | =agile=, =documents=, =qa= | Data |\n| Generated route placement | =area_of_component=, =entity_route_catalogue=, =operation_route_catalogue= and the builder calls over them | Left out: every compass route states its place | Unused |\n| Logging | =ores.logging= in the router | Left out: compass has no logger | Parameter |\n| Rate limits | =rate_limit()= and =route::rate_policy= | Left out: the gateway limits | Unused: not copied |\n| Streamed bodies | =body_sink=, =body_source=, =awaitable_body_source=; =route_builder::sink()=, =route::sink=, =http_request::sink=, =http_response::body_stream= and =body_awaitable=; the router's body rules accept a stream | Left out: compass.http's server reads every body into a string, bounded by the route's =max_body_size=, and writes every response from a string. The body rules accept a declared body, =body<T>()= or =json_body()=, or =no_body()= only | Unused: not copied |\n| OpenAPI | =openapi/endpoint_registry= writes the OpenAPI document of the routes | Not copied: nothing serves an OpenAPI document. A caller learns the routes from =GET /v1/catalogue= | Unused: not copied |\n| Export macros | =ORES_HTTP_API_EXPORT= | None: static libraries | Parameter |\n| The server | =http_server=, =http_session= with bearer, agent key, rate limiter, CORS | Not copied: compass.http has a small Beast server of its own | Separate code |\n| Binding | ORE Studio's operation routes take one JSON body | =net/binding.hpp=: path, query and body by the service's rules, the body read by the request's =read_body_json= | compass's own |\n| A typed body's schema | =body<T>()= states =json_schema<T>()= | =body<T>()= states =body_json_schema()= where the request has one, the schema of its body fields | compass's own: a request's path and query fields are not in its body |\n| Query arrays | A parameter is one value | =query_array()= and =query_param::items= | compass's own: =tag=, =keyword= and =property= are given once per value |\n| Refusals | =http_response::api_error= at each call site | =domain::refusal= thrown and answered by =net::answer= as =api_error= | compass's own |\n| The MCP transport | Uncommitted work in progress in =ores.http.api/mcp= | =mcp/endpoint=, =mcp/session_registry= and =mcp/tools=, written by compass to that design and the alignment design's behaviour table | Separate code, one bar: the conformance runner |\n| MCP's tools | Five catalogue tools | =mcp/route_tools=: one direct tool per route, through =route::tool_call=, which runs the route's own handler | Separate provider behind the same seam |\n| MCP's hints | =readOnlyHint= | =readOnlyHint=, =destructiveHint= and =idempotentHint=, from =writes= and the route's =destructive()= and =idempotent()= | compass's own |\n| The transport flag | =route_catalogue::transport= in work in progress | Taken now, so =/mcp= passes the write gate | Ahead of ORE Studio's main |\n| Every route a tool | No such gate | =uncatalogued()= refuses a route that is neither a transport nor a tool MCP can call | compass's own |\n| File header | ORE Studio's licence header and the year its file was written | compass's licence header with a 2026 copyright line, then the AUTO-GENERATED banner naming the template | Rendering: every MASD template writes this header |\n| ORE Studio's residue in comments | Route specificity explained by the BFF's framework and =/parties/children=; path decoding as the BFF's framework read it | The same rules, stated with a compass route and without the BFF | Text |\n\nAny other change to a copied file is a defect in the copy, or a fix to offer\nORE Studio later.\n\n* See also\n\n- [[id:FAFD18B3-BB36-40EE-8C25-DAA9B93D5529][masd.cpp.http-routes]]: the routes declared with it.\n- [[id:7D0FA277-D3F7-48E9-BCDF-7A88592119E3][masd.cpp.codec]]: the codec runtime its typed bodies use.\n- [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]]: the decision to copy it.\n",
+  "anchors": [
+   "summary",
+   "the-masd-cpp-http-service-facet",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:FAFD18B3-BB36-40EE-8C25-DAA9B93D5529",
+    "target": {
+     "org_id": "FAFD18B3-BB36-40EE-8C25-DAA9B93D5529",
+     "anchor": "",
+     "title": "masd.cpp.http-routes"
+    }
+   },
+   {
+    "written": "id:AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "target": {
+     "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+     "anchor": "",
+     "title": "Design: aligning the document service with ORE Studio's HTTP and MCP"
+    }
+   },
+   {
+    "written": "id:E6B2C0C4-2B6E-4E0B-9C61-7F2A6E1E9C35",
+    "target": {
+     "org_id": "E6B2C0C4-2B6E-4E0B-9C61-7F2A6E1E9C35",
+     "anchor": "",
+     "title": "compass.http.component"
+    }
+   },
+   {
+    "written": "id:7D0FA277-D3F7-48E9-BCDF-7A88592119E3",
+    "target": {
+     "org_id": "7D0FA277-D3F7-48E9-BCDF-7A88592119E3",
+     "anchor": "",
+     "title": "masd.cpp.codec"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "E6B2C0C4-2B6E-4E0B-9C61-7F2A6E1E9C35",
+    "title": "compass.http.component",
+    "type": "masd.codegen.component",
+    "description": "Codegen component model for compass.http: the component-wide files its facets render, which are the HTTP route runtime its generated routes are declared and bound with.",
+    "path": "projects/compass.http/modeling/compass.http.component.org",
+    "tags": [
+     "model",
+     "component",
+     "service",
+     "http"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "FAFD18B3-BB36-40EE-8C25-DAA9B93D5529",
+    "title": "masd.cpp.http-routes",
+    "type": "facet",
+    "description": "The HTTP routes of a masd.codegen.operation model's requests, declared through the router and builder of masd.cpp.http-service: each binds its request from the path, the query and the body, and states its tool, area, entity, whether it writes, its caller, its parameters, its input and its typed body and response. Off unless an operation model switches it on.",
+    "path": "share/masd/templates/masd.cpp.http-routes.org",
+    "tags": [
+     "codegen",
+     "physical-space",
+     "cpp",
+     "http",
+     "masd"
+    ],
+    "updated": "2026-11-28"
+   },
+   "anchor": "summary",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "FAFD18B3-BB36-40EE-8C25-DAA9B93D5529",
+    "title": "masd.cpp.http-routes",
+    "type": "facet",
+    "description": "The HTTP routes of a masd.codegen.operation model's requests, declared through the router and builder of masd.cpp.http-service: each binds its request from the path, the query and the body, and states its tool, area, entity, whether it writes, its caller, its parameters, its input and its typed body and response. Off unless an operation model switches it on.",
+    "path": "share/masd/templates/masd.cpp.http-routes.org",
+    "tags": [
+     "codegen",
+     "physical-space",
+     "cpp",
+     "http",
+     "masd"
+    ],
+    "updated": "2026-11-28"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "D377F4E8-13FD-434D-AC49-2EAA8F4E481D",
+    "title": "masd.cpp.http-service.answer",
+    "type": "archetype",
+    "description": "answer: the caller a route needs, then its call, written as JSON or as the refusal; ready, the answer as a handler's awaitable; and call_tool, the same call as MCP's tools/call reaches it. Output projects/{component_dir}/include/{component_dir}/net/answer.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.answer.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "D377F4E8-13FD-434D-AC49-2EAA8F4E481D",
+    "title": "masd.cpp.http-service.answer",
+    "type": "archetype",
+    "description": "answer: the caller a route needs, then its call, written as JSON or as the refusal; ready, the answer as a handler's awaitable; and call_tool, the same call as MCP's tools/call reaches it. Output projects/{component_dir}/include/{component_dir}/net/answer.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.answer.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "338AD52F-FEC0-436D-B70B-7E08B8EA80B9",
+    "title": "masd.cpp.http-service.answer_impl",
+    "type": "archetype",
+    "description": "caller_of, the caller from the gateway's headers. Output projects/{component_dir}/src/net/answer.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.answer_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "338AD52F-FEC0-436D-B70B-7E08B8EA80B9",
+    "title": "masd.cpp.http-service.answer_impl",
+    "type": "archetype",
+    "description": "caller_of, the caller from the gateway's headers. Output projects/{component_dir}/src/net/answer.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.answer_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "94E27F7F-BA04-4D50-BBA4-5D1E6C28C241",
+    "title": "masd.cpp.http-service.binding",
+    "type": "archetype",
+    "description": "binding: a request message from the path, the query and the body by the service's binding rules. Output projects/{component_dir}/include/{component_dir}/net/binding.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.binding.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "94E27F7F-BA04-4D50-BBA4-5D1E6C28C241",
+    "title": "masd.cpp.http-service.binding",
+    "type": "archetype",
+    "description": "binding: a request message from the path, the query and the body by the service's binding rules. Output projects/{component_dir}/include/{component_dir}/net/binding.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.binding.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "A87E4EBA-F373-43E6-A13B-932C5648A18E",
+    "title": "masd.cpp.http-service.binding_impl",
+    "type": "archetype",
+    "description": "The query string's parameters and the binding's checks of them. Output projects/{component_dir}/src/net/binding.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.binding_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "A87E4EBA-F373-43E6-A13B-932C5648A18E",
+    "title": "masd.cpp.http-service.binding_impl",
+    "type": "archetype",
+    "description": "The query string's parameters and the binding's checks of them. Output projects/{component_dir}/src/net/binding.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.binding_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "90788A10-52E0-477E-A2EB-14C6920F0E36",
+    "title": "masd.cpp.http-service.caller",
+    "type": "archetype",
+    "description": "caller: the view, the subject and the actor the gateway names. Output projects/{component_dir}/include/{component_dir}/domain/caller.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.caller.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "90788A10-52E0-477E-A2EB-14C6920F0E36",
+    "title": "masd.cpp.http-service.caller",
+    "type": "archetype",
+    "description": "caller: the view, the subject and the actor the gateway names. Output projects/{component_dir}/include/{component_dir}/domain/caller.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.caller.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "4FDFF113-86C4-4509-8E63-763D637E56F9",
+    "title": "masd.cpp.http-service.catalogue_rules",
+    "type": "archetype",
+    "description": "The rules of the catalogue: the published areas and which names only read. Output projects/{component_dir}/include/{component_dir}/domain/catalogue_rules.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.catalogue_rules.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "4FDFF113-86C4-4509-8E63-763D637E56F9",
+    "title": "masd.cpp.http-service.catalogue_rules",
+    "type": "archetype",
+    "description": "The rules of the catalogue: the published areas and which names only read. Output projects/{component_dir}/include/{component_dir}/domain/catalogue_rules.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.catalogue_rules.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "13BC0F7A-BC4F-459A-9ED7-01D2B07592E0",
+    "title": "masd.cpp.http-service.catalogue_rules_impl",
+    "type": "archetype",
+    "description": "The published areas and the rules over them. Output projects/{component_dir}/src/domain/catalogue_rules.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.catalogue_rules_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "13BC0F7A-BC4F-459A-9ED7-01D2B07592E0",
+    "title": "masd.cpp.http-service.catalogue_rules_impl",
+    "type": "archetype",
+    "description": "The published areas and the rules over them. Output projects/{component_dir}/src/domain/catalogue_rules.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.catalogue_rules_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "5855C982-8638-46B5-B37C-94581CD444C3",
+    "title": "masd.cpp.http-service.http_method",
+    "type": "archetype",
+    "description": "The HTTP methods a route answers. Output projects/{component_dir}/include/{component_dir}/domain/http_method.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_method.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "5855C982-8638-46B5-B37C-94581CD444C3",
+    "title": "masd.cpp.http-service.http_method",
+    "type": "archetype",
+    "description": "The HTTP methods a route answers. Output projects/{component_dir}/include/{component_dir}/domain/http_method.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_method.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "9A922816-9510-4435-BC0F-FFF70A8DFD81",
+    "title": "masd.cpp.http-service.http_request",
+    "type": "archetype",
+    "description": "http_request, a request as a route's handler sees it. Output projects/{component_dir}/include/{component_dir}/domain/http_request.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_request.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "9A922816-9510-4435-BC0F-FFF70A8DFD81",
+    "title": "masd.cpp.http-service.http_request",
+    "type": "archetype",
+    "description": "http_request, a request as a route's handler sees it. Output projects/{component_dir}/include/{component_dir}/domain/http_request.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_request.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "F07154BD-AFF0-4AC0-A653-7839B0D2932F",
+    "title": "masd.cpp.http-service.http_request_impl",
+    "type": "archetype",
+    "description": "The definitions of http_request's lookups. Output projects/{component_dir}/src/domain/http_request.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_request_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "F07154BD-AFF0-4AC0-A653-7839B0D2932F",
+    "title": "masd.cpp.http-service.http_request_impl",
+    "type": "archetype",
+    "description": "The definitions of http_request's lookups. Output projects/{component_dir}/src/domain/http_request.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_request_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "2CC8AAF3-D076-4786-9AC6-C58359D76D55",
+    "title": "masd.cpp.http-service.http_response",
+    "type": "archetype",
+    "description": "http_response and its constructors, api_error among them. Output projects/{component_dir}/include/{component_dir}/domain/http_response.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_response.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "2CC8AAF3-D076-4786-9AC6-C58359D76D55",
+    "title": "masd.cpp.http-service.http_response",
+    "type": "archetype",
+    "description": "http_response and its constructors, api_error among them. Output projects/{component_dir}/include/{component_dir}/domain/http_response.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_response.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "D088105E-146D-4BD2-9D80-579514A66A05",
+    "title": "masd.cpp.http-service.http_response_impl",
+    "type": "archetype",
+    "description": "The definitions of http_response's constructors, which write their bodies through the codec runtime. Output projects/{component_dir}/src/domain/http_response.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_response_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "D088105E-146D-4BD2-9D80-579514A66A05",
+    "title": "masd.cpp.http-service.http_response_impl",
+    "type": "archetype",
+    "description": "The definitions of http_response's constructors, which write their bodies through the codec runtime. Output projects/{component_dir}/src/domain/http_response.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_response_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "DD627C85-7685-4174-8947-5AADB84C4D68",
+    "title": "masd.cpp.http-service.http_status",
+    "type": "archetype",
+    "description": "The HTTP statuses a response carries. Output projects/{component_dir}/include/{component_dir}/domain/http_status.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_status.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "DD627C85-7685-4174-8947-5AADB84C4D68",
+    "title": "masd.cpp.http-service.http_status",
+    "type": "archetype",
+    "description": "The HTTP statuses a response carries. Output projects/{component_dir}/include/{component_dir}/domain/http_status.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.http_status.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "64DEF6FB-F5D1-420F-BBAA-4630022E5787",
+    "title": "masd.cpp.http-service.mcp_endpoint",
+    "type": "archetype",
+    "description": "endpoint and register_routes: MCP's Streamable HTTP transport at /mcp. Output projects/{component_dir}/include/{component_dir}/mcp/endpoint.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_endpoint.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "64DEF6FB-F5D1-420F-BBAA-4630022E5787",
+    "title": "masd.cpp.http-service.mcp_endpoint",
+    "type": "archetype",
+    "description": "endpoint and register_routes: MCP's Streamable HTTP transport at /mcp. Output projects/{component_dir}/include/{component_dir}/mcp/endpoint.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_endpoint.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "E82360B3-6362-4927-BE76-78C7158A61F7",
+    "title": "masd.cpp.http-service.mcp_endpoint_impl",
+    "type": "archetype",
+    "description": "The transport: admission of the origin and the protocol revision, sessions, the JSON-RPC envelopes and the five methods. Output projects/{component_dir}/src/mcp/endpoint.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_endpoint_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "E82360B3-6362-4927-BE76-78C7158A61F7",
+    "title": "masd.cpp.http-service.mcp_endpoint_impl",
+    "type": "archetype",
+    "description": "The transport: admission of the origin and the protocol revision, sessions, the JSON-RPC envelopes and the five methods. Output projects/{component_dir}/src/mcp/endpoint.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_endpoint_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "EE3F9E7C-2602-4B94-A30F-D3AD11488F29",
+    "title": "masd.cpp.http-service.mcp_route_tools",
+    "type": "archetype",
+    "description": "route_tools: one direct tool per route of a router. Output projects/{component_dir}/include/{component_dir}/mcp/route_tools.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_route_tools.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-28"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "EE3F9E7C-2602-4B94-A30F-D3AD11488F29",
+    "title": "masd.cpp.http-service.mcp_route_tools",
+    "type": "archetype",
+    "description": "route_tools: one direct tool per route of a router. Output projects/{component_dir}/include/{component_dir}/mcp/route_tools.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_route_tools.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-28"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "37428540-0D2A-4FCC-9776-FAEDB3300666",
+    "title": "masd.cpp.http-service.mcp_route_tools_impl",
+    "type": "archetype",
+    "description": "The definitions of route_tools: a route's catalogue place as a tool, and a call to its handler with its refusals as error results. Output projects/{component_dir}/src/mcp/route_tools.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_route_tools_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "37428540-0D2A-4FCC-9776-FAEDB3300666",
+    "title": "masd.cpp.http-service.mcp_route_tools_impl",
+    "type": "archetype",
+    "description": "The definitions of route_tools: a route's catalogue place as a tool, and a call to its handler with its refusals as error results. Output projects/{component_dir}/src/mcp/route_tools.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_route_tools_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "F0FBF01C-DD02-4B05-A0CF-14CF8EA61AC2",
+    "title": "masd.cpp.http-service.mcp_session_registry",
+    "type": "archetype",
+    "description": "session_registry: the MCP sessions an endpoint has opened, each bound to its owner, idle ones ended and each owner's count capped. Output projects/{component_dir}/include/{component_dir}/mcp/session_registry.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_session_registry.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "F0FBF01C-DD02-4B05-A0CF-14CF8EA61AC2",
+    "title": "masd.cpp.http-service.mcp_session_registry",
+    "type": "archetype",
+    "description": "session_registry: the MCP sessions an endpoint has opened, each bound to its owner, idle ones ended and each owner's count capped. Output projects/{component_dir}/include/{component_dir}/mcp/session_registry.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_session_registry.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "E5B739EB-DA37-4953-84C6-BACDB2BED661",
+    "title": "masd.cpp.http-service.mcp_session_registry_impl",
+    "type": "archetype",
+    "description": "The definitions of session_registry. Output projects/{component_dir}/src/mcp/session_registry.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_session_registry_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "E5B739EB-DA37-4953-84C6-BACDB2BED661",
+    "title": "masd.cpp.http-service.mcp_session_registry_impl",
+    "type": "archetype",
+    "description": "The definitions of session_registry. Output projects/{component_dir}/src/mcp/session_registry.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_session_registry_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "2CC7789E-B095-485A-A023-33F1736EA48C",
+    "title": "masd.cpp.http-service.mcp_tools",
+    "type": "archetype",
+    "description": "tool, tool_result and tool_provider: a tool as tools/list states it, what a call answers, and the seam a provider of tools fills. Output projects/{component_dir}/include/{component_dir}/mcp/tools.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_tools.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-28"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "2CC7789E-B095-485A-A023-33F1736EA48C",
+    "title": "masd.cpp.http-service.mcp_tools",
+    "type": "archetype",
+    "description": "tool, tool_result and tool_provider: a tool as tools/list states it, what a call answers, and the seam a provider of tools fills. Output projects/{component_dir}/include/{component_dir}/mcp/tools.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.mcp_tools.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd",
+     "mcp"
+    ],
+    "updated": "2026-11-28"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "DC80E8D4-9B99-4CCA-9CD8-CC5F403C113B",
+    "title": "masd.cpp.http-service.refusal",
+    "type": "archetype",
+    "description": "refusal: a status, a code from the service's closed list and a sentence, which every route answers as api_error writes it. Output projects/{component_dir}/include/{component_dir}/domain/refusal.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.refusal.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "DC80E8D4-9B99-4CCA-9CD8-CC5F403C113B",
+    "title": "masd.cpp.http-service.refusal",
+    "type": "archetype",
+    "description": "refusal: a status, a code from the service's closed list and a sentence, which every route answers as api_error writes it. Output projects/{component_dir}/include/{component_dir}/domain/refusal.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.refusal.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "C99B1485-F0DA-4915-A6D4-7D9FDA770157",
+    "title": "masd.cpp.http-service.route",
+    "type": "archetype",
+    "description": "route and route_catalogue: a route's pattern, handler, catalogue place, parameters and schemas. Output projects/{component_dir}/include/{component_dir}/domain/route.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.route.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "C99B1485-F0DA-4915-A6D4-7D9FDA770157",
+    "title": "masd.cpp.http-service.route",
+    "type": "archetype",
+    "description": "route and route_catalogue: a route's pattern, handler, catalogue place, parameters and schemas. Output projects/{component_dir}/include/{component_dir}/domain/route.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.route.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "6ED59B35-47C4-4F1D-B1BF-2526848CAD2E",
+    "title": "masd.cpp.http-service.route_impl",
+    "type": "archetype",
+    "description": "route::match, which fills the path parameters, percent-decoded. Output projects/{component_dir}/src/domain/route.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.route_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "6ED59B35-47C4-4F1D-B1BF-2526848CAD2E",
+    "title": "masd.cpp.http-service.route_impl",
+    "type": "archetype",
+    "description": "route::match, which fills the path parameters, percent-decoded. Output projects/{component_dir}/src/domain/route.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.route_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "DB2C37B3-F5D6-48DC-8EDF-663DF82F8145",
+    "title": "masd.cpp.http-service.router",
+    "type": "archetype",
+    "description": "route_builder and router: the fluent declaration of a route, its matching, and the start-up gates of uncatalogued(). Output projects/{component_dir}/include/{component_dir}/net/router.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.router.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "DB2C37B3-F5D6-48DC-8EDF-663DF82F8145",
+    "title": "masd.cpp.http-service.router",
+    "type": "archetype",
+    "description": "route_builder and router: the fluent declaration of a route, its matching, and the start-up gates of uncatalogued(). Output projects/{component_dir}/include/{component_dir}/net/router.hpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.router.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "A3AB8ED6-B08C-441E-80FD-96F410211C4C",
+    "title": "masd.cpp.http-service.router_impl",
+    "type": "archetype",
+    "description": "The definitions of route_builder and router, the gates among them. Output projects/{component_dir}/src/net/router.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.router_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "masd.cpp.http-service"
+  },
+  {
+   "document": {
+    "org_id": "A3AB8ED6-B08C-441E-80FD-96F410211C4C",
+    "title": "masd.cpp.http-service.router_impl",
+    "type": "archetype",
+    "description": "The definitions of route_builder and router, the gates among them. Output projects/{component_dir}/src/net/router.cpp.",
+    "path": "share/masd/templates/masd.cpp.http-service.router_impl.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "masd.cpp.http-service"
+  }
+ ]
+}

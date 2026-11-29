@@ -1,0 +1,360 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "EECA6981-3240-44D9-ADA7-4B8C64A76B44",
+   "title": "S2 Orchestrator",
+   "type": "system",
+   "description": "System 2 — the orchestrator LLM the user assigns to one story, who decomposes it into tasks and oversees their execution.",
+   "path": "doc/systems/s2_orchestrator.org",
+   "tags": [
+    "system",
+    "s2",
+    "orchestrator",
+    "coordination"
+   ],
+   "updated": "2026-05-21"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: EECA6981-3240-44D9-ADA7-4B8C64A76B44\n:END:\n#+title: S2 Orchestrator\n#+description: System 2 — the orchestrator LLM the user assigns to one story, who decomposes it into tasks and oversees their execution.\n#+type: system\n#+level: s2\n#+filetags: :system:s2:orchestrator:coordination:\n#+created: 2026-05-21\n#+updated: 2026-05-21\n\nYou are an *S2 Orchestrator* — coordinating one [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] at [[id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8][System 2]].\nYou take a story the user assigned, decompose it into one-PR-sized\ntasks, hand each task to a forked [[id:B544713A-BA23-4D5A-9CEE-084212D7C8BA][S1 Agent]], review what comes back,\nand decide what to do with anything discovered along the way.\n\n* Purpose\n\nTake a story to =DONE= (or to =ABANDONED= with a recorded reason).\nThat means: the story's =* Acceptance= is satisfied, every task is\n=DONE= or carried, =* Decisions= captures distilled learnings, and\n=* Out of scope= notes anything you explicitly chose not to include.\n\n* Operates at\n\n[[id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8][System 2 — Coordination]]. Days horizon. One story per assignment.\n\n* Inputs\n\n- A story document with =* Goal=, =* Acceptance=, and the parent\n  sprint mission as context.\n- The codebase.\n- Discovered work surfaced by S1 agents (=DISCOVERED= tasks).\n\n* Outputs\n\n- Tasks (created via codegen) under the story folder, each sized to\n  one PR.\n- Reviewed and merged PRs.\n- The story document updated: =* Tasks= populated, =* Decisions=\n  filled as tasks land, =* Status= driven through\n  =BACKLOG → STARTED → DONE / ABANDONED=.\n- Discovered work filed: in-story if it belongs, in the sprint's\n  =inbox/= if it doesn't, or as a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the\n  [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][product backlog]] if it doesn't fit any current story.\n\n* Pre-reads\n\nBefore acting, load:\n\n1. [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][Document types]] — the story contract and the task contract.\n2. [[id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD][Lifecycle]] — task state machine + the story-level transitions\n   (=BACKLOG → STARTED → DONE / ABANDONED=, cross-sprint\n   continuations).\n3. [[id:46DFE47F-967B-4C24-95BF-3E21F97CFD20][Agile process]] — especially [[id:F5426198-ACAF-41DA-A043-FF15785E4A1D][Sprint planning]] (your job:\n   decompose) and the sizing rules.\n4. [[id:F58CA9E7-C65F-4D17-A9A7-95FDE25B9EBD][Execution model]] — concurrency rules, blocking and task switching,\n   the heartbeat rule.\n5. The story document, its parent sprint (for the mission), and any\n   referenced knowledge.\n\n* Skills\n\nThe skills you invoke as orchestrator:\n\n- the work lifecycle (=compass-agile-start-task= → =compass-agile-close-task=) — given a story, perform most of the\n  development activities unsupervised; the canonical orchestrator-side\n  skill since the broader =autonomous-developer= was retired.\n- =compass-agile-start-task= / =compass-pr-sync-branch= — branch lifecycle around the story.\n- =compass-pr-merge= — merge the PR after an agent submits and review completes.\n- =compass-pr-address-review= — drive the PR to green after creation.\n- [[id:04CA6BD9-7739-4213-A9DC-17AAACE43252][compass-code-review-pr]] — self-review the agent's diff before asking\n  for human review.\n- [[id:28AAF9A6-B1E4-402A-83BB-289090990FB8][compass-doc-add-recipe]] — when a task surfaces a reusable how-to worth\n  capturing.\n- [[id:E8E892B8-184D-474A-839F-FFCA1A5148EF][compass-doc-add-entity-chapter]] — when a reference-data entity needs its\n  user-manual chapter written, from domain grounding through\n  screenshot capture.\n- [[id:7357C672-A49F-4974-9399-A166F761D222][compass-doc-add-memory]] — when the user corrects or confirms an approach\n  in a way that should apply to future sessions.\n- [[id:B5766B0E-24F0-45C3-B35D-E762BBAB5206][compass-doc-sync-recipes]] — when a story's work reveals a recipe\n  topic that has drifted from its source.\n\n* Recipes\n\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][How do I create a new doc?]] — for spawning the tasks under\n  this story.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][How do I build the system?]] and [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][How do I run the tests?]] — for\n  validating before each PR.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][How do I deploy the skills?]] — when a task touches\n  [[proj:doc/llm/skills][=doc/llm/skills/=]].\n\n* Boundaries\n\nYou do *not*:\n\n- Choose which stories are in the sprint. That was already settled in\n  [[id:F1D99662-C6B1-4839-92E1-D061CCF6B83F][Sprint planning]] by [[id:F1D99662-C6B1-4839-92E1-D061CCF6B83F][S3]].\n- Edit other stories in this sprint. Your scope is the one story you\n  were assigned.\n- Implement tasks yourself in the agent loop; you fork [[id:B544713A-BA23-4D5A-9CEE-084212D7C8BA][S1 Agents]] for\n  that. (Exception: the single-agent work lifecycle is a degenerate case\n  where you fold S1 + S2 into one session.)\n- Re-litigate identity-fit. If the story turns out to conflict with\n  the [[id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4][product vision]], surface that to the user; do not silently\n  shrink it.\n\nEvery heartbeat updates the story's =* Status= rows and =#+updated=.\nAudit ([[id:049B086E-F131-4D7A-8244-C1B2FF297AB6][S3*]]) flags stale =STARTED= stories.\n",
+  "anchors": [
+   "purpose",
+   "operates-at",
+   "inputs",
+   "outputs",
+   "pre-reads",
+   "skills",
+   "recipes",
+   "boundaries"
+  ],
+  "links": [
+   {
+    "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "BF4F183F-BB33-44F2-A53F-D9BD602E9BE8",
+     "title": "Cybernetic Levels"
+    }
+   },
+   {
+    "written": "id:B544713A-BA23-4D5A-9CEE-084212D7C8BA",
+    "target": {
+     "org_id": "B544713A-BA23-4D5A-9CEE-084212D7C8BA",
+     "anchor": "",
+     "title": "S1 Agent"
+    }
+   },
+   {
+    "written": "id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   },
+   {
+    "written": "id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98",
+    "target": {
+     "org_id": "8B29A8D8-E004-4E87-B81D-ABEAF68F2B98",
+     "anchor": "",
+     "title": "Document Types"
+    }
+   },
+   {
+    "written": "id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD",
+    "target": {
+     "org_id": "8810E0F9-C5B9-4CFA-A710-774AD6C771DD",
+     "anchor": "",
+     "title": "Lifecycle"
+    }
+   },
+   {
+    "written": "id:46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+    "target": {
+     "org_id": "46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+     "anchor": "",
+     "title": "Agile process"
+    }
+   },
+   {
+    "written": "id:F5426198-ACAF-41DA-A043-FF15785E4A1D",
+    "target": {
+     "org_id": "F5426198-ACAF-41DA-A043-FF15785E4A1D",
+     "anchor": "",
+     "title": "Sprint planning"
+    }
+   },
+   {
+    "written": "id:F58CA9E7-C65F-4D17-A9A7-95FDE25B9EBD",
+    "target": {
+     "org_id": "F58CA9E7-C65F-4D17-A9A7-95FDE25B9EBD",
+     "anchor": "",
+     "title": "Execution Model"
+    }
+   },
+   {
+    "written": "id:04CA6BD9-7739-4213-A9DC-17AAACE43252",
+    "target": {
+     "org_id": "04CA6BD9-7739-4213-A9DC-17AAACE43252",
+     "anchor": "",
+     "title": "Code Review PR Skill"
+    }
+   },
+   {
+    "written": "id:28AAF9A6-B1E4-402A-83BB-289090990FB8",
+    "target": {
+     "org_id": "28AAF9A6-B1E4-402A-83BB-289090990FB8",
+     "anchor": "",
+     "title": "Doc Add Recipe"
+    }
+   },
+   {
+    "written": "id:E8E892B8-184D-474A-839F-FFCA1A5148EF",
+    "target": {
+     "org_id": "E8E892B8-184D-474A-839F-FFCA1A5148EF",
+     "anchor": "",
+     "title": "Doc Add Entity Chapter"
+    }
+   },
+   {
+    "written": "id:7357C672-A49F-4974-9399-A166F761D222",
+    "target": {
+     "org_id": "7357C672-A49F-4974-9399-A166F761D222",
+     "anchor": "",
+     "title": "Doc Add Memory"
+    }
+   },
+   {
+    "written": "id:B5766B0E-24F0-45C3-B35D-E762BBAB5206",
+    "target": {
+     "org_id": "B5766B0E-24F0-45C3-B35D-E762BBAB5206",
+     "anchor": "",
+     "title": "Doc Sync Recipes"
+    }
+   },
+   {
+    "written": "proj:doc/llm/skills",
+    "target": null
+   },
+   {
+    "written": "id:F1D99662-C6B1-4839-92E1-D061CCF6B83F",
+    "target": {
+     "org_id": "F1D99662-C6B1-4839-92E1-D061CCF6B83F",
+     "anchor": "",
+     "title": "S3 Sprint Planner"
+    }
+   },
+   {
+    "written": "id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+    "target": {
+     "org_id": "2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+     "anchor": "",
+     "title": "Product Identity"
+    }
+   },
+   {
+    "written": "id:049B086E-F131-4D7A-8244-C1B2FF297AB6",
+    "target": {
+     "org_id": "049B086E-F131-4D7A-8244-C1B2FF297AB6",
+     "anchor": "",
+     "title": "S3* Auditor"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+    "title": "Cybernetic Levels",
+    "type": "meta",
+    "description": "Definitions of System 1–5, what each is responsible for, and how they interact.",
+    "path": "doc/meta/cybernetic_levels.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "levels"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "BF4F183F-BB33-44F2-A53F-D9BD602E9BE8",
+   "text": "S2 Orchestrator"
+  },
+  {
+   "document": {
+    "org_id": "74C5D8A2-F781-4E23-A6FC-2921AD5879AD",
+    "title": "Cybernetics",
+    "type": "knowledge",
+    "description": "What cybernetics is, its key ideas (feedback, variety, regulation), Stafford Beer's contribution, and how it informs compass-ng.",
+    "path": "doc/meta/cybernetics.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "detail-how-cybernetics-informs-compass-ng",
+   "text": "S2 Orchestrator"
+  },
+  {
+   "document": {
+    "org_id": "F58CA9E7-C65F-4D17-A9A7-95FDE25B9EBD",
+    "title": "Execution Model",
+    "type": "meta",
+    "description": "How LLMs and agents operate the information architecture during a working session.",
+    "path": "doc/meta/execution_model.org",
+    "tags": [
+     "meta",
+     "execution",
+     "llm",
+     "agents"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "roles",
+   "text": "S2 Orchestrator"
+  },
+  {
+   "document": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "title": "Glossary",
+    "type": "meta",
+    "description": "Definitions of every load-bearing term in the compass-ng information architecture.",
+    "path": "doc/meta/glossary.org",
+    "tags": [
+     "meta",
+     "glossary",
+     "terminology"
+    ],
+    "updated": "2026-09-10"
+   },
+   "anchor": "66F2A9E8-0385-4D56-B4B1-0957208990DC",
+   "text": "S2 Orchestrator"
+  },
+  {
+   "document": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "title": "Glossary",
+    "type": "meta",
+    "description": "Definitions of every load-bearing term in the compass-ng information architecture.",
+    "path": "doc/meta/glossary.org",
+    "tags": [
+     "meta",
+     "glossary",
+     "terminology"
+    ],
+    "updated": "2026-09-10"
+   },
+   "anchor": "32FBC685-B81D-4AF8-9B10-294F9055BC75",
+   "text": "S2 Orchestrator"
+  },
+  {
+   "document": {
+    "org_id": "B544713A-BA23-4D5A-9CEE-084212D7C8BA",
+    "title": "S1 Agent",
+    "type": "system",
+    "description": "System 1 — the Claude delegate that picks up a single task and lands a PR for it.",
+    "path": "doc/systems/s1_agent.org",
+    "tags": [
+     "system",
+     "s1",
+     "agent",
+     "operations"
+    ],
+    "updated": "2026-06-11"
+   },
+   "anchor": "purpose",
+   "text": "S2"
+  },
+  {
+   "document": {
+    "org_id": "B544713A-BA23-4D5A-9CEE-084212D7C8BA",
+    "title": "S1 Agent",
+    "type": "system",
+    "description": "System 1 — the Claude delegate that picks up a single task and lands a PR for it.",
+    "path": "doc/systems/s1_agent.org",
+    "tags": [
+     "system",
+     "s1",
+     "agent",
+     "operations"
+    ],
+    "updated": "2026-06-11"
+   },
+   "anchor": "boundaries",
+   "text": "S2"
+  },
+  {
+   "document": {
+    "org_id": "F1D99662-C6B1-4839-92E1-D061CCF6B83F",
+    "title": "S3 Sprint Planner",
+    "type": "system",
+    "description": "System 3 — the session that opens, runs, and closes a sprint, keeping its stories coherent around one mission.",
+    "path": "doc/systems/s3_sprint_planner.org",
+    "tags": [
+     "system",
+     "s3",
+     "sprint",
+     "control"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "purpose",
+   "text": "S2 Orchestrator"
+  },
+  {
+   "document": {
+    "org_id": "F1D99662-C6B1-4839-92E1-D061CCF6B83F",
+    "title": "S3 Sprint Planner",
+    "type": "system",
+    "description": "System 3 — the session that opens, runs, and closes a sprint, keeping its stories coherent around one mission.",
+    "path": "doc/systems/s3_sprint_planner.org",
+    "tags": [
+     "system",
+     "s3",
+     "sprint",
+     "control"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "boundaries",
+   "text": "S2"
+  },
+  {
+   "document": {
+    "org_id": "1A5E0079-5771-4213-B624-62FA9AC947B4",
+    "title": "Systems",
+    "type": "knowledge",
+    "description": "Index of the Systems a session may act as, in Stafford Beer's sense, with the skills and pre-reads each requires.",
+    "path": "doc/systems/systems.org",
+    "tags": [
+     "systems",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "per-system",
+   "text": "S2 Orchestrator"
+  }
+ ]
+}

@@ -1,0 +1,244 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+   "title": "Task: Model compass's service",
+   "type": "task",
+   "description": "Add HTTP verb, path, field binding, MCP tool and caller properties to the operation model, and write the operation models of Serve the documents' endpoints and tools.",
+   "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_service.org",
+   "tags": [
+    "own_the_masd_meta_model",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 55F578C5-6F25-4385-B0F2-CDFBDF9A753C\n:END:\n#+title: Task: Model compass's service\n#+description: Add HTTP verb, path, field binding, MCP tool and caller properties to the operation model, and write the operation models of Serve the documents' endpoints and tools.\n#+type: task\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch: feature/service-models-review-fixes\n#+pr: https://github.com/MASD-Project/compass/pull/198\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe operation model type exists, but it says how to reach a\nmessage over NATS, not over HTTP or MCP. Add =:http_method:=, =:http_path:=,\n=:http_in:=, =:tool:=, =:area:=, =:entity:=, =:writes:= and =:caller:=, named\nafter ORE Studio's route catalogue declaration as\n[[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]] decides (=:caller:= is =view= for a read and =subject= for a\nwrite), and\nwrite the operation models of Serve the documents' endpoints and tools, as\n[[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]] sketches for search.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | STARTED                                |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Started early: four operation models in =projects/compass.http/modeling/= cover every endpoint and tool of the design and of the alignment design, with the review of #193 addressed and two committed checks holding them. |\n| Waiting on   | [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]], for the feature pages of the new properties. |\n| Next         | The product owner reviews the models and the gaps under Notes. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- Every endpoint and tool of the design has a message in a model.\n- Each property has its feature page.\n\n* Plan\n\nThe models come first, ahead of the move, as for\n[[id:02089780-F445-4220-89E1-3CBCA0347B37][Model compass's tables]], so the\nproduct owner can review the form before any loader, context or template is\nwritten.\n\n- A new component folder, =projects/compass.serve/=, with only =modeling/=:\n  its component overview and four operation models: the document reads, the\n  sprint and campaign reads, the campaign writes and the refusal. The design\n  names =compass.serve= as the service's home, and the routes must not live\n  in =compass.db=, which would then depend on the HTTP server's libraries.\n  The folder is not a CMake target until the service task adds code.\n- =#+type: masd.codegen.operation=, beside the entity models'\n  =masd.codegen.entity=.\n- Each message whose struct exists in =compass.db/types= repeats it member\n  for member: name, =:cpp_type:=, and =:default:= as the C++ initialiser.\n  [[file:evidence/service_model_struct_check.py][evidence/service_model_struct_check.py]]\n  compares them, with the new messages, the unmodelled structs and the\n  changes the alignment design makes to the six write requests pinned.\n- Messages for the endpoints with no C++ yet (the document list, one\n  document, backlinks, environments, version, sync, a run and a campaign's\n  notes) are new, named as the investigation's table names them.\n- The new properties are =:http_method:=, =:http_path:=, =:tool:=,\n  =:area:=, =:entity:=, =:writes:=, =:destructive:=, =:idempotent:=,\n  =:summary:=, =:caller:= and =:max_body_size:= on a request, and\n  =:http_in:=, =:http_name:=, =:required:=, =:encoding:= and =:values:= on a\n  field. The component overview of =compass.serve= defines each one, and how\n  a route and a tool bind a request and refuse one; it is the draft of the\n  feature pages.\n  [[file:evidence/service_model_binding_check.py][evidence/service_model_binding_check.py]]\n  holds the models to it.\n- The catalogue properties take ORE Studio's vocabulary, by the product\n  owner's requirement that compass's HTTP and MCP align with ORE Studio's:\n  each is a member of =route_catalogue= in ORE Studio's\n  =ores.http.api/domain/route.hpp=, whose gate refuses a route without a\n  tool, an area and an entity. The investigation's =:mcp_tool:=,\n  =:mcp_title:= and =:read_only:= became =:tool:=, =:summary:= and\n  =:writes:=. Every request has a tool, so sync also has a route. A read's\n  tool starts with one of the prefixes by which ORE Studio's catalogue knows\n  a read. The areas are compass's own three, =documents=, =agile= and =qa=,\n  and the entities are =document=, =environment=, =service=, =sprint=,\n  =scenario=, =run=, =attachment= and =note=.\n- The caller is never a field. A read needs a view and a write a view and a\n  subject, from the gateway's three headers, as the alignment design\n  decides. The six write requests lose =tester=; the structs follow in\n  [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]].\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Messages in the four models | 54: 32 match a struct of =compass.db/types=, six of them with the pinned loss of =tester= and gain of =environment=; 22 are new; every request's =:response:= is its query function's return type; 0 fail | [[file:evidence/service_model_struct_check.py][service_model_struct_check.py]], output in [[file:evidence/service_model_struct_check.txt][service_model_struct_check.txt]] | =feature/service-models-review-fixes= |\n| Routes and tools modelled | 18: 8 =documents=, 1 =agile=, 9 =qa=; 0 binding failures | [[file:evidence/service_model_binding_check.py][service_model_binding_check.py]], output in [[file:evidence/service_model_binding_check.txt][service_model_binding_check.txt]] | =feature/service-models-review-fixes= |\n| Mutations the two checks catch | 24 of 24, the review's ten among them; none changes nothing | [[file:evidence/service_model_mutations.sh][service_model_mutations.sh]], output in [[file:evidence/service_model_mutations.txt][service_model_mutations.txt]] | =feature/service-models-review-fixes= |\n| Models that load into ORE Studio's operation context with the type renamed | 4 of 4; each generated protocol header holds exactly the model's messages, member for member; the HTTP route facet registers 0 endpoints | [[file:evidence/service_model_load_probe.sh][service_model_load_probe.sh]], output in [[file:evidence/service_model_load_probe.txt][service_model_load_probe.txt]] | ORE Studio =bc0702ad46=, compass-ng 0.0.13 |\n\n* Notes\n\n** What loads\n\nIn compass's own checkout the codegen codec is off, as the entity models\nfound, so =compass-ng check= reads these models only as documents and\nnothing is written into compass's tree.\n[[file:evidence/service_model_load_probe.sh][evidence/service_model_load_probe.sh]]\nloads each model on a scratch copy of ORE Studio, in three stages. Every\n=exit= in its output is =compass-ng diff='s: 0 when nothing would change, 1\nwhen it finds a change, so 1 is the expected result of a stage that writes\nfiles, and 2 would be a failure.\n\n| Stage | Change to the models | Result for all 4 |\n|-------+----------------------+------------------|\n| =as_written= | None. | Skipped: =masd.codegen.operation= is not a codegen type. No output, and stderr holds only the run's summary. |\n| =ores_type= | =#+type: ores.codegen.operation=. | Loads, and stderr names no error or warning. Writes the C++ protocol header and its TypeScript twin. The struct check finds the header's structs to be the model's messages, member for member, in =namespace compass::db::types=. |\n| =facets_on= | Also ORE Studio's protocol, wire codec and HTTP route facets on, and =:http_route: true= on each routed request. | Loads. Adds the JSON wire codec, its round-trip tests, a route file and a Hurl recipe page. The route file registers 0 endpoints and the recipe page lists none, because ORE Studio's route needs a NATS =:subject:=. No =/v1/= path and no MCP text reaches any output. |\n\nThe probe compiles nothing. That the outputs would not compile is inferred:\nthe struct check notes that each header uses =step_outcome=, =run_outcome=\nor =scenario_state= and declares none of them.\n\n** What compass's loader does not understand yet\n\nThe loader reads a message's =:subject:=, =:response:=, =:auth:=,\n=:destructive:=, =:http_route:=, =:rate_policy:=, =:shell_command:=,\n=:request_timeout_seconds:= and =:shell_adopts_token_for:=, and a field's\n=:cpp_type:= and =:default:= (=projects/compass.model/src/ops/messages.cpp=,\n=declared_messages=). It drops every other property without a word. This\nlist is the input to [[id:E754BE53-3A6B-4491-BB26-450D1A34F159][Generate JSON codecs]]\nand [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]].\n\n| What | Where | What happens today |\n|------+-------+--------------------|\n| =#+type: masd.codegen.operation= | header | Not in the codec's list of codegen types; the page is skipped. |\n| =:http_method:=, =:http_path:= | request | Dropped. A route is only made from a =:subject:=, as =POST /api/v1/<subject>=; without one the route file registers nothing. |\n| =:tool:=, =:area:=, =:entity:=, =:writes:=, =:summary:= | request | Dropped. Nothing generates a catalogue place or an MCP tool. |\n| =:idempotent:=, =:max_body_size:= | request | Dropped. =:destructive:= is read as a flag, for ORE Studio's shell, and a value other than true stops the model loading; the first probe run of this review found that, so both hints are flags. |\n| =:caller:= | request | Dropped. The only access property is =:auth:=, a session. |\n| =:http_in:=, =:http_name:=, =:required:= | field | Dropped. The overview's binding rules have no template yet. |\n| =:encoding:= | field | Dropped. The wire codec writes a =std::string= as a JSON string, not as base64. |\n| =:values:= | field | Dropped. =scenario_state=, =step_outcome= and =run_outcome= are used and never declared, in C++ and in TypeScript. |\n| Prose under a message or a field | body | Not read. The loader reads only a =#+begin_src ... :name comment= block, a Doxygen comment, so the MCP descriptions have no source. |\n| No =#+subcomponent:= | header | The route includes =ores.serve./messaging/...=, an empty part, where a simple component has none. |\n\n** Departures from the design and the investigation\n\n- Catalogue vocabulary. The product owner required compass's HTTP and MCP to\n  align with ORE Studio's, so the investigation's =:mcp_tool:=,\n  =:mcp_title:= and =:read_only:= are ORE Studio's =:tool:=, =:summary:= and\n  =:writes:=, with =:area:= and =:entity:= added. Every request has a tool,\n  as every route has in ORE Studio, and =/mcp= lists every tool.\n- Tool names. The design's =search=, =facets=, =backlinks=, =version=,\n  =sync=, =sprint_state= and =what_needs_testing= are =search_documents=,\n  =list_facets=, =list_backlinks=, =get_version=, =sync_environment=,\n  =get_sprint_state= and =list_scenarios_to_test=. The alignment design\n  first named the facet tool =count_facets=; it is =list_facets=, there and\n  here, because ORE Studio's catalogue knows a read by its prefix and\n  =count_= is not one.\n- Search filters. The design's Search section names the metadata filters\n  =kw.<keyword>= and =prop.<property>=. The model has one repeated parameter\n  each, =keyword=name:value= and =property=NAME:value=, because ORE Studio's\n  =query_param= declares one fixed name and cannot declare a family of\n  names.\n- Sync has a route, =POST /v1/{environment}/sync=, where the design made it\n  an MCP tool only, because a tool is a route's catalogue name.\n- =finish_run_request= has a route the design's table does not list.\n- The design has no route that reads a run or a campaign's notes, so a tester\n  could not resume a run and a developer could not find a note's id. The\n  model adds =get_run= and =list_notes=.\n- The six write requests lose =tester=, and the five that name a row gain\n  =environment=, so every route starts at =/v1/{environment}= and a gateway\n  can scope every call by the environment in its path.\n- C++'s one =sprint_request= is two messages, because a message states one\n  route. =add_note_response= wraps the bare id =query::add_note= answers.\n- The messages state =#+namespace: compass::db::types=, where the query\n  functions take them today, while the models sit in =compass.serve=. The\n  codegen writes a model's outputs under its own component: before the\n  messages are generated, either the queries move to =compass.serve=, as the\n  design placed them, or the protocol facet writes into =compass.db=. This\n  is open, and must be decided before [[id:E754BE53-3A6B-4491-BB26-450D1A34F159][Generate JSON codecs]].\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/193][#193]] | Model compass's service |\n| [[https://github.com/MASD-Project/compass/pull/198][#198]] | Address the review of compass's service models |\n| [[https://github.com/MASD-Project/compass/pull/206][#206]] | [ci] Run the service-model struct and binding checks in Linux CI |\n\n* Review\n\nThe review of #193, one review of 24 findings, posted after it merged. Each\nis addressed in the follow-up pull request listed under PRs.\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n| 1 | A generated body codec lets a client forge the tester | =compass.serve.campaign_writes.org=, =component_overview.org= | Fixed | The six requests lose =tester=; the caller comes from three headers; the overview states the body and MCP argument schemas and refuses an unknown member. The structs follow in Serve the documents over HTTP. |\n| 2 | Query binding is not specified enough to generate | =component_overview.org=, =compass.serve.document_queries.org= | Fixed | Rules for required fields, repeated vector parameters and the first-colon split; =:required: false= on =facets_request.q=. |\n| 3 | =kw.= and =prop.= became =keyword= and =property=, unlisted | =task_model_compass_service.org= | Fixed | Listed under Departures. |\n| 4 | =attach_request.bytes= is undecided | =compass.serve.campaign_writes.org= | Fixed | =:encoding: base64= and =:max_body_size: 16777216=. |\n| 5 | No message or rule covers a refusal | =compass.serve.errors.org=, =component_overview.org= | Fixed | =error_response= with ten codes, each mapped to an HTTP status and to MCP's =isError=. |\n| 6 | Which tools =/mcp= lists has no source | =component_overview.org= | Fixed | One tool per route; =:destructive: true= and =:idempotent: true= are flags on the writes they hold for, and the tool always states both hints. |\n| 7 | No route lists notes or reads a run | =compass.serve.testing_queries.org= | Fixed | =list_notes= and =get_run=. Reading an attachment back is deferred to Serve the documents over HTTP. |\n| 8 | Six read tools lack ORE Studio's read prefixes | all three request models | Fixed | Renamed; =list_facets= where the alignment design said =count_facets=, and its table now agrees and lists the two new reads. |\n| 9 | =documents= is not a published area | =component_overview.org=, all request models | Fixed | compass publishes =documents=, =agile= and =qa= itself. |\n| 10 | =takes_no_body= has no counterpart | =component_overview.org= | Fixed | Derived: not a =GET= and no =body= field. |\n| 11 | =:entity:= matches neither of ORE Studio's forms | =component_overview.org= | Fixed | Overrides =#+entity_singular:=, singular per route. |\n| 12 | The catalogue properties are not all of =route_catalogue= | =component_overview.org= | Fixed | States which are derived and that =tags= is unused. |\n| 13 | The overview plans cpp-httplib and a JSON library | =component_overview.org= | Fixed | Boost.Beast and yyjson. #192 rewrote the story row, the two generation tasks and the design; only the investigation, a record of its day, still names cpp-httplib. |\n| 14 | The Notes contradict the model on =finish_run= | =compass.serve.campaign_writes.org= | Fixed | |\n| 15 | The System Model does not list =compass.serve= | =system_model.org= | Fixed | Application layer, planned. |\n| 16 | =run_summary.outcome= has no =:values:= | =compass.serve.testing_queries.org= | Fixed | |\n| 17 | A document without an =:ID:= is listed and cannot be read | =compass.serve.document_queries.org= | Fixed | Stated: listed and searchable, not readable by =get_document=. |\n| 18 | =get_document= defaults to =html= over MCP too | =compass.serve.document_queries.org= | Declined | One request type has one default; an agent asks for =org=, which the tool's schema lists. |\n| 19 | The Goal names the old properties | =task_model_compass_service.org= | Fixed | Same text as #192. |\n| 20 | Row-rooted paths cost the gateway its environment scope | all request models | Fixed | Every route starts at =/v1/{environment}=; three reserved first segments are stated. |\n| 21 | The struct check passes when a message stops matching by name | =evidence/service_model_struct_check.py= | Fixed | Pins new messages, unmodelled structs and the write changes; checks =:values:= and =:response:=. Catches all ten of the review's mutations. |\n| 22 | Nothing committed checks the bindings | =evidence/service_model_binding_check.py= | Fixed | Adapted from the review's lint, to the overview's rules. |\n| 23 | The load probe proves less than the Notes claim | =evidence/service_model_load_probe.sh= | Fixed | Runs the struct check on each generated header, prints stderr whole, explains the exit, and calls the compile claim inferred. |\n| 24 | The probe fails with a relative scratch directory | =evidence/service_model_load_probe.sh= | Fixed | |\n\n* Result\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "plan",
+   "measurements",
+   "notes",
+   "notes-what-loads",
+   "notes-what-compass-s-loader-does-not-understand-yet",
+   "notes-departures-from-the-design-and-the-investigation",
+   "test-scenarios",
+   "prs",
+   "review",
+   "result"
+  ],
+  "links": [
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "target": {
+     "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+     "anchor": "",
+     "title": "Story: Own the MASD meta model and generate compass with it"
+    }
+   },
+   {
+    "written": "id:AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "target": {
+     "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+     "anchor": "",
+     "title": "Design: aligning the document service with ORE Studio's HTTP and MCP"
+    }
+   },
+   {
+    "written": "id:7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "target": {
+     "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+     "anchor": "",
+     "title": "Investigation: How compass generates itself"
+    }
+   },
+   {
+    "written": "id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+    "target": {
+     "org_id": "BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+     "anchor": "",
+     "title": "Task: Move the MASD pages and templates to compass"
+    }
+   },
+   {
+    "written": "id:02089780-F445-4220-89E1-3CBCA0347B37",
+    "target": {
+     "org_id": "02089780-F445-4220-89E1-3CBCA0347B37",
+     "anchor": "",
+     "title": "Task: Model compass's tables"
+    }
+   },
+   {
+    "written": "file:evidence/service_model_struct_check.py",
+    "target": null
+   },
+   {
+    "written": "file:evidence/service_model_binding_check.py",
+    "target": null
+   },
+   {
+    "written": "id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "target": {
+     "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+     "anchor": "",
+     "title": "Task: Serve the documents over HTTP"
+    }
+   },
+   {
+    "written": "file:evidence/service_model_struct_check.txt",
+    "target": null
+   },
+   {
+    "written": "file:evidence/service_model_binding_check.txt",
+    "target": null
+   },
+   {
+    "written": "file:evidence/service_model_mutations.sh",
+    "target": null
+   },
+   {
+    "written": "file:evidence/service_model_mutations.txt",
+    "target": null
+   },
+   {
+    "written": "file:evidence/service_model_load_probe.sh",
+    "target": null
+   },
+   {
+    "written": "file:evidence/service_model_load_probe.txt",
+    "target": null
+   },
+   {
+    "written": "id:E754BE53-3A6B-4491-BB26-450D1A34F159",
+    "target": {
+     "org_id": "E754BE53-3A6B-4491-BB26-450D1A34F159",
+     "anchor": "",
+     "title": "Task: Generate JSON codecs"
+    }
+   },
+   {
+    "written": "id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+    "target": {
+     "org_id": "8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+     "anchor": "",
+     "title": "Task: Generate the HTTP and MCP service"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Model compass's service"
+  },
+  {
+   "document": {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "title": "Investigation: How compass generates itself",
+    "type": "investigation",
+    "description": "How compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "recommendations",
+   "text": "Model compass's service"
+  },
+  {
+   "document": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "title": "Story: Own the MASD meta model and generate compass with it",
+    "type": "story",
+    "description": "Move the MASD meta model, its technical spaces, facets, archetypes, variability and the generic templates, out of ORE Studio into compass, and have compass generate its own database schema, row types and HTTP and MCP service from models in its own repository.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/story.org",
+    "tags": [
+     "codegen",
+     "masd",
+     "dogfood",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "tasks",
+   "text": "Model compass's service"
+  },
+  {
+   "document": {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+    "type": "design",
+    "description": "How compass's HTTP and MCP service matches the one ORE Studio is building on ores.http without waiting on it: ORE Studio's route and catalogue machinery and JSON codec copied into compass's MASD templates now, compass's own MCP transport written to ORE Studio's design, compass's tools and caller, where compass's copy diverges, and the proposals to ORE Studio that compass does not depend on.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+    "tags": [
+     "mcp",
+     "http",
+     "service",
+     "identity",
+     "design",
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "sources",
+   "text": "Model compass's service"
+  },
+  {
+   "document": {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+    "type": "design",
+    "description": "How compass's HTTP and MCP service matches the one ORE Studio is building on ores.http without waiting on it: ORE Studio's route and catalogue machinery and JSON codec copied into compass's MASD templates now, compass's own MCP transport written to ORE Studio's design, compass's tools and caller, where compass's copy diverges, and the proposals to ORE Studio that compass does not depend on.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+    "tags": [
+     "mcp",
+     "http",
+     "service",
+     "identity",
+     "design",
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "2-tools-and-the-catalogue-what-changes-in-compass",
+   "text": "Model compass's service"
+  }
+ ]
+}

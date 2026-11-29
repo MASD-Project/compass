@@ -1,0 +1,69 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "7D735EA4-CF09-4013-8671-FEABFC1D3121",
+   "title": "How do I register compass's MCP with Claude Code?",
+   "type": "recipe",
+   "description": "Run compass serve on this machine and add its /mcp endpoint to Claude Code as an HTTP MCP server, so an agent searches the documents and reads the sprint through compass's tools.",
+   "path": "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org",
+   "tags": [
+    "compass",
+    "mcp",
+    "serve",
+    "claude_code",
+    "recipe"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 7D735EA4-CF09-4013-8671-FEABFC1D3121\n:END:\n#+title: How do I register compass's MCP with Claude Code?\n#+description: Run compass serve on this machine and add its /mcp endpoint to Claude Code as an HTTP MCP server, so an agent searches the documents and reads the sprint through compass's tools.\n#+type: recipe\n#+level: cross\n#+filetags: :compass:mcp:serve:claude_code:recipe:\n#+created: 2026-11-28\n#+updated: 2026-11-29\n\n=compass serve= answers MCP's Streamable HTTP transport at =/mcp=, with one\ntool per route: =search_documents=, =get_document=, =get_sprint_state= and\nthe rest. A local client needs no gateway: a request without the gateway's\nheaders takes the =team= view and the developer's git user name. A write\ntool records the actor =mcp:= and the client's name; no write tool is\nlisted yet, so today every tool only reads. See\n[[id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0][Serve MCP]].\n\n* Question\n\nHow do I let Claude Code call compass's tools on this machine?\n\n* Answer\n\n1. /Have a synced database./ =compass db init= once per checkout, then\n   =compass sync= for the environment the agent asks about. The connection\n   string below is an example: name your own database, not a cluster other\n   work shares:\n\n   #+begin_src sh :results verbatim\n   compass db init --database \"host=/run/postgresql dbname=compass\"\n   compass sync --environment main\n   #+end_src\n\n2. /Serve it, and leave it running./ Claude Code does not start an HTTP\n   MCP server; it connects to one that already runs. Run this in a terminal\n   of its own for as long as the agent works. No gateway secret is\n   configured locally, so the server serves local callers. It prints where\n   MCP answers:\n\n   #+begin_src sh :results verbatim\n   compass serve --listen 127.0.0.1:8080\n   #+end_src\n\n   #+RESULTS:\n   : compass: serving 15 routes on http://127.0.0.1:8080, for local callers through the team view\n   : compass: MCP at http://127.0.0.1:8080/mcp\n\n3. /Register it with Claude Code./ Use =--scope user=, which makes it\n   every project's on this machine. =--scope project= writes the URL, port\n   included, into =.mcp.json= for everyone who clones the checkout, so it\n   works only when each of them serves on that same port:\n\n   #+begin_src sh :results verbatim\n   claude mcp add --transport http --scope user compass http://127.0.0.1:8080/mcp\n   #+end_src\n\n4. /Check the connection./ Claude Code opens a session and lists the\n   server as connected:\n\n   #+begin_src sh :results verbatim\n   claude mcp list\n   #+end_src\n\n   #+RESULTS:\n   : compass: http://127.0.0.1:8080/mcp (HTTP) - ✔ Connected\n\n   A failed connection here most often means step 2's server is not\n   running, or runs on another port.\n\n5. /Use it./ In a session, =/mcp= shows compass's tools. Every tool takes\n   the environment by name, the one =compass sync= was given; ask, for\n   example, \"search compass's main environment for the sprint's stories\".\n\nTo remove it, =claude mcp remove compass --scope user=.\n\nA session ends after an hour idle, and every local client is one owner, the\n=team= view and your git user, which holds at most sixteen sessions: a\nseventeenth ends the oldest. Either way the next request answers 404, and\nClaude Code opens a new session. A browser page of another site cannot call\nthe tools: with no gateway, every route, =/mcp= among them, refuses an\n=Origin= other than the server's own address with 403, and a body that is\nnot =application/json= with 415.\n\n* Script\n\nNone: the steps are one command each. The evidence script\n=doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/serve_mcp_ore_studio.sh=\nruns steps 2 to 5 against a scratch project, whose own local settings\napprove the server, and has =claude -p= call =get_sprint_state=.\n\n* Tested by\n\nThe evidence script above, by hand; =compass.http.tests \"[mcp]\"= tests the\ntransport in CI, and runs the official MCP conformance runner against it.\n\n* See also\n\n- [[id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0][Serve MCP]]: the task that built\n  the endpoint, with its measurements.\n- [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]]:\n  the behaviour the endpoint follows.\n",
+  "anchors": [
+   "question",
+   "answer",
+   "script",
+   "tested-by",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+    "target": {
+     "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+     "anchor": "",
+     "title": "Task: Serve MCP"
+    }
+   },
+   {
+    "written": "id:AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "target": {
+     "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+     "anchor": "",
+     "title": "Design: aligning the document service with ORE Studio's HTTP and MCP"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "95A33EA9-DFF9-4937-8A3F-AD82E42A68D3",
+    "title": "Compass recipes",
+    "type": "knowledge",
+    "description": "Inventory of recipes for using the compass developer toolkit: orient, scaffold, capture, search, and journal.",
+    "path": "doc/recipes/compass/compass.org",
+    "tags": [
+     "recipe",
+     "compass",
+     "docs",
+     "search"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "compass-ng",
+   "text": "How do I register compass's MCP with Claude Code?"
+  }
+ ]
+}

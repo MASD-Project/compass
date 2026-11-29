@@ -1,0 +1,90 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+   "title": "Task: Prototype the agent panel on llama.cpp",
+   "type": "task",
+   "description": "Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel.",
+   "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org",
+   "tags": [
+    "build_the_compass_web_front_end",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 297D358B-46FD-4793-BAC3-6B48D84F4DCD\n:END:\n#+title: Task: Prototype the agent panel on llama.cpp\n#+description: Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel.\n#+type: task\n#+level: s1\n#+filetags: :build_the_compass_web_front_end:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA prototype at =doc/prototypes/web/agent-panel/= is a chat panel that\nanswers questions about this repository's documents with a local model served\nby llama.cpp's =llama-server=. The loop searches compass.http itself, as ORE\nStudio's investigation into answering from its knowledge base concluded (the\nmodel is not trusted to decide to search or to write a link), hands the model\nthe matching sections with their heading paths, streams the answer, and cites\neach document as a link the shell opens. A prototype has no backend (decision\n7), so the panel replays answers recorded from a real run; the run itself is\nthe task's evidence. The product owner signs off the model, the loop and the\npanel, and decides where the loop runs (decision 4, still open).\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Work in flight to settle; product owner direction: start once it has. |\n| Next         | Plan the task once its wait clears. |\n| Last touched | 2026-11-29                               |\n\n* Acceptance\n\n- The panel is built exactly as ORE Studio's =doc/prototypes/index.org= at =main= says (decision 7), as Prototype the shell and the document view lists it, with a design note at =doc/prototypes/web/agent-panel.org= and a row in =doc/prototypes/web/index.org=. It replays recorded answers token by token, so it opens with no model and no server.\n- The run that recorded them is a script under the task's =evidence/= folder with a README stating the =llama-server= build, the model file and its checksum, and the command that starts it; nothing reaches the network beyond localhost.\n- Ten questions about compass's own documents, kept beside the script with the documents each should cite, are asked; each answer, its citations, the time to the first token and the tokens per second are recorded in Measurements.\n- Every citation opens the cited document at its heading.\n- Open decision 9 is tried as well: a few questions that need both ORE Studio's facts and compass's documents are run twice, once with two agents (compass's and ORE Studio's) and once with one agent given both MCP servers, compass's =/mcp= reached as ores.http would forward it. The design note sets the two side by side with their answers, citations and times. ORE Studio's MCP is replayed from a recording; nothing in ORE Studio is run or changed.\n- *Sign-off:* the product owner approves the model, where the loop runs, the panel, and how ORE Studio's agent reaches compass; the choices go into the story's Decisions (decisions 4 and 9).\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "plan",
+   "measurements",
+   "notes",
+   "test-scenarios",
+   "prs",
+   "review",
+   "result"
+  ],
+  "links": [
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "target": {
+     "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+     "anchor": "",
+     "title": "Story: Build the compass web front end"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "tasks",
+   "text": "Prototype the agent panel on llama.cpp"
+  },
+  {
+   "document": {
+    "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+    "title": "Task: Inventory ORE Studio's documentation screens",
+    "type": "task",
+    "description": "List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "notes-the-inventory",
+   "text": "Prototype the agent panel on llama.cpp"
+  }
+ ]
+}

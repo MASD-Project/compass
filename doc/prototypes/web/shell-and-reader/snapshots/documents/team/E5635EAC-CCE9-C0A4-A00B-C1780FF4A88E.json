@@ -1,0 +1,228 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "E5635EAC-CCE9-C0A4-A00B-C1780FF4A88E",
+   "title": "Agile",
+   "type": "knowledge",
+   "description": "Index of the agile information architecture — versions, sprints, stories, tasks, captures, and the process that connects them.",
+   "path": "doc/agile/agile.org",
+   "tags": [
+    "agile",
+    "index",
+    "knowledge"
+   ],
+   "updated": "2026-10-05"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: E5635EAC-CCE9-C0A4-A00B-C1780FF4A88E\n:END:\n#+title: Agile\n#+description: Index of the agile information architecture — versions, sprints, stories, tasks, captures, and the process that connects them.\n#+type: knowledge\n#+level: cross\n#+filetags: :agile:index:knowledge:\n#+created: 2024-06-15\n#+updated: 2026-10-05\n\nThis is the entry point to the agile information architecture. Work flows as\nideas in the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][product backlog]], promoted into a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] when a [[id:0820B7FD-147C-4832-AC25-C043D38D5B61][sprint]] pulls them in,\nbroken down into [[id:31C868B9-306E-4282-BA8C-07E647021B34][tasks]] that map one-to-one to pull requests, and grouped into\nsprints that compose a [[id:CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82][version]]. The pages under [[proj:doc/agile][=doc/agile/=]] are:\n\n- [[id:46DFE47F-967B-4C24-95BF-3E21F97CFD20][Agile process]] — overview of the loop: backlog refinement, the three sprint\n  phases, version closure; the inventory of the per-concept pages below.\n- [[id:4FAC3AE2-04A8-4C35-B72E-78C7A862EED9][Stories]] — what a story is: themes and epics, sizing, ready/done,\n  cross-sprint continuations.\n- [[id:A7CF5191-6786-408F-A4A6-3A508DCADAC1][Tasks]] — the one-PR unit of execution: sizing limits, discovered tasks,\n  ready/done.\n- [[id:F5426198-ACAF-41DA-A043-FF15785E4A1D][Sprint planning]] — mission first, choose stories, decompose into tasks.\n- [[id:227958A5-0F78-4CC6-A116-B83988592B68][Sprint execution]] — tasks through the lifecycle; heartbeat rule;\n  discovered-work triage.\n- [[id:7D72A9DA-984F-4130-BFF6-97B66B233907][Sprint closure]] — resolve stories, achievements, release notes,\n  retrospective.\n- [[id:A064D838-F127-4DD6-BB42-9A7902039AEE][Sprint themes]] — definitions of the six themes and the epic convention used\n  to group stories in sprint backlogs.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Versions]] — every version series of the product, the sprints inside each, and the\n  stories and tasks that compose those sprints.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Milestones]] — the named major release targets each version series works towards;\n  owns identity, theme, mission, and definition of done.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Product backlog]] — pre-sprint ideas split into [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][next]] (next-version candidates)\n  and [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][deferred]] (longer-term wishlist).\n\nThe /contract/ every document follows (frontmatter, sections, state machine) is\ndescribed separately under [[id:B69989F6-19E1-430D-AC6D-B2416E4C433F][doc/meta/]]. In particular, [[id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD][lifecycle]] describes TODO\nstate transitions generically — it is not agile-specific. Agile is the loop\n/around/ those states.\n\n* At a glance\n\n| Field           | Value     |\n|-----------------+-----------|\n| Current Version  | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][v0]]                            |\n| Current Sprint   | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Sprint 27]]                     |\n| Next sprint      | Sprint 28                     |\n| Target milestone | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][v1.0 — Static World]]           |\n\n* See also\n\nExternal essays on the agile approach this project draws from:\n\n#+begin_note\nThese describe historical ideas that are the basis of the current process, but\nnot the process as it stands now with its [[id:74C5D8A2-F781-4E23-A6FC-2921AD5879AD][cybernetic]] inspiration.\n#+end_note\n\n- [[https://mcraveiro.github.io/nerd_food/on_product_backlog.html][On Product Backlog]] — how stories flow from capture to\n  implementation.\n- [[https://mcraveiro.github.io/nerd_food/pull_request_driven_development.html][Pull Request Driven Development]] — why the PR is the atomic unit.\n- [[https://mcraveiro.github.io/nerd_food/on_maintenance.html][On Maintenance]] — the codebase as a repository of domain knowledge.\n- [[https://mcraveiro.github.io/nerd_food/on_evolutionary_methodology.html][On Evolutionary Methodology]] — lessons from the Linux kernel.\n",
+  "anchors": [
+   "at-a-glance",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   },
+   {
+    "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:0820B7FD-147C-4832-AC25-C043D38D5B61",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "0820B7FD-147C-4832-AC25-C043D38D5B61",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "proj:doc/agile",
+    "target": null
+   },
+   {
+    "written": "id:46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+    "target": {
+     "org_id": "46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+     "anchor": "",
+     "title": "Agile process"
+    }
+   },
+   {
+    "written": "id:4FAC3AE2-04A8-4C35-B72E-78C7A862EED9",
+    "target": {
+     "org_id": "4FAC3AE2-04A8-4C35-B72E-78C7A862EED9",
+     "anchor": "",
+     "title": "Stories"
+    }
+   },
+   {
+    "written": "id:A7CF5191-6786-408F-A4A6-3A508DCADAC1",
+    "target": {
+     "org_id": "A7CF5191-6786-408F-A4A6-3A508DCADAC1",
+     "anchor": "",
+     "title": "Tasks"
+    }
+   },
+   {
+    "written": "id:F5426198-ACAF-41DA-A043-FF15785E4A1D",
+    "target": {
+     "org_id": "F5426198-ACAF-41DA-A043-FF15785E4A1D",
+     "anchor": "",
+     "title": "Sprint planning"
+    }
+   },
+   {
+    "written": "id:227958A5-0F78-4CC6-A116-B83988592B68",
+    "target": {
+     "org_id": "227958A5-0F78-4CC6-A116-B83988592B68",
+     "anchor": "",
+     "title": "Sprint execution"
+    }
+   },
+   {
+    "written": "id:7D72A9DA-984F-4130-BFF6-97B66B233907",
+    "target": {
+     "org_id": "7D72A9DA-984F-4130-BFF6-97B66B233907",
+     "anchor": "",
+     "title": "Sprint closure"
+    }
+   },
+   {
+    "written": "id:A064D838-F127-4DD6-BB42-9A7902039AEE",
+    "target": {
+     "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+     "anchor": "",
+     "title": "Sprint themes"
+    }
+   },
+   {
+    "written": "id:B69989F6-19E1-430D-AC6D-B2416E4C433F",
+    "target": {
+     "org_id": "B69989F6-19E1-430D-AC6D-B2416E4C433F",
+     "anchor": "",
+     "title": "Compass"
+    }
+   },
+   {
+    "written": "id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD",
+    "target": {
+     "org_id": "8810E0F9-C5B9-4CFA-A710-774AD6C771DD",
+     "anchor": "",
+     "title": "Lifecycle"
+    }
+   },
+   {
+    "written": "id:74C5D8A2-F781-4E23-A6FC-2921AD5879AD",
+    "target": {
+     "org_id": "74C5D8A2-F781-4E23-A6FC-2921AD5879AD",
+     "anchor": "",
+     "title": "Cybernetics"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "F9AD7932-8E11-433C-A812-B57DBC9BF5D8",
+    "title": "LLM Instructions",
+    "type": "knowledge",
+    "description": "Entry point for LLM sessions: the rules and links every AI assistant must load before working on compass-ng.",
+    "path": "doc/llm/llm_instructions.org",
+    "tags": [
+     "meta",
+     "llm",
+     "instructions",
+     "claude",
+     "agents"
+    ],
+    "updated": "2026-05-22"
+   },
+   "anchor": "orientation",
+   "text": "Agile"
+  },
+  {
+   "document": {
+    "org_id": "FB451B15-9674-4B61-A9F8-7DAEEB4B365A",
+    "title": "Agile Plan Sprint",
+    "type": "skill",
+    "description": "Run a sprint planning session: read sprint goals, score next-backlog captures against them, and promote selected ones into stories.",
+    "path": "doc/llm/skills/compass-agile-plan-sprint/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "agile",
+     "sprint",
+     "planning"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "Agile"
+  },
+  {
+   "document": {
+    "org_id": "9AB395D6-0265-4DEB-BA95-04D24C8444AF",
+    "title": "Document type: knowledge",
+    "type": "meta",
+    "description": "The contract for the knowledge document type: folder, frontmatter, sections, and lifecycle notes.",
+    "path": "doc/meta/document_type_knowledge.org",
+    "tags": [
+     "meta",
+     "document_types",
+     "knowledge"
+    ],
+    "updated": "2026-06-05"
+   },
+   "anchor": "contract-index-pages-knowledge-meta-variant",
+   "text": "Agile"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "i-am-new-to-this-project",
+   "text": "Agile"
+  }
+ ]
+}

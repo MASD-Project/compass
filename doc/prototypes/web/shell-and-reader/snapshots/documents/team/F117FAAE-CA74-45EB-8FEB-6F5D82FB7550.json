@@ -1,0 +1,162 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "F117FAAE-CA74-45EB-8FEB-6F5D82FB7550",
+   "title": "compass.http.testing_queries",
+   "type": "masd.codegen.operation",
+   "description": "Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, what needs testing in an environment, a run with its step results and a campaign's notes.",
+   "path": "projects/compass.http/modeling/compass.http.testing_queries.org",
+   "tags": [
+    "model",
+    "operation",
+    "http"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: F117FAAE-CA74-45EB-8FEB-6F5D82FB7550\n:END:\n#+title: compass.http.testing_queries\n#+description: Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, what needs testing in an environment, a run with its step results and a campaign's notes.\n#+type: masd.codegen.operation\n#+component: http\n#+namespace: compass::http::messages\n#+entity_singular: testing_queries\n#+brief: The document service's reads of a sprint, its testing and its campaigns.\n#+filetags: :model:operation:http:\n#+created: 2026-11-23\n#+updated: 2026-11-29\n\nWhat a sprint holds, what of it needs testing and what its test campaigns\nrecorded, for an environment, over HTTP and MCP. The two sprint reads take the\nsprint by name, or the present one, the one whose state is =STARTED=, and\nanswer inside the caller's view. The two campaign reads answer a run, so a\ntester can resume it, and a campaign's notes, so a developer can address\none.\n\n* Includes\n\n#+begin_src cpp :name includes\n#include <cstdint>\n#include <optional>\n#include <string>\n#include <vector>\n#+end_src\n\n* Messages\n\n** sprint_state_request\n:PROPERTIES:\n:tool:        get_sprint_state\n:area:        agile\n:entity:      sprint\n:writes:      false\n:summary:     Show a sprint's state\n:response:    sprint_state_response\n:http_method: get\n:http_path:   /v1/{environment}/sprint\n:caller:      view\n:END:\n\nA sprint's stories and the tasks of each, with their states, as an\nenvironment holds them.\n\n*** environment\n:PROPERTIES:\n:cpp_type: std::string\n:http_in:  path\n:END:\n\nThe environment to read: a worktree, branch or release name.\n\n*** sprint\n:PROPERTIES:\n:cpp_type: std::optional<std::string>\n:http_in:  query\n:END:\n\nThe sprint's =:ID:= or title; the present sprint when absent.\n\n** what_needs_testing_request\n:PROPERTIES:\n:tool:        list_scenarios_to_test\n:area:        qa\n:entity:      scenario\n:writes:      false\n:summary:     Show what needs testing\n:response:    testing_response\n:http_method: get\n:http_path:   /v1/{environment}/testing\n:caller:      view\n:END:\n\nA sprint's stories, each story's test scenarios and each scenario's state\nfrom its latest finished run in an environment: untested, failed, passed or\nchanged, with the open note counts. Untested, failed and changed need\ntesting.\n\n*** environment\n:PROPERTIES:\n:cpp_type: std::string\n:http_in:  path\n:END:\n\nThe environment whose runs count.\n\n*** sprint\n:PROPERTIES:\n:cpp_type: std::optional<std::string>\n:http_in:  query\n:END:\n\nThe sprint's =:ID:= or title; the present sprint when absent.\n\n** sprint_summary\n\n*** org_id\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nThe sprint's =:ID:=.\n\n*** title\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** state\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n** work_item\n\nA story or a task, as its page states it.\n\n*** org_id\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** title\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** state\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nThe state of its =* Status= table.\n\n*** path\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nThe page's path in the environment.\n\n** story_state\n\n*** story\n:PROPERTIES:\n:cpp_type: work_item\n:END:\n\n*** tasks\n:PROPERTIES:\n:cpp_type: std::vector<work_item>\n:END:\n\nThe story's tasks, in the order of its tasks table.\n\n** sprint_state_response\n\n*** sprint\n:PROPERTIES:\n:cpp_type: sprint_summary\n:END:\n\n*** stories\n:PROPERTIES:\n:cpp_type: std::vector<story_state>\n:END:\n\n*** synced_at\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n** run_summary\n\nThe latest finished run of a scenario in the environment.\n\n*** id\n:PROPERTIES:\n:cpp_type: std::int64_t\n:default:  0\n:END:\n\n*** tester\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** finished_at\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** outcome\n:PROPERTIES:\n:cpp_type: run_outcome\n:values:   passed failed blocked\n:END:\n\n*** current_definition\n:PROPERTIES:\n:cpp_type: bool\n:default:  false\n:END:\n\nWhether the run tested the scenario's current definition.\n\n** scenario_status\n\n*** org_id\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nThe scenario's =:ID:=.\n\n*** title\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** path\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** task_id\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nThe =:ID:= of the task the scenario verifies.\n\n*** state\n:PROPERTIES:\n:cpp_type: scenario_state\n:default:  scenario_state::untested\n:values:   untested failed passed changed\n:END:\n\n=untested= with no run, =failed= when the latest failed or was blocked,\n=passed= when it passed the current definition, =changed= when it passed an\nearlier one.\n\n*** latest_run\n:PROPERTIES:\n:cpp_type: std::optional<run_summary>\n:END:\n\nAbsent when the scenario has no finished run.\n\n*** open_notes\n:PROPERTIES:\n:cpp_type: std::uint64_t\n:default:  0\n:END:\n\n** story_testing\n\n*** org_id\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** title\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** state\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** path\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** campaign\n:PROPERTIES:\n:cpp_type: std::optional<std::int64_t>\n:END:\n\nThe story's campaign in the environment; absent before its first run.\n\n*** open_notes\n:PROPERTIES:\n:cpp_type: std::uint64_t\n:default:  0\n:END:\n\nThe campaign's open notes.\n\n*** scenarios\n:PROPERTIES:\n:cpp_type: std::vector<scenario_status>\n:END:\n\n** testing_response\n\n*** sprint\n:PROPERTIES:\n:cpp_type: sprint_summary\n:END:\n\n*** stories\n:PROPERTIES:\n:cpp_type: std::vector<story_testing>\n:END:\n\n*** synced_at\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n** get_run_request\n:PROPERTIES:\n:tool:        get_run\n:area:        qa\n:entity:      run\n:writes:      false\n:summary:     Read a test run\n:response:    get_run_response\n:http_method: get\n:http_path:   /v1/{environment}/runs/{run}\n:caller:      view\n:END:\n\nA run, finished or not, with the steps of the definition it tests and the\noutcome recorded for each so far.\n\n*** environment\n:PROPERTIES:\n:cpp_type: std::string\n:http_in:  path\n:END:\n\nThe environment the run is in.\n\n*** run\n:PROPERTIES:\n:cpp_type: std::int64_t\n:default:  0\n:http_in:  path\n:END:\n\n** run_finish\n\n*** at\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nWhen the run finished.\n\n*** outcome\n:PROPERTIES:\n:cpp_type: run_outcome\n:values:   passed failed blocked\n:END:\n\n** step_result\n\nOne step of the run's definition and what the tester recorded for it.\n\n*** ord\n:PROPERTIES:\n:cpp_type: std::int32_t\n:default:  0\n:END:\n\n*** title\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** body\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** outcome\n:PROPERTIES:\n:cpp_type: std::optional<step_outcome>\n:values:   pass fail blocked skipped\n:END:\n\nAbsent until a result is recorded.\n\n*** notes\n:PROPERTIES:\n:cpp_type: std::optional<std::string>\n:END:\n\n** get_run_response\n\n*** id\n:PROPERTIES:\n:cpp_type: std::int64_t\n:default:  0\n:END:\n\n*** campaign\n:PROPERTIES:\n:cpp_type: std::int64_t\n:default:  0\n:END:\n\n*** scenario_id\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** tester\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nThe subject of the write that started the run.\n\n*** definition\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nThe blob ID of the scenario definition the run tests.\n\n*** started_at\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** finished\n:PROPERTIES:\n:cpp_type: std::optional<run_finish>\n:END:\n\nAbsent while the run is unfinished.\n\n*** steps\n:PROPERTIES:\n:cpp_type: std::vector<step_result>\n:END:\n\n** list_notes_request\n:PROPERTIES:\n:tool:        list_notes\n:area:        qa\n:entity:      note\n:writes:      false\n:summary:     List a campaign's notes\n:response:    list_notes_response\n:http_method: get\n:http_path:   /v1/{environment}/campaigns/{campaign}/notes\n:caller:      view\n:END:\n\nA campaign's notes, open and addressed, oldest first.\n\n*** environment\n:PROPERTIES:\n:cpp_type: std::string\n:http_in:  path\n:END:\n\nThe environment the campaign is in.\n\n*** campaign\n:PROPERTIES:\n:cpp_type: std::int64_t\n:default:  0\n:http_in:  path\n:END:\n\n** note_address\n\n*** by\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nThe subject of the write that addressed the note.\n\n*** at\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** reply\n:PROPERTIES:\n:cpp_type: std::optional<std::string>\n:END:\n\n** campaign_note\n\n*** id\n:PROPERTIES:\n:cpp_type: std::int64_t\n:default:  0\n:END:\n\nThe note's id, which =address_note= takes.\n\n*** scenario_id\n:PROPERTIES:\n:cpp_type: std::optional<std::string>\n:END:\n\n*** step_ord\n:PROPERTIES:\n:cpp_type: std::optional<std::int32_t>\n:END:\n\n*** kind\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** text\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** author\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\nThe subject of the write that added the note.\n\n*** created_at\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n\n*** addressed\n:PROPERTIES:\n:cpp_type: std::optional<note_address>\n:END:\n\nAbsent while the note is open.\n\n** list_notes_response\n\n*** notes\n:PROPERTIES:\n:cpp_type: std::vector<campaign_note>\n:END:\n\n* Physical space\n\n| Address                | Enabled |\n|------------------------+---------|\n| =masd.cpp.http-routes= | true    |\n\n* Notes\n\n- The sprint messages other than the two requests match the structs of\n  =compass.db/types/testing.hpp= in name, member names, types, optionality\n  and default, but for =run_summary::outcome=, a string there and\n  =run_outcome= here. =scenario_state= is the enumeration =:values:= on\n  =scenario_status::state= names. A field that lists =:values:= names its\n  enumeration in =:cpp_type:=, so the reader refuses a value outside the\n  list and the JSON Schema lists the values.\n- The two requests are one struct in C++, =sprint_request=, which\n  =query::sprint_state= and =query::what_needs_testing= both take. A message\n  states one route and one tool, so the model splits it into\n  =sprint_state_request= and =what_needs_testing_request=, with the same\n  members. Generating them changes the two functions' parameter types.\n- The campaign reads are new and no query function answers them yet.\n  =run_finish= and =note_address= match the structs of\n  =compass.db/types/campaign_export.hpp=, which the export already reads\n  from the same rows; =step_result= and =campaign_note= are close to\n  =exported_step= and =exported_note= but carry what a tester and a\n  developer need, a step's body and no screenshots.\n- Reading an attachment's bytes back, and serving the images a rendered\n  page shows, are not modelled: they answer a file, not JSON, and the\n  operation model has no form for that yet. They belong to\n  [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]].\n\n* See also\n\n- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]], which lists the properties these models use.\n- [[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][Design: the document service]], \"What needs testing\".\n",
+  "anchors": [
+   "includes",
+   "messages",
+   "messages-sprintstaterequest",
+   "messages-sprintstaterequest-environment",
+   "messages-sprintstaterequest-sprint",
+   "messages-whatneedstestingrequest",
+   "messages-whatneedstestingrequest-environment",
+   "messages-whatneedstestingrequest-sprint",
+   "messages-sprintsummary",
+   "messages-sprintsummary-orgid",
+   "messages-sprintsummary-title",
+   "messages-sprintsummary-state",
+   "messages-workitem",
+   "messages-workitem-orgid",
+   "messages-workitem-title",
+   "messages-workitem-state",
+   "messages-workitem-path",
+   "messages-storystate",
+   "messages-storystate-story",
+   "messages-storystate-tasks",
+   "messages-sprintstateresponse",
+   "messages-sprintstateresponse-sprint",
+   "messages-sprintstateresponse-stories",
+   "messages-sprintstateresponse-syncedat",
+   "messages-runsummary",
+   "messages-runsummary-id",
+   "messages-runsummary-tester",
+   "messages-runsummary-finishedat",
+   "messages-runsummary-outcome",
+   "messages-runsummary-currentdefinition",
+   "messages-scenariostatus",
+   "messages-scenariostatus-orgid",
+   "messages-scenariostatus-title",
+   "messages-scenariostatus-path",
+   "messages-scenariostatus-taskid",
+   "messages-scenariostatus-state",
+   "messages-scenariostatus-latestrun",
+   "messages-scenariostatus-opennotes",
+   "messages-storytesting",
+   "messages-storytesting-orgid",
+   "messages-storytesting-title",
+   "messages-storytesting-state",
+   "messages-storytesting-path",
+   "messages-storytesting-campaign",
+   "messages-storytesting-opennotes",
+   "messages-storytesting-scenarios",
+   "messages-testingresponse",
+   "messages-testingresponse-sprint",
+   "messages-testingresponse-stories",
+   "messages-testingresponse-syncedat",
+   "messages-getrunrequest",
+   "messages-getrunrequest-environment",
+   "messages-getrunrequest-run",
+   "messages-runfinish",
+   "messages-runfinish-at",
+   "messages-runfinish-outcome",
+   "messages-stepresult",
+   "messages-stepresult-ord",
+   "messages-stepresult-title",
+   "messages-stepresult-body",
+   "messages-stepresult-outcome",
+   "messages-stepresult-notes",
+   "messages-getrunresponse",
+   "messages-getrunresponse-id",
+   "messages-getrunresponse-campaign",
+   "messages-getrunresponse-scenarioid",
+   "messages-getrunresponse-tester",
+   "messages-getrunresponse-definition",
+   "messages-getrunresponse-startedat",
+   "messages-getrunresponse-finished",
+   "messages-getrunresponse-steps",
+   "messages-listnotesrequest",
+   "messages-listnotesrequest-environment",
+   "messages-listnotesrequest-campaign",
+   "messages-noteaddress",
+   "messages-noteaddress-by",
+   "messages-noteaddress-at",
+   "messages-noteaddress-reply",
+   "messages-campaignnote",
+   "messages-campaignnote-id",
+   "messages-campaignnote-scenarioid",
+   "messages-campaignnote-stepord",
+   "messages-campaignnote-kind",
+   "messages-campaignnote-text",
+   "messages-campaignnote-author",
+   "messages-campaignnote-createdat",
+   "messages-campaignnote-addressed",
+   "messages-listnotesresponse",
+   "messages-listnotesresponse-notes",
+   "physical-space",
+   "notes",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "target": {
+     "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+     "anchor": "",
+     "title": "Task: Serve the documents over HTTP"
+    }
+   },
+   {
+    "written": "id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0",
+    "target": {
+     "org_id": "277ECB9A-5B6A-4235-9207-D5EC3AB816C0",
+     "anchor": "",
+     "title": "compass.http"
+    }
+   },
+   {
+    "written": "id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "target": {
+     "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+     "anchor": "",
+     "title": "Design: the document service"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "277ECB9A-5B6A-4235-9207-D5EC3AB816C0",
+    "title": "compass.http",
+    "type": "component",
+    "description": "compass's document service: the HTTP routes and MCP tools over the corpus, the sprint and the test campaigns, generated from operation models. Its messages and their JSON codecs are generated; its routes and tools are not yet.",
+    "path": "projects/compass.http/modeling/component_overview.org",
+    "tags": [
+     "service",
+     "http",
+     "mcp",
+     "component"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "models",
+   "text": "compass.http.testing_queries"
+  }
+ ]
+}

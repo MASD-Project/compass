@@ -1,0 +1,291 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+   "title": "Story: Gate the Zettelkasten",
+   "type": "story",
+   "description": "Encode the Zettelkasten rules as gates and graph reports over the documentation, with limits measured per document type.",
+   "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/story.org",
+   "tags": [
+    "zettelkasten",
+    "docs",
+    "gates",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-16"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 889AD819-48C4-4082-82B3-69268706B6A3\n:END:\n#+title: Story: Gate the Zettelkasten\n#+description: Encode the Zettelkasten rules as gates and graph reports over the documentation, with limits measured per document type.\n#+type: story\n#+level: s2\n#+filetags: :zettelkasten:docs:gates:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nThe mechanical Zettelkasten rules are gates, the structural ones are graph reports, and every limit is measured from the corpus per document type.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | BACKLOG                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Not yet started.                       |\n| Waiting on    | Nothing.                               |\n| Next          | Break the story into tasks.            |\n| Last touched  | 2026-11-16                               |\n\n* Acceptance\n\n- Rules from Luhmann, Ahrens, Matuschak and zettelkasten.de that our zettelkasten page lacks are recorded there.\n- Words, sections, inbound and outbound links are measured per document type over the ORE Studio corpus.\n- Gates cover orphans, dead ends, missing back-links, size, bare See also links, see-also-only pages, structure note shape, aside sections and broken links, with ratchet mode.\n- Reports cover clusters without a structure note, untagged hubs, islands, load-bearing pages, possible duplicates and pages with no link outside their cluster.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:A4104AE8-71F2-4709-984F-4AEFFB237693][Read up on Zettelkasten]] | BACKLOG | | | Read Luhmann, Ahrens, Matuschak and zettelkasten.de and record the rules our page lacks. |\n| [[id:4D67CFBC-99B5-443B-8821-4358784541F1][Measure documents per type]] | BACKLOG | | | Measure size and link distributions per document type and set limits at a percentile. |\n| [[id:8409AB43-EEAA-4FD7-A185-77FDA07AEB14][Ship the Zettelkasten gates]] | BACKLOG | | | Implement the mechanical rules as check codecs with ratchet mode. |\n| [[id:5CE6BD7D-3EB5-471E-9A44-A323C7CB234A][Report on graph health]] | BACKLOG | | | Report clusters, hubs, islands, centrality, duplicates and cross-cluster links. |\n\n* Decisions\n\n* Out of scope\n\n-\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "tasks",
+   "decisions",
+   "out-of-scope"
+  ],
+  "links": [
+   {
+    "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "target": {
+     "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+     "anchor": "",
+     "title": "Sprint 1"
+    }
+   },
+   {
+    "written": "id:A4104AE8-71F2-4709-984F-4AEFFB237693",
+    "target": {
+     "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+     "anchor": "",
+     "title": "Task: Read up on Zettelkasten"
+    }
+   },
+   {
+    "written": "id:4D67CFBC-99B5-443B-8821-4358784541F1",
+    "target": {
+     "org_id": "4D67CFBC-99B5-443B-8821-4358784541F1",
+     "anchor": "",
+     "title": "Task: Measure documents per type"
+    }
+   },
+   {
+    "written": "id:8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+    "target": {
+     "org_id": "8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+     "anchor": "",
+     "title": "Task: Ship the Zettelkasten gates"
+    }
+   },
+   {
+    "written": "id:5CE6BD7D-3EB5-471E-9A44-A323C7CB234A",
+    "target": {
+     "org_id": "5CE6BD7D-3EB5-471E-9A44-A323C7CB234A",
+     "anchor": "",
+     "title": "Task: Report on graph health"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "dependencies",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "4D67CFBC-99B5-443B-8821-4358784541F1",
+    "title": "Task: Measure documents per type",
+    "type": "task",
+    "description": "Measure size and link distributions per document type and set limits at a percentile.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_measure_documents_per_type.org",
+    "tags": [
+     "gate_the_zettelkasten",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "4D67CFBC-99B5-443B-8821-4358784541F1",
+    "title": "Task: Measure documents per type",
+    "type": "task",
+    "description": "Measure size and link distributions per document type and set limits at a percentile.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_measure_documents_per_type.org",
+    "tags": [
+     "gate_the_zettelkasten",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+    "title": "Task: Read up on Zettelkasten",
+    "type": "task",
+    "description": "Read Luhmann, Ahrens, Matuschak and zettelkasten.de and record the rules our page lacks.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_read_up_on_zettelkasten.org",
+    "tags": [
+     "gate_the_zettelkasten",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+    "title": "Task: Read up on Zettelkasten",
+    "type": "task",
+    "description": "Read Luhmann, Ahrens, Matuschak and zettelkasten.de and record the rules our page lacks.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_read_up_on_zettelkasten.org",
+    "tags": [
+     "gate_the_zettelkasten",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "5CE6BD7D-3EB5-471E-9A44-A323C7CB234A",
+    "title": "Task: Report on graph health",
+    "type": "task",
+    "description": "Report clusters, hubs, islands, centrality, duplicates and cross-cluster links.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_report_on_graph_health.org",
+    "tags": [
+     "gate_the_zettelkasten",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "5CE6BD7D-3EB5-471E-9A44-A323C7CB234A",
+    "title": "Task: Report on graph health",
+    "type": "task",
+    "description": "Report clusters, hubs, islands, centrality, duplicates and cross-cluster links.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_report_on_graph_health.org",
+    "tags": [
+     "gate_the_zettelkasten",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+    "title": "Task: Ship the Zettelkasten gates",
+    "type": "task",
+    "description": "Implement the mechanical rules as check codecs with ratchet mode.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_ship_the_zettelkasten_gates.org",
+    "tags": [
+     "gate_the_zettelkasten",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+    "title": "Task: Ship the Zettelkasten gates",
+    "type": "task",
+    "description": "Implement the mechanical rules as check codecs with ratchet mode.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_ship_the_zettelkasten_gates.org",
+    "tags": [
+     "gate_the_zettelkasten",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "1A7DC6A9-F461-47A6-A585-34F946AD70F5",
+    "title": "Story: Retire legacy tooling",
+    "type": "story",
+    "description": "Remove each piece of legacy tooling, in this repository and in ORE Studio, once compass-ng does its job: the targets, what replaces each, and when it can go.",
+    "path": "doc/agile/versions/v0/sprint_01/retire_legacy_tooling/story.org",
+    "tags": [
+     "legacy",
+     "tooling",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "targets-ore-studio",
+   "text": "Gate the Zettelkasten"
+  },
+  {
+   "document": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "title": "Sprint 1",
+    "type": "sprint",
+    "description": "Sprint 1 -- establish the project shape, measure ORE Studio's codegen and gates, and hold the Version 0 stories.",
+    "path": "doc/agile/versions/v0/sprint_01/sprint.org",
+    "tags": [
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "stories-product",
+   "text": "Gate the Zettelkasten"
+  }
+ ]
+}

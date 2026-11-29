@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+  PROTOTYPE. Throwaway. Snapshots of a running compass, no backend, no build step.
+
+  "Shell and reader": compass.web's shell, a search screen in the style of a web
+  search engine, and a document view that renders compass's org in the browser
+  with uniorg from the response the design note proposes. States switch from the
+  bar at the foot of the page and from the address.
+-->
+<title>compass · Shell and reader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="brand-mark"></span>compass</div>
+  <label class="env">
+    <span class="micro">Environment</span>
+    <select id="env" aria-label="Environment"></select>
+  </label>
+  <span class="synced faint" id="synced"></span>
+</header>
+
+<nav class="rail" aria-label="Main" id="rail"></nav>
+
+<main id="pane"></main>
+
+<footer class="proto-bar" id="proto-bar"></footer>
+
+<script src="vendor/uniorg.js"></script>
+<script src="prototype.js"></script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+{
+ "query": "MCP conformance runner",
+ "type": "",
+ "answer": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "7D735EA4-CF09-4013-8671-FEABFC1D3121",
+    "title": "How do I register compass's MCP with Claude Code?",
+    "type": "recipe",
+    "description": "Run compass serve on this machine and add its /mcp endpoint to Claude Code as an HTTP MCP server, so an agent searches the documents and reads the sprint through compass's tools.",
+    "path": "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org",
+    "heading_path": [
+     "Tested by"
+    ],
+    "anchor": "tested-by",
+    "snippet": "compass.http.tests \"[<b>mcp</b>]\"= tests the\ntransport in CI, and runs the official <b>MCP</b> <b>conformance</b> <b>runner</b> against",
+    "rank": 0.005263158
+   },
+   {
+    "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+    "title": "Task: Serve MCP",
+    "type": "task",
+    "description": "Answer MCP at /mcp with compass's own Streamable HTTP transport, written to ORE Studio's design, one tool per route over the same query layer as HTTP, passing the MCP conformance runner.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "behaviour table, and a test in\n  =compass.serve.tests= runs the official <b>MCP</b> <b>conformance</b> <b>runner</b> on every\n  server scenario =/mcp= serves and passes; CI fetches the <b>runner</b> ... session is owned by its subject and actor; locally the actor is =<b>mcp</b>:=\n  and the client's name from =initialize=.\n- A request without a view",
+    "rank": 0.0014761138
+   },
+   {
+    "org_id": "A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+    "title": "Task: Converge the HTTP and MCP service templates with ORE Studio",
+    "type": "task",
+    "description": "Once compass and ORE Studio stabilise, diff compass's copied HTTP, MCP and JSON codec families against ORE Studio's files, settle each difference as a parameter or a fix, and offer the families in compass's MASD library for ORE Studio to opt into.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_converge_the_http_and_mcp_service_with_ore_studio.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "compared against the design's\n  behaviour table and the <b>MCP</b> <b>conformance</b> <b>runner</b>, and one is kept or the two\n  are reconciled.\n- The families are offered",
+    "rank": 0.0014705883
+   },
+   {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+    "type": "design",
+    "description": "How compass's HTTP and MCP service matches the one ORE Studio is building on ores.http without waiting on it: ORE Studio's route and catalogue machinery and JSON codec copied into compass's MASD templates now, compass's own MCP transport written to ORE Studio's design, compass's tools and caller, where compass's copy diverges, and the proposals to ORE Studio that compass does not depend on.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+    "heading_path": [
+     "1. The MCP transport and the route machinery",
+     "What compass copies, writes and leaves"
+    ],
+    "anchor": "1-the-mcp-transport-and-the-route-machinery-what-compass-copies-writes-and-leaves",
+    "snippet": "codec runtime (section 5) | A generated test that runs the official <b>MCP</b> <b>conformance</b> <b>runner</b> | The six-eyes hold, its replay and the agent call",
+    "rank": 0.0007751938
+   },
+   {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+    "type": "design",
+    "description": "How compass's HTTP and MCP service matches the one ORE Studio is building on ores.http without waiting on it: ORE Studio's route and catalogue machinery and JSON codec copied into compass's MASD templates now, compass's own MCP transport written to ORE Studio's design, compass's tools and caller, where compass's copy diverges, and the proposals to ORE Studio that compass does not depend on.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+    "heading_path": [
+     "1. The MCP transport and the route machinery",
+     "What ORE Studio does"
+    ],
+    "anchor": "1-the-mcp-transport-and-the-route-machinery-what-ore-studio-does",
+    "snippet": "held and recorded as its own route (=domain/route.hpp=) |\n| Bar | The official <b>MCP</b> <b>conformance</b> <b>runner</b> passes for what is implemented (=task_serve_the_mcp_transport_on_ores_http.org=) |\n\nThe route machinery it stands",
+    "rank": 0.0003448276
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Tasks"
+    ],
+    "anchor": "tasks",
+    "snippet": "route over the same query layer as HTTP, passing the <b>MCP</b> <b>conformance</b> <b>runner</b>. |\n| Show what needs testing | DONE | 2026-11-22 | 2026-11-22 | Derive",
+    "rank": 0.00030959753
+   },
+   {
+    "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+    "title": "Task: Serve MCP",
+    "type": "task",
+    "description": "Answer MCP at /mcp with compass's own Streamable HTTP transport, written to ORE Studio's design, one tool per route over the same query layer as HTTP, passing the MCP conformance runner.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org",
+    "heading_path": [
+     "Measurements"
+    ],
+    "anchor": "measurements",
+    "snippet": "that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Official <b>MCP</b> <b>conformance</b> <b>runner</b>, the scenarios compass implements | server-initialize 1/1, ping 1/1, tools-list ... evidence/mcp_injected_faults.txt= | =33b81485= |\n| =compass.serve.tests \"[<b>mcp</b>]\"= | 30 test cases, 372 assertions, the <b>conformance</b> <b>runner</b> included | =compass.serve.tests \"[<b>mcp</b>]\"= | =33b81485= |\n| Full suite | 1971 of 1971 pass | =ctest --preset linux",
+    "rank": 0.00025724465
+   },
+   {
+    "org_id": "58BCC011-F984-4DAA-B054-F3692C529F38",
+    "title": "masd.cpp.http-service",
+    "type": "facet",
+    "description": "The HTTP route runtime, ORE Studio's route, route catalogue, router, route builder with its start-up gates and typed bodies copied into the MASD library, with compass's own caller, binding runtime and MCP transport, rendered into the component that switches it on. Off unless a component's model switches it on.",
+    "path": "share/masd/templates/masd.cpp.http-service.org",
+    "heading_path": [
+     "The masd.cpp.http-service facet"
+    ],
+    "anchor": "the-masd-cpp-http-service-facet",
+    "snippet": "answered by =net::answer= as =api_error= | compass's own |\n| The <b>MCP</b> transport | Uncommitted work in progress in =ores.http.api/mcp= | =mcp/endpoint=, =mcp/session_registry= and =mcp/tools=, written ... alignment design's behaviour table | Separate code, one bar: the <b>conformance</b> <b>runner</b> |\n| <b>MCP</b>'s tools | Five catalogue tools | =mcp/route_tools=: one direct tool per route, through",
+    "rank": 0.00019494329
+   },
+   {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+    "type": "design",
+    "description": "How compass's HTTP and MCP service matches the one ORE Studio is building on ores.http without waiting on it: ORE Studio's route and catalogue machinery and JSON codec copied into compass's MASD templates now, compass's own MCP transport written to ORE Studio's design, compass's tools and caller, where compass's copy diverges, and the proposals to ORE Studio that compass does not depend on.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+    "heading_path": [
+     "1. The MCP transport and the route machinery",
+     "What changes in compass"
+    ],
+    "anchor": "1-the-mcp-transport-and-the-route-machinery-what-changes-in-compass",
+    "snippet": "hand-written =/mcp= dispatcher.\n- Serve <b>MCP</b> writes compass's\n  transport to the behaviour table and passes the <b>conformance</b> <b>runner</b>",
+    "rank": 0.00013227513
+   },
+   {
+    "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+    "title": "Task: Serve MCP",
+    "type": "task",
+    "description": "Answer MCP at /mcp with compass's own Streamable HTTP transport, written to ORE Studio's design, one tool per route over the same query layer as HTTP, passing the MCP conformance runner.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org",
+    "heading_path": [
+     "Status"
+    ],
+    "anchor": "status",
+    "snippet": "| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent",
+    "rank": 0.00012870014
+   }
+  ],
+  "total": 18,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "A44C3E33-9DFB-4944-B11E-0D68857660F6",
+   "title": "Sprint charts crash when the sprint window has no merged PRs",
+   "type": "capture",
+   "description": "compass sprint charts, and so compass release-notes charts, stops with a Python traceback when no PR merged in the sprint window, because gnuplot refuses to plot the empty PR cycle file.",
+   "path": "doc/agile/product_backlog/inbox/sprint_charts_crash_with_no_merged_prs.org",
+   "tags": [
+    "capture",
+    "agile",
+    "charts",
+    "bug"
+   ],
+   "updated": "2026-11-19"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: A44C3E33-9DFB-4944-B11E-0D68857660F6\n:END:\n#+title: Sprint charts crash when the sprint window has no merged PRs\n#+description: compass sprint charts, and so compass release-notes charts, stops with a Python traceback when no PR merged in the sprint window, because gnuplot refuses to plot the empty PR cycle file.\n#+type: capture\n#+level: cross\n#+filetags: :capture:agile:charts:bug:\n#+created: 2026-11-19\n#+updated: 2026-11-19\n\nThis page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.\n\n* What\n\n=compass sprint charts= writes =pr_cycle_times.csv= with a header and\nno rows when no PR merged in the sprint window, and\n=scripts/sprint_pr_cycle.gnuplot= then fails with \"x range is\ninvalid\". =cmd_sprint_charts= runs each script with\n=subprocess.check_call=, so the failure surfaces as a Python\ntraceback and the stories-done chart is never rendered. Seen on\nsprint 1 while it was open: with no =End= the window is the first\nseven days from =Start=, and no PR merged in them. Fix: skip a chart\nwhose input has no data rows, saying so, and render the rest.\n\n* Why\n\n=compass release-notes charts= delegates to this command, so an\nempty window stops the release-notes pipeline with a traceback\ninstead of a message.\n\n* References\n\n- =projects/compass.legacy/src/compass.py=, =cmd_sprint_charts=.\n- =scripts/sprint_pr_cycle.gnuplot=, tangled from\n  =doc/agile/sprint_charts.org=.\n\n* See also\n\n-\n",
+  "anchors": [
+   "what",
+   "why",
+   "references",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+     "title": "Glossary"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+    "title": "Task: Generate release notes as ORE Studio does",
+    "type": "task",
+    "description": "Port ORE Studio's release-notes pipeline (create, charts, export, commit, draft) to compass: collect the merged PRs, render the sprint's release notes from its stories, export them to Markdown and open a draft GitHub release from a signed tag.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "notes-found-on-the-way",
+   "text": "Sprint charts crash when the sprint window has no merged PRs"
+  }
+ ]
+}

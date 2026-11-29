@@ -1,0 +1,126 @@
+{
+ "query": "Typesense",
+ "type": "story",
+ "answer": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "heading_path": [
+     "Tasks"
+    ],
+    "anchor": "tasks",
+    "snippet": "| Task | State | Start | End | Description",
+    "rank": 0.1
+   },
+   {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page documents a story",
+    "rank": 0.05882353
+   },
+   {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "heading_path": [
+     "Decisions"
+    ],
+    "anchor": "decisions",
+    "snippet": "serves search to\n  every client from compass's PostgreSQL database, so no <b>Typesense</b> server is\n  needed",
+    "rank": 0.052380953
+   },
+   {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "heading_path": [
+     "Out of scope"
+    ],
+    "anchor": "out-of-scope",
+    "snippet": "serverless, so agents\n  and CI need no running service.\n- Hosting a public <b>Typesense</b> instance",
+    "rank": 0.052380953
+   },
+   {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "heading_path": [
+     "Goal"
+    ],
+    "anchor": "goal",
+    "snippet": "exported HTML site, and any other client, searches the documents through a\n<b>Typesense</b> server with typo tolerance, facets and optionally semantic search,\nfed from",
+    "rank": 0.045833334
+   },
+   {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "heading_path": [
+     "Status"
+    ],
+    "anchor": "status",
+    "snippet": "| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | ABANDONED |\n| Parent",
+    "rank": 0.03448276
+   },
+   {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "compass exports its search index as <b>Typesense</b> documents with a schema for\n  title, heading path, type, tags, state, sprint, body and link, and pushes\n  only ... last push.\n- The exported HTML site has a search box that queries <b>Typesense</b> and facets\n  by type, tags and state.\n- A recorded evaluation compares <b>Typesense</b>",
+    "rank": 0.025
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Decisions"
+    ],
+    "anchor": "decisions",
+    "snippet": "developer, and the result goes through a pull request.\n- Serve search with <b>Typesense</b> is abandoned; PostgreSQL's text search serves\n  every client.\n- Search the documents",
+    "rank": 0.00083333335
+   },
+   {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "heading_path": [
+     "Related captures"
+    ],
+    "anchor": "related-captures",
+    "snippet": "clusters, hubs, islands, centrality.\n- Search the documents (ABANDONED) and Serve search with <b>Typesense</b>\n  (ABANDONED): search is the service's, in PostgreSQL.\n- Export HTML identical",
+    "rank": 0.0002688172
+   }
+  ],
+  "total": 9,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

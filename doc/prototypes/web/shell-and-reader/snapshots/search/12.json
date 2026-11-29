@@ -1,0 +1,139 @@
+{
+ "query": "component architecture",
+ "type": "",
+ "answer": "projects/modeling/component_architecture.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+    "title": "Component architecture",
+    "type": "knowledge",
+    "description": "Ground-truth reference for compass-ng's component directory layout, naming, parts and facets. Adapted from ORE Studio's component architecture.",
+    "path": "projects/modeling/component_architecture.org",
+    "heading_path": [
+     "Modeling directory"
+    ],
+    "anchor": "modeling-directory",
+    "snippet": "=modeling/= is not a CMake",
+    "rank": 0.067424245
+   },
+   {
+    "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+    "title": "Component architecture",
+    "type": "knowledge",
+    "description": "Ground-truth reference for compass-ng's component directory layout, naming, parts and facets. Adapted from ORE Studio's component architecture.",
+    "path": "projects/modeling/component_architecture.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This is the ground-truth",
+    "rank": 0.04628099
+   },
+   {
+    "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+    "title": "Component architecture",
+    "type": "knowledge",
+    "description": "Ground-truth reference for compass-ng's component directory layout, naming, parts and facets. Adapted from ORE Studio's component architecture.",
+    "path": "projects/modeling/component_architecture.org",
+    "heading_path": [
+     "Component meta-model"
+    ],
+    "anchor": "component-meta-model",
+    "snippet": "#+begin_example\nprojects/compass.store/\n├── CMakeLists.txt\n├── include/compass.store",
+    "rank": 0.037414964
+   },
+   {
+    "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+    "title": "Component architecture",
+    "type": "knowledge",
+    "description": "Ground-truth reference for compass-ng's component directory layout, naming, parts and facets. Adapted from ORE Studio's component architecture.",
+    "path": "projects/modeling/component_architecture.org",
+    "heading_path": [
+     "Naming"
+    ],
+    "anchor": "naming",
+    "snippet": "| Thing               | Pattern                            | Example                        |\n|---------------------+------------------------------------+--------------------------------|\n| <b>Component</b> directory",
+    "rank": 0.02410148
+   },
+   {
+    "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+    "title": "Component architecture",
+    "type": "knowledge",
+    "description": "Ground-truth reference for compass-ng's component directory layout, naming, parts and facets. Adapted from ORE Studio's component architecture.",
+    "path": "projects/modeling/component_architecture.org",
+    "heading_path": [
+     "MASD vocabulary"
+    ],
+    "anchor": "masd-vocabulary",
+    "snippet": "From MASD's physical space",
+    "rank": 0.019153802
+   },
+   {
+    "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+    "title": "Component architecture",
+    "type": "knowledge",
+    "description": "Ground-truth reference for compass-ng's component directory layout, naming, parts and facets. Adapted from ORE Studio's component architecture.",
+    "path": "projects/modeling/component_architecture.org",
+    "heading_path": [
+     "Facets"
+    ],
+    "anchor": "facets",
+    "snippet": "Facets sit directly under =include",
+    "rank": 0.017295428
+   },
+   {
+    "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+    "title": "Component architecture",
+    "type": "knowledge",
+    "description": "Ground-truth reference for compass-ng's component directory layout, naming, parts and facets. Adapted from ORE Studio's component architecture.",
+    "path": "projects/modeling/component_architecture.org",
+    "heading_path": [
+     "Data-oriented conventions"
+    ],
+    "anchor": "data-oriented-conventions",
+    "snippet": "These are the compass-ng",
+    "rank": 0.015384615
+   },
+   {
+    "org_id": "9E427AF2-7CFB-4C12-9827-C8DF55681BBD",
+    "title": "Create a new component",
+    "type": "runbook",
+    "description": "Scaffold a new compass-ng component with api/core/service split, CMake wiring, component overview, and stub tests.",
+    "path": "doc/llm/runbooks/create_a_new_component/runbook.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "<b>Component</b> <b>architecture</b> — api/core/service split.\n- Runbooks catalogue — all runbooks",
+    "rank": 0.008333334
+   },
+   {
+    "org_id": "1F522775-710C-4EFE-8317-8354D902816D",
+    "title": "compass.bench",
+    "type": "component",
+    "description": "The frozen benchmark harness. It times reading every tracked file of a git checkout, building its include graph, parsing its C++ and SQL with tree-sitter, parsing its org documents into the compass.org tables, resolving their types, storing them, finding the git blob ID of every file, running the codecs over the loaded corpus, loading the codegen models and rendering their templates.",
+    "path": "projects/compass.bench/modeling/component_overview.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "<b>Component</b> <b>architecture</b> --- layout,\n  naming and facets.\n- Measure the baseline --- the story\n  that commissioned the harness",
+    "rank": 0.0076923077
+   },
+   {
+    "org_id": "CCF4B5C4-0570-4D51-9BCC-0EC7EF427E07",
+    "title": "compass.env",
+    "type": "component",
+    "description": "A project's uncommitted environment file: its format read from a check document, its generation from inputs and the existing file, its versions and its staleness, and the env_format codec that holds every new variable to a new version.",
+    "path": "projects/compass.env/modeling/component_overview.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "<b>Component</b> <b>architecture</b> --- layout,\n  naming and facets.\n- System Model --- where the\n  domain layer sits",
+    "rank": 0.0076923077
+   }
+  ],
+  "total": 84,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

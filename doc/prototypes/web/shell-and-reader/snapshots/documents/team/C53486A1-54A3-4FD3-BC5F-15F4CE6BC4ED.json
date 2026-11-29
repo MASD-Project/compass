@@ -1,0 +1,256 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "C53486A1-54A3-4FD3-BC5F-15F4CE6BC4ED",
+   "title": "org-roam",
+   "type": "knowledge",
+   "description": "How compass-ng uses org-roam — knowledge graph, id-links, the hacks that make the static site work, and the org-roam-ui integration.",
+   "path": "doc/knowledge/documentation/org_roam.org",
+   "tags": [
+    "org_roam",
+    "documentation",
+    "knowledge",
+    "emacs"
+   ],
+   "updated": "2026-05-28"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: C53486A1-54A3-4FD3-BC5F-15F4CE6BC4ED\n:END:\n#+title: org-roam\n#+description: How compass-ng uses org-roam — knowledge graph, id-links, the hacks that make the static site work, and the org-roam-ui integration.\n#+type: knowledge\n#+level: cross\n#+filetags: :org_roam:documentation:knowledge:emacs:\n#+created: 2026-05-28\n#+updated: 2026-05-28\n\n* Summary\n\n[[https://www.orgroam.com/][org-roam]] is an [[id:DF6F1D17-2199-472C-868E-1E50D0887AAD][Emacs]] package that implements a [[id:E3B70401-5142-4ACC-A61F-1BBF19F8470F][Zettelkasten]]-style\nknowledge graph over plain =.org= files, maintaining a SQLite database of\nnodes, tags, and links. compass-ng uses org-roam as the backbone of its\nentire documentation system: every =.org= file in the repo is a node in the\ngraph, cross-document references use =[[id:UUID][Title]]= links that survive\nfile renames, and the graph is published as an interactive visualisation\nalongside the static documentation site. To make this work in a CI/batch\ncontext (no user home directory, no interactive Emacs), several non-obvious\nworkarounds are required; they are described below.\n\n* Detail\n\n** What org-roam does\n\norg-roam indexes every =.org= file under =org-roam-directory= into a SQLite\ndatabase (=.org-roam.db=). Each file that carries a =:ID:= property in its\n=:PROPERTIES:= drawer becomes a /node/ in the graph; headings can also be\nnodes. The database records the UUID, title, tags (from =#+filetags:=),\nand outgoing links of every node. This gives three things:\n\n1. *Id-link navigation* — =[[id:UUID][Title]]= links resolve to the right\n   file and heading regardless of where either file is located in the\n   directory tree.\n2. *Back-links* — org-roam knows which nodes link /to/ a given node,\n   enabling the =org-roam-buffer= to show incoming references for any open\n   file.\n3. *Graph export* — the link and tag tables in the SQLite database can be\n   exported to JSON and rendered as an interactive force-directed graph via\n   [[https://github.com/org-roam/org-roam-ui][org-roam-ui]].\n\n** How we use it\n\nEvery document in [[proj:doc][=doc/=]] and every component overview in =projects/*/modeling/=\nis an org-roam node. The compass-ng conventions layer on top of org-roam:\nthe =#+type:= and =#+level:= frontmatter fields are ORE\nStudio conventions, not org-roam fields, but org-roam indexes them as\ndocument properties and =compass= queries them via the same SQLite database.\nThe full documentation graph is therefore traversable both by an interactive\nEmacs developer (via =org-roam-buffer= and =org-roam-node-find=) and by the\nLLM toolchain (via =compass search/show/list=).\n\n** The knowledge graph \"hacks\"\n\nMaking org-roam work in a reproducible batch build required several departures\nfrom the standard interactive setup. These are sometimes called \"hacks\"\nbecause they bypass assumptions baked into the org-roam ecosystem:\n\n*** Repo-root org-id locations file\n\nStandard org-roam stores the id-to-file mapping in\n=~/.emacs.d/.org-id-locations=. In batch mode (CI runner, colleague's\nmachine) that file either does not exist or maps a different checkout path.\nThe site build script sets:\n\n#+begin_src emacs-lisp\n(setq org-id-locations-file (expand-file-name \"./.org-id-locations-file\"))\n(org-id-update-id-locations (directory-files-recursively \".\" \"\\\\.org$\"))\n#+end_src\n\nThis writes a fresh =.org-id-locations-file= at the repo root on every\nbuild, derived entirely from the files in the working tree. The file is\n=.gitignore=d (it's machine-specific absolute paths) but is always\nregenerated before =org-publish-all= so every =[[id:UUID]]= link resolves.\nThe recursive scan covers the entire repo root; [[proj:build][=build/=]], =.git/=, and\n[[proj:vcpkg][=vcpkg/=]] directories rarely contain =.org= files so the scan is fast in\npractice. The subsequent =org-roam-db-sync= step applies its own\n=org-roam-file-exclude-regexp= to keep build artefacts out of the database.\n\n*** Advice on =org-html-headline= for id-link anchors\n\nOrg's HTML exporter rewrites =[[id:UUID]]= links to =href=\"#ID-UUID\"= in\nthe output HTML, but does not automatically add a corresponding\n=id=\"ID-UUID\"= attribute to the target heading. Browsers therefore cannot\nscroll to the target. The site build advises =org-html-headline= to prepend\nan empty anchor to every heading that carries an =:ID:= property:\n\n#+begin_src emacs-lisp\n(defun ores/org-html-headline-id-anchor (orig-fun headline contents info)\n  (let ((rendered (funcall orig-fun headline contents info))\n        (uuid (org-element-property :ID headline)))\n    (if (and rendered uuid)\n        (concat (format \"<a id=\\\"ID-%s\\\" class=\\\"id-anchor\\\"></a>\\n\" uuid)\n                rendered)\n      rendered)))\n(advice-add 'org-html-headline :around #'ores/org-html-headline-id-anchor)\n#+end_src\n\nThe idea for this fix was adapted from community discussion in the org-roam\nforums and the [[https://github.com/cunene/emacs-config][cunene emacs config]].\n\n*** Batch SQLite graph export (no full org-roam load)\n\nThe org-roam-ui graph visualisation requires a JSON file (=graphdata.json=)\ndescribing every node and link in the database. Generating this normally\nrequires a fully initialised org-roam session, which is expensive and\nfragile in batch mode. =ores-org-roam-export.el= instead reads the SQLite\ndatabase directly using Emacs 29+'s built-in =sqlite-open= support —\nwithout loading =org-roam= itself — and emits the JSON in org-roam-ui's\nexpected format. This code was originally lifted from the\n[[https://github.com/cunene/emacs-config][cunene emacs config]] and adapted\nto run as a standalone script. The approach works because the database schema\nis stable across org-roam minor versions.\n\n*** Pre-built org-roam-ui static bundle\n\norg-roam-ui is a React application that must be compiled from source.\nChecking a compiled build into [[proj:external/org-roam-ui][=external/org-roam-ui=]] avoids needing\nNode.js or npm on the CI runner. The site build copies this pre-built bundle\nto the =graph/= subdirectory of the site output (see the =deploy_site= row\nin [[id:DF6F1D17-2199-472C-868E-1E50D0887AAD][Emacs]] for the full output path), patches the graph page's =<head>= to\ninclude the compass-ng stylesheet and nav bar, and writes the generated\n=graphdata.json= alongside it.\n\n*** Link types: id, file, proj\n\nWhich link type to use depends on whether the target is published by\nthe site build:\n\n- =[[id:UUID]]= :: the default for any org document in the graph —\n  resolves locally, in the graph, and on the published site.\n- =[[file:path]]= :: only for targets the site build publishes as-is:\n  org documents (exported to =.html=) and attachments matching the\n  publish components — images (=png=, =jpe?g=, =gif=, =svg=), =css=\n  and =pdf=. Inline images must use =file:= to render as =<img>=.\n- =[[proj:path/from/repo/root]]= :: everything else — source files,\n  JSON, scripts, Markdown, directories. The site build does not copy\n  these, so a =file:= link 404s on the published site; =proj:= links\n  export to GitHub blob URLs instead (=ores-build-site.el= defines\n  the type). Locally they do not resolve — that is the accepted\n  trade-off.\n\n* See also\n\n- [[https://www.orgroam.com/manual.html][org-roam manual]] — full reference for org-roam commands, configuration, and concepts.\n- [[id:E3B70401-5142-4ACC-A61F-1BBF19F8470F][Zettelkasten]] — the note-taking method that motivates the id-link graph structure.\n- [[id:DF6F1D17-2199-472C-868E-1E50D0887AAD][Emacs]] — the editor that hosts org-roam and drives all documentation builds.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.lisp]] — the =ores-org-roam-export.el= source and all other Emacs Lisp modules.\n",
+  "anchors": [
+   "summary",
+   "detail",
+   "detail-what-org-roam-does",
+   "detail-how-we-use-it",
+   "detail-the-knowledge-graph-hacks",
+   "detail-the-knowledge-graph-hacks-repo-root-org-id-locations-file",
+   "detail-the-knowledge-graph-hacks-advice-on-org-html-headline-for-id-link-anchors",
+   "detail-the-knowledge-graph-hacks-batch-sqlite-graph-export-no-full-org-roam-load",
+   "detail-the-knowledge-graph-hacks-pre-built-org-roam-ui-static-bundle",
+   "detail-the-knowledge-graph-hacks-link-types-id-file-proj",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:DF6F1D17-2199-472C-868E-1E50D0887AAD",
+    "target": {
+     "org_id": "DF6F1D17-2199-472C-868E-1E50D0887AAD",
+     "anchor": "",
+     "title": "Emacs"
+    }
+   },
+   {
+    "written": "id:E3B70401-5142-4ACC-A61F-1BBF19F8470F",
+    "target": {
+     "org_id": "E3B70401-5142-4ACC-A61F-1BBF19F8470F",
+     "anchor": "",
+     "title": "Zettelkasten"
+    }
+   },
+   {
+    "written": "id:UUID",
+    "target": null
+   },
+   {
+    "written": "proj:doc",
+    "target": null
+   },
+   {
+    "written": "proj:build",
+    "target": null
+   },
+   {
+    "written": "proj:vcpkg",
+    "target": null
+   },
+   {
+    "written": "proj:external/org-roam-ui",
+    "target": null
+   },
+   {
+    "written": "file:path",
+    "target": null
+   },
+   {
+    "written": "proj:path/from/repo/root",
+    "target": null
+   },
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "org-roam"
+  },
+  {
+   "document": {
+    "org_id": "DF6F1D17-2199-472C-868E-1E50D0887AAD",
+    "title": "Emacs",
+    "type": "knowledge",
+    "description": "Emacs as used in compass-ng — editor overview, developer setup, and the build targets that Emacs drives.",
+    "path": "doc/knowledge/documentation/emacs.org",
+    "tags": [
+     "emacs",
+     "tooling",
+     "documentation",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "detail-overview-of-emacs",
+   "text": "org-roam"
+  },
+  {
+   "document": {
+    "org_id": "DF6F1D17-2199-472C-868E-1E50D0887AAD",
+    "title": "Emacs",
+    "type": "knowledge",
+    "description": "Emacs as used in compass-ng — editor overview, developer setup, and the build targets that Emacs drives.",
+    "path": "doc/knowledge/documentation/emacs.org",
+    "tags": [
+     "emacs",
+     "tooling",
+     "documentation",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "see-also",
+   "text": "org-roam"
+  },
+  {
+   "document": {
+    "org_id": "E3B70401-5142-4ACC-A61F-1BBF19F8470F",
+    "title": "Zettelkasten",
+    "type": "knowledge",
+    "description": "The Zettelkasten note-taking method — atomic notes, unique identifiers, and emergent structure — as applied to the compass-ng knowledge graph.",
+    "path": "doc/knowledge/documentation/zettelkasten.org",
+    "tags": [
+     "zettelkasten",
+     "documentation",
+     "knowledge",
+     "org_roam"
+    ],
+    "updated": "2026-10-07"
+   },
+   "anchor": "summary",
+   "text": "org-roam"
+  },
+  {
+   "document": {
+    "org_id": "E3B70401-5142-4ACC-A61F-1BBF19F8470F",
+    "title": "Zettelkasten",
+    "type": "knowledge",
+    "description": "The Zettelkasten note-taking method — atomic notes, unique identifiers, and emergent structure — as applied to the compass-ng knowledge graph.",
+    "path": "doc/knowledge/documentation/zettelkasten.org",
+    "tags": [
+     "zettelkasten",
+     "documentation",
+     "knowledge",
+     "org_roam"
+    ],
+    "updated": "2026-10-07"
+   },
+   "anchor": "detail-writing-a-note-choosing-the-connection-is-the-work",
+   "text": "org-roam"
+  },
+  {
+   "document": {
+    "org_id": "E3B70401-5142-4ACC-A61F-1BBF19F8470F",
+    "title": "Zettelkasten",
+    "type": "knowledge",
+    "description": "The Zettelkasten note-taking method — atomic notes, unique identifiers, and emergent structure — as applied to the compass-ng knowledge graph.",
+    "path": "doc/knowledge/documentation/zettelkasten.org",
+    "tags": [
+     "zettelkasten",
+     "documentation",
+     "knowledge",
+     "org_roam"
+    ],
+    "updated": "2026-10-07"
+   },
+   "anchor": "see-also",
+   "text": "org-roam"
+  },
+  {
+   "document": {
+    "org_id": "D4B099D0-FF9B-4029-96ED-6EE77439DF41",
+    "title": "Doc Find",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-doc-find/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "compass"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "org-roam"
+  },
+  {
+   "document": {
+    "org_id": "4A986B6B-1678-453E-8357-C086E78C0698",
+    "title": "Doc Sync Index",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-doc-sync-index/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "compass"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "org-roam"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "",
+   "text": "org-roam"
+  }
+ ]
+}

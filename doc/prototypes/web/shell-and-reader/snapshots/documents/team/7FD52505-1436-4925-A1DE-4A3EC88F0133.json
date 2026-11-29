@@ -1,0 +1,726 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+   "title": "Investigation: How compass generates itself",
+   "type": "investigation",
+   "description": "How compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.",
+   "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org",
+   "tags": [
+    "own_the_masd_meta_model",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 7FD52505-1436-4925-A1DE-4A3EC88F0133\n:END:\n#+title: Investigation: How compass generates itself\n#+description: How compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.\n#+type: investigation\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n\nA point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into how compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.\n\nIt is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.\n\n* Context\n\nThe story [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] asks\ncompass to generate its own code with the generator it already runs on ORE\nStudio. The first pull request of [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]],\n[[https://github.com/MASD-Project/compass/pull/176][#176]], wrote compass's\ndatabase by hand: one migration that creates the schemas =corpus=, =test= and\n=activity= (=projects/compass.db/src/ops/migrations.cpp=), the bookkeeping\nschema =compass=, the row types of =projects/compass.db/include/compass.db/types/=\nand the COPY staging in =src/io/corpus.cpp=. The product owner wants those\ntables, and the HTTP and MCP service that will sit on them, generated from\nmodels in compass's repository, and is most interested in how the tables\nwould be generated.\n\nThe questions were:\n\n1. How would compass generate its own tables and row types, shown on two real\n   tables, =corpus.document= and =activity.run=?\n2. How does a generated schema evolve when the database holds activity that\n   must survive an upgrade?\n3. How would compass generate its HTTP and MCP service?\n4. Which of ORE Studio's =projects/modeling= pages and template families are\n   MASD, and which are ORE Studio's own?\n5. How does ORE Studio read the meta model from compass once it moves?\n6. In what order should the work go?\n\nThis record was written on 2026-11-22 against ORE Studio =main= at\n=9ed8b54cd2= and compass at the head of\n=feature/stories-meta-model-and-website=, with #176 open at =a58d013=.\n\n* Methodology\n\n- ORE Studio was read only through =git --git-dir=~/Development/OreStudio/ores.git=\n  (=show=, =ls-tree=, =grep=) and through a scratch copy made with\n  =git archive main=, so nothing in ORE Studio changed.\n- The codegen codec was run for real. Two probe models, =corpus.document= and\n  =activity.run= written in ORE Studio's entity model format, were put into\n  the scratch copy's =projects/ores.geo/modeling/= and rendered with the\n  installed =compass-ng= (0.0.12, =f0b1dea=) through =compass-ng diff --scope=.\n  The script, the two models and what they rendered are in\n  [[file:evidence/][evidence/]]:\n  [[file:evidence/render_probe.sh][render_probe.sh]] reproduces the run,\n  [[file:evidence/probe_document_outputs.txt][probe_document_outputs.txt]]\n  and [[file:evidence/probe_run_outputs.txt][probe_run_outputs.txt]] list the\n  28 files each model writes, and the =probe_*.sql.txt= and =probe_*.hpp.txt=\n  files are the rendered SQL and C++. A diff over the 1.7 GB copy takes about\n  2.5 minutes, most of it the other codecs of ORE Studio's =.compass.org=.\n- The context builders compass ported were read in\n  =projects/compass.codegen/src/ops/= (12,801 lines over 46 files), since\n  what a template can say is bounded by what its context holds.\n- The classification of question 4 and the survey of question 3 read every\n  page of ORE Studio's =projects/modeling/= and every facet node of\n  =projects/ores.codegen/library/templates/=, with grep counts of the ORE\n  Studio names each template hard-codes.\n\n* Paths taken\n\n** Generating compass's tables with ORE Studio's entity templates\n\nThe first path was the obvious one: write compass's tables as ORE Studio\nentity models and let the templates that generate ORE Studio's 766 models\ngenerate them too.\n\n*** How ORE Studio generates a table today\n\nA table in ORE Studio is a model page of =#+type: ores.codegen.entity= under\na component's =modeling/= directory. Its drawers and headings carry the\nstructure: =* Columns= (one heading per column, with =:type:= in SQL,\n=:cpp_type:=, =:nullable:=, =:default:=, =:primary_key:=), =* Foreign keys=,\n=* SQL ** Flags= (=:tablename:=), =* SQL ** Checks= and =* SQL ** Indexes=\n(=name=, =columns=, =unique=, =current_only=, =where_extra=, =using=). Its\n=* Flags= drawer binds a profile, such as =read-only-current-state=, which\nfixes a set of features (=read_only=, =current_state=). Features change what\nthe context holds; the physical-space graph (the =ores.<space>.<facet>.org=\nand =ores.<space>.<facet>.<archetype>.org= node pages of\n=projects/ores.codegen/library/templates/=) decides which archetypes render,\nand each archetype names one =.mustache= template and an output path. An\nentity's model drawer and its profile can switch any address of the graph on\nor off (=:ores.cpp.http-route.enabled: true=).\n\ncompass's codec runs the same pipeline in C++: =ops::generate_model= loads a\nmodel, =entity_context= and its 25 =entity_*.cpp= steps build what\nores.codegen's Python built, =ops::model_units= lists the archetypes, and\n=ops::render_output= renders each one. It writes all 26,212 outputs of ORE\nStudio byte for byte.\n\n*** The probe\n\n=corpus.document= was written as an ORE Studio entity in\n[[file:evidence/ores.geo.document.org][evidence/ores.geo.document.org]],\nbound to =read-only-current-state=, without a tenant, with the hash as a\n=bytea= key, =text[]= tags, =jsonb= keywords, a =now()= default and a gin\nindex:\n\n#+begin_src org\n,* Flags\n:PROPERTIES:\n:schema:    corpus\n:product:   ores\n:component: geo\n:profile:   read-only-current-state\n:END:\n\n,* Columns\n\n,** hash\n:PROPERTIES:\n:type:             bytea\n:cpp_type:         std::string\n:primary_key:      true\n:skip_empty_check: true\n:END:\n\n,** tags\n:PROPERTIES:\n:type:     text[]\n:cpp_type: std::vector<std::string>\n:nullable: false\n:default:  '{}'\n:END:\n\n,** keywords\n:PROPERTIES:\n:type:     jsonb\n:cpp_type: std::string\n:nullable: false\n:default:  '{}'\n:END:\n\n,* SQL\n\n,** Flags\n:PROPERTIES:\n:tablename: corpus.document\n:END:\n#+end_src\n\nIt wrote 28 files: the create and drop scripts, a NOTIFY trigger and its\ndrop, a domain class, JSON and table I/O, a generator, a NATS event, handler,\nregistrars and protocol, a repository entity, mapper and repository, a\nservice, two TypeScript files and the component's file list. The create\nscript, as rendered:\n\n#+begin_src sql\ncreate table if not exists \"corpus.document_tbl\" (\n    \"hash\" bytea not null,\n    \"org_id\" text null,\n    \"title\" text null,\n    \"tags\" text[] not null default '{}',\n    \"keywords\" jsonb not null default '{}',\n    \"source\" text not null,\n    \"loaded_at\" timestamp with time zone not null default now(),\n    primary key (hash)\n);\n\ncreate index if not exists documents_org_id_idx\non \"corpus.document_tbl\" (org_id);\n\ncreate index if not exists documents_tags_idx\non \"corpus.document_tbl\" using gin (tags);\n\ncreate or replace function corpus.document_insert_fn()\nreturns trigger as $$\ndeclare\nbegin\n\n\n    return NEW;\nend;\n$$ language plpgsql security definer set search_path = public, pg_temp;\n\ncreate or replace trigger corpus.document_insert_trg\nbefore insert on \"corpus.document_tbl\"\nfor each row execute function corpus.document_insert_fn();\n#+end_src\n\nAnd the repository row, which ORE Studio's query builder binds:\n\n#+begin_src cpp\nstruct document_entity {\n    constexpr static const char* schema = \"public\";\n    constexpr static const char* tablename = \"corpus.document\";\n\n    std::optional<std::string> org_id;\n    std::optional<std::string> title;\n    std::vector<std::string> tags;\n    std::string keywords;\n    std::string source;\n    db_timestamp loaded_at;\n\n    static constexpr auto columns() {\n        using e = document_entity;\n        namespace query_builder = ores::database::query_builder;\n        return query_builder::columns<e>() | query_builder::key(\"hash\", &e::hash) |\n               query_builder::bind(\"org_id\", &e::org_id) | /* ... */;\n    }\n};\n#+end_src\n\n=activity.run=\n([[file:evidence/ores.geo.run.org][evidence/ores.geo.run.org]]) has\na =bigint= identity key, a foreign key to its campaign and a check on its\noutcome:\n\n#+begin_src sql\ncreate table if not exists \"ores_geo_runs_tbl\" (\n    \"id\" bigint not null default generated always as identity,\n    \"campaign\" bigint not null,\n    \"scenario_id\" text not null,\n    \"scenario_hash\" bytea not null,\n    \"started_at\" timestamp with time zone not null default now(),\n    \"finished_at\" timestamp with time zone null,\n    \"outcome\" text null,\n    primary key (id),\n    check (\"outcome\" in ('passed', 'failed', 'blocked')),\n    constraint ores_geo_runs_campaign_fk foreign key (\"tenant_id\", \"campaign\") references \"ores_geo_campaigns_tbl\" (\"tenant_id\", \"id\")\n);\n#+end_src\n\n*** What the probe shows\n\nMeasured on the two renders:\n\n- *Schemas do not exist.* ORE Studio puts every table in =public= and spells\n  the component into the name (=ores_<component>_<plural>_tbl=). The model's\n  =:schema:= flag is read by nothing that renders: the create template quotes\n  =sql_name_base= whole, so =corpus.document= became a table called\n  =\"corpus.document_tbl\"= in =public=, while the unquoted trigger function\n  landed in =corpus=, and =create trigger corpus.document_insert_trg= is not\n  valid SQL, as a trigger takes no schema. The repository row hard-codes\n  =schema = \"public\"= (=cpp_domain_type_entity.hpp.mustache=, line 39).\n- *Only four key types reach C++.* The repository entity template declares a\n  primary-key member for =uuid=, =timestamp=, =integer= and =text= only. A\n  =bytea= key (the content hash) and a =bigint= key (the identity) render no\n  member at all, while =columns()= still binds =&e::hash= and =&e::id=, so\n  neither row compiles.\n- *Identity is not a default.* The model has no way to say =generated always\n  as identity=; stating it as =:default:= renders =default generated always as\n  identity=, which PostgreSQL rejects.\n- *Foreign keys assume a tenant.* With =:has_tenant_id: false= the enforced\n  key still renders =(\"tenant_id\", \"campaign\")=, because the target table is\n  not an ORE Studio entity the registry knows.\n- *Nullability does not reach the domain class.* =org_id= is =std::string=\n  in the domain class and =std::optional<std::string>= in the repository row,\n  because the domain class reads =:cpp_type:= as written.\n- *The surface is ORE Studio's.* A table that nothing outside the database\n  writes still gets an empty insert trigger, a NOTIFY trigger, NATS messaging\n  and TypeScript. Profiles can withdraw them (=sql-only-store= withdraws\n  =ores.cpp=, =ores.ts= and =ores.doc=), but what is left targets\n  =ores.database='s query builder, =ores.logging= and =ores.utility=, none of\n  which compass has. compass's database code is a thin RAII wrapper over\n  libpq with COPY (=compass.db/io/connection.hpp=,\n  =compass.db/ops/copy_text.hpp=).\n- *What does work.* =text[]=, =jsonb=, =bytea= and =timestamptz= pass\n  through to the DDL as written, the =now()= and ='{}'= defaults render, the\n  =gin= index renders from the indexes table, and the outcome check renders\n  from =* SQL ** Checks=.\n\nAcross the library, 44 of the 176 templates name =tenant_id=, 43 name NATS,\n42 include =ores.utility=, 23 =ores.database=, 24 call =ores_utility_*= or\n=ores_iam_*= SQL functions and 11 name =party_id=. The create template alone\nis 1,263 lines, most of them bi-temporal history, tenancy, row-level security\nand insert-time validation.\n\nThis path was set aside. ORE Studio's entity templates generate ORE Studio's\nhouse shape, and bending 1,263 lines of it to produce a plain table would\nmake the template carry two products. The mechanism under them (model pages,\nprofiles, features, the physical-space graph, the codec) is what compass\nshould reuse.\n\n** Generating them with a MASD table space\n\nThe second path keeps the mechanism and the entity model's structure, and\nadds a small technical space for plain PostgreSQL and libpq that compass\nowns: =masd.sql= and =masd.cpp=. compass's tables bind it; ORE Studio's keep\n=ores.sql= and =ores.cpp=. The worked examples below are what a compass\ndeveloper would write and what the new templates must produce. The outputs\nare the SQL of migration 1 and the C++ of #176, which is the specification\nthe templates are written to, not something any template renders yet.\n\n*** corpus.document\n\nThe model, =projects/compass.db/modeling/compass.db.document.org=:\n\n#+begin_src org\n:PROPERTIES:\n:ID: <uuid>\n:END:\n,#+title: compass.db.document\n,#+description: The row of one org document in the corpus: its common metadata as columns, its keywords and properties as JSON, and its source, keyed by the blob ID of the source.\n,#+type: masd.codegen.entity\n,#+component: db\n,#+entity_singular: document\n,#+entity_plural: documents\n,#+brief: One org document of the corpus.\n,#+created: 2026-11-22\n,#+updated: 2026-11-22\n\n,* Flags\n:PROPERTIES:\n:product:   compass\n:component: db\n:schema:    corpus\n:profile:   content-addressed-row\n:END:\n\n,* Columns\n\n,** hash\n:PROPERTIES:\n:type:        bytea\n:cpp_type:    store::types::blob_id\n:primary_key: true\n:key_kind:    content_hash\n:END:\n\nThe blob ID of the source.\n\n,** org_id\n:PROPERTIES:\n:type:     text\n:nullable: true\n:END:\n\n,** title\n:PROPERTIES:\n:type:     text\n:nullable: true\n:END:\n\n(description, type, level, audience, created and updated likewise)\n\n,** tags\n:PROPERTIES:\n:type:    text[]\n:default: '{}'\n:END:\n\n,** keywords\n:PROPERTIES:\n:type:    jsonb\n:default: '{}'\n:END:\n\n,** properties\n:PROPERTIES:\n:type:    jsonb\n:default: '{}'\n:END:\n\n,** source\n:PROPERTIES:\n:type:     text\n:cpp_type: std::string_view\n:END:\n\n,** loaded_at\n:PROPERTIES:\n:type:       timestamptz\n:default:    now()\n:written_by: database\n:END:\n\n,* SQL\n\n,** Indexes\n\n| name       | columns    | unique | where | using | opclass        |\n|------------+------------+--------+-------+-------+----------------|\n| org_id     | org_id     | false  |       |       |                |\n| type       | type       | false  |       |       |                |\n| level      | level      | false  |       |       |                |\n| audience   | audience   | false  |       |       |                |\n| tags       | tags       | false  |       | gin   |                |\n| keywords   | keywords   | false  |       | gin   | jsonb_path_ops |\n| properties | properties | false  |       | gin   | jsonb_path_ops |\n#+end_src\n\nThe profile =content-addressed-row= fixes =read_only= (no update is ever\ngenerated), =current_state= (no history columns) and =insert_conflict:\ndo_nothing=. The features it relies on, beyond those ORE Studio has:\n\n| Feature      | Where       | Values                                      | Effect                                                                                                    |\n|--------------+-------------+---------------------------------------------+-----------------------------------------------------------------------------------------------------------|\n| =schema=     | entity      | an identifier                               | Qualifies every name: =corpus.document=, =document_org_id=. Exists in ORE Studio's models, read by no template. |\n| =key_kind=   | key column  | =natural=, =content_hash=, =identity=, =ord= | =content_hash=: the key is the aggregate's identity, so the row omits it and the writer takes it as an argument. =identity=: =GENERATED ALWAYS AS IDENTITY=, read back, never written. =ord=: the row's place in its parent's vector. |\n| =written_by= | column      | =database=                                  | The column has a default and is in neither the row type nor the COPY column list.                         |\n| =opclass=    | index row   | an operator class                           | =USING gin (keywords jsonb_path_ops)=.                                                                    |\n| =where=      | index row   | an expression                               | A partial index. ORE Studio's =where_extra= is the same thing appended to its validity predicate.         |\n\nThe generated DDL, in the migration that creates the schema (question 2\ncovers where it goes):\n\n#+begin_src sql\nCREATE TABLE corpus.document (\n    hash bytea PRIMARY KEY,\n    org_id text,\n    title text,\n    description text,\n    type text,\n    level text,\n    audience text,\n    created text,\n    updated text,\n    tags text[] NOT NULL DEFAULT '{}',\n    keywords jsonb NOT NULL DEFAULT '{}',\n    properties jsonb NOT NULL DEFAULT '{}',\n    source text NOT NULL,\n    loaded_at timestamptz NOT NULL DEFAULT now()\n);\nCREATE INDEX document_org_id ON corpus.document (org_id);\nCREATE INDEX document_type ON corpus.document (type);\nCREATE INDEX document_level ON corpus.document (level);\nCREATE INDEX document_audience ON corpus.document (audience);\nCREATE INDEX document_tags ON corpus.document USING gin (tags);\nCREATE INDEX document_keywords ON corpus.document\n    USING gin (keywords jsonb_path_ops);\nCREATE INDEX document_properties ON corpus.document\n    USING gin (properties jsonb_path_ops);\n#+end_src\n\nThe generated row, =compass.db/types/document_row.hpp=. It is the\nhand-written =document_row= of #176 field for field: the key is left out\nbecause its =key_kind= is =content_hash=, =loaded_at= because the database\nwrites it, a nullable =text= is =std::optional<std::string>= (#176 names it\n=nullable=), =text[]= is =std::vector<std::string>= and =jsonb= is the JSON\ntext:\n\n#+begin_src cpp\nnamespace compass::db::types {\n\nstruct document_row {\n    std::optional<std::string> org_id;\n    std::optional<std::string> title;\n    std::optional<std::string> description;\n    std::optional<std::string> type;\n    std::optional<std::string> level;\n    std::optional<std::string> audience;\n    std::optional<std::string> created;\n    std::optional<std::string> updated;\n    std::vector<std::string> tags;\n    std::string keywords;\n    std::string properties;\n    std::string_view source;\n};\n\n}\n#+end_src\n\nAnd its writer, =compass.db/io/document_copy.hpp= and =.cpp=, which is the\nfirst block of =stage()= in #176's =corpus.cpp= and the column list of its\n=COPY stage_document=:\n\n#+begin_src cpp\nnamespace compass::db::io {\n\ninline constexpr std::string_view document_copy_columns =\n    \"hash, org_id, title, description, type, level, audience, created, \"\n    \"updated, tags, keywords, properties, source\";\n\nvoid write_copy(ops::copy_writer& w, const store::types::blob_id& hash,\n    const types::document_row& r) {\n    w.bytes(hash.bytes);\n    w.text(r.org_id);\n    w.text(r.title);\n    w.text(r.description);\n    w.text(r.type);\n    w.text(r.level);\n    w.text(r.audience);\n    w.text(r.created);\n    w.text(r.updated);\n    w.array(r.tags);\n    w.text(r.keywords);\n    w.text(r.properties);\n    w.text(r.source);\n    w.end();\n}\n\n}\n#+end_src\n\nThe hand-written code keeps what is not a projection of the table:\n=corpus_document=, the aggregate of a document's rows; =extract=, which\nfills it from a parse; the staging transaction, its =ON CONFLICT DO\nNOTHING= and the lock against collection. Because the row and the aggregate\nkeep their shapes, the tests of #176 compile and pass unchanged.\n\n*** activity.run\n\nThe model, =projects/compass.db/modeling/compass.db.run.org=, showing only\nwhat differs from the document:\n\n#+begin_src org\n,* Flags\n:PROPERTIES:\n:product:   compass\n:component: db\n:schema:    activity\n:profile:   activity-record\n:END:\n\n,* Columns\n\n,** id\n:PROPERTIES:\n:type:        bigint\n:primary_key: true\n:key_kind:    identity\n:END:\n\n,** campaign\n:PROPERTIES:\n:type: bigint\n:END:\n\n,** scenario_id\n:PROPERTIES:\n:type: text\n:END:\n\n,** definition\n:PROPERTIES:\n:type:     bytea\n:cpp_type: store::types::blob_id\n:END:\n\n,** scenario_hash\n:PROPERTIES:\n:type:     bytea\n:cpp_type: store::types::blob_id\n:END:\n\n,** tester\n:PROPERTIES:\n:type: text\n:END:\n\n,** started_at\n:PROPERTIES:\n:type:    timestamptz\n:default: now()\n:END:\n\n,** finished_at\n:PROPERTIES:\n:type:     timestamptz\n:nullable: true\n:END:\n\n,** outcome\n:PROPERTIES:\n:type:     text\n:nullable: true\n:values:   passed failed blocked\n:END:\n\n,* Foreign keys\n\n,** campaign\n:PROPERTIES:\n:references: activity.campaign\n:END:\n\n,* SQL\n\n,** Indexes\n\n| name          | columns       | unique | where | using | opclass |\n|---------------+---------------+--------+-------+-------+---------|\n| scenario_hash | scenario_hash | false  |       |       |         |\n| scenario_id   | scenario_id   | false  |       |       |         |\n#+end_src\n\nThe profile =activity-record= fixes =current_state=, an =identity= key and\n=retained= (question 2: the migration check refuses a migration that drops\nor rewrites a retained table's column). =:values:= is the new feature here:\nit renders the =CHECK (... IN (...))= and a C++ enumeration with its text\nconversions, so a run's outcome is a type rather than a string. The\ngenerated DDL is migration 1's:\n\n#+begin_src sql\nCREATE TABLE activity.run (\n    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n    campaign bigint NOT NULL REFERENCES activity.campaign,\n    scenario_id text NOT NULL,\n    definition bytea NOT NULL,\n    scenario_hash bytea NOT NULL,\n    tester text NOT NULL,\n    started_at timestamptz NOT NULL DEFAULT now(),\n    finished_at timestamptz,\n    outcome text CHECK (outcome IN ('passed', 'failed', 'blocked'))\n);\nCREATE INDEX run_scenario_hash ON activity.run (scenario_hash);\nCREATE INDEX run_scenario_id ON activity.run (scenario_id);\n#+end_src\n\n#176 has no C++ for =activity.run=; Record test campaigns will need it. The\ngenerated row and its reader and insert:\n\n#+begin_src cpp\nnamespace compass::db::types {\n\nenum class run_outcome { passed, failed, blocked };\n\n[[nodiscard]] std::string_view to_string(run_outcome v) noexcept;\n[[nodiscard]] std::optional<run_outcome> run_outcome_of(\n    std::string_view text) noexcept;\n\nstruct run_row {\n    std::int64_t id = 0;\n    std::int64_t campaign = 0;\n    std::string scenario_id;\n    store::types::blob_id definition;\n    store::types::blob_id scenario_hash;\n    std::string tester;\n    std::chrono::sys_time<std::chrono::microseconds> started_at;\n    std::optional<std::chrono::sys_time<std::chrono::microseconds>>\n        finished_at;\n    std::optional<run_outcome> outcome;\n};\n\n}\n\nnamespace compass::db::io {\n\ninline constexpr std::string_view run_select =\n    \"SELECT id, campaign, scenario_id, definition, scenario_hash, tester, \"\n    \"started_at, finished_at, outcome FROM activity.run\";\n\n[[nodiscard]] types::run_row read_run(const result& r, std::size_t row);\n\n/**\n * @brief Inserts @p v, ignoring its id and started_at, which the database\n * writes, and returns the row as stored.\n */\ntypes::run_row insert_run(connection& c, const types::run_row& v);\n\n}\n#+end_src\n\n=insert_run= sends =INSERT INTO activity.run (campaign, scenario_id,\ndefinition, scenario_hash, tester, finished_at, outcome) VALUES ($1, ...,\n$7) RETURNING ...=: the columns =key_kind: identity= and a =now()= default\nleave out of the write are the ones it reads back.\n\n*** Which pieces exist and which must be written\n\n| Piece                                                                 | State                                                                                                   |\n|-----------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------|\n| Model page format: =* Columns=, =* Foreign keys=, =* SQL ** Indexes=, =** Checks= | Exists (ORE Studio's entity model, which compass's codec loads).                                    |\n| Profiles and features, bound in =* Flags=, overriding graph addresses | Exists.                                                                                                 |\n| Physical-space graph, archetype output paths, enablement               | Exists (=ops::load_physical_space=, =ops::model_units=).                                               |\n| Codec: facts, incremental regeneration, =compass generate=, =diff=, =check= drift | Exists.                                                                                      |\n| =text[]=, =jsonb=, =bytea=, =timestamptz=, defaults, gin indexes, table checks in DDL | Exist as pass-through text in ORE Studio's DDL; the new template keeps that.                |\n| Schema-qualified names (=:schema:=)                                   | Must be written: read by no template today.                                                            |\n| =key_kind=: content hash, identity, ord; composite keys =(hash, ord)= | Must be written. ORE Studio's junction has a composite key; its entity does not, and its C++ maps four key types. |\n| =written_by: database=, =values=, =opclass=, =on_delete=              | Must be written.                                                                                        |\n| =tsvector=                                                            | Type passes through; the column is =computed=: =corpus.section.tsv= is filled from the document's title and a configured =regconfig= in #176's insert, which a generated column cannot do, as it may read neither another table nor a setting. A =:computed: writer= flag leaves it out of the row and the COPY list. |\n| Generated (=STORED=) columns                                          | Must be written (=:generated: <expression>=); compass's tables have none today.                       |\n| A context builder for =masd.codegen.entity=                           | Must be written. =entity_context= is ORE Studio's: 25 steps that derive tenancy, bi-temporal history, wire codecs, NATS subjects and presentation. The MASD one derives names, key shape, column C++ types and the index and check lists, a few hundred lines. |\n| Templates =masd.sql.table.create=, =masd.cpp.row.header=, =masd.cpp.row.copy=, =masd.cpp.row.read=, =masd.cpp.enum= | Must be written. Nothing in ORE Studio's library targets libpq or COPY. |\n| compass's licence block and modeline in the library =data/=           | Must be written; today the codec reads =data/licence-GPL-v3.txt= by a fixed name.                       |\n\n* Findings\n\nThe answers to questions 2 to 5; question 1 is answered under Paths taken, where the two ways of generating the tables were tried.\n\n** Migrating a generated schema\n\nORE Studio never migrates. Its =projects/ores.sql/modeling/component_overview.org=\nstates the policy: a schema change edits the =create/= scripts and the database\nis destroyed and recreated with =compass db recreate=, and\n=schema_fingerprint.cmake= stamps a hash of the SQL into the database so a\nbinary refuses a database built from other scripts. That suits a database whose\ncontents are reloaded from reference data. compass's is not one: the corpus can\nbe synced again, but =activity= holds test runs, notes and attachments that\nexist nowhere else until they are exported. #176 therefore already has\nversioned migrations: =ops::migrations()= lists them from 1 with no gap,\n=compass.migration= records the ones applied, =compass db migrate= applies the\nmissing ones under an advisory lock, and a released migration is never edited.\n\nFour ways a generated schema could evolve:\n\n| Way                                                   | Keeps activity | Renames and data moves                         | Cost                                                                                     |\n|-------------------------------------------------------+----------------+------------------------------------------------+------------------------------------------------------------------------------------------|\n| Recreate, as ORE Studio does                          | No             | Not needed                                     | None, and it loses every run.                                                            |\n| Migrations generated by diffing two model versions    | Yes            | Cannot tell a rename from a drop and an add; cannot move data | A model differ and a DDL differ, both of them guessing.                         |\n| Declarative apply by an external tool (diff the live database against the target) | Yes | Same ambiguity, decided at run time on the user's database | A new dependency on every machine that runs =compass db migrate=. |\n| Versioned generated DDL with hand-written deltas      | Yes            | Written by the person who knows what changed  | One delta per release that changes the schema, and one test.                             |\n\nThe recommendation is the last one, in this shape:\n\n- The models generate =projects/compass.db/sql/schema.sql=, the whole schema\n  at the current version, as one output of the codec. It is never run against\n  an existing database. Its =git diff= in a pull request is the specification\n  of the delta that pull request must add.\n- Migrations stay as #176 has them, one SQL text per version, hand-written in\n  =projects/compass.db/sql/migrations/NNNN_<name>.sql= and frozen once\n  released. Migration 1 is a copy of the generated =schema.sql= at the first\n  release that creates a database; since #176 has not been released, its\n  hand-written migration 1 is replaced, not followed by a delta.\n- A database test applies every migration to one empty database, runs\n  =schema.sql= on another, and compares the two catalogs (tables, columns and\n  their types, defaults and nullability, constraints, indexes). A model change\n  without its delta fails it, and so does a delta that does more than the\n  model says. =compass.testing='s =scoped_cluster= already gives the test its\n  databases.\n- The profile =activity-record= marks its tables =retained=. The codec\n  reports a model change that removes or retypes a column of a retained table\n  unless the same pull request adds a migration, so the person who drops a\n  column has written down what happens to its data.\n\nThis keeps generated code generated and puts the one judgement a generator\ncannot make, what an old row becomes, in a file a reviewer reads.\n\n** Generating the HTTP and MCP service\n\n*** What ORE Studio generates\n\nORE Studio generates HTTP routes from models, and has a model type for\noperations that are not CRUD on an entity:\n\n- The facet =ores.cpp.http-route= (=#+model_types: domain_entity junction\n  operation=, disabled by default) is switched on per model with\n  =:ores.cpp.http-route.enabled: true=. An entity gets its CRUD verbs\n  (=GET /api/v1/<component>/<plural>=, =GET .../<key>=, =POST\n  .../get-many=, =POST= and =PUT=, =DELETE=, =.../versions=). An\n  =ores.codegen.operation= model gets a route for each message that states\n  =:http_route: true=.\n- =projects/ores.iam/modeling/ores.iam.session_statistics_operations.org= is\n  such a model: a parameterised query whose request message has typed fields\n  with defaults. Its generated route,\n  =projects/ores.http/iam/src/routes/iam/session_statistics_operations_routes.cpp=,\n  is a forwarder:\n\n  #+begin_src cpp\n  auto get_session_statistics_route =\n      router->post(\"/api/v1/iam/ops/get_session_statistics\")\n          .summary(\"Get session statistics\")\n          .auth_required()\n          .body<messaging::get_session_statistics_request>()\n          .response<messaging::get_session_statistics_response>()\n          .handler([&session](const http_request& req) {\n              return handle_get_session_statistics(req, session); });\n  #+end_src\n\n  The handler parses the JSON body and calls\n  =ores::http::forwarding::respond=, which sends the request on the message's\n  NATS subject with the caller's token. The verb is always =POST= and the\n  path is the subject transliterated; compass already ports that projection\n  (=write_operation_http_route=,\n  =projects/compass.codegen/src/ops/template_context.cpp=).\n- Beside the route the same model generates the protocol structs\n  (=ores.cpp.protocol=), their JSON and MessagePack codec\n  (=ores.cpp.wire-codec=), a Hurl recipe (=ores.doc.http-recipe=) and a shell\n  command.\n- Hand-written: the service-side handler of an operation (permission checks\n  such as =has_permission(req_ctx, \"iam::sessions:read\")= and the SQL), and\n  the whole server, =ores.http.api=, about 6,200 lines on Boost.Beast with\n  coroutines, JWT sessions and an OpenAPI 3.0 document built at run time from\n  the registered routes.\n- =service_registry.org= models deployment and database access (roles,\n  grants, replicas), not endpoints. =service_facet.org= is the scaffold of a\n  NATS service's host, configuration and =main=. =http_facet.org= still says\n  no codegen profile exists for the HTTP layer, which the facet page and its\n  outputs contradict.\n- MCP is not generated. ORE Studio's MCP server is hand-written TypeScript\n  (=projects/ores.agent/src/mcp.ts=, =src/tools.ts=).\n\nNone of the route templates fits compass. The design of Serve the documents\n([[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][Design: the document service]])\ncalls the query layer in process, reads the caller's view and name from\ngateway headers, uses =GET= with path and query parameters, and has no NATS\nand no JWT. compass has no HTTP, MCP or JSON code today: =vcpkg.json= lists\ncatch2, expat, pcre2, tree-sitter and zlib, and #176 adds libpq.\n\n*** A compass service model\n\nThe operation model type already exists and compass already loads it\n(=operation_context=). What it lacks are properties that say how a message is\nreached: a verb, a path with placeholders, where each field comes from, an MCP\ntool name, whether the call reads only, and what the caller must present. The\nendpoints, from the design's HTTP and MCP sections:\n\n| Message                     | HTTP                                                     | MCP tool             |\n|-----------------------------+----------------------------------------------------------+----------------------|\n| =search_request=            | =GET /v1/{environment}/search?q=&type=&tag=&limit=&offset== | =search=          |\n| =list_documents_request=    | =GET /v1/{environment}/documents?...=                    | =list_documents=     |\n| =get_document_request=      | =GET /v1/{environment}/documents/{id}?format== (html or org) | =get_document=   |\n| =backlinks_request=         | =GET /v1/{environment}/documents/{id}/backlinks=         | =backlinks=          |\n| =facets_request=            | =GET /v1/{environment}/facets=                           |                      |\n| =sprint_state_request=      | =GET /v1/{environment}/sprint=                           | =sprint_state=       |\n| =what_needs_testing_request= | =GET /v1/{environment}/testing?sprint==                 | =what_needs_testing= |\n| =start_run_request=, =record_step_request= | =POST /v1/{environment}/runs=, =PUT .../runs/{run}/steps/{ord}= |  |\n| =add_note_request=, =address_note_request= | =POST .../campaigns/{id}/notes=, =PATCH .../notes/{id}= |       |\n| =upload_attachment_request= | =POST /v1/attachments=                                   |                      |\n| =list_environments_request=, =version_request= | =GET /v1/environments=, =GET /v1/version=  |                      |\n| =sync_request=              |                                                          | =sync=               |\n\nThe search message as a compass developer would write it, in\n=projects/compass.serve/modeling/compass.serve.document_queries.org=:\n\n#+begin_src org\n,#+type: masd.codegen.operation\n,#+component: serve\n\n,* Messages\n\n,** search_request\n:PROPERTIES:\n:response:    search_response\n:http_method: get\n:http_path:   /v1/{environment}/search\n:mcp_tool:    search\n:mcp_title:   Search the documents\n:read_only:   true\n:caller:      view\n:END:\n\nSections of an environment's documents matching a web-style query, best\nfirst, inside the caller's view.\n\n,*** environment\n:PROPERTIES:\n:cpp_type: std::string\n:http_in:  path\n:END:\n\nThe environment to search: a worktree, branch or release name.\n\n,*** q\n:PROPERTIES:\n:cpp_type: std::string\n:http_in:  query\n:END:\n\nThe query, in websearch_to_tsquery syntax: words, \"phrases\", or, -exclusions.\n\n,*** type\n:PROPERTIES:\n:cpp_type: std::optional<std::string>\n:http_in:  query\n:END:\n\nOnly documents of this type.\n\n,*** tag\n:PROPERTIES:\n:cpp_type: std::vector<std::string>\n:http_in:  query\n:END:\n\nOnly documents carrying every one of these tags.\n\n,*** limit\n:PROPERTIES:\n:cpp_type: std::uint32_t\n:default:  20\n:http_in:  query\n:END:\n\nThe most hits to answer.\n\n,** search_response\n\n,*** hits\n:PROPERTIES:\n:cpp_type: std::vector<search_hit>\n:END:\n\n,*** total\n:PROPERTIES:\n:cpp_type: std::uint64_t\n:END:\n\n,*** synced_at\n:PROPERTIES:\n:cpp_type: std::string\n:END:\n#+end_src\n\nThe route it would generate, one binding line per field, chosen by\n=:http_in:=:\n\n#+begin_src cpp\nvoid document_queries_routes::handle_search(const httplib::Request& req,\n    httplib::Response& res, const query::document_queries& queries) {\n    const auto caller = http::read_caller(req, http::caller_need::view);\n    if (!caller)\n        return http::refuse(res, caller.error());\n    messaging::search_request r;\n    if (const auto e = http::bind_path(req, \"environment\", r.environment))\n        return http::refuse(res, *e);\n    if (const auto e = http::bind_query(req, \"q\", r.q,\n            http::presence::required))\n        return http::refuse(res, *e);\n    if (const auto e = http::bind_query(req, \"type\", r.type))\n        return http::refuse(res, *e);\n    if (const auto e = http::bind_query(req, \"tag\", r.tag))\n        return http::refuse(res, *e);\n    if (const auto e = http::bind_query(req, \"limit\", r.limit))\n        return http::refuse(res, *e);\n    http::answer(res, queries.search(*caller, r));\n}\n\nvoid document_queries_routes::register_routes(httplib::Server& server,\n    const query::document_queries& queries) {\n    server.Get(\"/v1/:environment/search\",\n        [&queries](const httplib::Request& req, httplib::Response& res) {\n            handle_search(req, res, queries);\n        });\n}\n#+end_src\n\nAnd the MCP tool description, rendered at generation time from the same\nmessage, its prose and its field prose, so the HTTP route and the tool cannot\ndrift:\n\n#+begin_src json\n{\n  \"name\": \"search\",\n  \"title\": \"Search the documents\",\n  \"description\": \"Sections of an environment's documents matching a web-style query, best first, inside the caller's view.\",\n  \"inputSchema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"environment\": {\"type\": \"string\", \"description\": \"The environment to search: a worktree, branch or release name.\"},\n      \"q\": {\"type\": \"string\", \"description\": \"The query, in websearch_to_tsquery syntax: words, \\\"phrases\\\", or, -exclusions.\"},\n      \"type\": {\"type\": \"string\", \"description\": \"Only documents of this type.\"},\n      \"tag\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Only documents carrying every one of these tags.\"},\n      \"limit\": {\"type\": \"integer\", \"minimum\": 0, \"default\": 20, \"description\": \"The most hits to answer.\"}\n    },\n    \"required\": [\"environment\", \"q\"],\n    \"additionalProperties\": false\n  },\n  \"annotations\": {\"readOnlyHint\": true, \"idempotentHint\": true, \"openWorldHint\": false}\n}\n#+end_src\n\nA generated tool table holds one entry per message with an =:mcp_tool:=: its name, the\ndescription above as a string, and a call that decodes the arguments into the\nrequest and calls the same query function the route calls. The =/mcp=\nendpoint (=initialize=, =tools/list=, =tools/call=) is written once by hand.\n\nHand-written, by design: =query::document_queries=, the functions that answer\n(search's SQL among them); =http/binding.hpp= and =http/caller.hpp=, a few\noverloads; the =/mcp= dispatcher; and the server's =main=.\n\n| Template family                    | Verdict                                                                                             |\n|------------------------------------+-----------------------------------------------------------------------------------------------------|\n| =ores.cpp.protocol=                | Reuse: its ={{#subject}}= guard already drops the NATS members; needs the product prefix parameterised. |\n| =ores.cpp.wire-codec=              | Reuse with a parameter: it targets =ores.utility='s codec; compass needs a JSON library (the design names nlohmann-json) or a port of that codec. |\n| =ores.cpp.http-route= (operation)  | Write new for cpp-httplib: the ORE templates' whole body is the Beast router, coroutines and NATS forwarding. |\n| =ores.cpp.http-route.operation_tests=, =ores.doc.http-recipe= | Reuse with parameters: method and path from the model, not the subject; gateway headers instead of a bearer token. |\n| =masd.cpp.mcp-tool=                | Write new: the description fragment and the tool table. Nothing like it exists in ORE Studio.      |\n| An OpenAPI fragment                | Optional, from the same model; compass has no run-time route registry to build one from.            |\n| =write_operation_http_route= in compass | Change: take =:http_method:= and =:http_path:= when stated, fall back to the subject otherwise. |\n\n** Classifying the meta model\n\nEvery page of ORE Studio's =projects/modeling/= and every template family of\n=projects/ores.codegen/library/=, classified as MASD (generic, moves to\ncompass), ORE (stays in ORE Studio) or Split. The counts are lines matching each\nORE Studio name in a family's templates, from\n[[file:evidence/template_family_counts.sh][evidence/template_family_counts.sh]]\nover [[file:evidence/template_tangle.tsv][evidence/template_tangle.tsv]]\n(which archetype page tangles which =.mustache=); the result is\n[[file:evidence/template_family_counts.tsv][evidence/template_family_counts.tsv]].\n\nTwo facts make almost every MASD family Split for now. First, every\nphysical-space address is rooted at the literal product name =ores=\n(=templates/ores.org= is the root, and compass hard-codes the same root in\n=compass.codegen/src/ops/physical_space.cpp=, =compass.docs/src/codecs/physical_inventory.cpp=\nand =compass.model/src/ops/physical_space.cpp=). Second, the C++ and SQL\ntemplates name ORE Studio's libraries and SQL functions outside any feature\ngate (=ores_utility_infinity_timestamp_fn= 118 times, =ores.utility= 101,\n=ores.database= 54), so they cannot render for another project even with\ntenancy off. Licences are already variables (={{cpp_license}}= and its\nsiblings in 137 templates); three templates hard-code GPL text.\n\n*** projects/modeling\n\n| Page                                          | Class | Reason                                                                                                               |\n|-----------------------------------------------+-------+----------------------------------------------------------------------------------------------------------------------|\n| =applied_masd.org=                            | Split | The concept-to-instance mapping (logical and physical space, part, facet, archetype, projection) is MASD; ORE Studio's components and the currency reference implementation are not. Move the mapping, keep the ORE Studio instance. |\n| =architectural_philosophy.org=                | ORE   | Why ORE Studio has four layers and NATS services.                                                                    |\n| =architecture_layers.puml=, =.png=            | ORE   | \"ORE Studio, Four-Layer Architecture\".                                                                               |\n| =assets_facet.org=                            | MASD  | The assets facet (ER diagrams, shell variables): vocabulary, though retired.                                         |\n| =build_facet.org=                             | Split | The CMake facet is generic; the text names ORE Studio targets. Move it with the target prefix as a parameter.         |\n| =claude_code_skills.org=                      | ORE   | ORE Studio's skill catalogue pointer.                                                                                |\n| =CMakeLists.txt=                              | ORE   | Builds =ores.puml=.                                                                                                  |\n| =component_architecture.org=                  | Split | Simple and composite meta models, the sub-component catalogue and facet placement are MASD; ores.shell roles, NATS and ORE Studio's dependency chain are not. |\n| =country.org=, =currency.org=                 | ORE   | Views of ORE Studio entities.                                                                                        |\n| =cpp_custom_types.org=                        | Split | The mechanism (a column's type pulls its header) is MASD; the registry rows are ORE Studio headers.                   |\n| =documentation_facet.org=                     | MASD  | The documentation facet; names ores.codegen only as the generator.                                                   |\n| =entity_catalogue.org=                        | ORE   | Retired stub kept for ORE Studio's citations.                                                                        |\n| =entity_lifecycle.org=                        | Split | Type mappings and the entity file checklist are generic; layer order and service naming are ORE Studio's.            |\n| =http_facet.org=                              | ORE   | ores.http routes forwarding over NATS. Stale: says no codegen exists.                                                |\n| =messaging.org=                               | ORE   | NATS subjects per ORE Studio service.                                                                                |\n| =ores.puml=, =ores.png=                       | ORE   | ORE Studio's system architecture.                                                                                    |\n| =service_facet.org=                           | Split | The service host facet (application, host, configuration, =main=) is generic; its shape is a NATS service.           |\n| =service_registry.org=                        | ORE   | ORE Studio's services, roles, grants and replicas.                                                                   |\n| =shell_facet.org=                             | ORE   | ores.shell REPL commands.                                                                                            |\n| =sql_facet.org=                               | Split | Titled the SQL facet of the MASD entity model, but only its idempotency rules are generic; prefixes and tenant and party RLS are ORE Studio's. |\n| =system_model.org= and its five layer pages (=_application=, =_domain=, =_foundation=, =_infrastructure=, =_tooling=) | ORE | ORE Studio's component inventory by layer. |\n| =technical_spaces.org=                        | Split | The physical meta model (space, part, facet, archetype) is MASD; which spaces ORE Studio enables is not.             |\n| =technical_space_cpp.org=, =technical_space_sql.org= | Split | The C++ and SQL parts (and the bi-temporal schema pattern) are MASD; the component mapping is ORE Studio's.   |\n| =technical_spaces_other.org=                  | Split | CMake, doc and TypeScript spaces are MASD; the list of hand-written languages is ORE Studio's.                       |\n| =type_definition_facet.org=                   | MASD  | A passive data structure: pure concept.                                                                              |\n| =variability_model.org=                       | Split | Feature versus structure, activation, projection configuration and profiles are MASD; the bundle contents and tenant examples are ORE Studio's. |\n| =variability_features.org=, =variability_profiles.org= | Split | Indexes: one per owner after the move.                                                                      |\n| =variability_feature_append_insert.org=       | MASD  | Append-only insert verb.                                                                                             |\n| =variability_feature_cmake_license.org=, =_cpp_license=, =_sql_license= | MASD | The licence bundle; the text is the project's.                                                   |\n| =variability_feature_current_state.org=       | MASD  | Non-temporal table shape.                                                                                            |\n| =variability_feature_extra_checks.org=        | MASD  | Extra CHECK constraints.                                                                                             |\n| =variability_feature_extra_delete_sets.org=   | MASD  | Soft-delete SET clauses.                                                                                             |\n| =variability_feature_fk_copy_validations.org= | MASD  | Validate a foreign key and copy from its row.                                                                        |\n| =variability_feature_text_code_validations.org= | MASD | Validate a code against a text lookup.                                                                             |\n| =variability_feature_has_pagination.org=      | MASD  | Paginated list; retired as a toggle, kept as history.                                                                |\n| =variability_feature_has_parent_id.org=       | MASD  | Self-referencing hierarchy.                                                                                          |\n| =variability_feature_has_parent_scoped_list.org=, =_parent_key_field=, =_parent_key_param= | MASD | Lists filtered by a parent key, and the field and parameter that carry it. |\n| =variability_feature_has_uuid_primary_key.org= | MASD | Key shape; its effect text is about the Qt client and needs rewriting.                                               |\n| =variability_feature_read_only.org=           | MASD  | Read-only repository.                                                                                                |\n| =variability_feature_eventing_integration_test.org= | ORE | pg_notify to NATS test.                                                                                         |\n| =variability_feature_has_change_reason_cache.org=, =_has_csv_xml_io=, =_has_explorer_api=, =_has_export_macro=, =_has_readonly_paginated_list=, =_has_version_navigation=, =_parent_entity_singular= | ORE | ORE Studio's Qt client presentation bundle, several retired. |\n| =variability_feature_has_tenant_id.org=, =_nullable_tenant_id=, =_system_scope= | ORE | ORE Studio's tenancy.                                                                         |\n| =variability_feature_party_id_from_book_id.org=, =_from_parent=, =_from_session= | ORE | Party isolation.                                                                              |\n| =variability_feature_rls_tenant_isolation.org=, =_rls_party_isolation=, =_rls_system_tenant_visible=, =_rls_own_or_system_tenant_rows= | ORE | Row-level security policies over ORE Studio's tenant and party functions. |\n| =variability_read_model.org=                  | MASD  | Read-only, current state, over a view.                                                                               |\n| =variability_read_only_current_state.org=     | MASD  | Read-only and current state.                                                                                         |\n| =variability_table_less_record.org=           | MASD  | Wire-only record; its addresses need the product root parameterised.                                                 |\n| =variability_sql_only_store.org=              | MASD  | Withdraws the client surface; same address caveat.                                                                   |\n| =variability_artefact_staging_only.org=       | ORE   | Tied to ORE Studio's data-quality artefact tables.                                                                   |\n| =variability_simple_lookup.org=, =_uuid_surrogate_lookup=, =_uuid_identified_lookup= | Split | The key shapes are MASD; tenancy and the change-reason cache are ORE Studio's. A MASD base profile, an ORE Studio overlay. The last two are near duplicates. |\n| =variability_self_referencing_hierarchy.org=  | Split | =has_parent_id= is MASD; its tenant and presentation assignments are not.                                            |\n| =variability_readonly_timeseries.org=         | Split | The time-series shape is MASD; TimescaleDB and tenancy are ORE Studio's choices.                                     |\n| =variability_tenant_scoped_junction.org=      | Split | The junction is MASD; tenancy is not.                                                                                |\n| =variability_fk_scoped_child.org=, =variability_fully_featured_lookup.org= | ORE | Built on the Qt presentation bundle.                                                  |\n| =variability_trading_instrument.org=          | ORE   | Trade instruments.                                                                                                   |\n\nOutside =projects/modeling=, ORE Studio's =doc/knowledge/masd/= (=masd.org=,\n=masd_hub.org=, =facet.org=, =logical_space.org=, =physical_space.org=,\n=technical_space.org=, =variability.org=) is the purest MASD theory, and the\nmodeling pages link to it. It should move first.\n\n*** The template library\n\n| Family (templates)                                                     | Class | Reason (tenant_id, nats, ores.utility, ores.database counts where they matter)                       |\n|------------------------------------------------------------------------+-------+-------------------------------------------------------------------------------------------------------|\n| =ores.org= (root)                                                      | Split | The address root, literally =ores=. compass owns the root; the product name becomes a parameter.     |\n| =ores.cpp.org=, =ores.sql.org=, =ores.ts.org=                          | Split | Space nodes: generic apart from the prefix and ORE Studio's facet list (SQL's service registry, TypeScript's NATS subjects). |\n| =ores.doc.org=, =ores.cmake.org=, =ores.plantuml.org=                  | MASD  | Space nodes; prefix only.                                                                             |\n| =ores.shell.org=                                                       | ORE   | Service provisioning scripts.                                                                         |\n| =ores.cmake.component= (9 =cmake_component_*=, =cmake_composite_root=) | Split | Generic component build files that link =ores.utility= and =ores.logging= by default. Parameterise prefix and default dependencies. |\n| =ores.cmake.service= (=cmake_component_service_src=)                   | ORE   | Links ores.database and NATS.                                                                         |\n| =ores.cpp.component= (=cpp_component_header=, =_test_suite=, =cpp_export=) | MASD | No ORE Studio names but the prefix.                                        |\n| =ores.cpp.component.test_main= (=cpp_component_test_main=) | Split | The Catch2 main is generic; its =has_test_fixture= branch is ORE Studio's fixture (=ores.testing= listeners, =OPENSSL_cleanup()=). Parameterise the fixture; a prefix rename is not enough. |\n| =ores.cpp.scaffold= (=cpp_component_stub_*=, =cpp_service_stub_test=)  | MASD  | Prefix only. compass's tests already run it.                                                          |\n| =ores.cpp.enum= (=cpp_enum.hpp=)                                       | MASD  | Prefix only.                                                                                          |\n| =ores.cpp.domain= (class, json I/O, table, table I/O)                  | Split | tenant_id 14 (gated), ores.utility 7. Parameterise includes and namespace.                            |\n| =ores.cpp.field-group= (=cpp_field_group=, =cpp_options_header=)       | Split | ores.utility 9.                                                                                       |\n| =ores.cpp.generator= (=cpp_domain_type_generator= pair)                | Split | Test-data generator is MASD; tenant_id 28, ores.utility 9.                                            |\n| =ores.cpp.repository= (entity, mapper, repository pairs)               | Split | MASD in concept; tenant_id 166, party 77, ores.database 37, ores.utility 56. Needs a pluggable database layer; compass's own row templates are new (=masd.cpp.row=). |\n| =ores.cpp.wire-codec= (codec, protocol codec, round-trip tests)        | Split | Generic codec over =ores.utility='s; ores.utility 49.                                                 |\n| =ores.cpp.protocol= (=cpp_protocol.hpp=)                               | Split | Generic messages; NATS subjects gated by ={{#subject}}=.                                              |\n| =ores.cpp.outcome= (=cpp_outcome_code.hpp=)                            | Split | Outcome catalogue is generic; ores.utility 7.                                                         |\n| =ores.cpp.presentation= (=cpp_history_field_mapper= pair)              | Split | History field mapping is generic; its target is ores.history.                                         |\n| =ores.cpp.service= (=cpp_service= pair)                                | Split | Domain service concept; the text is ORE Studio's service layer (ores.utility 82, ores.database 36).   |\n| =ores.cpp.service-app= (11 files)                                      | Split | Host shape is generic; the wiring is NATS and ores.database.                                          |\n| =ores.cpp.history-provider-registrar=                                  | ORE   | Registers into ores.history.                                                                          |\n| =ores.cpp.http-route= (12 files)                                       | ORE   | Forwards to NATS (nats 77).                                                                           |\n| =ores.cpp.nats-eventing=, =nats-event-registrar=, =nats-event-cache=, =nats-handler=, =nats-sub-registrar=, =eventing-integration-test= | ORE | NATS eventing. |\n| =ores.cpp.shell-command= (8 files)                                     | ORE   | ores.shell REPL.                                                                                      |\n| =ores.cpp.asset_class=, =trade_type=, =convention-family=, =convention-registry= | ORE | Finance domain.                                                                              |\n| =ores.sql.schema= (10 files)                                           | Split | Bi-temporal table, triggers and soft delete are MASD; tenant_id 242, RLS 66, party 68 and =ores_utility_*= 112 are not. ORE Studio keeps these as its table space; compass writes =masd.sql.table=. |\n| =ores.sql.outcome=                                                     | Split | Outcome functions are generic; prefix only.                                                           |\n| =ores.sql.populate= (10), =ores.sql.service= (5), =ores.sql.asset_class= (3), =ores.sql.trade_type= (3) | ORE | Reference data, service registry and finance.                                          |\n| =sql_populate_refdata.org=, =sql_dataset_refdata.org=, =sql_non_iso_currency_populate.org= | ORE | FpML coding schemes and currencies.                                                   |\n| =ores.ts.domain= (=domain_types.ts=)                                   | Split | Per-entity TypeScript interfaces; tenant_id 11.                                                       |\n| =ores.ts.protocol=, =ores.ts.convention-registry=, =ores.ts.trade_type= | ORE  | NATS subjects and finance.                                                                            |\n| =ores.plantuml.er= (=plantuml_er=, =plantuml_er_index=)                | Split | ER diagrams from SQL are generic; both hard-code GPL text instead of the licence variable.            |\n| =ores.shell.service= (=shell_service_vars=)                            | ORE   | Service registry variables.                                                                           |\n| =ores.doc.agile= (sprint, story, task, test scenario, version)         | MASD  | compass's document contract; already copied to =projects/compass.legacy/library/templates=.           |\n| =ores.doc.knowledge= (11 types)                                        | MASD  | The document contract; =doc_skill= hard-codes GPL.                                                    |\n| =ores.doc.modeling= (dataset, entity, field group, junction, lookup entity, service registry) | Split | The entity model scaffold is MASD; dataset and service registry are ORE Studio's. |\n| =ores.doc.template= (=doc_{archetype,facet,facet_group,technical_space,feature,profile}=) | MASD | The meta model's own scaffolds; examples name ORE Studio bundles. |\n| =ores.doc.http-recipe=, =ores.doc.shell-recipe=                        | ORE   | Hurl recipes for ORE Studio's gateway; shell scripts.                                                 |\n| =doc_nats_pattern=, =doc_service_architecture_pattern=                 | ORE   | No literate source; NATS patterns.                                                                    |\n| =doc_report=, =doc_user_journey=, =doc_workflow=                       | MASD  | No literate source; document contract types.                                                          |\n| =overview.org=                                                         | Split | Library organisation is MASD; its count of 116 templates is stale (176).                              |\n| =template_variables.org=                                               | Split | Split by family owner.                                                                                |\n| =data/licence-GPL-v3.txt=                                              | ORE   | A project's licence is the project's; compass ships the mechanism.                                    |\n| =data/modeline.org=                                                    | MASD  | Emacs modelines per language; root parameterised.                                                     |\n| =component_catalogue.org=                                              | ORE   | ORE Studio's components; the format is MASD.                                                          |\n\n*** compass's own modeling pages\n\n| Page                                     | Overlap                                                                                                   | Owner after the move                                                                     |\n|------------------------------------------+-----------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------|\n| =projects/modeling/component_architecture.org= | Copies MASD vocabulary from ORE Studio and says ORE Studio's page applies where it is silent.       | compass owns simple and composite components, the sub-component catalogue and the address; ORE Studio's page keeps its roles and scaffold kinds. |\n| =projects/modeling/system_model.org=     | Only the layering rule, and it cites ORE Studio's =applied_masd.org= for meta layer and meta component. | compass owns the meta layer concept from =applied_masd.org='s generic half. Its rows for compass.model and compass.codegen, which describe \"the codegen models of ORE Studio\", need rewording. |\n| =projects/modeling/document_store_model.org= | None.                                                                                                 | compass, unchanged.                                                                      |\n\n*** compass add types that scaffold MASD documents\n\n=compass add= renders =projects/compass.legacy/library/templates/doc_*.org.mustache=\nthrough =projects/compass.legacy/src/doc_generate.py=.\n\n| Type              | Scaffolds today                                                         | Change once the meta model is compass's                                      |\n|-------------------+-------------------------------------------------------------------------+------------------------------------------------------------------------------|\n| =facet=           | =projects/ores.codegen/library/templates/<slug>.org=                    | Default to compass's library, drop the =ores= root from the address.         |\n| =facet_group=     | =projects/ores.codegen/library/templates/<slug>_group.org=              | Same; its text names ORE Studio's inventory script, which a codec replaced.   |\n| =technical_space= | =<parent>/<slug>.org=, no default; text says \"the =ores= physical-space root\" | Default to the library; parameterise the root.                         |\n| =archetype=       | =<parent>/<slug>.org=, no default                                       | Default to the library.                                                       |\n| =profile=         | =projects/modeling/variability_<slug>.org=, linking \"ORE Studio Variability Model\" | MASD profiles in compass, product profiles in the project; link compass's page. |\n| =feature=         | =projects/modeling/variability_feature_<slug>.org=; bundle examples are ORE Studio's | Same split; take bundles from the model.                          |\n\nThe same paths are hard-coded in C++: =compass.docs/src/codecs/skill_tables.cpp=,\n=compass.docs/src/codecs/physical_inventory.cpp=,\n=compass.model/src/ops/physical_space.cpp=,\n=compass.codegen/src/codecs/component_files.cpp= and the protocol facet lists of\n=compass.codegen/src/ops/physical_space.cpp=.\n\n** Reading the meta model from compass\n\nThe codec's =library= option is a directory relative to the checkout, read\nthrough =ops::checkout_reader=, and the codec turns every template, the graph\nand the licence into facts, so a changed template regenerates what it renders.\nOnce the MASD half lives in compass, ORE Studio needs it without a copy.\n\n| Way                                                         | ORE Studio CI                                                             | Worktrees                                          | Windows and macOS                                     | Version skew                                                         |\n|-------------------------------------------------------------+---------------------------------------------------------------------------+----------------------------------------------------+-------------------------------------------------------+----------------------------------------------------------------------|\n| Installed share directory in the compass package            | Already installs the release =build/scripts/compass_ng.pin= names; the library comes in the same tarball. | Nothing to do: every worktree uses the installed compass. | CPack already builds ZIP, WIX, DragNDrop and TGZ; =share/= travels as =bin/= does. | None: the templates and the C++ that builds their contexts are one release. |\n| Git submodule of compass in ORE Studio                       | Every workflow must check out submodules.                                 | Each of ORE Studio's many worktrees needs =git submodule update=. | Works, with the usual submodule friction.          | The submodule commit and the installed binary can disagree, and a template can need context a binary lacks. |\n| A vcpkg or system package of the library alone               | A second pin.                                                             | Nothing to do.                                     | A port per platform.                                  | Two versions to keep in step.                                        |\n| Copy, as today                                               | Works.                                                                    | Works.                                             | Works.                                                | The story forbids it.                                                |\n\nThe recommendation is the installed share directory:\n\n- compass installs its MASD library to =<prefix>/share/compass/masd/=:\n  templates, graph nodes, the meta model pages, the modelines. The release\n  tarball, zip and installers carry it.\n- The codec's =library= option takes a list, searched in order, and a\n  library named =@compass= resolves against the running executable\n  (=../share/compass/masd= from its =bin/=). ORE Studio's =.compass.org=\n  becomes =library=@compass,projects/ores.codegen/library=: compass's nodes\n  first, ORE Studio's facets, templates, profiles and licence added on top.\n  A node named twice is an error, not an override, so a move cannot leave a\n  page in both.\n- The licence and the product root come from the project, not from the\n  shared library: a project states its =product= (=ores=, =compass=) and its\n  licence file in its own library.\n- Reading outside the checkout needs a reader for the share directory; the\n  facts already hash every template, so a compass upgrade that changes one\n  regenerates what it renders and =compass check= reports it as drift.\n- To work on the meta model against ORE Studio before a release,\n  =--set codegen.library=<compass checkout>/share/masd,projects/ores.codegen/library=\n  points at a checkout instead.\n- ORE Studio's pages link to MASD pages by =id:=. compass's link checks must\n  index the share directory's pages, or those links break when the pages\n  leave ORE Studio.\n- ORE Studio's output must not change by a byte. That is measurable before\n  the move: render ORE Studio with the layered library and compare with the\n  26,212 outputs, as the codec's port was measured.\n\n* Conclusions\n\n- *Tables.* compass can generate its tables with the machinery it already\n  runs on ORE Studio: model pages, profiles, features, the physical-space\n  graph and the codegen codec. It cannot use ORE Studio's table templates.\n  Rendered on =corpus.document= and =activity.run=, they put the table in\n  =public= under a quoted name with a dot in it, drop the =bytea= and =bigint=\n  keys from the C++ row so it does not compile, render identity as a default,\n  add a tenant to a foreign key of a table without one, and surround the\n  table with NATS, TypeScript and ORE Studio's database library. compass needs\n  a MASD entity context and four or five small templates for plain\n  PostgreSQL and libpq, plus the features =schema=, =key_kind=, =written_by=,\n  =values=, =opclass=, =on_delete=, =computed= and =generated=. Their target\n  output is migration 1 and the row types of #176, which already exist, so\n  the templates have a specification to meet byte for byte.\n- *Migrations.* Recreating, as ORE Studio does, would lose test activity.\n  Generated diffs between model versions cannot tell a rename from a drop or\n  move data. Versioned generated DDL with hand-written, frozen deltas, held\n  to the generated schema by a catalog comparison, keeps the activity and\n  puts the one judgement a generator cannot make in a reviewed file.\n- *Service.* ORE Studio generates HTTP routes from entity and operation\n  models, but every route is a =POST= that forwards over NATS on ORE\n  Studio's own Beast server, and it generates no MCP. The operation model\n  type is the right input; it needs HTTP and MCP properties, and compass\n  needs new route and MCP tool templates. The MCP tool descriptions come\n  from the same message prose as the routes.\n- *Classification.* Of ORE Studio's modeling pages, the variability\n  features that describe structure (current state, read only, checks, keys,\n  hierarchy, licences) and the theory pages are MASD; tenancy, parties, RLS,\n  NATS, the Qt presentation bundle, the system model and finance are ORE\n  Studio's. Most technical-space and facet pages, and most C++ and SQL\n  template families, are Split: generic in concept, ORE Studio's in text.\n  Every family is at least Split until the address root =ores= is a\n  parameter, in ORE Studio's library and in compass's code alike.\n- *Distribution.* The MASD library belongs in compass's package, versioned\n  with the binary whose context builders it needs, layered under each\n  project's own library.\n\n* Recommendations\n\nThe order of work, as the story's tasks:\n\n| Order | Task | Delivers | Depends on |\n|-------+------+----------+------------|\n| 1 | [[id:65C91AED-EE91-4730-94B0-598248F5921D][Name the product root]] | The address root, library path and meta model directories become configuration; ORE Studio's output unchanged. | Nothing. |\n| 2 | [[id:10FBAF8A-D1B9-4800-A867-CF1BC77C95D3][Ship the MASD library with compass]] | =share/compass/masd= in every package; =library= layers =@compass= under a project's library. | 1 |\n| 3 | [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]] | The classification carried out; copied first; ORE Studio's copy deleted after the product owner signs off compass, in the change that layers =@compass=, its output unchanged by a byte. | 2 |\n| 4 | [[id:02089780-F445-4220-89E1-3CBCA0347B37][Model compass's tables]] | The MASD entity context, the new features and profiles, a model per table. | 3 |\n| 5 | [[id:B8F7849D-1477-4C30-80A1-49706AB2AA57][Generate compass's schema and row types]] | Generated schema, rows, COPY writers and readers; hand-written migration 1 and staging replaced; tests unchanged. | 4, #176 merged |\n| 6 | [[id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC][Migrate a generated schema]] | Frozen hand-written deltas, the catalog comparison, the retained-table report; before the first release that creates a database. | 5 |\n| 7 | [[id:55F578C5-6F25-4385-B0F2-CDFBDF9A753C][Model compass's service]] | HTTP and MCP properties on the operation model; models of every endpoint and tool. | 3 |\n| 8 | [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]] | Generated routes, MCP tool descriptions and table, message codec. Serve the documents' HTTP and MCP tasks consume it. | 5, 7 |\n\nTasks 4 and 7 can run side by side once 3 lands. If the move is slow, 4 can\nstart after 1, writing its pages in compass from the start; the move then\nhas fewer pages to carry.\n\nSearch, meanwhile, should be the hand-written half that generation never\nreplaces. Write its queries as SQL in =compass.db= (a =query= namespace\nbeside =io/corpus=), behind a function per question:\n=search(const caller&, const search_request&)= returning a =search_response=\nof =search_hit= rows, named and shaped as the operation model above names\nthem, and measure it against the recorded questions in a test, with no HTTP.\nIt reads the tables only by their column names, which the generated schema\nkeeps, so task 5 does not touch it. When task 8 lands, the generated route\nand MCP tool call that function and the hand-written structs are deleted in\nfavour of the generated messages. Search should not build a route, a JSON\nencoder or an MCP handler of its own: that is exactly the code task 8\ngenerates, and a hand-written copy would be thrown away.\n\nDurable conclusions belong on the pages that own them once the tasks run:\nthe migration policy on =compass.db='s component overview, the features and\nprofiles on their own pages in compass's library, and the classification on\nthe meta model's index page.\n\n* See also\n\n- [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]]: the story.\n- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] and its [[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][design]]: the database and service generated here.\n- [[id:8EA07ED7-30B4-4EEA-AE29-1968A0856330][Create compass's database]]: the task #176 delivers.\n- [[id:318B663E-885D-4821-BE16-8CBD8E26A060][Search the corpus]], [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]], [[id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0][Serve MCP]].\n- [[id:ADDF10CB-A992-4E35-A727-A38463915085][compass.codegen]]: the codec, its options and its facts.\n- [[https://github.com/MASD-Project/compass/pull/176][#176]]: the hand-written database.\n",
+  "anchors": [
+   "context",
+   "methodology",
+   "paths-taken",
+   "paths-taken-generating-compass-s-tables-with-ore-studio-s-entity-templates",
+   "paths-taken-generating-compass-s-tables-with-ore-studio-s-entity-templates-how-ore-studio-generates-a-table-today",
+   "paths-taken-generating-compass-s-tables-with-ore-studio-s-entity-templates-the-probe",
+   "paths-taken-generating-compass-s-tables-with-ore-studio-s-entity-templates-what-the-probe-shows",
+   "paths-taken-generating-them-with-a-masd-table-space",
+   "paths-taken-generating-them-with-a-masd-table-space-corpus-document",
+   "paths-taken-generating-them-with-a-masd-table-space-activity-run",
+   "paths-taken-generating-them-with-a-masd-table-space-which-pieces-exist-and-which-must-be-written",
+   "findings",
+   "findings-migrating-a-generated-schema",
+   "findings-generating-the-http-and-mcp-service",
+   "findings-generating-the-http-and-mcp-service-what-ore-studio-generates",
+   "findings-generating-the-http-and-mcp-service-a-compass-service-model",
+   "findings-classifying-the-meta-model",
+   "findings-classifying-the-meta-model-projects-modeling",
+   "findings-classifying-the-meta-model-the-template-library",
+   "findings-classifying-the-meta-model-compass-s-own-modeling-pages",
+   "findings-classifying-the-meta-model-compass-add-types-that-scaffold-masd-documents",
+   "findings-reading-the-meta-model-from-compass",
+   "conclusions",
+   "recommendations",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "target": {
+     "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+     "anchor": "",
+     "title": "Story: Own the MASD meta model and generate compass with it"
+    }
+   },
+   {
+    "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "target": {
+     "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+     "anchor": "",
+     "title": "Story: Serve the documents"
+    }
+   },
+   {
+    "written": "file:evidence/",
+    "target": null
+   },
+   {
+    "written": "file:evidence/render_probe.sh",
+    "target": null
+   },
+   {
+    "written": "file:evidence/probe_document_outputs.txt",
+    "target": null
+   },
+   {
+    "written": "file:evidence/probe_run_outputs.txt",
+    "target": null
+   },
+   {
+    "written": "file:evidence/ores.geo.document.org",
+    "target": {
+     "org_id": "11111111-2222-4333-8444-555555555501",
+     "anchor": "",
+     "title": "ores.geo.document"
+    }
+   },
+   {
+    "written": "file:evidence/ores.geo.run.org",
+    "target": {
+     "org_id": "11111111-2222-4333-8444-555555555502",
+     "anchor": "",
+     "title": "ores.geo.run"
+    }
+   },
+   {
+    "written": "id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "target": {
+     "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+     "anchor": "",
+     "title": "Design: the document service"
+    }
+   },
+   {
+    "written": "file:evidence/template_family_counts.sh",
+    "target": null
+   },
+   {
+    "written": "file:evidence/template_tangle.tsv",
+    "target": null
+   },
+   {
+    "written": "file:evidence/template_family_counts.tsv",
+    "target": null
+   },
+   {
+    "written": "id:65C91AED-EE91-4730-94B0-598248F5921D",
+    "target": {
+     "org_id": "65C91AED-EE91-4730-94B0-598248F5921D",
+     "anchor": "",
+     "title": "Task: Name the product root"
+    }
+   },
+   {
+    "written": "id:10FBAF8A-D1B9-4800-A867-CF1BC77C95D3",
+    "target": {
+     "org_id": "10FBAF8A-D1B9-4800-A867-CF1BC77C95D3",
+     "anchor": "",
+     "title": "Task: Ship the MASD library with compass"
+    }
+   },
+   {
+    "written": "id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+    "target": {
+     "org_id": "BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+     "anchor": "",
+     "title": "Task: Move the MASD pages and templates to compass"
+    }
+   },
+   {
+    "written": "id:02089780-F445-4220-89E1-3CBCA0347B37",
+    "target": {
+     "org_id": "02089780-F445-4220-89E1-3CBCA0347B37",
+     "anchor": "",
+     "title": "Task: Model compass's tables"
+    }
+   },
+   {
+    "written": "id:B8F7849D-1477-4C30-80A1-49706AB2AA57",
+    "target": {
+     "org_id": "B8F7849D-1477-4C30-80A1-49706AB2AA57",
+     "anchor": "",
+     "title": "Task: Generate compass's schema and row types"
+    }
+   },
+   {
+    "written": "id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+    "target": {
+     "org_id": "6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+     "anchor": "",
+     "title": "Task: Migrate a generated schema"
+    }
+   },
+   {
+    "written": "id:55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+    "target": {
+     "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+     "anchor": "",
+     "title": "Task: Model compass's service"
+    }
+   },
+   {
+    "written": "id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+    "target": {
+     "org_id": "8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+     "anchor": "",
+     "title": "Task: Generate the HTTP and MCP service"
+    }
+   },
+   {
+    "written": "id:8EA07ED7-30B4-4EEA-AE29-1968A0856330",
+    "target": {
+     "org_id": "8EA07ED7-30B4-4EEA-AE29-1968A0856330",
+     "anchor": "",
+     "title": "Task: Create compass's database"
+    }
+   },
+   {
+    "written": "id:318B663E-885D-4821-BE16-8CBD8E26A060",
+    "target": {
+     "org_id": "318B663E-885D-4821-BE16-8CBD8E26A060",
+     "anchor": "",
+     "title": "Task: Search the corpus"
+    }
+   },
+   {
+    "written": "id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "target": {
+     "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+     "anchor": "",
+     "title": "Task: Serve the documents over HTTP"
+    }
+   },
+   {
+    "written": "id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+    "target": {
+     "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+     "anchor": "",
+     "title": "Task: Serve MCP"
+    }
+   },
+   {
+    "written": "id:ADDF10CB-A992-4E35-A727-A38463915085",
+    "target": {
+     "org_id": "ADDF10CB-A992-4E35-A727-A38463915085",
+     "anchor": "",
+     "title": "compass.codegen"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+    "title": "Task: Migrate a generated schema",
+    "type": "task",
+    "description": "Keep hand-written, frozen migrations beside the generated schema, test that the migrations and the generated schema build the same catalog, and report a change to a retained table that has no migration.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_migrate_a_generated_schema.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "goal",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+    "title": "Task: Model compass's service",
+    "type": "task",
+    "description": "Add HTTP verb, path, field binding, MCP tool and caller properties to the operation model, and write the operation models of Serve the documents' endpoints and tools.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_service.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "goal",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "02089780-F445-4220-89E1-3CBCA0347B37",
+    "title": "Task: Model compass's tables",
+    "type": "task",
+    "description": "Write the MASD entity context and the features compass's tables need (schema, key kinds, written_by, values, opclass, on_delete, computed and generated columns), the profiles content-addressed-row, owned-child-row and activity-record, and a model for each table of the corpus, test and activity schemas.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_tables.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "goal",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+    "title": "Task: Move the MASD pages and templates to compass",
+    "type": "task",
+    "description": "Copy every page and template family the investigation classifies as MASD to compass and split the mixed ones; after the product owner signs off compass, delete ORE Studio's copies in the ORE Studio change that layers @compass under its library, with ORE Studio's generated output unchanged by a byte.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_move_the_masd_pages_and_templates.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "goal",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "65C91AED-EE91-4730-94B0-598248F5921D",
+    "title": "Task: Name the product root",
+    "type": "task",
+    "description": "Make the physical-space root, the library path and the meta model directories configuration instead of the literal ores, so compass's codec, docs codecs and add command serve any project; ORE Studio's output does not change.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_name_the_product_root.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "goal",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "10FBAF8A-D1B9-4800-A867-CF1BC77C95D3",
+    "title": "Task: Ship the MASD library with compass",
+    "type": "task",
+    "description": "Install the MASD library under share/compass/masd in every compass package, and let the codegen library option layer @compass under a project's own library, with the licence and product taken from the project.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_ship_the_masd_library.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "goal",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+    "type": "design",
+    "description": "How compass's HTTP and MCP service matches the one ORE Studio is building on ores.http without waiting on it: ORE Studio's route and catalogue machinery and JSON codec copied into compass's MASD templates now, compass's own MCP transport written to ORE Studio's design, compass's tools and caller, where compass's copy diverges, and the proposals to ORE Studio that compass does not depend on.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+    "tags": [
+     "mcp",
+     "http",
+     "service",
+     "identity",
+     "design",
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "sources",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+    "type": "design",
+    "description": "How compass's HTTP and MCP service matches the one ORE Studio is building on ores.http without waiting on it: ORE Studio's route and catalogue machinery and JSON codec copied into compass's MASD templates now, compass's own MCP transport written to ORE Studio's design, compass's tools and caller, where compass's copy diverges, and the proposals to ORE Studio that compass does not depend on.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+    "tags": [
+     "mcp",
+     "http",
+     "service",
+     "identity",
+     "design",
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "5-json-decision",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+    "type": "design",
+    "description": "How compass's HTTP and MCP service matches the one ORE Studio is building on ores.http without waiting on it: ORE Studio's route and catalogue machinery and JSON codec copied into compass's MASD templates now, compass's own MCP transport written to ORE Studio's design, compass's tools and caller, where compass's copy diverges, and the proposals to ORE Studio that compass does not depend on.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+    "tags": [
+     "mcp",
+     "http",
+     "service",
+     "identity",
+     "design",
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "B931E413-26D0-49C0-A61C-084B15779E70",
+    "title": "compass.db.attached",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for activity.attached: where an attachment is attached, to a run or to a note, with an optional step and caption.",
+    "path": "projects/compass.db/modeling/compass.db.attached.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "94510E3F-8CBD-4D7A-B11D-2FC11C423EED",
+    "title": "compass.db.attachment",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for activity.attachment: the bytes of a file a tester attached, stored once by their blob ID.",
+    "path": "projects/compass.db/modeling/compass.db.attachment.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "D7327443-286D-41B1-9A8C-1FBB0CDE2BD6",
+    "title": "compass.db.campaign",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for activity.campaign: the testing of one story in one environment, which runs and notes belong to.",
+    "path": "projects/compass.db/modeling/compass.db.campaign.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "F0E18F50-AEBC-4511-829A-0DDAF06BD340",
+    "title": "compass.db.document",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for corpus.document: one org document of the corpus, its common metadata as columns, its keywords and properties as JSON and its source, keyed by the blob ID of the source.",
+    "path": "projects/compass.db/modeling/compass.db.document.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "792AEE85-6D38-4FC6-A808-569549C54D12",
+    "title": "compass.db.environment",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for corpus.environment: a worktree, branch or release whose paths the corpus places, with the commit and time of its last sync.",
+    "path": "projects/compass.db/modeling/compass.db.environment.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "4052422E-F153-4531-A646-33552C5692A9",
+    "title": "compass.db.heading",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for corpus.heading: one heading of a corpus document, keyed by the document's blob ID and its place in the document.",
+    "path": "projects/compass.db/modeling/compass.db.heading.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "B98265D5-4604-41A0-8DA4-614188437D47",
+    "title": "compass.db.link",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for corpus.link: one link of a corpus document, with the heading it sits under and the target of an id: link.",
+    "path": "projects/compass.db/modeling/compass.db.link.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "B8F4A8F1-C6A0-4B18-A3B9-42804288B7A4",
+    "title": "compass.db.migration",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for compass.migration: the record of each migration applied to the database. It describes the hand-written table and generates nothing.",
+    "path": "projects/compass.db/modeling/compass.db.migration.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "4F039710-4FC9-4EE7-B432-A2625CD9B88F",
+    "title": "compass.db.note",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for activity.note: a remark a tester leaves on a campaign, a scenario or a step, and how it was addressed.",
+    "path": "projects/compass.db/modeling/compass.db.note.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "7D21B661-16D5-4347-8F57-7335D954D2A0",
+    "title": "compass.db.placement",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for corpus.placement: a path of an environment and the blob ID of the document it holds.",
+    "path": "projects/compass.db/modeling/compass.db.placement.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "FA9B1E51-7E27-4D1F-944A-8A05D35AA5C2",
+    "title": "compass.db.run",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for activity.run: one run of a test scenario in a campaign, with the definition it ran and its outcome.",
+    "path": "projects/compass.db/modeling/compass.db.run.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "C5D4EA97-AF1F-4E6C-A121-F43FF42221CE",
+    "title": "compass.db.scenario",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for test.scenario: the test definition a document of type test_scenario holds, keyed by the document's blob ID.",
+    "path": "projects/compass.db/modeling/compass.db.scenario.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "5849DE0D-34D0-45A2-8575-92DB0BC73B1C",
+    "title": "compass.db.section",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for corpus.section: the plain text a heading holds before its first subheading, or the preamble's, with the search vector computed from it.",
+    "path": "projects/compass.db/modeling/compass.db.section.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-28"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "6B9B593B-5ADF-44A6-8F90-A2FBB1A66F7F",
+    "title": "compass.db.setting",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for compass.setting: the database's key-value settings, such as its text search configuration and what the last collection left. It describes the hand-written table and generates nothing.",
+    "path": "projects/compass.db/modeling/compass.db.setting.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "2D0A4E24-ECAD-48FF-9357-E44B99B4AD13",
+    "title": "compass.db.step",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for test.step: one step of a test scenario, keyed by the scenario's blob ID and its place under * Steps.",
+    "path": "projects/compass.db/modeling/compass.db.step.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "2F4009D7-B19E-4AE1-92C0-85DC07D5ED58",
+    "title": "compass.db.step_result",
+    "type": "masd.codegen.entity",
+    "description": "Codegen entity model for activity.step_result: the outcome of one step of a run, with the tester's notes.",
+    "path": "projects/compass.db/modeling/compass.db.step_result.org",
+    "tags": [
+     "model",
+     "entity",
+     "database"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "493B7D68-516E-4430-B4CE-688C6FBE1271",
+    "title": "compass.db",
+    "type": "component",
+    "description": "compass's own PostgreSQL database: a small RAII wrapper over libpq, the versioned migrations of the corpus, test and activity schemas, the corpus rows a parsed document becomes, the transaction that writes an environment's documents and placements, and collection.",
+    "path": "projects/compass.db/modeling/component_overview.org",
+    "tags": [
+     "database",
+     "postgresql",
+     "corpus",
+     "component"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "models",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "4152E925-E32D-40C3-AFF1-24F2AB244C5F",
+    "title": "compass.http.document_queries",
+    "type": "masd.codegen.operation",
+    "description": "Codegen operation model for the document service's reads of the corpus: search, facets, the document list, one document, its backlinks, the environments and the version, and the sync tool.",
+    "path": "projects/compass.http/modeling/compass.http.document_queries.org",
+    "tags": [
+     "model",
+     "operation",
+     "http"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "Investigation: How compass generates itself"
+  },
+  {
+   "document": {
+    "org_id": "277ECB9A-5B6A-4235-9207-D5EC3AB816C0",
+    "title": "compass.http",
+    "type": "component",
+    "description": "compass's document service: the HTTP routes and MCP tools over the corpus, the sprint and the test campaigns, generated from operation models. Its messages and their JSON codecs are generated; its routes and tools are not yet.",
+    "path": "projects/compass.http/modeling/component_overview.org",
+    "tags": [
+     "service",
+     "http",
+     "mcp",
+     "component"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "summary",
+   "text": "Investigation: How compass generates itself"
+  }
+ ]
+}

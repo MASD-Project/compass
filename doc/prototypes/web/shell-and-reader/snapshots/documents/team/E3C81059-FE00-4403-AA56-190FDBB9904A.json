@@ -1,0 +1,731 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "title": "Story: Own the MASD meta model and generate compass with it",
+   "type": "story",
+   "description": "Move the MASD meta model, its technical spaces, facets, archetypes, variability and the generic templates, out of ORE Studio into compass, and have compass generate its own database schema, row types and HTTP and MCP service from models in its own repository.",
+   "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/story.org",
+   "tags": [
+    "codegen",
+    "masd",
+    "dogfood",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: E3C81059-FE00-4403-AA56-190FDBB9904A\n:END:\n#+title: Story: Own the MASD meta model and generate compass with it\n#+description: Move the MASD meta model, its technical spaces, facets, archetypes, variability and the generic templates, out of ORE Studio into compass, and have compass generate its own database schema, row types and HTTP and MCP service from models in its own repository.\n#+type: story\n#+level: s2\n#+filetags: :codegen:masd:dogfood:sprint_01:v0:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\ncompass generates its own code with its own tools. The MASD meta model, which\ncompass's code generator interprets, lives in compass, once: ORE Studio reads\nit from compass and keeps only what is ORE Studio's. compass's database\nschema, the row types that read it and its HTTP and MCP service are generated\nfrom models in compass's own repository, so the generator is exercised on a\nsecond project and any project using compass can generate the same kinds of\ncode.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED                                |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Ten of the fourteen tasks are done: compass generates its schema, row types, JSON codecs and HTTP and MCP service from its own models. |\n| Waiting on    | Nothing. Model compass's tables and Model compass's service wait on Move the MASD pages and templates to compass, for their feature and profile pages. |\n| Next          | Move the MASD pages and templates to compass, which closes Model compass's tables and Model compass's service. Converge the HTTP and MCP service templates with ORE Studio waits on the product owner calling convergence. |\n| Last touched  | 2026-11-29 |\n\n* Acceptance\n\n- An investigation states how compass generates its own tables and service:\n  which models describe them, which technical spaces, facets and archetypes\n  apply, which templates exist and which must be written, and how a\n  generated schema migrates a database that already holds data. It covers\n  the tables Serve the documents created by hand.\n- Every page of ORE Studio's =projects/modeling= and its template library is\n  classified as MASD (generic) or ORE Studio's own, with the reason.\n- The MASD pages and generic templates live in compass. After the product\n  owner signs off compass, ORE Studio deletes its copies in the change that\n  layers =@compass= under its library; ORE Studio's code generation then\n  reads them from compass and its output does not change by a byte.\n- compass's database schema and the row types over it are generated from\n  compass's models, replacing the hand-written migrations, and the database\n  tests pass unchanged.\n- compass's HTTP and MCP service is generated from compass's models: its\n  endpoints, request and response types and MCP tool descriptions.\n- Every JSON compass reads or writes is generated: the codec of each row\n  type, enum and message, and each message's JSON Schema, which the MCP\n  tool descriptions use. No JSON is encoded or decoded by hand.\n- =compass generate= on compass reports nothing to write, and =compass check=\n  keeps the generated code in step, as it does for ORE Studio.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:65C91AED-EE91-4730-94B0-598248F5921D][Name the product root]] | DONE | 2026-11-22 | 2026-11-22 | Make the physical-space root, the library path and the meta model directories configuration instead of the literal ores, so compass's codec, docs codecs and add command serve any project; ORE Studio's output does not change. |\n| [[id:10FBAF8A-D1B9-4800-A867-CF1BC77C95D3][Ship the MASD library with compass]] | DONE | 2026-11-22 | 2026-11-22 | Install the MASD library under share/compass/masd in every compass package, and let the codegen library option layer @compass under a project's own library, with the licence and product taken from the project. |\n| [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]] | STARTED | 2026-11-29 | | Copy every page and template family the investigation classifies as MASD to compass and split the mixed ones; after the product owner signs off compass, delete ORE Studio's copies in the ORE Studio change that layers @compass under its library, with ORE Studio's generated output unchanged by a byte. |\n| [[id:02089780-F445-4220-89E1-3CBCA0347B37][Model compass's tables]] | STARTED | 2026-11-22 | | Write the MASD entity context and the features compass's tables need (schema, key kinds, written_by, values, opclass, on_delete, computed and generated columns), the profiles content-addressed-row, owned-child-row and activity-record, and a model for each table of the corpus, test and activity schemas. |\n| [[id:B8F7849D-1477-4C30-80A1-49706AB2AA57][Generate compass's schema and row types]] | DONE | 2026-11-23 | 2026-11-23 | Write the masd.sql.table and masd.cpp.row templates, generate compass's schema and its row types, COPY writers and readers from the models, and replace the hand-written migration 1 and staging code, with the database tests passing unchanged. |\n| [[id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC][Migrate a generated schema]] | DONE | 2026-11-23 | 2026-11-23 | Keep hand-written, frozen migrations beside the generated schema, test that the migrations and the generated schema build the same catalog, and report a change to a retained table that has no migration. |\n| [[id:55F578C5-6F25-4385-B0F2-CDFBDF9A753C][Model compass's service]] | STARTED | 2026-11-23 | | Add HTTP verb, path, field binding, MCP tool and caller properties to the operation model, and write the operation models of Serve the documents' endpoints and tools. |\n| [[id:E754BE53-3A6B-4491-BB26-450D1A34F159][Generate JSON codecs]] | DONE | 2026-11-23 | 2026-11-28 | Generate the JSON reading and writing of every type compass models, row types, enums and the service's messages, and the JSON Schema of each message, so no JSON is written by hand. |\n| [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]] | DONE | 2026-11-28 | 2026-11-29 | Copy ORE Studio's route, catalogue declaration, router, start-up gates and typed bodies into a MASD template family, and generate Serve the documents' routes and MCP tool provider from its operation models with it. |\n| [[id:A2D4D196-1BF0-48F1-8C9D-7096651F94E1][Converge the HTTP and MCP service templates with ORE Studio]] | BACKLOG | | | Once compass and ORE Studio stabilise, diff compass's copied HTTP, MCP and JSON codec families against ORE Studio's files, settle each difference as a parameter or a fix, and offer the families in compass's MASD library for ORE Studio to opt into. |\n| [[id:8BA1802D-350E-42FB-8DAC-F51B6F1A4604][Tag evidence documents]] | DONE | 2026-11-22 | 2026-11-22 | Mark recorded artefacts kept for reference with the evidence filetag so they keep the .org extension, are held to no contract, lend their IDs only when no live page has them, and are read by no codec that does not ask for evidence. |\n| [[id:88A57B71-75AA-440C-8290-6FB0DCC2EB9D][Generate a time-of-day column]] | DONE | 2026-11-22 | 2026-11-22 | Give a model column of SQL type time the template flags is_time and is_optional_time and a mapping in each of compass's type tables, so ORE Studio can generate a time of day without an empty type. |\n| [[id:B3C7DB74-F882-4E95-A295-2F8EB831DE9B][Close the review of the generated schema]] | DONE | 2026-11-23 | 2026-11-23 | Close the should-fix findings of the review of #196: a CI self-check of generated drift, a ratchet that survives a codec the merge base cannot run, a catalog comparison of every kind of object, migrations tested on rows, a retained-table guard against the released schema, and a freeze test that pins removal and the bookkeeping SQL. |\n| [[id:CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD][Close the review of the MASD generator]] | DONE | 2026-11-28 | 2026-11-28 | Close the should-fix findings of the review of #195: a closed list of top-level sections, a table in an unlisted schema refused unless bookkeeping, context errors that name their model, one column role, each model parsed once, ORE Studio evidence that records exit codes, and a test of every loader refusal. |\n\n* Decisions\n\n- Move, not copy: a page of the meta model exists in one repository only.\n- JSON is generated, like the tables and the service (2026-11-22).\n- The HTTP and MCP service of Serve the documents is generated, not\n  hand-written; search's queries may be written before then.\n\n* Out of scope\n\n- ORE Studio's own models (its entities, services and profiles that only it\n  uses), which stay in ORE Studio.\n- Replacing Mustache or the codegen engine.\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "tasks",
+   "decisions",
+   "out-of-scope"
+  ],
+  "links": [
+   {
+    "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "target": {
+     "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+     "anchor": "",
+     "title": "Sprint 1"
+    }
+   },
+   {
+    "written": "id:65C91AED-EE91-4730-94B0-598248F5921D",
+    "target": {
+     "org_id": "65C91AED-EE91-4730-94B0-598248F5921D",
+     "anchor": "",
+     "title": "Task: Name the product root"
+    }
+   },
+   {
+    "written": "id:10FBAF8A-D1B9-4800-A867-CF1BC77C95D3",
+    "target": {
+     "org_id": "10FBAF8A-D1B9-4800-A867-CF1BC77C95D3",
+     "anchor": "",
+     "title": "Task: Ship the MASD library with compass"
+    }
+   },
+   {
+    "written": "id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+    "target": {
+     "org_id": "BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+     "anchor": "",
+     "title": "Task: Move the MASD pages and templates to compass"
+    }
+   },
+   {
+    "written": "id:02089780-F445-4220-89E1-3CBCA0347B37",
+    "target": {
+     "org_id": "02089780-F445-4220-89E1-3CBCA0347B37",
+     "anchor": "",
+     "title": "Task: Model compass's tables"
+    }
+   },
+   {
+    "written": "id:B8F7849D-1477-4C30-80A1-49706AB2AA57",
+    "target": {
+     "org_id": "B8F7849D-1477-4C30-80A1-49706AB2AA57",
+     "anchor": "",
+     "title": "Task: Generate compass's schema and row types"
+    }
+   },
+   {
+    "written": "id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+    "target": {
+     "org_id": "6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+     "anchor": "",
+     "title": "Task: Migrate a generated schema"
+    }
+   },
+   {
+    "written": "id:55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+    "target": {
+     "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+     "anchor": "",
+     "title": "Task: Model compass's service"
+    }
+   },
+   {
+    "written": "id:E754BE53-3A6B-4491-BB26-450D1A34F159",
+    "target": {
+     "org_id": "E754BE53-3A6B-4491-BB26-450D1A34F159",
+     "anchor": "",
+     "title": "Task: Generate JSON codecs"
+    }
+   },
+   {
+    "written": "id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+    "target": {
+     "org_id": "8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+     "anchor": "",
+     "title": "Task: Generate the HTTP and MCP service"
+    }
+   },
+   {
+    "written": "id:A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+    "target": {
+     "org_id": "A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+     "anchor": "",
+     "title": "Task: Converge the HTTP and MCP service templates with ORE Studio"
+    }
+   },
+   {
+    "written": "id:8BA1802D-350E-42FB-8DAC-F51B6F1A4604",
+    "target": {
+     "org_id": "8BA1802D-350E-42FB-8DAC-F51B6F1A4604",
+     "anchor": "",
+     "title": "Task: Tag evidence documents"
+    }
+   },
+   {
+    "written": "id:88A57B71-75AA-440C-8290-6FB0DCC2EB9D",
+    "target": {
+     "org_id": "88A57B71-75AA-440C-8290-6FB0DCC2EB9D",
+     "anchor": "",
+     "title": "Task: Generate a time-of-day column"
+    }
+   },
+   {
+    "written": "id:B3C7DB74-F882-4E95-A295-2F8EB831DE9B",
+    "target": {
+     "org_id": "B3C7DB74-F882-4E95-A295-2F8EB831DE9B",
+     "anchor": "",
+     "title": "Task: Close the review of the generated schema"
+    }
+   },
+   {
+    "written": "id:CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD",
+    "target": {
+     "org_id": "CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD",
+     "anchor": "",
+     "title": "Task: Close the review of the MASD generator"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "dependencies",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "title": "Investigation: How compass generates itself",
+    "type": "investigation",
+    "description": "How compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "context",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "title": "Investigation: How compass generates itself",
+    "type": "investigation",
+    "description": "How compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD",
+    "title": "Task: Close the review of the MASD generator",
+    "type": "task",
+    "description": "Close the should-fix findings of the review of #195: a closed list of top-level sections, a table in an unlisted schema refused unless bookkeeping, context errors that name their model, one column role, each model parsed once, ORE Studio evidence that records exit codes, and a test of every loader refusal.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_close_the_generator_review.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD",
+    "title": "Task: Close the review of the MASD generator",
+    "type": "task",
+    "description": "Close the should-fix findings of the review of #195: a closed list of top-level sections, a table in an unlisted schema refused unless bookkeeping, context errors that name their model, one column role, each model parsed once, ORE Studio evidence that records exit codes, and a test of every loader refusal.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_close_the_generator_review.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "B3C7DB74-F882-4E95-A295-2F8EB831DE9B",
+    "title": "Task: Close the review of the generated schema",
+    "type": "task",
+    "description": "Close the should-fix findings of the review of #196: a CI self-check of generated drift, a ratchet that survives a codec the merge base cannot run, a catalog comparison of every kind of object, migrations tested on rows, a retained-table guard against the released schema, and a freeze test that pins removal and the bookkeeping SQL.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_close_the_schema_review.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "B3C7DB74-F882-4E95-A295-2F8EB831DE9B",
+    "title": "Task: Close the review of the generated schema",
+    "type": "task",
+    "description": "Close the should-fix findings of the review of #196: a CI self-check of generated drift, a ratchet that survives a codec the merge base cannot run, a catalog comparison of every kind of object, migrations tested on rows, a retained-table guard against the released schema, and a freeze test that pins removal and the bookkeeping SQL.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_close_the_schema_review.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+    "title": "Task: Converge the HTTP and MCP service templates with ORE Studio",
+    "type": "task",
+    "description": "Once compass and ORE Studio stabilise, diff compass's copied HTTP, MCP and JSON codec families against ORE Studio's files, settle each difference as a parameter or a fix, and offer the families in compass's MASD library for ORE Studio to opt into.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_converge_the_http_and_mcp_service_with_ore_studio.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+    "title": "Task: Converge the HTTP and MCP service templates with ORE Studio",
+    "type": "task",
+    "description": "Once compass and ORE Studio stabilise, diff compass's copied HTTP, MCP and JSON codec families against ORE Studio's files, settle each difference as a parameter or a fix, and offer the families in compass's MASD library for ORE Studio to opt into.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_converge_the_http_and_mcp_service_with_ore_studio.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "88A57B71-75AA-440C-8290-6FB0DCC2EB9D",
+    "title": "Task: Generate a time-of-day column",
+    "type": "task",
+    "description": "Give a model column of SQL type time the template flags is_time and is_optional_time and a mapping in each of compass's type tables, so ORE Studio can generate a time of day without an empty type.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_a_time_of_day_column.org",
+    "tags": [
+     "codegen",
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "88A57B71-75AA-440C-8290-6FB0DCC2EB9D",
+    "title": "Task: Generate a time-of-day column",
+    "type": "task",
+    "description": "Give a model column of SQL type time the template flags is_time and is_optional_time and a mapping in each of compass's type tables, so ORE Studio can generate a time of day without an empty type.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_a_time_of_day_column.org",
+    "tags": [
+     "codegen",
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "B8F7849D-1477-4C30-80A1-49706AB2AA57",
+    "title": "Task: Generate compass's schema and row types",
+    "type": "task",
+    "description": "Write the masd.sql.table and masd.cpp.row templates, generate compass's schema and its row types, COPY writers and readers from the models, and replace the hand-written migration 1 and staging code, with the database tests passing unchanged.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_compass_schema_and_rows.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "B8F7849D-1477-4C30-80A1-49706AB2AA57",
+    "title": "Task: Generate compass's schema and row types",
+    "type": "task",
+    "description": "Write the masd.sql.table and masd.cpp.row templates, generate compass's schema and its row types, COPY writers and readers from the models, and replace the hand-written migration 1 and staging code, with the database tests passing unchanged.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_compass_schema_and_rows.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "E754BE53-3A6B-4491-BB26-450D1A34F159",
+    "title": "Task: Generate JSON codecs",
+    "type": "task",
+    "description": "Generate the JSON reading and writing of every type compass models, row types, enums and the service's messages, and the JSON Schema of each message, so no JSON is written by hand.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_json_codecs.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "E754BE53-3A6B-4491-BB26-450D1A34F159",
+    "title": "Task: Generate JSON codecs",
+    "type": "task",
+    "description": "Generate the JSON reading and writing of every type compass models, row types, enums and the service's messages, and the JSON Schema of each message, so no JSON is written by hand.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_json_codecs.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+    "title": "Task: Generate the HTTP and MCP service",
+    "type": "task",
+    "description": "Copy ORE Studio's route, catalogue declaration, router, start-up gates and typed bodies into a MASD template family, and generate Serve the documents' routes and MCP tool provider from its operation models with it.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_the_http_and_mcp_service.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+    "title": "Task: Generate the HTTP and MCP service",
+    "type": "task",
+    "description": "Copy ORE Studio's route, catalogue declaration, router, start-up gates and typed bodies into a MASD template family, and generate Serve the documents' routes and MCP tool provider from its operation models with it.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_the_http_and_mcp_service.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+    "title": "Task: Migrate a generated schema",
+    "type": "task",
+    "description": "Keep hand-written, frozen migrations beside the generated schema, test that the migrations and the generated schema build the same catalog, and report a change to a retained table that has no migration.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_migrate_a_generated_schema.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+    "title": "Task: Migrate a generated schema",
+    "type": "task",
+    "description": "Keep hand-written, frozen migrations beside the generated schema, test that the migrations and the generated schema build the same catalog, and report a change to a retained table that has no migration.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_migrate_a_generated_schema.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+    "title": "Task: Model compass's service",
+    "type": "task",
+    "description": "Add HTTP verb, path, field binding, MCP tool and caller properties to the operation model, and write the operation models of Serve the documents' endpoints and tools.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_service.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+    "title": "Task: Model compass's service",
+    "type": "task",
+    "description": "Add HTTP verb, path, field binding, MCP tool and caller properties to the operation model, and write the operation models of Serve the documents' endpoints and tools.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_service.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "02089780-F445-4220-89E1-3CBCA0347B37",
+    "title": "Task: Model compass's tables",
+    "type": "task",
+    "description": "Write the MASD entity context and the features compass's tables need (schema, key kinds, written_by, values, opclass, on_delete, computed and generated columns), the profiles content-addressed-row, owned-child-row and activity-record, and a model for each table of the corpus, test and activity schemas.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_tables.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "02089780-F445-4220-89E1-3CBCA0347B37",
+    "title": "Task: Model compass's tables",
+    "type": "task",
+    "description": "Write the MASD entity context and the features compass's tables need (schema, key kinds, written_by, values, opclass, on_delete, computed and generated columns), the profiles content-addressed-row, owned-child-row and activity-record, and a model for each table of the corpus, test and activity schemas.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_tables.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+    "title": "Task: Move the MASD pages and templates to compass",
+    "type": "task",
+    "description": "Copy every page and template family the investigation classifies as MASD to compass and split the mixed ones; after the product owner signs off compass, delete ORE Studio's copies in the ORE Studio change that layers @compass under its library, with ORE Studio's generated output unchanged by a byte.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_move_the_masd_pages_and_templates.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+    "title": "Task: Move the MASD pages and templates to compass",
+    "type": "task",
+    "description": "Copy every page and template family the investigation classifies as MASD to compass and split the mixed ones; after the product owner signs off compass, delete ORE Studio's copies in the ORE Studio change that layers @compass under its library, with ORE Studio's generated output unchanged by a byte.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_move_the_masd_pages_and_templates.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "65C91AED-EE91-4730-94B0-598248F5921D",
+    "title": "Task: Name the product root",
+    "type": "task",
+    "description": "Make the physical-space root, the library path and the meta model directories configuration instead of the literal ores, so compass's codec, docs codecs and add command serve any project; ORE Studio's output does not change.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_name_the_product_root.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "65C91AED-EE91-4730-94B0-598248F5921D",
+    "title": "Task: Name the product root",
+    "type": "task",
+    "description": "Make the physical-space root, the library path and the meta model directories configuration instead of the literal ores, so compass's codec, docs codecs and add command serve any project; ORE Studio's output does not change.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_name_the_product_root.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "10FBAF8A-D1B9-4800-A867-CF1BC77C95D3",
+    "title": "Task: Ship the MASD library with compass",
+    "type": "task",
+    "description": "Install the MASD library under share/compass/masd in every compass package, and let the codegen library option layer @compass under a project's own library, with the licence and product taken from the project.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_ship_the_masd_library.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "10FBAF8A-D1B9-4800-A867-CF1BC77C95D3",
+    "title": "Task: Ship the MASD library with compass",
+    "type": "task",
+    "description": "Install the MASD library under share/compass/masd in every compass package, and let the codegen library option layer @compass under a project's own library, with the licence and product taken from the project.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_ship_the_masd_library.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "8BA1802D-350E-42FB-8DAC-F51B6F1A4604",
+    "title": "Task: Tag evidence documents",
+    "type": "task",
+    "description": "Mark recorded artefacts kept for reference with the evidence filetag so they keep the .org extension, are held to no contract, lend their IDs only when no live page has them, and are read by no codec that does not ask for evidence.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_tag_evidence_documents.org",
+    "tags": [
+     "documentation",
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "8BA1802D-350E-42FB-8DAC-F51B6F1A4604",
+    "title": "Task: Tag evidence documents",
+    "type": "task",
+    "description": "Mark recorded artefacts kept for reference with the evidence filetag so they keep the .org extension, are held to no contract, lend their IDs only when no live page has them, and are read by no codec that does not ask for evidence.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_tag_evidence_documents.org",
+    "tags": [
+     "documentation",
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Own the MASD meta model and generate compass with it"
+  },
+  {
+   "document": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "title": "Sprint 1",
+    "type": "sprint",
+    "description": "Sprint 1 -- establish the project shape, measure ORE Studio's codegen and gates, and hold the Version 0 stories.",
+    "path": "doc/agile/versions/v0/sprint_01/sprint.org",
+    "tags": [
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "stories-product",
+   "text": "Own the MASD meta model and generate compass with it"
+  }
+ ]
+}

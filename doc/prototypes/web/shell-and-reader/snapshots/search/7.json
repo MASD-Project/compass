@@ -1,0 +1,133 @@
+{
+ "query": "technical space",
+ "type": "",
+ "answer": "doc/knowledge/masd/technical_space.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "title": "Technical Space",
+    "type": "knowledge",
+    "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/technical_space.org",
+    "heading_path": [
+     "Projecting into many technical spaces"
+    ],
+    "anchor": "projecting-into-many-technical-spaces",
+    "snippet": "single logical entity typically projects into several <b>technical</b> <b>spaces</b> at\nonce. A domain concept might project into a C++ TS (struct, serialisation",
+    "rank": 0.039538927
+   },
+   {
+    "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "title": "Technical Space",
+    "type": "knowledge",
+    "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/technical_space.org",
+    "heading_path": [
+     "Position in the physical address"
+    ],
+    "anchor": "position-in-the-physical-address",
+    "snippet": "Within the physical <b>space</b> address —\n\n: [<b>technical</b> <b>space</b>].[part].[facet].[archetype]\n\n— the TS is the outermost segment. The Physical Metamodel (PMM) encodes which\n<b>technical</b> <b>spaces</b> exist ... which facets are defined within each.\n\n#+caption: Figure 25 (Dogen): <b>technical</b> <b>space</b> composition. Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt How a <b>technical</b> <b>space</b>",
+    "rank": 0.029445512
+   },
+   {
+    "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "title": "Technical Space",
+    "type": "knowledge",
+    "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/technical_space.org",
+    "heading_path": [
+     "How facets relate to a technical space"
+    ],
+    "anchor": "how-facets-relate-to-a-technical-space",
+    "snippet": "facet — and the part that\nholds it — \"belongs\" to a <b>technical</b> <b>space</b>: the TS's language and conventions\nare what /express/ the artefacts the facet ... attr_html: :class note\n#+begin_quote\n*Not a subdivision of the <b>technical</b> <b>space</b>.* Parts and facets are arbitrary\npartitionings of the /logical/ <b>space</b> — choices about",
+    "rank": 0.02698762
+   },
+   {
+    "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "title": "Technical Space",
+    "type": "knowledge",
+    "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/technical_space.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "Facet — named partitioning of artefacts within a TS.\n- Variability — how <b>technical</b> <b>spaces</b> and facets are enabled or disabled.\n- Applied MASD — the concrete <b>technical</b> <b>spaces</b>",
+    "rank": 0.023805704
+   },
+   {
+    "org_id": "FFA58DE9-F839-4CC0-928F-A1BD9695AC41",
+    "title": "ores.cpp.component",
+    "type": "facet",
+    "description": "Per-component C++ presence: the namespace brief, the export macros and the Catch2 test main.",
+    "path": "share/masd/templates/ores.cpp.component.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "ores.cpp — the parent <b>technical</b> <b>space</b>'s generated facet/archetype catalogue and shared Mustache conventions.\n- C++ <b>Technical</b> <b>Space</b> — the domain-concept overview of this <b>technical</b> <b>space</b>.\n- Codegen",
+    "rank": 0.011944445
+   },
+   {
+    "org_id": "71124286-50D3-4E3F-A948-43A67690FFB3",
+    "title": "ores.cpp.enum",
+    "type": "facet",
+    "description": "C++ enum types.",
+    "path": "share/masd/templates/ores.cpp.enum.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "ores.cpp — the parent <b>technical</b> <b>space</b>'s generated facet/archetype catalogue and shared Mustache conventions.\n- C++ <b>Technical</b> <b>Space</b> — the domain-concept overview of this <b>technical</b> <b>space</b>.\n- Codegen",
+    "rank": 0.011944445
+   },
+   {
+    "org_id": "CA666722-1F34-4591-BC54-BC161BE45EB2",
+    "title": "ores.cmake",
+    "type": "technical_space",
+    "description": "The CMake technical space: per-component build files (root, src, tests, modeling).",
+    "path": "share/masd/templates/ores.cmake.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page is the node for the =ores.cmake= <b>technical</b> <b>space</b> in the codegen\nphysical-<b>space</b> address graph. Its title is its MASD address; it gathers ... facets generated for this <b>technical</b> <b>space</b>. Each facet is its own document,\nlinked from the table below. Codegen traverses this graph (root → <b>technical</b>\n<b>space</b> → facet",
+    "rank": 0.008670343
+   },
+   {
+    "org_id": "1759F0CB-F7E1-4DD4-8A43-766D1107A22B",
+    "title": "ores.doc",
+    "type": "technical_space",
+    "description": "The documentation technical space: org-mode doc scaffolds (facets, archetypes, agile artefacts) generated by doc_generate.",
+    "path": "share/masd/templates/ores.doc.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page is the node for the =ores.doc= <b>technical</b> <b>space</b> in the codegen\nphysical-<b>space</b> address graph. Its title is its MASD address; it gathers ... facets generated for this <b>technical</b> <b>space</b>. Each facet is its own document,\nlinked from the table below. Codegen traverses this graph (root → <b>technical</b>\n<b>space</b> → facet",
+    "rank": 0.008670343
+   },
+   {
+    "org_id": "528F99DD-FEE9-4007-A526-181DFAB21F5F",
+    "title": "ores.plantuml",
+    "type": "technical_space",
+    "description": "The PlantUML technical space: diagram generation (ER diagrams from the SQL schema).",
+    "path": "share/masd/templates/ores.plantuml.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page is the node for the =ores.plantuml= <b>technical</b> <b>space</b> in the codegen\nphysical-<b>space</b> address graph. Its title is its MASD address; it gathers ... facets generated for this <b>technical</b> <b>space</b>. Each facet is its own document,\nlinked from the table below. Codegen traverses this graph (root → <b>technical</b>\n<b>space</b> → facet",
+    "rank": 0.008670343
+   },
+   {
+    "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "title": "Technical Space",
+    "type": "knowledge",
+    "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/technical_space.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "A /technical <b>space</b>/ (TS) is",
+    "rank": 0.0076923077
+   }
+  ],
+  "total": 61,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

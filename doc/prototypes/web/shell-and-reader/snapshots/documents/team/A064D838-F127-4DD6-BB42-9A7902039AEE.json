@@ -1,0 +1,147 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+   "title": "Sprint themes",
+   "type": "knowledge",
+   "description": "Definitions of the six sprint themes (Product, Tooling, Agile, LLMs, Documentation, Infrastructure) and the epic convention used to group stories in sprint backlogs.",
+   "path": "doc/agile/sprint_themes.org",
+   "tags": [
+    "agile",
+    "sprint",
+    "themes",
+    "knowledge"
+   ],
+   "updated": "2026-05-28"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: A064D838-F127-4DD6-BB42-9A7902039AEE\n:END:\n#+title: Sprint themes\n#+description: Definitions of the six sprint themes (Product, Tooling, Agile, LLMs, Documentation, Infrastructure) and the epic convention used to group stories in sprint backlogs.\n#+type: knowledge\n#+level: cross\n#+filetags: :agile:sprint:themes:knowledge:\n#+created: 2026-05-28\n#+updated: 2026-05-28\n\n* Summary\n\nEach [[id:0820B7FD-147C-4832-AC25-C043D38D5B61][sprint]]'s =* Stories= section is split into six theme subheadings so\nthat the reader can scan the backlog by domain at a glance. Themes are\npermanent labels — every story in every sprint belongs to exactly one.\nWithin a theme, an /epic/ is an optional sub-grouping for a cluster of\nstories that form a coherent multi-story arc toward a single named\ncapability.\n\n* Detail\n\n** Themes\n\n| Theme          | What belongs here                                                        |\n|----------------+--------------------------------------------------------------------------|\n| Product        | End-user features: ORE types and imports, trading domain, Qt UI, workspace, data quality, user-facing CLI. |\n| Tooling        | Developer and LLM tooling: =compass.legacy=, codegen, sqlgen, build scripts, developer CLI. |\n| Agile          | Sprint management: health reviews, charts, captures, backlog refinement, sprint planning. |\n| LLMs           | LLM-facing infrastructure: Claude Code skills, runbooks, recipes, AI code review. |\n| Documentation  | Knowledge graph, system model, diagrams, site content, user manual.      |\n| Infrastructure | Build system, CI/CD, test infrastructure, database infrastructure, comms substrate, security primitives, compiler/platform work. |\n\n** Hotfixes\n\nA sprint's =* Stories= section also contains a =** Hotfixes= subsection\nafter the six theme subsections. It is not a theme — it is a holding area\nfor emergency fixes that must land outside the normal planned-work flow.\nA hotfix story is created with =compass story new --slug <thing> --kind hotfix=\nand lands here rather than under one of the six themes. See\n[[id:0CED1212-6763-4238-B861-9740C62AE499][Handle a hotfix]] for the full procedure.\n\n** Epics\n\nAn epic is an optional =***= sub-subheading inside a theme for a cluster\nof two or more stories that all contribute to a single named capability.\nIt carries a one-paragraph description of what the arc is working toward.\nStories that belong to no epic sit directly in the theme's table without\na sub-heading.\n\nExample structure:\n\n#+begin_src org\n,** Product\n\n,*** Epic: ORE Imports End-to-End\n\nEnable loading ORE input files into workspaces end-to-end — sample data\nsourcing, execution support, and full instrument-type coverage.\n\n| [[id:...][ORE sample data]]                    | BACKLOG | ... |\n| [[id:...][Add support for running ORE samples]] | BACKLOG | ... |\n| [[id:...][Work through all types for Example 1]] | BACKLOG | ... |\n\n| [[id:...][Standalone product story]]            | DONE    | ... |\n#+end_src\n\nEpics are structural headings only — they have no =:ID:=, no document\nfile, and no state machine. They are introduced where the grouping adds\nclarity; they are not forced on every theme.\n\n* See also\n\n- [[id:46DFE47F-967B-4C24-95BF-3E21F97CFD20][Agile process]] — the loop: backlog refinement, sprint phases, closure.\n- [[id:0820B7FD-147C-4832-AC25-C043D38D5B61][Sprint]] — the document type that hosts theme subheadings.\n",
+  "anchors": [
+   "summary",
+   "detail",
+   "detail-themes",
+   "detail-hotfixes",
+   "detail-epics",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:0820B7FD-147C-4832-AC25-C043D38D5B61",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "0820B7FD-147C-4832-AC25-C043D38D5B61",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:0CED1212-6763-4238-B861-9740C62AE499",
+    "target": {
+     "org_id": "0CED1212-6763-4238-B861-9740C62AE499",
+     "anchor": "",
+     "title": "Handle a hotfix"
+    }
+   },
+   {
+    "written": "id:46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+    "target": {
+     "org_id": "46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+     "anchor": "",
+     "title": "Agile process"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "E5635EAC-CCE9-C0A4-A00B-C1780FF4A88E",
+    "title": "Agile",
+    "type": "knowledge",
+    "description": "Index of the agile information architecture — versions, sprints, stories, tasks, captures, and the process that connects them.",
+    "path": "doc/agile/agile.org",
+    "tags": [
+     "agile",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-10-05"
+   },
+   "anchor": "",
+   "text": "Sprint themes"
+  },
+  {
+   "document": {
+    "org_id": "46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+    "title": "Agile process",
+    "type": "knowledge",
+    "description": "Overview of the project's agile loop — backlog refinement, the three sprint phases, and version closure — with an inventory of the per-concept pages that carry the detail.",
+    "path": "doc/agile/process.org",
+    "tags": [
+     "agile",
+     "process",
+     "sprint",
+     "backlog",
+     "knowledge"
+    ],
+    "updated": "2026-06-05"
+   },
+   "anchor": "see-also",
+   "text": "Sprint themes"
+  },
+  {
+   "document": {
+    "org_id": "F5426198-ACAF-41DA-A043-FF15785E4A1D",
+    "title": "Sprint planning",
+    "type": "knowledge",
+    "description": "The first sprint phase: define the mission, choose stories from the backlog, scaffold the sprint, promote captures into stories, and decompose them into tasks.",
+    "path": "doc/agile/sprint_planning.org",
+    "tags": [
+     "agile",
+     "sprint",
+     "planning",
+     "knowledge"
+    ],
+    "updated": "2026-06-05"
+   },
+   "anchor": "see-also",
+   "text": "Sprint themes"
+  },
+  {
+   "document": {
+    "org_id": "4FAC3AE2-04A8-4C35-B72E-78C7A862EED9",
+    "title": "Stories",
+    "type": "knowledge",
+    "description": "What a story is in the project's agile domain: the unit of sprint-level intent, how stories relate to themes and epics, how they are sized, when they are ready and done, and how unfinished work continues across sprints.",
+    "path": "doc/agile/stories.org",
+    "tags": [
+     "agile",
+     "story",
+     "knowledge"
+    ],
+    "updated": "2026-06-05"
+   },
+   "anchor": "detail-themes-and-epics",
+   "text": "sprint themes"
+  },
+  {
+   "document": {
+    "org_id": "4FAC3AE2-04A8-4C35-B72E-78C7A862EED9",
+    "title": "Stories",
+    "type": "knowledge",
+    "description": "What a story is in the project's agile domain: the unit of sprint-level intent, how stories relate to themes and epics, how they are sized, when they are ready and done, and how unfinished work continues across sprints.",
+    "path": "doc/agile/stories.org",
+    "tags": [
+     "agile",
+     "story",
+     "knowledge"
+    ],
+    "updated": "2026-06-05"
+   },
+   "anchor": "see-also",
+   "text": "Sprint themes"
+  }
+ ]
+}

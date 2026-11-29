@@ -1,0 +1,167 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "0CED1212-6763-4238-B861-9740C62AE499",
+   "title": "Handle a hotfix",
+   "type": "runbook",
+   "description": "Diagnose and patch a broken build: extract error, branch hotfix/, scaffold, fix, commit, PR.",
+   "path": "doc/llm/runbooks/hotfix/runbook.org",
+   "tags": [
+    "llm",
+    "hotfix",
+    "git",
+    "agile",
+    "runbook"
+   ],
+   "updated": "2026-05-28"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 0CED1212-6763-4238-B861-9740C62AE499\n:END:\n#+title: Handle a hotfix\n#+description: Diagnose and patch a broken build: extract error, branch hotfix/, scaffold, fix, commit, PR.\n#+type: runbook\n#+level: cross\n#+filetags: :llm:hotfix:git:agile:runbook:\n#+created: 2026-05-28\n#+updated: 2026-05-28\n\nThis page documents a [[id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55][runbook]] — a named, repeatable composition of [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][recipes]] and [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][skills]] for a complete multi-step procedure. Each step references a recipe or skill by id-link.\n\n* Goal\n\nDiagnose and patch a broken build or regression quickly, track the fix\nas a =hotfix/= story in the current sprint's =** Hotfixes= section, and\nland it via a PR — without disrupting the planned sprint work.\n\n* Preconditions\n\n- The user has described or supplied a failing build, error output, or\n  broken test. If neither is available, ask: \"Can you paste the build\n  output or describe what's failing?\"\n- =compass=, =gh=, and the session's SSH agent are available (see\n  [[id:F7E4C41F-AF34-43E5-ADC3-1D837126B3DE][Do not interfere with SSH session variables]]).\n- Current sprint exists at =doc/agile/versions/v0/sprint_NN/=.\n\n* Steps\n\nIn execution order:\n\n1. /Extract the error./ Ask the user to supply the full build output if\n   not already provided:\n   #+begin_src sh :results verbatim\n   cmake --build --preset <preset> 2>&1 | tee /tmp/build.log\n   #+end_src\n   Read the output and identify: the failing file, line, and error\n   message. If the source is unclear, ask the user before proceeding.\n\n2. /Fetch latest main./ Do not branch off a stale base:\n   #+begin_src sh :results verbatim\n   git fetch origin main\n   #+end_src\n\n3. /Create a hotfix branch and scaffold the story./ Use\n   [[id:84C9177E-C737-428A-BDF9-E55FA6C9680C][How do I start a unit of work with compass?]] — =compass story new= — with\n   =--kind hotfix=. The slug names the broken thing, not the fix:\n   #+begin_src sh :results verbatim\n   ./projects/compass.legacy/compass.sh story new \\\n     --slug <broken_thing> \\\n     --kind hotfix \\\n     --title \"Hotfix: <broken thing>\" \\\n     --description \"<one sentence: what is broken>.\" \\\n     --tags \"hotfix:<component>\"\n   #+end_src\n   =compass story new --kind hotfix= creates =hotfix/<broken-thing>=,\n   =story.org=, and a linked task. See\n   [[id:479E7E27-4060-4BFD-AC38-F11EFA3BB306][How do I start a new feature branch phase?]].\n\n4. /Read all generated files./ Before writing any content, read\n   =story.org= and the task file and note their =:ID:= values. Do not\n   write =[[id:...]]= references from memory.\n\n5. /Fill in the story and task./ In =story.org=: Goal = what is broken\n   and what the fix will restore; Acceptance = build passes / test\n   passes. In the task file: Goal = the specific code change needed;\n   Plan = the diagnosis so far.\n\n6. /Wire the story into the sprint's =** Hotfixes= section./ Open\n   =doc/agile/versions/v0/sprint_NN/sprint.org= and add a row under\n   =** Hotfixes=:\n   #+begin_example\n   | [[id:UUID][Hotfix: broken thing]] | STARTED | date | | One-line description. |\n   #+end_example\n   If the sprint has no =** Hotfixes= section yet, add it at the end of\n   =* Stories=, before =* Health Review=.\n\n7. /Diagnose and fix./ Read the failing file(s). Apply the minimal\n   change that resolves the error. If the root cause is unclear or the\n   fix would touch more than ~5 files, ask the user before proceeding.\n\n8. /Verify./ Build and/or run the affected tests:\n   #+begin_src sh :results verbatim\n   cmake --build --preset <preset> 2>&1 | tail -20\n   #+end_src\n   If the build is still red, return to step 7.\n\n9. /Update the task./ Fill in =* Notes= with the root cause and the fix\n   approach. Update =Now= → =Fix verified locally.=, =Next= → =PR.=,\n   =Last touched= → today.\n\n10. /Commit using compass-ng conventions./ Follow\n    [[id:EAB80857-3DB3-4A63-8D81-2F0A06B4F6DD][Check git commit conventions before committing]]:\n    #+begin_src sh :results verbatim\n    git add <files>\n    git commit -m \"[component] Fix <what was broken>\n\n    Story-ID: <story-UUID>\n    Task-ID: <task-UUID>\n    Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>\"\n    #+end_src\n\n11. /Open a PR./ Leave the SSH session variables alone, per the [[id:F7E4C41F-AF34-43E5-ADC3-1D837126B3DE][SSH memory]],\n    then =compass pr create= — it pushes the branch, builds the body\n    (Summary, Changes, Traceability), and records the PR on the task.\n    #+begin_src sh :results verbatim\n    ./compass.sh pr create --title \"[component] Fix <broken-thing>\" \\\n      --summary \"...\" --change \"...\"\n    #+end_src\n\n* Postconditions\n\n- =hotfix/= branch exists on =origin= and a PR is open.\n- Story is =STARTED= in the sprint's =** Hotfixes= table.\n- Task =* Notes= records the root cause and fix.\n- PR number is recorded in the task's =* PRs= table.\n- Build is green locally.\n\n* See also\n\n- [[id:479E7E27-4060-4BFD-AC38-F11EFA3BB306][How do I start a new feature branch phase?]] — hotfix branch naming convention.\n- [[id:84C9177E-C737-428A-BDF9-E55FA6C9680C][How do I start a unit of work with compass?]] — =compass story new --kind hotfix= syntax.\n- [[id:EAB80857-3DB3-4A63-8D81-2F0A06B4F6DD][Check git commit conventions before committing]] — commit format.\n- [[id:4F01E2FF-69AB-4839-88D1-4D8C21D99D3C][Start work on a new story]] — the normal (non-hotfix) story runbook.\n",
+  "anchors": [
+   "goal",
+   "preconditions",
+   "steps",
+   "postconditions",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "B555D2A6-10CA-4A93-973E-F2AF4E1D7E55",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   },
+   {
+    "written": "id:F7E4C41F-AF34-43E5-ADC3-1D837126B3DE",
+    "target": {
+     "org_id": "F7E4C41F-AF34-43E5-ADC3-1D837126B3DE",
+     "anchor": "",
+     "title": "Do not interfere with SSH session variables"
+    }
+   },
+   {
+    "written": "id:84C9177E-C737-428A-BDF9-E55FA6C9680C",
+    "target": {
+     "org_id": "84C9177E-C737-428A-BDF9-E55FA6C9680C",
+     "anchor": "",
+     "title": "How do I start a unit of work with compass?"
+    }
+   },
+   {
+    "written": "id:479E7E27-4060-4BFD-AC38-F11EFA3BB306",
+    "target": {
+     "org_id": "479E7E27-4060-4BFD-AC38-F11EFA3BB306",
+     "anchor": "",
+     "title": "How do I start a new feature branch phase?"
+    }
+   },
+   {
+    "written": "id:...",
+    "target": null
+   },
+   {
+    "written": "id:EAB80857-3DB3-4A63-8D81-2F0A06B4F6DD",
+    "target": {
+     "org_id": "EAB80857-3DB3-4A63-8D81-2F0A06B4F6DD",
+     "anchor": "",
+     "title": "Check git commit conventions before committing"
+    }
+   },
+   {
+    "written": "id:4F01E2FF-69AB-4839-88D1-4D8C21D99D3C",
+    "target": {
+     "org_id": "4F01E2FF-69AB-4839-88D1-4D8C21D99D3C",
+     "anchor": "",
+     "title": "Start work on a new story"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+    "title": "Sprint themes",
+    "type": "knowledge",
+    "description": "Definitions of the six sprint themes (Product, Tooling, Agile, LLMs, Documentation, Infrastructure) and the epic convention used to group stories in sprint backlogs.",
+    "path": "doc/agile/sprint_themes.org",
+    "tags": [
+     "agile",
+     "sprint",
+     "themes",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "detail-hotfixes",
+   "text": "Handle a hotfix"
+  },
+  {
+   "document": {
+    "org_id": "D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD",
+    "title": "Runbooks catalogue",
+    "type": "knowledge",
+    "description": "Index of all runbooks: what a runbook is, how to create one, and the full catalogue with descriptions.",
+    "path": "doc/llm/runbooks/runbooks.org",
+    "tags": [
+     "runbook",
+     "index",
+     "llm"
+    ],
+    "updated": "2026-09-26"
+   },
+   "anchor": "catalogue",
+   "text": "Handle a hotfix"
+  },
+  {
+   "document": {
+    "org_id": "764FFF86-CB1B-4F9B-90B2-5AA2675EEF75",
+    "title": "Agile Start Hotfix",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-agile-start-hotfix/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "compass"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "Handle a hotfix"
+  },
+  {
+   "document": {
+    "org_id": "479E7E27-4060-4BFD-AC38-F11EFA3BB306",
+    "title": "How do I start a new feature branch phase?",
+    "type": "recipe",
+    "description": "Transition from a merged feature branch to a fresh one based on the latest main — for multi-phase implementations where each phase is one PR.",
+    "path": "doc/recipes/git/how_do_i_start_a_new_feature_branch_phase.org",
+    "tags": [
+     "git",
+     "branch",
+     "phase",
+     "recipe"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "conventions",
+   "text": "Handle a hotfix"
+  }
+ ]
+}

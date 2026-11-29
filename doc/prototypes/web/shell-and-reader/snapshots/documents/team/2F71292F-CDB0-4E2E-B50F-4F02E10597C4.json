@@ -1,0 +1,377 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+   "title": "Product Identity",
+   "type": "product_identity",
+   "description": "A fast, data-oriented C++ pipeline that loads a project's org documents and source code into memory and runs codecs over them: code generation, HTML export, gates and code analysis, doing the least work possible.",
+   "path": "doc/identity/product_identity.org",
+   "tags": [
+    "identity",
+    "vision"
+   ],
+   "updated": "2026-11-16"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 2F71292F-CDB0-4E2E-B50F-4F02E10597C4\n:END:\n#+title: Product Identity\n#+description: A fast, data-oriented C++ pipeline that loads a project's org documents and source code into memory and runs codecs over them: code generation, HTML export, gates and code analysis, doing the least work possible.\n#+type: product_identity\n#+level: s5\n#+filetags: :identity:vision:\n#+created: 2026-10-27\n#+updated: 2026-11-16\n\nThis is the product identity of compass-ng — the System 5 document in our\ncybernetic information architecture, where identity is the durable policy layer.\nIt states what compass-ng is, who it serves, and what it will not do.\n\n* Vision\n\n** Vision statement\n\ncompass-ng makes the checks and generators of a large, LLM-developed code base\nfast enough to run on every edit. It loads the project's org documents, C++,\nSQL and build logs into memory once, in a data-oriented layout, and runs\n/codecs/ over them. A codec reads the in-memory tables and produces either\noutput files or diagnostics:\n\n- *Code generation.* Typed model documents become C++, SQL, CMake, TypeScript\n  and documentation through templates.\n- *HTML export.* Every org document becomes HTML byte-identical to the Emacs\n  export. This path reads the parsed documents directly, without models or\n  templates.\n- *Gates.* Rules over models, documents and source code report violations, and\n  each violation names its fix.\n- *Analysis.* Established build-health and design metrics over C++ and SQL\n  show what makes the build slow or the design tangled.\n\nA codec is enabled or disabled by configuration, and declares the document types\nit reads. A run parses only content that no worktree of the repository has\nparsed before, runs only the codecs whose inputs changed, and writes only the\noutputs whose content changed. Diff mode runs the same pipeline and writes\nnothing.\n\ncompass-ng is the engine under the agent process. Process skills such as pstack\ntell an agent to encode each repeated correction as a check. compass-ng makes\nthat check fast enough for the agent to run while it works, rather than an hour\nlater in CI.\n\ncompass-ng grows from the document management of compass, ORE Studio's\n=projects/ores.compass= and the =doc/= contract it serves. \"compass-ng\" names\nthe new implementation; \"compass\" names the old one.\n\n** Qualities\n\n- *Fast.* All of ORE Studio's org, C++ and SQL (about 37,000 files, 310 MB)\n  parses cold in under 5 seconds on 8 cores. A warm run with nothing changed\n  finishes in under 1 second. A full code regeneration takes less than 30\n  seconds.\n- *Minimal work.* Nothing is parsed twice, no codec runs whose inputs did not\n  change, and no file is written whose content did not change.\n- *Shared across worktrees.* Parsed data and codec results are stored by content\n  hash, so every worktree of a repository reuses the work of the others.\n- *Memory-efficient.* Data-oriented tables with interned strings and handles; no\n  per-document object graphs.\n- *Self-hosting.* compass-ng checks and generates its own documentation as soon\n  as it can.\n\n* Audience\n\n| Client      | Surface                      | Needs                                                                                |\n|-------------+------------------------------+--------------------------------------------------------------------------------------|\n| LLM agents  | =compass= CLI, edit hook     | A verdict on the files just changed in under a second; the fix named in each error. |\n| Developers  | =compass= CLI, local gate    | Code generation and every gate that needs no build, in seconds.                      |\n| CI          | =compass check=              | The same command and verdict as the local run.                                       |\n| Site readers| Generated HTML               | The documentation site, identical to the Emacs export.                               |\n\n* Out of scope\n\n- Everything in ORE Studio's compass that is not about documents, code\n  generation or checks: environments, deployment, systemd, NATS and pull\n  requests.\n- Running builds and tests. compass-ng reads build logs and decides which build\n  gates a change needs; it does not compile or run test suites.\n- Semantic C++ analysis. compass-ng works from syntax trees and the include\n  graph. Facts that need the compiler come from compiler output.\n- A long-running server is not decided. It is added only if a measured use case\n  needs it.\n\n* Relationship to versions and milestones\n\nThis document is version-independent. Each version states what it delivers\ntowards this identity; see [[id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23][Version 0]].\n",
+  "anchors": [
+   "vision",
+   "vision-vision-statement",
+   "vision-qualities",
+   "audience",
+   "out-of-scope",
+   "relationship-to-versions-and-milestones"
+  ],
+  "links": [
+   {
+    "written": "id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23",
+    "target": {
+     "org_id": "2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23",
+     "anchor": "",
+     "title": "Version 0"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "F5426198-ACAF-41DA-A043-FF15785E4A1D",
+    "title": "Sprint planning",
+    "type": "knowledge",
+    "description": "The first sprint phase: define the mission, choose stories from the backlog, scaffold the sprint, promote captures into stories, and decompose them into tasks.",
+    "path": "doc/agile/sprint_planning.org",
+    "tags": [
+     "agile",
+     "sprint",
+     "planning",
+     "knowledge"
+    ],
+    "updated": "2026-06-05"
+   },
+   "anchor": "detail-ownership",
+   "text": "product vision"
+  },
+  {
+   "document": {
+    "org_id": "AA2CA7E4-6B27-4771-9F74-F2EEC15D902E",
+    "title": "Investigation: ORE Studio codegen and gates",
+    "type": "investigation",
+    "description": "How ORE Studio's code generator and gates work at origin/main bc5ec90f3e, where their time goes, and which gates can run without a build.",
+    "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/investigation_ore_studio_codegen_and_gates.org",
+    "tags": [
+     "codegen",
+     "gates",
+     "performance",
+     "measure_the_baseline",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "see-also",
+   "text": "Product identity"
+  },
+  {
+   "document": {
+    "org_id": "2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23",
+    "title": "Version 0",
+    "type": "version",
+    "description": "The 0.x.x release series. Goal: ORE Studio's code generation and every gate that needs no build run through compass-ng in seconds.",
+    "path": "doc/agile/versions/v0/version.org",
+    "tags": [
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "product identity"
+  },
+  {
+   "document": {
+    "org_id": "B69989F6-19E1-430D-AC6D-B2416E4C433F",
+    "title": "Compass",
+    "type": "meta",
+    "description": "Entry point for the compass-ng documentation tree. Read this first to orient yourself.",
+    "path": "doc/compass.org",
+    "tags": [
+     "meta",
+     "overview",
+     "entry_point"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Product identity"
+  },
+  {
+   "document": {
+    "org_id": "B69989F6-19E1-430D-AC6D-B2416E4C433F",
+    "title": "Compass",
+    "type": "meta",
+    "description": "Entry point for the compass-ng documentation tree. Read this first to orient yourself.",
+    "path": "doc/compass.org",
+    "tags": [
+     "meta",
+     "overview",
+     "entry_point"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "where-to-start",
+   "text": "Product identity"
+  },
+  {
+   "document": {
+    "org_id": "460C89DA-50D2-40C3-88B2-BE52E430D170",
+    "title": "Agile Brainstorm Idea",
+    "type": "skill",
+    "description": "Turn a fuzzy idea into a validated design through one-question-at-a-time dialogue; then file the result as the right kind of doc.",
+    "path": "doc/llm/skills/compass-agile-brainstorm-idea/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "design",
+     "dialogue"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "Product identity"
+  },
+  {
+   "document": {
+    "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+    "title": "Cybernetic Levels",
+    "type": "meta",
+    "description": "Definitions of System 1–5, what each is responsible for, and how they interact.",
+    "path": "doc/meta/cybernetic_levels.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "levels"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "6DF00A64-7CC3-40A7-950B-55D2B05A31C7",
+   "text": "product\nidentity"
+  },
+  {
+   "document": {
+    "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+    "title": "Cybernetic Levels",
+    "type": "meta",
+    "description": "Definitions of System 1–5, what each is responsible for, and how they interact.",
+    "path": "doc/meta/cybernetic_levels.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "levels"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "6DF00A64-7CC3-40A7-950B-55D2B05A31C7",
+   "text": "product vision"
+  },
+  {
+   "document": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "title": "Glossary",
+    "type": "meta",
+    "description": "Definitions of every load-bearing term in the compass-ng information architecture.",
+    "path": "doc/meta/glossary.org",
+    "tags": [
+     "meta",
+     "glossary",
+     "terminology"
+    ],
+    "updated": "2026-09-10"
+   },
+   "anchor": "436FB40C-422A-465B-B949-E9F0760820C1",
+   "text": "compass-ng product identity"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "i-am-new-to-this-project",
+   "text": "Product identity"
+  },
+  {
+   "document": {
+    "org_id": "EECA6981-3240-44D9-ADA7-4B8C64A76B44",
+    "title": "S2 Orchestrator",
+    "type": "system",
+    "description": "System 2 — the orchestrator LLM the user assigns to one story, who decomposes it into tasks and oversees their execution.",
+    "path": "doc/systems/s2_orchestrator.org",
+    "tags": [
+     "system",
+     "s2",
+     "orchestrator",
+     "coordination"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "boundaries",
+   "text": "product vision"
+  },
+  {
+   "document": {
+    "org_id": "F1D99662-C6B1-4839-92E1-D061CCF6B83F",
+    "title": "S3 Sprint Planner",
+    "type": "system",
+    "description": "System 3 — the session that opens, runs, and closes a sprint, keeping its stories coherent around one mission.",
+    "path": "doc/systems/s3_sprint_planner.org",
+    "tags": [
+     "system",
+     "s3",
+     "sprint",
+     "control"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "pre-reads",
+   "text": "product identity"
+  },
+  {
+   "document": {
+    "org_id": "66EB6824-52B8-4603-B302-F805DA9EC443",
+    "title": "S4 Version Planner",
+    "type": "system",
+    "description": "System 4 — the session that plans a version, sequences its sprints, and decides what counts as \"shipping\" for the version.",
+    "path": "doc/systems/s4_version_planner.org",
+    "tags": [
+     "system",
+     "s4",
+     "version",
+     "intelligence"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "inputs",
+   "text": "product identity"
+  },
+  {
+   "document": {
+    "org_id": "66EB6824-52B8-4603-B302-F805DA9EC443",
+    "title": "S4 Version Planner",
+    "type": "system",
+    "description": "System 4 — the session that plans a version, sequences its sprints, and decides what counts as \"shipping\" for the version.",
+    "path": "doc/systems/s4_version_planner.org",
+    "tags": [
+     "system",
+     "s4",
+     "version",
+     "intelligence"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "pre-reads",
+   "text": "Product identity"
+  },
+  {
+   "document": {
+    "org_id": "5CAD21DA-21FB-460B-9286-8998B4C6EF52",
+    "title": "S5 Identity Steward",
+    "type": "system",
+    "description": "System 5 — the session, usually run with the user, that maintains the product identity and rules on what is in / out of scope.",
+    "path": "doc/systems/s5_identity_steward.org",
+    "tags": [
+     "system",
+     "s5",
+     "identity",
+     "policy"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "",
+   "text": "product identity"
+  },
+  {
+   "document": {
+    "org_id": "5CAD21DA-21FB-460B-9286-8998B4C6EF52",
+    "title": "S5 Identity Steward",
+    "type": "system",
+    "description": "System 5 — the session, usually run with the user, that maintains the product identity and rules on what is in / out of scope.",
+    "path": "doc/systems/s5_identity_steward.org",
+    "tags": [
+     "system",
+     "s5",
+     "identity",
+     "policy"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "inputs",
+   "text": "product identity"
+  },
+  {
+   "document": {
+    "org_id": "5CAD21DA-21FB-460B-9286-8998B4C6EF52",
+    "title": "S5 Identity Steward",
+    "type": "system",
+    "description": "System 5 — the session, usually run with the user, that maintains the product identity and rules on what is in / out of scope.",
+    "path": "doc/systems/s5_identity_steward.org",
+    "tags": [
+     "system",
+     "s5",
+     "identity",
+     "policy"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "pre-reads",
+   "text": "product identity"
+  },
+  {
+   "document": {
+    "org_id": "1A5E0079-5771-4213-B624-62FA9AC947B4",
+    "title": "Systems",
+    "type": "knowledge",
+    "description": "Index of the Systems a session may act as, in Stafford Beer's sense, with the skills and pre-reads each requires.",
+    "path": "doc/systems/systems.org",
+    "tags": [
+     "systems",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "per-system",
+   "text": "product identity"
+  },
+  {
+   "document": {
+    "org_id": "8A9A460F-8024-4890-B091-C0D02FD84218",
+    "title": "System Model",
+    "type": "knowledge",
+    "description": "compass-ng's layered architecture (foundation / infrastructure / domain / application / tooling) and the components proposed for each layer.",
+    "path": "projects/modeling/system_model.org",
+    "tags": [
+     "modeling",
+     "architecture",
+     "system_model",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Product identity"
+  }
+ ]
+}

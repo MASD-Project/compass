@@ -1,0 +1,202 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+   "title": "Task: Serve the documents over HTTP",
+   "type": "task",
+   "description": "Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway.",
+   "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_the_documents_over_http.org",
+   "tags": [
+    "serve_the_documents",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 186C4AF8-CAB4-4754-B8AC-76D571B1B3E9\n:END:\n#+title: Task: Serve the documents over HTTP\n#+description: Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway.\n#+type: task\n#+level: s1\n#+filetags: :serve_the_documents:sprint_01:v0:\n#+owner: marco\n#+branch: feature/serve-sync-route\n#+pr: 208\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n=compass serve= answers the design's routes on Boost.Beast with ORE\nStudio's router, copied into MASD. Every route declares its tool, area, entity,\nwhether it writes and its typed body, as ORE Studio's do. The caller is read\nfrom the gateway's =Compass-View=, =Compass-Subject= and =Compass-Actor=\nheaders, or locally from the =team= view and the developer's git user name,\nand every write records its subject and actor in =activity.action=. See\n[[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]], sections 3 and 4.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |\n| Now          | Merged: the read half in #202, the writes in #205, and the sync route with its MCP tool in #208. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- Every route in the alignment design's table answers, under\n  =/v1/{environment}=, and the router's start-up gates accept every route.\n- A request without a view is refused, and a write without a subject; a\n  request body never names the tester.\n- The six campaign writes take a =caller= and record one =activity.action=\n  row each, with the subject and the actor, in their own transaction; a\n  migration creates the table.\n- =GET /v1/catalogue= answers every route's declaration and input schema.\n- With a gateway secret configured, a request without it is refused.\n\n* Plan\n\nThe task lands in two pull requests: the reads, then the writes. Steps 1\nto 5 are the reads; 6 to 9 the writes.\n\n1. *Routes from the models.* The =masd.cpp.http-routes= facet writes, per\n   routed request of an operation model, a handler type, a binder and an\n   =add_<tool>= function that declares the route through the copied\n   =route_builder=: its catalogue place, its caller, its query parameters,\n   its typed body and its response. The binder reads the path, then the\n   query, and the body with the request's generated =read_body_json=, which\n   takes the body fields alone. A string field that lists =:values:= is an\n   enumeration, read by its text form, so the binder refuses an unlisted\n   value without a check of its own. A list-valued query parameter, =tag=,\n   =keyword=, =property= and the facet lists, is an OpenAPI array given once\n   per value.\n2. *Queries.* =src/query/reads.cpp= answers documents, document, backlinks,\n   environments, run and notes; search, facets, sprint and testing are\n   =compass.db='s. Every query takes the caller's view as SQL. A run is in a\n   view when its scenario is, a campaign's notes when its story is, and a\n   note on a scenario only when that scenario is; outside the view the\n   answer is not found, as for an unknown run.\n3. *The command.* =compass serve= reads its listen address, link template\n   and views from =.compass.org=, under =* Serve= and =* Views=, and its\n   database, gateway secret and an address of its own from the local\n   settings, =#+database:=, =#+serve_secret:= and =#+serve_listen:=. With no\n   secret there is no gateway, and a request that names no view reads as\n   the git user through =team=. So with no secret =compass serve= refuses to\n   start on an address that is not loopback, or when =* Views= declares no\n   =team=, and answers only a =Host= of =localhost= or a loopback address,\n   which stops a web page reaching it by DNS rebinding. The secret is\n   compared in constant time. The command refuses to start when the\n   router's start-up gates refuse a route. SIGINT or SIGTERM stops\n   accepting, answers the requests in flight with =Connection: close=, lets\n   the open connections finish for up to five seconds and exits 0.\n4. *The server's limits.* The server reads a request's header and admits it\n   before it looks up the route or reads the body, so a caller without the\n   secret learns no route and sends no body. It refuses a repeated =Host= or\n   =Compass-= header with 400. It reads the body up to the route's\n   =:max_body_size:=, else 1 MiB, and answers 413 to a longer one, stated or\n   chunked. Four threads read and write the connections; the handlers run\n   on eight workers, so a slow statement holds no connection's thread and\n   at most eight statements, and eight pooled connections, are in use at\n   once. A pooled connection runs under a 15 s =statement_timeout=, a\n   broken one is dropped and the read retried once on a new connection, so\n   the service recovers when the database restarts. Above 256 open\n   connections a new one is closed unanswered, and a failed accept waits\n   100 ms before the next. Every 5xx is written to standard error, with\n   what failed and the route's tool. A =limit= is at most 100, and a\n   parameter that is not UTF-8 text is refused with 400.\n5. *Tests on a real database.* The serve suite answers every query of\n   =reads.cpp= through the router against the throwaway =initdb= cluster.\n   The cluster's socket moves under =/tmp= when =TMPDIR= is too long for a\n   socket path, and is named by port 54329, never 5432. Its directory is\n   mode 0700 and the socket 0700, because the superuser is trusted on it;\n   a test runs the fallback. The server's own suite drives =http_server=\n   over loopback sockets.\n6. *=activity.action=.* An entity model, =compass.db.action=, with the\n   =activity-record= profile, generates the table into =schema.sql= and the\n   row =action_row=; migration 3 creates the same table by hand, because\n   migrations 1 and 2 shipped in v0.0.13 and are frozen. One row per write:\n   =at=, =operation=, =subject=, a nullable =actor=, and the =run=, =note=,\n   =step_ord= and =attachment= it touched, each a foreign key, so nothing a\n   write touched can be deleted under its record.\n7. *The writes move to the messages.* The six writes leave\n   =compass.db/query/campaign.hpp= for =compass.serve/query/writes.hpp=, and\n   take the generated message and the caller, never a =tester= field.\n   =compass.db/types/campaign.hpp= is deleted: every struct of it but\n   =note_kinds= was a message's twin, and =compass.db= cannot see\n   =compass::serve::messages=, or the caller, without depending on the\n   component above it. Each write refuses a blank subject, sees only rows\n   of its environment inside the caller's view, as the reads do, and adds\n   its =activity.action= row in its own transaction. =compass-bench\n   campaign= and the tests call the new writes.\n8. *The handlers.* =service::add_write_routes= wires each write to its\n   generated route. A =rejected_write= answers =invalid= 400, =not_found=\n   404 or =conflict= 409, as =compass.serve.errors= maps them; an unknown\n   environment answers =unknown_environment= 404; a request with no\n   =Compass-Subject= is refused =no_subject= 401 before it binds.\n9. *Note kinds and the export.* =compass serve= reads the =* Note kinds=\n   table of =.compass.org=, one kind a row, and refuses a blank or repeated\n   kind. =compass test export= writes an =Agent= row for each agent that\n   touched a run or a note, the actors of its =activity.action= rows that\n   differ from their subject, one agent a row, since an actor may hold a\n   comma; and no row where the person acted, so a page with no agent is\n   byte for byte what it was.\n10. *The review of the write half.* With no gateway secret, admission\n    refuses a page of another site on every route, =POST /v1/{env}/sync=\n    among them, and =/mcp= once #204 adds it: a =Sec-Fetch-Site= of =cross-site= or\n    =same-site=, or an =Origin= other than =http://= and the request's\n    =Host=, as =app::from_another_site= tells. A route that reads a JSON\n    body answers 415 =unsupported_media_type= to one that is not\n    =application/json=, in the server and in =binding::body=, through\n    =net::require_json=. Writes run through =connection_pool::write=,\n    which drops the idle connections when one turns out broken and runs\n    again only a write whose =BEGIN= broke. A screenshot's bytes carry its\n    media type's signature; =start_run= needs the view to see the\n    scenario's story; a blank subject is =no_subject= 401 everywhere.\n    Activity is never deleted, and the design and =compass.db='s overview\n    say why =activity.action='s keys win over the cascades beside them;\n    migration 3 is unchanged.\n11. *The sync route.* The story's end-to-end check found\n    =POST /v1/{environment}/sync= generated as =add_sync_environment= but\n    served by nothing, so the catalogue had no =sync_environment= and MCP no\n    sync tool. =service::add_write_routes= now adds it. =compass.serve= does\n    not depend on =compass.cli=, so the service takes an\n    =app::environment_sync=, the environment's name and what syncs it, and\n    =compass serve= builds one with =app::environment_sync_of=, which runs\n    the sync =compass sync= runs in the server's checkout, with its local\n    settings, on a connection of its own. The sync is a write by a subject:\n    =activity.action= gains the operation =sync_environment= and a nullable\n    =environment= column, in migration 3, which no release holds yet.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Read routes =compass serve= answers on ORE Studio's main | 12 of 12 answer 200, among them =/v1/catalogue= | =evidence/serve_reads_ore_studio.sh= with the binary of the review fixes, output in =evidence/serve_reads_ore_studio.txt= | =5994cdfd= |\n| Refusals | no secret 403; no view 401; an unserved view 401; an unknown environment 404; an unknown parameter 400; a run and a campaign outside the public view 404 | the same | =5994cdfd= |\n| Local mode, no secret | a run read with no view 200, as through =team=; through =public= 404; with =Host: compass.example.org= 403 | the same | =5994cdfd= |\n| Array query parameters in the catalogue | 11 across =search_documents=, =list_facets= and =list_documents=, each with string items | the same | =5994cdfd= |\n| =search_documents= latency, analysed database | p50 9.4 ms (8.6 to 10.1), p95 16.3 ms for \"trade lifecycle\"; p50 65.9 ms (63.7 to 71.1), p95 105 ms for \"sprint\"; the median of five passes of 200 calls, with the range of the passes' p50 | the same | =5994cdfd= |\n| =get_document= latency, analysed database | p50 3.1 ms org (2.8 to 3.3), 3.2 ms HTML (2.7 to 3.4); p95 7.5 and 7.2 ms; =/v1/version= p50 0.9 ms | the same | =5994cdfd= |\n| =get_document= latency, as a fresh sync leaves the database, autovacuum off | p50 37.3 ms org (35.9 to 40.1), 37.1 ms HTML (36.1 to 39.9): 12 times the analysed p50 as org, 11.7 times as HTML | the same | =5994cdfd= |\n| =get_document='s statements, mean of 2000 calls | as the sync leaves the database, the link-target query 32.0 ms and the document's row 3.3 ms; after =ANALYZE=, 0.06 and 0.13 ms | =pg_stat_statements= in the same script | =5994cdfd= |\n| The first version of this evidence, 37.1 ms org against 22.1 ms HTML before =ANALYZE= | reproduces as 40.6 against 23.8 ms: autovacuum analysed =corpus.document= and =corpus.heading= 44 and 45 s after the sync, during the org calls | =evidence/serve_reads_autoanalyze.sh=, output in =evidence/serve_reads_autoanalyze.txt= | =5994cdfd= |\n| =search_documents= statement for \"sprint\", with and without statistics, interleaved | execution median 60.2 ms (quartiles 59.0 to 61.7) unanalysed against 68.3 ms (67.0 to 70.4) analysed; planning 2.2 against 2.9 ms; 100 runs each, alternating | =evidence/search_sprint_plans.sh=, output in =evidence/search_sprint_plans.txt= | =5994cdfd= |\n| Link-target query of =read_document=, old against new, analysed | 1662 against 23.3 ms for the 691 links of =1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E=, the product backlog's inbox; 16.1 against 0.26 ms for the 1 link of =442CB9B0-653A-4C76-8427-0D6C839B4419=; the median of five runs each, alternating; the sorted rows of the two queries do not differ | =evidence/link_targets_ore_studio.sh= over =evidence/link_targets_old.sql= and =evidence/link_targets_new.sql=, output in =evidence/link_targets_ore_studio.txt= | the queries of =02e8b23b= and its parent, synced by the binary of =5994cdfd= |\n| The same, as the sync leaves the database | 3434 against 62.1 ms for 691 links; 36.0 against 65.0 ms for 1 link, where the new query is the slower; the same rows | the same | the same |\n| SIGTERM with two keep-alive connections open | the busy one answered 200 with =Connection: close=; a new connection refused; the idle one closed 5.0 s after the signal; exit 0 at 5.0 s | =evidence/serve_reads_ore_studio.sh= | =5994cdfd= |\n| ORE Studio's generated output, main's binary against this branch's | 34524 files each, one tree hash, =diff -r= finds no file that differs | =evidence/ore_generate_unchanged.sh=, output in =evidence/ore_generate_unchanged.txt= | =9ef83a75= against =7d66278e= |\n| The full test suite | 1929 of 1929 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =9fee2827= |\n| =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at the merge base | the command | =9fee2827= |\n| The review's probes, rerun over compass's own =doc/= | wildcard listen with no secret refused, exit 2; =Host: evil.example= 403; a repeated =Compass-View= 400; =limit=4294967295= 400; =q=%ff%fe= and =q=%00= 400; a 2 MiB body with =Content-Length= 413; =public= sees no environment; six reads after =pg_ctl restart= all 200; above 256 idle connections a new one is reset, and served again once they close | =evidence/serve_review_setup.sh= and =serve_review_probe.sh=, output in =evidence/serve_review_probe.txt=; =serve_review_probe2.sh= for the restart alone | =1c42fb47= |\n| The review's surviving mutations, and the new code's | 21 of 21 caught; the secret's length term and the connection cap survived the first run, and their tests were tightened until they caught them | =evidence/serve_review_mutations.py=, output in =evidence/serve_review_mutations.txt= | =1c42fb47= |\n| A whole campaign through the write routes on ORE Studio's main, with the gateway's secret and headers | a run of an 11-step scenario started, 11 steps recorded, a 2 MiB PNG attached in a 2.8 MB body, a note added, addressed by another person, the run finished =failed=: every call 200 or 204 | =evidence/serve_writes_ore_studio.sh=, output in =evidence/serve_writes_ore_studio.txt= | =f1b54df5= |\n| =activity.action= after that campaign | 16 rows, one per write: 14 by =ana= with actor =agent:G-42=, =address_note= by =ben= and =finish_run= by =ana= with no actor; =run.tester= =ana=, =note.author= =ana=, =note.addressed_by= =ben= | the same | =f1b54df5= |\n| Write refusals | no subject 401 =no_subject=; a wrong secret 403; a step of a finished run 409; an unknown note kind 400; a note addressed twice 409; an unknown run 404; 16 action rows before and after them | the same | =f1b54df5= |\n| =compass test export= of that campaign | the page and the screenshot written; the run and the note each carry an =Agents= row naming =agent:G-42= | the same | =f1b54df5= |\n| Faults injected into the write half | 5 of 5 caught: no actor recorded, a run of another environment seen, a conflict answered 400, migration 3 without its note index, the person named as an agent | =evidence/serve_writes_faults.sh=, output in =evidence/serve_writes_faults.txt= | =f1b54df5= |\n| ORE Studio's generated output, the read half's binary against this branch's | 34524 files each, one tree hash, =diff -r= finds no file that differs | =evidence/ore_generate_unchanged.sh=, output in =evidence/serve_writes_generate_unchanged.txt= | =9fee2827= against =f1b54df5= |\n| The full test suite, with the writes | 1933 of 1933 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =f1b54df5= |\n| =compass check --ratchet --no-blame=, against the read half and against =origin/main= | 0 new diagnostics each, 70 excused at the merge base | the command | =f1b54df5= |\n| =compass generate=, run twice | the second run writes nothing | the command | =f1b54df5= |\n| The review's cross-site write, =POST /v1/main/runs= with =Origin: https://evil.example=, =Sec-Fetch-Site: cross-site= and a =text/plain= body | 403 =forbidden=, and no action row; it answered 200 and wrote =start_run= at =6342163a= | =evidence/serve_writes_review_probe.sh=, the review's =probe.sh= with each part of the attack alone added, output in =evidence/serve_writes_review_probe.txt= | =197aa9c7= |\n| Each part alone, in local mode | a foreign =Origin= 403; =Sec-Fetch-Site= =cross-site= 403 and =same-site= 403; =Origin: null= 403; =Origin: http://127.0.0.1:3000=, another local port, 403; =text/plain= with no =Origin= 415; =POST .../sync= from =https://evil.example= 403; JSON from the service's own origin 200 | the same | =197aa9c7= |\n| Writes after =pg_ctl restart=, with 16 idle pooled connections | 20 of 20 =start_run= calls 200; the review measured 8 of 20 answering 500 at =6342163a= | the same | =197aa9c7= |\n| Concurrency, media type and size, live | 16 parallel =finish_run=: one 200, fifteen 409, one action row; 16 parallel =address_note=: one 204, fifteen 409; an HTML page declared =image/png= 400 =invalid=; a 17 MiB body 413 | the same | =197aa9c7= |\n| The review's three surviving mutations of =writes.cpp= | 3 of 3 now caught by =[writes]=: a note of another environment seen, no =FOR UPDATE= on the run or the note, the action row written after the commit | =evidence/serve_writes_review_mutations.sh=, the review's =mutate.sh=, output in =evidence/serve_writes_review_mutations.txt= | =197aa9c7= |\n| The full test suite, with the review fixes and =origin/main= merged | 1939 of 1939 pass | =ctest -j2= in =build/output/linux-clang-release-ninja= | =a7df452e= |\n| =compass check --ratchet --no-blame=, against the branch's upstream and against =origin/main= | 0 new diagnostics each, 70 excused at the merge base | the command | =a7df452e= |\n| The full test suite, with the sync route and =origin/main= merged | 1977 of 1977 pass | =ctest -j2= in =build/output/linux-clang-release-ninja= | =54342560= |\n| =compass check --ratchet --no-blame=, against =origin/main= | 0 new diagnostics, 70 excused at the merge base | the command | =aaa0de3a= |\n| =POST /v1/{environment}/sync= live, a clone of the branch on a throwaway cluster | the clone's environment 200, 670 placed and 670 loaded; another environment 409 =conflict=; the catalogue lists =sync_environment=; =tools/list= 19 tools; =tools/call sync_environment= not an error; =activity.action= holds one row each, the second with the actor =mcp:probe= | =evidence/serve_sync_probe.sh=, output in =evidence/serve_sync_probe.txt= | =54342560= |\n| =generate= of the branch's own clean tree with =build/output/compass/doc/document_index.tsv= deleted | the index restored and listed under \"not tracked by git\", with no \"already stale at HEAD\" section; the second =generate= writes nothing | =rm= of the index, then =compass generate= twice | =54342560= |\n\n* Notes\n\n- *The sync route syncs only the environment of the server's checkout.*\n  =compass serve= runs in one worktree, and the environment it syncs is\n  the one =compass sync= with no =--environment= syncs there. Any other\n  environment is refused with 409 =conflict=, and the message says to run\n  =compass sync= in that environment's worktree. Two other designs were\n  weighed. Syncing the server's files into the environment named, as\n  =compass sync --environment= does, would point another worktree's\n  environment at this worktree's files. Syncing another environment from\n  the =root= its row records would read a path taken from the database,\n  with the server's settings rather than that worktree's, and a release\n  has no root to read. Every other environment already stays fresh from\n  its own edit hook, run end and git hooks, so the route serves the one\n  case those do not: an agent asking the server it talks to.\n- *The sync's =activity.action= row follows the sync.* The sync commits in\n  the transactions of =compass sync=, which the service does not own, so\n  the row is written after them. A sync that fails records nothing. A\n  sync whose row then fails to write landed, and is answered as a failure.\n- *=compass generate= no longer calls an ignored output stale at HEAD.*\n  The first =generate= after a build listed\n  =build/output/compass/doc/document_index.tsv= as already stale at HEAD\n  and advised committing it, though git ignores it. A file that would be\n  stale but that git cannot track, because it lies outside the checkout\n  or =git check-ignore= names it, is now =change_cause::untracked=, listed\n  under \"not tracked by git\" with no advice, and =--skip-stale= writes it.\n  An untracked file git does not ignore stays stale: it is one to commit.\n- *=run.tester=, =note.author= and =note.addressed_by= stay, filled from the\n  caller's subject.* They are the subject of the write that made or\n  addressed the row, which =get_run=, =list_notes= and the export already\n  read. Dropping them would make every reader join =activity.action=, and\n  the three tables are retained: the migration guard refuses to lose a\n  column of one without a recorded decision, and nothing here would justify\n  losing values a released database holds.\n- *The writes live in =compass.serve=, not =compass.db=.* The alignment\n  design put the =caller= type in =compass.db/types/campaign.hpp=; the\n  caller is now generated in =compass.serve= and the messages are its, so\n  the writes moved up to them rather than each taking a copy. =compass.db=\n  keeps the tables, the outcome rule and the export.\n- *A write goes through the caller's view.* A run, a campaign or a note the\n  view does not see is not found to a write, as it is to a read, so a\n  narrower view cannot write to what it cannot read.\n- =evidence/service_model_struct_check.py= no longer pins the six requests'\n  loss of =tester=: their structs are gone, and the ten write messages are\n  pinned new. Four failures it reports, =environment_summary=,\n  =run_summary=, =run_finish= and =campaign_snapshot=, predate this branch:\n  they are on the read half's tree too.\n\n- The latency figures are serial: each call is one =curl= on a new TCP\n  connection, from one client, so they say nothing of concurrency or of\n  keep-alive. They were taken on 8 cores at a load average of 36 to 79\n  from other work on the machine, which each pass records, and their\n  maxima are that machine's stalls more than the service's. The corpus is\n  every =.org= file of ORE Studio's main at =7ecea308=, 11552 documents;\n  the first version of this evidence had 11548.\n- Before =ANALYZE=, =get_document= is bound by the link-target query of\n  =read_document=, 32.0 of its 37 ms. With no statistics the planner takes\n  the environment's rows of =corpus.placement= for 84, against 11552, and\n  joins =corpus.document= and =corpus.heading= by hash over sequential\n  scans instead of by their =:ID:= indexes. The database task should\n  analyse =corpus.placement=, =corpus.document= and =corpus.heading= at\n  least: with document and heading analysed by autovacuum and placement\n  not, the call still took 24 ms, against 3 ms after a full =ANALYZE=. A\n  single edited file syncs often, so analysing on every sync costs more\n  than it saves; a first sync or =db init= could analyse, which is the\n  database task's to decide. Load and sync the corpus now analyses each\n  table a sync changes by more than a tenth: =get_document= straight after\n  a fresh sync takes 5.0 ms at p50, against 42.3 ms before.\n- The 15 s =statement_timeout= stays. It frees a worker from a runaway\n  statement; it is not a latency bound. With the sync analysing, the\n  slowest of 4000 calls straight after a fresh sync took 250 ms, 60 times\n  under it, and the slowest without was 1.7 s, so the cold, unanalysed\n  plan that once reached 15 s under heavy load is no longer what a synced\n  database serves. A lower timeout would gain nothing measured and would\n  refuse a heavy statement that a loaded machine runs slowly but finishes.\n- The new link-target query is faster than the old one in both states for\n  the 691-link inbox, and after =ANALYZE= for one link. Before =ANALYZE=\n  it is the slower for one link, 65.0 against 36.0 ms, for the reason\n  above.\n- The first version of this evidence measured two planner states in its\n  \"as the sync leaves it\" block: autovacuum analysed during the org calls,\n  so HTML, measured after, read 22.1 ms against org's 37.1. With\n  autovacuum off, org and HTML take the same time in each state, as they\n  should, since HTML runs the same queries and then renders. The \"about\n  20 times\" of that version was the org ratio of the mixed block; both\n  formats are now about 12 times.\n- After =ANALYZE=, =get_document= takes 3.1 ms, of which about 0.9 ms is\n  the database's by =pg_stat_statements=. =/v1/version=, which reads\n  nothing, takes 0.9 ms of =curl=, connection and HTTP. The remaining\n  1.3 ms is the handler's own work and the larger response, which this run\n  does not split.\n- =search_documents= for \"sprint\" is slower after =ANALYZE=, and the\n  interleaved run shows that the plan, not the load, makes it so: 68.3\n  against 60.2 ms at the median. With statistics the planner joins\n  placement by 9839 probes of =placement_hash=, one per matching section,\n  instead of one hash of the environment's placements. Either way the\n  statement is bound by ranking all 9839 sections that match \"sprint\",\n  which the total and the order need; that is =compass.db='s search, which\n  this task does not change. The 789 ms maximum of the first version is\n  not an effect of =ANALYZE=: these runs had their largest outliers in the\n  unanalysed state, 441 ms over HTTP and 4.2 s at the statement, which are\n  the stalls above.\n- The old binary of the generated-output comparison is =origin/main= at\n  =7d66278e=, built from =git archive=; its manifest names this checkout's\n  commit, because the archive is not a repository.\n- =evidence/http_service_family.py= wrote the first version of the runtime's\n  archetype pages from the adapted copy; the pages are the source since, and\n  its per-file notes describe that first version.\n- The sync route of #208 answered its =errors=, the files the sync could not\n  read, to every admitted view, so =public= could learn a path it cannot\n  otherwise see. A view chooses documents by their metadata, and a file that\n  could not be read has none, so no view narrower than =all= can tell\n  whether one is inside it. The answer now carries =unreadable=, how many,\n  in every view, and names the files only to a view that sees every\n  document. The test \"a sync names the files it could not read only to a\n  view that sees every document\" calls the route as =public=. With the\n  service of =61bd1315= and the regenerated message it fails four checks:\n  the body names the hidden path and =unreadable= is 0.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/202][#202]] | [serve] Serve the documents' read routes over HTTP |\n| [[https://github.com/MASD-Project/compass/pull/205][#205]] | [serve] Serve the campaign writes over HTTP |\n| [[https://github.com/MASD-Project/compass/pull/208][#208]] | [serve] Serve the sync route and its MCP tool; stop calling ignored outputs stale |\n| [[https://github.com/MASD-Project/compass/pull/210][#210]] | [serve] Hide unreadable sync paths from narrow views; close out Serve the documents |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "plan",
+   "measurements",
+   "notes",
+   "test-scenarios",
+   "prs",
+   "review",
+   "result"
+  ],
+  "links": [
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "target": {
+     "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+     "anchor": "",
+     "title": "Story: Serve the documents"
+    }
+   },
+   {
+    "written": "id:AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "target": {
+     "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+     "anchor": "",
+     "title": "Design: aligning the document service with ORE Studio's HTTP and MCP"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Serve the documents over HTTP"
+  },
+  {
+   "document": {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "title": "Investigation: How compass generates itself",
+    "type": "investigation",
+    "description": "How compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "Serve the documents over HTTP"
+  },
+  {
+   "document": {
+    "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+    "title": "Task: Model compass's service",
+    "type": "task",
+    "description": "Add HTTP verb, path, field binding, MCP tool and caller properties to the operation model, and write the operation models of Serve the documents' endpoints and tools.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_service.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "plan",
+   "text": "Serve the documents over HTTP"
+  },
+  {
+   "document": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "tasks",
+   "text": "Serve the documents over HTTP"
+  },
+  {
+   "document": {
+    "org_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+    "title": "Task: Prove compass on compass",
+    "type": "task",
+    "description": "Prove every promise of the Serve the documents story against compass's own documents, through the live service compass runs for itself, with a rerunnable script, and fix what it finds.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_prove_compass_on_compass.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "notes",
+   "text": "Serve the documents over HTTP"
+  },
+  {
+   "document": {
+    "org_id": "47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+    "title": "Task: Record test campaigns",
+    "type": "task",
+    "description": "Let testers record runs, step results, screenshots and campaign notes through the service, each naming its tester and the scenario definition it followed.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_record_test_campaigns.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "notes",
+   "text": "Serve the documents over HTTP"
+  },
+  {
+   "document": {
+    "org_id": "DDEE277B-8F90-49E1-8D17-6A43B990C79E",
+    "title": "compass.http.campaign_writes",
+    "type": "masd.codegen.operation",
+    "description": "Codegen operation model for the document service's test campaign writes: start a run, record a step, finish the run, attach a screenshot, add a note and address it.",
+    "path": "projects/compass.http/modeling/compass.http.campaign_writes.org",
+    "tags": [
+     "model",
+     "operation",
+     "http"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "notes",
+   "text": "Serve the documents over HTTP"
+  },
+  {
+   "document": {
+    "org_id": "F117FAAE-CA74-45EB-8FEB-6F5D82FB7550",
+    "title": "compass.http.testing_queries",
+    "type": "masd.codegen.operation",
+    "description": "Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, what needs testing in an environment, a run with its step results and a campaign's notes.",
+    "path": "projects/compass.http/modeling/compass.http.testing_queries.org",
+    "tags": [
+     "model",
+     "operation",
+     "http"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "notes",
+   "text": "Serve the documents over HTTP"
+  }
+ ]
+}

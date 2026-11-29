@@ -1,0 +1,303 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+   "title": "Component architecture",
+   "type": "knowledge",
+   "description": "Ground-truth reference for compass-ng's component directory layout, naming, parts and facets. Adapted from ORE Studio's component architecture.",
+   "path": "projects/modeling/component_architecture.org",
+   "tags": [
+    "modeling",
+    "architecture",
+    "component",
+    "cmake",
+    "masd"
+   ],
+   "updated": "2026-11-16"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 8A0E6F32-C4BC-4667-88E8-7F80CA25437C\n:END:\n#+title: Component architecture\n#+description: Ground-truth reference for compass-ng's component directory layout, naming, parts and facets. Adapted from ORE Studio's component architecture.\n#+type: knowledge\n#+level: cross\n#+filetags: :modeling:architecture:component:cmake:masd:\n#+created: 2026-10-27\n#+updated: 2026-11-16\n\nThis is the ground-truth reference for the component layout. Tooling and CMake\nmust agree with it. It adapts ORE Studio's\n=projects/modeling/component_architecture.org=; where this page is silent, the\nORE Studio page applies.\n\n* MASD vocabulary\nFrom MASD's physical space (ORE Studio =doc/knowledge/masd/physical_space.org=):\n\n- A *component* holds one or more *parts*.\n- A *part* groups related files; for C++ the canonical parts are =include=\n  and =src=. In a composite component the sub-components (=api=, =core=, ...)\n  are also called parts.\n- A *facet* groups files that do one job inside a part (=types=, =io=, ...).\n- The physical address of an artefact is\n  =[technical space].[part].[facet].[archetype]=, e.g. =cpp.include.types.class_header=.\n\n* Naming\n| Thing               | Pattern                            | Example                        |\n|---------------------+------------------------------------+--------------------------------|\n| Component directory | =projects/compass.<name>/=         | =projects/compass.graph/=      |\n| Part directory      | =projects/compass.<name>/<part>/=  | =projects/compass.graph/core/= |\n| Include directory   | =include/compass.<name>[.<part>]/= | =include/compass.graph.api/=   |\n| C++ namespace       | =compass::<name>[::<part>]=        | =compass::graph::api=          |\n| Library target      | =compass.<name>[.<part>].lib=      | =compass.graph.api.lib=        |\n| Executable target   | =compass.<name>[.<part>].exe=      | =compass.server.service.exe=   |\n| Test target         | =compass.<name>[.<part>].tests=    | =compass.graph.core.tests=     |\n\nThe CLI executable installs as =compass=.\n\n* Component meta-model\n#+begin_example\nprojects/compass.store/\n├── CMakeLists.txt\n├── include/compass.store/\n├── src/\n├── tests/\n└── modeling/\n    └── component_overview.org\n#+end_example\n\nEvery component is a simple component. When a component needs parts (for\nexample a public =api= its clients use without its =core=), it adopts ORE\nStudio's composite meta-model and part catalogue; until then neither is used.\n\n* Facets\nFacets sit directly under =include/<component>/= and =src/=. The shared floor:\n\n| Facet    | Holds                                                          |\n|----------+----------------------------------------------------------------|\n| =types=  | Data definitions: tables, rows, handles, enums.                |\n| =io=     | Serialisation of those types (wire, text, JSON for debugging). |\n| =ops=    | Pure functions over =types= --- the data-oriented transforms.  |\n| =app=    | Process hosting (in executables only).                         |\n| =config= | Option parsing and configuration structs.                      |\n\nAs in ORE Studio, a component may add a local facet when no shared facet fits.\nName the facet after what its code does, not the library it wraps.\n\n* Data-oriented conventions\nThese are the compass-ng departures from ORE Studio, which is object-oriented:\n\n- Types in =types= are plain aggregates. Collections are struct-of-arrays\n  tables indexed by dense 32-bit handles, not vectors of objects.\n- Strings are interned once; tables store string ids.\n- Functions in =ops= take tables or spans and return new data or write into\n  caller-owned buffers. No hidden allocation on hot paths.\n- Ownership of large data sits with the server's store; everything else holds\n  handles or spans.\n\n* Modeling directory\n=modeling/= is not a CMake target. It holds =component_overview.org= and, later,\ndiagrams. Each component overview has =type: component=.\n",
+  "anchors": [
+   "masd-vocabulary",
+   "naming",
+   "component-meta-model",
+   "facets",
+   "data-oriented-conventions",
+   "modeling-directory"
+  ],
+  "links": [],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "B69989F6-19E1-430D-AC6D-B2416E4C433F",
+    "title": "Compass",
+    "type": "meta",
+    "description": "Entry point for the compass-ng documentation tree. Read this first to orient yourself.",
+    "path": "doc/compass.org",
+    "tags": [
+     "meta",
+     "overview",
+     "entry_point"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "where-to-start",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "1F522775-710C-4EFE-8317-8354D902816D",
+    "title": "compass.bench",
+    "type": "component",
+    "description": "The frozen benchmark harness. It times reading every tracked file of a git checkout, building its include graph, parsing its C++ and SQL with tree-sitter, parsing its org documents into the compass.org tables, resolving their types, storing them, finding the git blob ID of every file, running the codecs over the loaded corpus, loading the codegen models and rendering their templates.",
+    "path": "projects/compass.bench/modeling/component_overview.org",
+    "tags": [
+     "bench",
+     "performance",
+     "component"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "995ECC12-860C-4009-B9A2-8CA1A6102BD6",
+    "title": "compass.codec",
+    "type": "component",
+    "description": "The codec runtime: a codec as a descriptor and one function, the view of the corpus it reads through, the tables of files and diagnostics it fills, the registry the configuration enables codecs in, the runner, the dependency record that lets a run call only the units whose inputs changed, the result cache that lets one worktree reuse the units another ran, the output sink that plans and then writes only the files that changed, the unified diff that shows such a plan without writing, the exceptions, from comments and from the table of .compass.org, that excuse findings, and the codecs that need only the org tables: the document index, the required sections check and tangling.",
+    "path": "projects/compass.codec/modeling/component_overview.org",
+    "tags": [
+     "codec",
+     "pipeline",
+     "gates",
+     "component"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "493B7D68-516E-4430-B4CE-688C6FBE1271",
+    "title": "compass.db",
+    "type": "component",
+    "description": "compass's own PostgreSQL database: a small RAII wrapper over libpq, the versioned migrations of the corpus, test and activity schemas, the corpus rows a parsed document becomes, the transaction that writes an environment's documents and placements, and collection.",
+    "path": "projects/compass.db/modeling/component_overview.org",
+    "tags": [
+     "database",
+     "postgresql",
+     "corpus",
+     "component"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "CCF4B5C4-0570-4D51-9BCC-0EC7EF427E07",
+    "title": "compass.env",
+    "type": "component",
+    "description": "A project's uncommitted environment file: its format read from a check document, its generation from inputs and the existing file, its versions and its staleness, and the env_format codec that holds every new variable to a new version.",
+    "path": "projects/compass.env/modeling/component_overview.org",
+    "tags": [
+     "environment",
+     "versioning",
+     "checks",
+     "component"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "2F0235E0-2F30-4D7C-966B-BA472B061711",
+    "title": "compass.html",
+    "type": "component",
+    "description": "Renders a parsed org document as HTML that needs no sanitiser: stable heading anchors, links through the project's URL templates and a caller's view, and every unsupported construct kept as escaped text.",
+    "path": "projects/compass.html/modeling/component_overview.org",
+    "tags": [
+     "html",
+     "org",
+     "render",
+     "component"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "277ECB9A-5B6A-4235-9207-D5EC3AB816C0",
+    "title": "compass.http",
+    "type": "component",
+    "description": "compass's document service: the HTTP routes and MCP tools over the corpus, the sprint and the test campaigns, generated from operation models. Its messages and their JSON codecs are generated; its routes and tools are not yet.",
+    "path": "projects/compass.http/modeling/component_overview.org",
+    "tags": [
+     "service",
+     "http",
+     "mcp",
+     "component"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "D2B611DE-6D20-4408-B322-DF83B151AD94",
+    "title": "compass.ingest",
+    "type": "component",
+    "description": "Readers that fill the compass.org tables. Today it holds the org-mode parser: a hand-written parser from the bytes of one document to its tables, which follows org-element.el and is checked against it.",
+    "path": "projects/compass.ingest/modeling/component_overview.org",
+    "tags": [
+     "ingest",
+     "org",
+     "parser",
+     "component"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "44C128E0-BCF3-4574-B171-BF5E72325085",
+    "title": "compass.org",
+    "type": "component",
+    "description": "The data-oriented tables an org-mode document becomes: an element tree and object rows in pre-order, detail tables for the fields codecs filter on, interned names, and byte ranges into the source instead of copied text.",
+    "path": "projects/compass.org/modeling/component_overview.org",
+    "tags": [
+     "org",
+     "data_model",
+     "data_oriented",
+     "component"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "73F4046A-896C-4F38-864C-572B10F47389",
+    "title": "compass.platform",
+    "type": "component",
+    "description": "Operating-system abstractions for compass-ng: one seam per OS facility, each implemented for POSIX and for Windows.",
+    "path": "projects/compass.platform/modeling/component_overview.org",
+    "tags": [
+     "platform",
+     "filesystem",
+     "component"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "EB285F25-4AF8-482D-B679-C650DA718CF6",
+    "title": "compass.store",
+    "type": "component",
+    "description": "The content-addressed store every worktree of a repository shares: git blob IDs as keys, taken from git's index when git would call a file clean, else from a per-worktree index of the files compass hashed, else hashed; objects and action objects in append-only packs under the git common directory, each published whole by one writer with no lock, merged geometrically so the file count stays logarithmic, and collected by rewriting them without the entries no worktree refers to; and a reader of git's own object database, loose and packed, so a commit is read with no checkout.",
+    "path": "projects/compass.store/modeling/component_overview.org",
+    "tags": [
+     "store",
+     "cache",
+     "worktrees",
+     "component"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "0F1D33BA-2BD8-456C-BD71-324C3B46E5FB",
+    "title": "compass.testing",
+    "type": "component",
+    "description": "Test infrastructure for compass-ng's test suites: a temporary directory that removes itself, and what earlier runs left behind, and a throwaway PostgreSQL cluster.",
+    "path": "projects/compass.testing/modeling/component_overview.org",
+    "tags": [
+     "testing",
+     "filesystem",
+     "database",
+     "component"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "2E063662-CB56-4AA6-9447-811838A3DEF5",
+    "title": "Document store model",
+    "type": "knowledge",
+    "description": "Proposed data-oriented representation of the compass document model in compass-ng: handles, interned strings, struct-of-arrays tables, typed links in CSR form, a single source for work state, and snapshot reads with one writer.",
+    "path": "projects/modeling/document_store_model.org",
+    "tags": [
+     "modeling",
+     "data_model",
+     "data_oriented",
+     "storage"
+    ],
+    "updated": "2026-10-27"
+   },
+   "anchor": "see-also",
+   "text": "Component architecture"
+  },
+  {
+   "document": {
+    "org_id": "8A9A460F-8024-4890-B091-C0D02FD84218",
+    "title": "System Model",
+    "type": "knowledge",
+    "description": "compass-ng's layered architecture (foundation / infrastructure / domain / application / tooling) and the components proposed for each layer.",
+    "path": "projects/modeling/system_model.org",
+    "tags": [
+     "modeling",
+     "architecture",
+     "system_model",
+     "masd"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Component architecture"
+  }
+ ]
+}

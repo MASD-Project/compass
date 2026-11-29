@@ -1,0 +1,73 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "A4FFB55D-43E3-4E2E-AA22-2503F0A49090",
+   "title": "Task: Talk to the compass agent in the browser",
+   "type": "task",
+   "description": "Add the compass agent: a chat panel in compass.web over a compass route that runs the signed-off loop against a local llama-server, retrieves through the query layer, streams over SSE and cites documents that open in compass.web.",
+   "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_talk_to_the_compass_agent_in_the_browser.org",
+   "tags": [
+    "build_the_compass_web_front_end",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: A4FFB55D-43E3-4E2E-AA22-2503F0A49090\n:END:\n#+title: Task: Talk to the compass agent in the browser\n#+description: Add the compass agent: a chat panel in compass.web over a compass route that runs the signed-off loop against a local llama-server, retrieves through the query layer, streams over SSE and cites documents that open in compass.web.\n#+type: task\n#+level: s1\n#+filetags: :build_the_compass_web_front_end:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA developer asks the compass agent a question in a panel beside any page\nand gets a streamed answer that cites the documents it came from; a citation\nopens the document at its heading. The model runs locally on llama.cpp.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Read a document in the browser; Prototype the agent panel on llama.cpp's sign-off. |\n| Next         | Plan the task once its wait clears. |\n| Last touched | 2026-11-29                               |\n\n* Acceptance\n\n- compass's HTTP component gains the agent's route, generated from an operation model: it runs the loop signed off in the prototype, retrieves through the same query layer as the search and MCP routes, calls =llama-server= on localhost and streams the answer to the browser over server-sent events.\n- The browser talks only to compass's HTTP component, never to =llama-server=.\n- The agent only reads in this task; the panel shows the model, its health, and when =llama-server= is not running says so and how to start it.\n- The ten questions of the prototype are asked again and their answers and timings recorded.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "plan",
+   "measurements",
+   "notes",
+   "test-scenarios",
+   "prs",
+   "review",
+   "result"
+  ],
+  "links": [
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "target": {
+     "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+     "anchor": "",
+     "title": "Story: Build the compass web front end"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "tasks",
+   "text": "Talk to the compass agent in the browser"
+  }
+ ]
+}

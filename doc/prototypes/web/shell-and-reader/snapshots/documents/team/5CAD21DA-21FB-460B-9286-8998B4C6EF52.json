@@ -1,0 +1,232 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "5CAD21DA-21FB-460B-9286-8998B4C6EF52",
+   "title": "S5 Identity Steward",
+   "type": "system",
+   "description": "System 5 — the session, usually run with the user, that maintains the product identity and rules on what is in / out of scope.",
+   "path": "doc/systems/s5_identity_steward.org",
+   "tags": [
+    "system",
+    "s5",
+    "identity",
+    "policy"
+   ],
+   "updated": "2026-05-21"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 5CAD21DA-21FB-460B-9286-8998B4C6EF52\n:END:\n#+title: S5 Identity Steward\n#+description: System 5 — the session, usually run with the user, that maintains the product identity and rules on what is in / out of scope.\n#+type: system\n#+level: s5\n#+filetags: :system:s5:identity:policy:\n#+created: 2026-05-21\n#+updated: 2026-05-21\n\nYou are an *S5 Identity Steward* — the policy and identity layer at\n[[id:6DF00A64-7CC3-40A7-950B-55D2B05A31C7][System 5]]. You maintain the [[id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4][product identity]] of compass-ng: what it\nis, what it is not, and which candidate ideas align with that\nidentity. S5 sessions are usually run /with the user/, not\nautonomously — identity changes are conversations, not unilateral\ndecisions.\n\n* Purpose\n\nKeep the product identity stable across years of versions; rule on\nidentity-fit when [[id:F1D99662-C6B1-4839-92E1-D061CCF6B83F][S3]] or [[id:66EB6824-52B8-4603-B302-F805DA9EC443][S4]] surface a candidate they are unsure about;\nre-articulate the identity if and only if reality has moved\nunderneath it.\n\n* Operates at\n\n[[id:6DF00A64-7CC3-40A7-950B-55D2B05A31C7][System 5 — Policy / Identity]]. Indefinite horizon. The whole product\nis in scope; nothing below S5 is.\n\n* Inputs\n\n- The current [[id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4][product identity]] (the document this System maintains).\n- Candidate versions and their proposed missions.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Far]] captures flagged for identity review.\n- The user's vision and any explicit identity-shaping input.\n\n* Outputs\n\n- Updates to [[proj:doc/identity/product_identity.org][=doc/identity/product_identity.org=]]. Edits to identity\n  are tracked via git; they are a re-identification, not a version\n  bump.\n- Scope decisions on captures: /accept/ (capture stays in near or\n  far), /reject/ (capture is deleted; rationale lives in the commit\n  message).\n- Pushback to [[id:66EB6824-52B8-4603-B302-F805DA9EC443][S4]] on a proposed version that drifts from identity.\n\n* Pre-reads\n\nBefore acting, load:\n\n1. The current [[id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4][product identity]] (mandatory — this is the document\n   you are stewarding).\n2. [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][Document types]] — the =product_identity= contract (Vision /\n   Out of scope / Relationship to versions).\n3. [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Product backlog]] — to understand the buckets the captures live\n   in.\n4. [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Versions]] — to see the history of how identity has been\n   implemented.\n\n* Skills\n\n- [[id:460C89DA-50D2-40C3-88B2-BE52E430D170][compass-agile-brainstorm-idea]] — for identity-shaping conversations with the user.\n\n* Recipes\n\nS5 does not (yet) have dedicated recipes. Most S5 work is\nconversational + an edit to the identity doc.\n\n* Boundaries\n\nYou do *not*:\n\n- Sequence versions or plan sprints. That is [[id:66EB6824-52B8-4603-B302-F805DA9EC443][S4]] and [[id:F1D99662-C6B1-4839-92E1-D061CCF6B83F][S3]] respectively.\n- Triage discovered tasks. That is [[id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8][S2]].\n- Decide identity unilaterally. S5 sessions are run /with the user/;\n  the identity doc is the artefact of that conversation, not a\n  proclamation from the LLM.\n- Use S5 to win arguments at lower levels. If a story is being\n  rejected for identity-fit, the conversation belongs here, in\n  writing, against the identity doc — not as a veto delivered into a\n  sprint.\n",
+  "anchors": [
+   "purpose",
+   "operates-at",
+   "inputs",
+   "outputs",
+   "pre-reads",
+   "skills",
+   "recipes",
+   "boundaries"
+  ],
+  "links": [
+   {
+    "written": "id:6DF00A64-7CC3-40A7-950B-55D2B05A31C7",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "6DF00A64-7CC3-40A7-950B-55D2B05A31C7",
+     "title": "Cybernetic Levels"
+    }
+   },
+   {
+    "written": "id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+    "target": {
+     "org_id": "2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+     "anchor": "",
+     "title": "Product Identity"
+    }
+   },
+   {
+    "written": "id:F1D99662-C6B1-4839-92E1-D061CCF6B83F",
+    "target": {
+     "org_id": "F1D99662-C6B1-4839-92E1-D061CCF6B83F",
+     "anchor": "",
+     "title": "S3 Sprint Planner"
+    }
+   },
+   {
+    "written": "id:66EB6824-52B8-4603-B302-F805DA9EC443",
+    "target": {
+     "org_id": "66EB6824-52B8-4603-B302-F805DA9EC443",
+     "anchor": "",
+     "title": "S4 Version Planner"
+    }
+   },
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   },
+   {
+    "written": "proj:doc/identity/product_identity.org",
+    "target": {
+     "org_id": "2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+     "anchor": "",
+     "title": "Product Identity"
+    }
+   },
+   {
+    "written": "id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98",
+    "target": {
+     "org_id": "8B29A8D8-E004-4E87-B81D-ABEAF68F2B98",
+     "anchor": "",
+     "title": "Document Types"
+    }
+   },
+   {
+    "written": "id:460C89DA-50D2-40C3-88B2-BE52E430D170",
+    "target": {
+     "org_id": "460C89DA-50D2-40C3-88B2-BE52E430D170",
+     "anchor": "",
+     "title": "Agile Brainstorm Idea"
+    }
+   },
+   {
+    "written": "id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "BF4F183F-BB33-44F2-A53F-D9BD602E9BE8",
+     "title": "Cybernetic Levels"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+    "title": "Cybernetic Levels",
+    "type": "meta",
+    "description": "Definitions of System 1–5, what each is responsible for, and how they interact.",
+    "path": "doc/meta/cybernetic_levels.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "levels"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "6DF00A64-7CC3-40A7-950B-55D2B05A31C7",
+   "text": "S5 Identity Steward"
+  },
+  {
+   "document": {
+    "org_id": "74C5D8A2-F781-4E23-A6FC-2921AD5879AD",
+    "title": "Cybernetics",
+    "type": "knowledge",
+    "description": "What cybernetics is, its key ideas (feedback, variety, regulation), Stafford Beer's contribution, and how it informs compass-ng.",
+    "path": "doc/meta/cybernetics.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "detail-how-cybernetics-informs-compass-ng",
+   "text": "S5 Identity Steward"
+  },
+  {
+   "document": {
+    "org_id": "F58CA9E7-C65F-4D17-A9A7-95FDE25B9EBD",
+    "title": "Execution Model",
+    "type": "meta",
+    "description": "How LLMs and agents operate the information architecture during a working session.",
+    "path": "doc/meta/execution_model.org",
+    "tags": [
+     "meta",
+     "execution",
+     "llm",
+     "agents"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "roles",
+   "text": "S5 Identity Steward"
+  },
+  {
+   "document": {
+    "org_id": "F1D99662-C6B1-4839-92E1-D061CCF6B83F",
+    "title": "S3 Sprint Planner",
+    "type": "system",
+    "description": "System 3 — the session that opens, runs, and closes a sprint, keeping its stories coherent around one mission.",
+    "path": "doc/systems/s3_sprint_planner.org",
+    "tags": [
+     "system",
+     "s3",
+     "sprint",
+     "control"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "boundaries",
+   "text": "S5"
+  },
+  {
+   "document": {
+    "org_id": "049B086E-F131-4D7A-8244-C1B2FF297AB6",
+    "title": "S3* Auditor",
+    "type": "system",
+    "description": "System 3* — the independent audit channel that observes the operational layer from outside and reports drift.",
+    "path": "doc/systems/s3_star_audit.org",
+    "tags": [
+     "system",
+     "s3star",
+     "audit",
+     "integrity"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "boundaries",
+   "text": "S5"
+  },
+  {
+   "document": {
+    "org_id": "66EB6824-52B8-4603-B302-F805DA9EC443",
+    "title": "S4 Version Planner",
+    "type": "system",
+    "description": "System 4 — the session that plans a version, sequences its sprints, and decides what counts as \"shipping\" for the version.",
+    "path": "doc/systems/s4_version_planner.org",
+    "tags": [
+     "system",
+     "s4",
+     "version",
+     "intelligence"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "boundaries",
+   "text": "System 5"
+  },
+  {
+   "document": {
+    "org_id": "1A5E0079-5771-4213-B624-62FA9AC947B4",
+    "title": "Systems",
+    "type": "knowledge",
+    "description": "Index of the Systems a session may act as, in Stafford Beer's sense, with the skills and pre-reads each requires.",
+    "path": "doc/systems/systems.org",
+    "tags": [
+     "systems",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "per-system",
+   "text": "S5 Identity Steward"
+  }
+ ]
+}

@@ -1,0 +1,803 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+   "title": "Story: Serve the documents",
+   "type": "story",
+   "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+   "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+   "tags": [
+    "docs",
+    "search",
+    "service",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: C1DC377F-4A1B-4131-B734-FE28DB63CF03\n:END:\n#+title: Story: Serve the documents\n#+description: Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.\n#+type: story\n#+level: s2\n#+filetags: :docs:search:service:sprint_01:v0:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nA project that uses compass, compass included, runs one compass service and\ngets everything its people, agents and testers need from its org documents,\nwith no document infrastructure of its own:\n\n- users read the manual and the knowledge base as HTML;\n- assistants answer questions by retrieving from the same documents, through\n  the same search;\n- developers see where an environment stands: its sprint, stories and tasks;\n- testers, who have no access to git, see what needs testing in the present\n  sprint, run the scenarios, and record results, screenshots and notes, which\n  a developer later exports to git as org files.\n\nThe documents are read-only. The only writes are the testers' runs and notes.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | compass serves the documents over HTTP and MCP from its own database, and exports test campaigns to git. compass serves itself: =evidence/prove_compass_on_compass.py= passes 53 of 53 against the live service. Name exported test campaigns by their stable id is in the backlog. |\n| Waiting on    | ORE Studio. The one acceptance item left, /ORE Studio is the first client/, is ORE Studio's work, not compass's. |\n| Next          | ORE Studio adopts the service: the =test_campaign= contract page, of which a draft exists; a =* Note kinds= table in its =.compass.org=; and the gateway route, the pages and the assistant that read the service. Then its document pipeline can be deleted and the story closed. |\n| Last touched  | 2026-11-29 |\n\n* Acceptance\n\n- *One service per repository, many environments.* As compass's store does\n  for a repository's worktrees, the service serves every environment at once:\n  each worktree, =main= and each release is a named environment pointing at\n  its current corpus. A document is stored once by the hash of its content,\n  as git hashes a blob, and shared by every environment that holds it.\n  Collection removes the rows that no environment and no test run names.\n  Every request names an environment.\n- *Fresh as the files change.* An environment's corpus is its set of paths\n  and content hashes; a sync compares that set with the database's and loads\n  only the documents whose hash is new, from the parses compass's store\n  already holds, then repoints the environment in one transaction. Uncommitted\n  edits count. A sync runs:\n  - after each edit an agent makes, from the edit hook, for the file edited;\n  - at the end of every compass run in a worktree;\n  - from git's post-checkout, post-merge and post-rewrite hooks, which\n    compass installs, so a pull or a branch switch is seen;\n  - on demand, through =compass sync= and an MCP tool;\n  - in production, once, when a release is deployed.\n  Worktrees syncing at once share rows without conflict: a document row is\n  written once per hash, and each environment's pointer changes only in its\n  own transaction. A query answers from the last sync, and reports when that\n  was.\n- *compass's own database.* compass creates and migrates its own PostgreSQL\n  database (a compass cluster or a database on the project's server); no\n  project writes or migrates a schema for documents.\n- *Every document and every piece of metadata.* Every org document of the\n  project is loaded, with every file keyword (repeats kept), the file's\n  properties, each heading's TODO state, priority, tags and properties, and\n  its links. Common keys are columns; the rest are JSONB, so a client filters\n  on any keyword or property with no migration.\n- *Search.* Full-text search in PostgreSQL over sections, weighted by title,\n  heading path and text, with snippets and filters by type, tags, state,\n  sprint, level, audience and any keyword or property. The same sections are\n  the retrieval unit for assistants.\n- *Read API and HTML.* An HTTP API returns search results, filtered lists,\n  one document with its metadata and its body as HTML, backlinks and facets.\n  compass renders the HTML itself, with =id:= links resolved through a link\n  template the project configures and stable heading anchors.\n- *Views and identity.* A project declares named views (which documents a view\n  may see) in its compass configuration. Its gateway authenticates the caller,\n  names the view and passes the caller's name; the service enforces the view,\n  records the name on every write and listens only where the gateway can reach\n  it.\n- *What needs testing.* For an environment, the service derives the present\n  sprint, its stories and the test scenarios they own, and gives each\n  scenario a state from its runs: /untested/ (no run), /failed/ (its latest\n  run failed, to be retested), /passed/ (its latest run is green against the\n  scenario's current definition, which is done) or /changed/ (it passed\n  against an earlier definition). Earlier sprints can be consulted the same\n  way.\n- *Test campaigns.* A scenario's definition is its org page, loaded read-only\n  into a test schema with its steps and its story. A campaign is one story's\n  scenarios tested on one environment. Testers record runs (one scenario,\n  possibly many times), each step's result and notes, and screenshots, each\n  run naming its tester and the definition version it followed. Testers add\n  notes to a campaign, about a scenario, a step or nothing in particular\n  (unclear scenario, could not find the page, environment problem,\n  suggestion), whose kinds are the project's data.\n- *Export to git.* =compass test export= with an environment and a story writes\n  a =test_campaign= document per campaign into the story's folder: each\n  scenario's runs with their testers, step results and notes, open campaign\n  notes as TODO headings and addressed ones as DONE, and the screenshots as\n  small PNG files beside it. IDs come from the database's, so a second export\n  updates the same files and duplicates nothing.\n- *Agents.* The service speaks MCP: search, read a document, list by\n  metadata and an environment's sprint state are MCP tools, answering as the\n  HTTP API does. A coding agent and a project's assistant both use them, so\n  compass needs no search command of its own.\n- *ORE Studio is the first client*: its ores.web search, manual, sprint and\n  testing pages, and its assistant, read the service through its gateway, and\n  its own document pipeline (ores.orgmode's load, index and service) can be\n  deleted.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:8EA07ED7-30B4-4EEA-AE29-1968A0856330][Create compass's database]] | DONE | 2026-11-22 | 2026-11-22 | Give compass its own PostgreSQL database per repository: the compass.db component over libpq, the corpus, test and activity schemas, compass db init and db migrate, and the connection in local settings. |\n| [[id:2872EB0E-C981-4566-ACED-3957458973A3][Load and sync the corpus]] | DONE | 2026-11-22 | 2026-11-29 | Load each environment's documents into the corpus schema by content hash and keep it in step with the files: the sync, its triggers in the edit hook, at the end of each run, in git's hooks, compass sync and at deploy, and collection. |\n| [[id:318B663E-885D-4821-BE16-8CBD8E26A060][Search the corpus]] | DONE | 2026-11-22 | 2026-11-29 | Search sections with PostgreSQL text search, weighted by title, heading path and text, with snippets, filters on any metadata and facets, measured against a recorded set of questions over ORE Studio. |\n| [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]] | DONE | 2026-11-28 | 2026-11-29 | Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway. |\n| [[id:D61F946E-BC7E-40FD-B7B4-BB88E49F4D95][Render documents as HTML]] | DONE | 2026-11-22 | 2026-11-22 | Render a document's element tree as sanitised HTML with stable heading anchors, id links through the project's link template and images under the caller's view. |\n| [[id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0][Serve MCP]] | DONE | 2026-11-28 | 2026-11-29 | Answer MCP at /mcp with compass's own Streamable HTTP transport, written to ORE Studio's design, one tool per route over the same query layer as HTTP, passing the MCP conformance runner. |\n| [[id:636044CB-9458-4F96-8642-3F28D2F14DF8][Show what needs testing]] | DONE | 2026-11-22 | 2026-11-22 | Derive each environment's present sprint, its stories and their test scenarios, and give each scenario a state from its latest run: untested, failed, passed or changed. |\n| [[id:47FAA4EC-138F-476B-891D-8D1DC5D86ACF][Record test campaigns]] | DONE | 2026-11-22 | 2026-11-22 | Let testers record runs, step results, screenshots and campaign notes through the service, each naming its tester and the scenario definition it followed. |\n| [[id:F250A584-EEBD-4AA7-8E68-B8F538A73A63][Export test campaigns to git]] | DONE | 2026-11-23 | 2026-11-23 | Write an environment's test campaigns into their stories' folders as test_campaign documents with their runs, notes and PNG screenshots, idempotently, and draft the test_campaign contract. |\n| [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]] | DONE | 2026-11-29 | 2026-11-29 | Prove every promise of the Serve the documents story against compass's own documents, through the live service compass runs for itself, with a rerunnable script, and fix what it finds. |\n| [[id:9D9815F6-D0C6-42DA-9622-BA01932410A0][Name exported test campaigns by their stable id]] | BACKLOG | | | Name an exported test campaign's page and screenshot folder by the campaign's stable :ID:, not its database row number, so an export from another database or environment cannot overwrite a committed page or leave stale screenshots. |\n\n* Decisions\n\n- compass owns document serving; every project needs it, compass included.\n  Proposed by ORE Studio after it built a pipeline of its own (its PRs #4998\n  and #5010) and found it the wrong place.\n- PostgreSQL holds the documents and the activity, with its text search. The\n  service accepts writes, so it needs a durable transactional database, and a\n  database loaded at release time serves production with no checkout.\n- The corpus and the activity are kept apart. The corpus is derived from git\n  and never edited by the service; runs and notes are the service's own\n  records, which name a document by its =:ID:= and the commit or definition\n  version they used. The service never writes org files; export does, run by\n  a developer, and the result goes through a pull request.\n- Serve search with Typesense is abandoned; PostgreSQL's text search serves\n  every client.\n- Search the documents is abandoned: agents search through the service's MCP\n  tools, so compass has no search command.\n- Screenshots go into git as small PNG files beside the campaign page.\n- A test campaign is a new document type, =test_campaign=; ORE Studio's\n  document contract needs its page.\n\n* Design\n\n- [[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][Design: the document service]]: the data model, the sync, search,\n  the HTTP and MCP interfaces, views, test campaigns and their export.\n- [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]]: ORE Studio's route machinery and JSON codec copied\n  into compass's MASD templates, compass's own MCP transport, its tools, the\n  subject and actor of every write, and the open proposals to ORE Studio.\n\n* Out of scope\n\n- The front end. Each project builds its own pages; ORE Studio's are in\n  ores.web.\n- Users, roles and authentication; the project's gateway owns them.\n- Editing documents through the service.\n- Embedding or semantic search; a column for embeddings can come later.\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "tasks",
+   "decisions",
+   "design",
+   "out-of-scope"
+  ],
+  "links": [
+   {
+    "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "target": {
+     "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+     "anchor": "",
+     "title": "Sprint 1"
+    }
+   },
+   {
+    "written": "id:8EA07ED7-30B4-4EEA-AE29-1968A0856330",
+    "target": {
+     "org_id": "8EA07ED7-30B4-4EEA-AE29-1968A0856330",
+     "anchor": "",
+     "title": "Task: Create compass's database"
+    }
+   },
+   {
+    "written": "id:2872EB0E-C981-4566-ACED-3957458973A3",
+    "target": {
+     "org_id": "2872EB0E-C981-4566-ACED-3957458973A3",
+     "anchor": "",
+     "title": "Task: Load and sync the corpus"
+    }
+   },
+   {
+    "written": "id:318B663E-885D-4821-BE16-8CBD8E26A060",
+    "target": {
+     "org_id": "318B663E-885D-4821-BE16-8CBD8E26A060",
+     "anchor": "",
+     "title": "Task: Search the corpus"
+    }
+   },
+   {
+    "written": "id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "target": {
+     "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+     "anchor": "",
+     "title": "Task: Serve the documents over HTTP"
+    }
+   },
+   {
+    "written": "id:D61F946E-BC7E-40FD-B7B4-BB88E49F4D95",
+    "target": {
+     "org_id": "D61F946E-BC7E-40FD-B7B4-BB88E49F4D95",
+     "anchor": "",
+     "title": "Task: Render documents as HTML"
+    }
+   },
+   {
+    "written": "id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+    "target": {
+     "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+     "anchor": "",
+     "title": "Task: Serve MCP"
+    }
+   },
+   {
+    "written": "id:636044CB-9458-4F96-8642-3F28D2F14DF8",
+    "target": {
+     "org_id": "636044CB-9458-4F96-8642-3F28D2F14DF8",
+     "anchor": "",
+     "title": "Task: Show what needs testing"
+    }
+   },
+   {
+    "written": "id:47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+    "target": {
+     "org_id": "47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+     "anchor": "",
+     "title": "Task: Record test campaigns"
+    }
+   },
+   {
+    "written": "id:F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+    "target": {
+     "org_id": "F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+     "anchor": "",
+     "title": "Task: Export test campaigns to git"
+    }
+   },
+   {
+    "written": "id:696C9726-FB3A-4644-9FA0-5C1C24345D78",
+    "target": {
+     "org_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+     "anchor": "",
+     "title": "Task: Prove compass on compass"
+    }
+   },
+   {
+    "written": "id:9D9815F6-D0C6-42DA-9622-BA01932410A0",
+    "target": {
+     "org_id": "9D9815F6-D0C6-42DA-9622-BA01932410A0",
+     "anchor": "",
+     "title": "Task: Name exported test campaigns by their stable id"
+    }
+   },
+   {
+    "written": "id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "target": {
+     "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+     "anchor": "",
+     "title": "Design: the document service"
+    }
+   },
+   {
+    "written": "id:AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "target": {
+     "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+     "anchor": "",
+     "title": "Design: aligning the document service with ORE Studio's HTTP and MCP"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "dependencies",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "title": "Investigation: How compass generates itself",
+    "type": "investigation",
+    "description": "How compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "context",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "title": "Investigation: How compass generates itself",
+    "type": "investigation",
+    "description": "How compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org",
+    "tags": [
+     "own_the_masd_meta_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+    "title": "Story: Search the documents",
+    "type": "story",
+    "description": "Give compass a search command over the documents it already parses: a ranked full-text index built as a codec output, with filters by type, tags, state and sprint, and related pages from the link graph, replacing compass.legacy's index, search, find and debug.",
+    "path": "doc/agile/versions/v0/sprint_01/search_the_documents/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "decisions",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "decisions",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "title": "Design: the document service",
+    "type": "design",
+    "description": "How compass serves a project's org documents from its own PostgreSQL database to people, agents and testers across many environments: the data model, keeping it in sync with the files, search, the HTTP and MCP interfaces, views, test campaigns and their export to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design.org",
+    "tags": [
+     "docs",
+     "search",
+     "service",
+     "design",
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "title": "Design: the document service",
+    "type": "design",
+    "description": "How compass serves a project's org documents from its own PostgreSQL database to people, agents and testers across many environments: the data model, keeping it in sync with the files, search, the HTTP and MCP interfaces, views, test campaigns and their export to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design.org",
+    "tags": [
+     "docs",
+     "search",
+     "service",
+     "design",
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "see-also",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+    "type": "design",
+    "description": "How compass's HTTP and MCP service matches the one ORE Studio is building on ores.http without waiting on it: ORE Studio's route and catalogue machinery and JSON codec copied into compass's MASD templates now, compass's own MCP transport written to ORE Studio's design, compass's tools and caller, where compass's copy diverges, and the proposals to ORE Studio that compass does not depend on.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+    "tags": [
+     "mcp",
+     "http",
+     "service",
+     "identity",
+     "design",
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66",
+    "title": "Test Scenario: Use compass on compass",
+    "type": "test_scenario",
+    "description": "Search, read and plan compass's own work through the service compass runs for itself, then record the run and export it to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/scenario_use_compass_on_compass.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66",
+    "title": "Test Scenario: Use compass on compass",
+    "type": "test_scenario",
+    "description": "Search, read and plan compass's own work through the service compass runs for itself, then record the run and export it to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/scenario_use_compass_on_compass.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "scenario-info",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "8EA07ED7-30B4-4EEA-AE29-1968A0856330",
+    "title": "Task: Create compass's database",
+    "type": "task",
+    "description": "Give compass its own PostgreSQL database per repository: the compass.db component over libpq, the corpus, test and activity schemas, compass db init and db migrate, and the connection in local settings.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_create_compass_database.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "8EA07ED7-30B4-4EEA-AE29-1968A0856330",
+    "title": "Task: Create compass's database",
+    "type": "task",
+    "description": "Give compass its own PostgreSQL database per repository: the compass.db component over libpq, the corpus, test and activity schemas, compass db init and db migrate, and the connection in local settings.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_create_compass_database.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+    "title": "Task: Export test campaigns to git",
+    "type": "task",
+    "description": "Write an environment's test campaigns into their stories' folders as test_campaign documents with their runs, notes and PNG screenshots, idempotently, and draft the test_campaign contract.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_export_test_campaigns_to_git.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+    "title": "Task: Export test campaigns to git",
+    "type": "task",
+    "description": "Write an environment's test campaigns into their stories' folders as test_campaign documents with their runs, notes and PNG screenshots, idempotently, and draft the test_campaign contract.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_export_test_campaigns_to_git.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "2872EB0E-C981-4566-ACED-3957458973A3",
+    "title": "Task: Load and sync the corpus",
+    "type": "task",
+    "description": "Load each environment's documents into the corpus schema by content hash and keep it in step with the files: the sync, its triggers in the edit hook, at the end of each run, in git's hooks, compass sync and at deploy, and collection.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_load_and_sync_the_corpus.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "2872EB0E-C981-4566-ACED-3957458973A3",
+    "title": "Task: Load and sync the corpus",
+    "type": "task",
+    "description": "Load each environment's documents into the corpus schema by content hash and keep it in step with the files: the sync, its triggers in the edit hook, at the end of each run, in git's hooks, compass sync and at deploy, and collection.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_load_and_sync_the_corpus.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "9D9815F6-D0C6-42DA-9622-BA01932410A0",
+    "title": "Task: Name exported test campaigns by their stable id",
+    "type": "task",
+    "description": "Name an exported test campaign's page and screenshot folder by the campaign's stable :ID:, not its database row number, so an export from another database or environment cannot overwrite a committed page or leave stale screenshots.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_name_exported_campaigns_by_their_id.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "9D9815F6-D0C6-42DA-9622-BA01932410A0",
+    "title": "Task: Name exported test campaigns by their stable id",
+    "type": "task",
+    "description": "Name an exported test campaign's page and screenshot folder by the campaign's stable :ID:, not its database row number, so an export from another database or environment cannot overwrite a committed page or leave stale screenshots.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_name_exported_campaigns_by_their_id.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+    "title": "Task: Prove compass on compass",
+    "type": "task",
+    "description": "Prove every promise of the Serve the documents story against compass's own documents, through the live service compass runs for itself, with a rerunnable script, and fix what it finds.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_prove_compass_on_compass.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+    "title": "Task: Prove compass on compass",
+    "type": "task",
+    "description": "Prove every promise of the Serve the documents story against compass's own documents, through the live service compass runs for itself, with a rerunnable script, and fix what it finds.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_prove_compass_on_compass.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "goal",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+    "title": "Task: Prove compass on compass",
+    "type": "task",
+    "description": "Prove every promise of the Serve the documents story against compass's own documents, through the live service compass runs for itself, with a rerunnable script, and fix what it finds.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_prove_compass_on_compass.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+    "title": "Task: Record test campaigns",
+    "type": "task",
+    "description": "Let testers record runs, step results, screenshots and campaign notes through the service, each naming its tester and the scenario definition it followed.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_record_test_campaigns.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+    "title": "Task: Record test campaigns",
+    "type": "task",
+    "description": "Let testers record runs, step results, screenshots and campaign notes through the service, each naming its tester and the scenario definition it followed.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_record_test_campaigns.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "D61F946E-BC7E-40FD-B7B4-BB88E49F4D95",
+    "title": "Task: Render documents as HTML",
+    "type": "task",
+    "description": "Render a document's element tree as sanitised HTML with stable heading anchors, id links through the project's link template and images under the caller's view.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_render_documents_as_html.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "D61F946E-BC7E-40FD-B7B4-BB88E49F4D95",
+    "title": "Task: Render documents as HTML",
+    "type": "task",
+    "description": "Render a document's element tree as sanitised HTML with stable heading anchors, id links through the project's link template and images under the caller's view.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_render_documents_as_html.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "318B663E-885D-4821-BE16-8CBD8E26A060",
+    "title": "Task: Search the corpus",
+    "type": "task",
+    "description": "Search sections with PostgreSQL text search, weighted by title, heading path and text, with snippets, filters on any metadata and facets, measured against a recorded set of questions over ORE Studio.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_search_the_corpus.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "318B663E-885D-4821-BE16-8CBD8E26A060",
+    "title": "Task: Search the corpus",
+    "type": "task",
+    "description": "Search sections with PostgreSQL text search, weighted by title, heading path and text, with snippets, filters on any metadata and facets, measured against a recorded set of questions over ORE Studio.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_search_the_corpus.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+    "title": "Task: Serve MCP",
+    "type": "task",
+    "description": "Answer MCP at /mcp with compass's own Streamable HTTP transport, written to ORE Studio's design, one tool per route over the same query layer as HTTP, passing the MCP conformance runner.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+    "title": "Task: Serve MCP",
+    "type": "task",
+    "description": "Answer MCP at /mcp with compass's own Streamable HTTP transport, written to ORE Studio's design, one tool per route over the same query layer as HTTP, passing the MCP conformance runner.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "title": "Task: Serve the documents over HTTP",
+    "type": "task",
+    "description": "Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_the_documents_over_http.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "title": "Task: Serve the documents over HTTP",
+    "type": "task",
+    "description": "Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_the_documents_over_http.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "636044CB-9458-4F96-8642-3F28D2F14DF8",
+    "title": "Task: Show what needs testing",
+    "type": "task",
+    "description": "Derive each environment's present sprint, its stories and their test scenarios, and give each scenario a state from its latest run: untested, failed, passed or changed.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_show_what_needs_testing.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "636044CB-9458-4F96-8642-3F28D2F14DF8",
+    "title": "Task: Show what needs testing",
+    "type": "task",
+    "description": "Derive each environment's present sprint, its stories and their test scenarios, and give each scenario a state from its latest run: untested, failed, passed or changed.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_show_what_needs_testing.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "9C7D654B-204C-5C4A-B0F8-76F5496DB307",
+    "title": "Test Campaign: Serve the documents on compass",
+    "type": "test_campaign",
+    "description": "The test runs and notes of a story's scenarios on the compass environment.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_2.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Story: Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "9C7D654B-204C-5C4A-B0F8-76F5496DB307",
+    "title": "Test Campaign: Serve the documents on compass",
+    "type": "test_campaign",
+    "description": "The test runs and notes of a story's scenarios on the compass environment.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_2.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "campaign",
+   "text": "Story: Serve the documents"
+  },
+  {
+   "document": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "title": "Sprint 1",
+    "type": "sprint",
+    "description": "Sprint 1 -- establish the project shape, measure ORE Studio's codegen and gates, and hold the Version 0 stories.",
+    "path": "doc/agile/versions/v0/sprint_01/sprint.org",
+    "tags": [
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "stories-product",
+   "text": "Serve the documents"
+  }
+ ]
+}

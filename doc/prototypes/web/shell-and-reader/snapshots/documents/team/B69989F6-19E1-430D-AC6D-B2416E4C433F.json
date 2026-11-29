@@ -1,0 +1,349 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "B69989F6-19E1-430D-AC6D-B2416E4C433F",
+   "title": "Compass",
+   "type": "meta",
+   "description": "Entry point for the compass-ng documentation tree. Read this first to orient yourself.",
+   "path": "doc/compass.org",
+   "tags": [
+    "meta",
+    "overview",
+    "entry_point"
+   ],
+   "updated": "2026-11-16"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: B69989F6-19E1-430D-AC6D-B2416E4C433F\n:END:\n#+title: Compass\n#+description: Entry point for the compass-ng documentation tree. Read this first to orient yourself.\n#+type: meta\n#+level: cross\n#+filetags: :meta:overview:entry_point:\n#+created: 2026-10-27\n#+updated: 2026-11-16\n\ncompass-ng is a fast, data-oriented C++ pipeline that loads a project's org\ndocuments and source code into memory and runs codecs over them: code\ngeneration, HTML export, gates and code analysis. It grows from the\ndocument-management part of compass from ORE Studio. See\n[[id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4][Product identity]] for what it is and why.\n\nDuring the bootstrap phase the documentation is plain org-mode in this\nrepository. It follows the ORE Studio contract verbatim; see\n[[id:82F08C3E-D00F-4888-8C11-CC4358AA9FB7][Meta]].\n\n* Folder layout\n#+begin_example\ndoc/\n├── compass.org       ← this file; read first\n├── meta/             ← the contract: how documents are shaped\n├── identity/         ← product vision and scope\n├── agile/\n│   └── versions/     ← version → sprint → story → task\n└── knowledge/        ← cross-cutting reference material\nprojects/\n├── modeling/         ← system-wide models: system model, component architecture\n└── compass.<name>/   ← one directory per component (none yet)\n#+end_example\n\n* Where to start\n1. [[id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4][Product identity]] --- what compass-ng is.\n2. [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System model]] --- layers and components.\n3. [[id:8A0E6F32-C4BC-4667-88E8-7F80CA25437C][Component architecture]] --- layout rules.\n4. [[id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23][Version 0]] --- what we are working on now.\n\n* Upstream\nORE Studio lives at =~/Development/OreStudio=. Its =doc/compass.org=,\n=doc/meta/= and =projects/modeling/= are the reference for every convention\nhere. When this tree is silent, follow ORE Studio.\n",
+  "anchors": [
+   "folder-layout",
+   "where-to-start",
+   "upstream"
+  ],
+  "links": [
+   {
+    "written": "id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+    "target": {
+     "org_id": "2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+     "anchor": "",
+     "title": "Product Identity"
+    }
+   },
+   {
+    "written": "id:82F08C3E-D00F-4888-8C11-CC4358AA9FB7",
+    "target": {
+     "org_id": "82F08C3E-D00F-4888-8C11-CC4358AA9FB7",
+     "anchor": "",
+     "title": "Meta"
+    }
+   },
+   {
+    "written": "id:8A9A460F-8024-4890-B091-C0D02FD84218",
+    "target": {
+     "org_id": "8A9A460F-8024-4890-B091-C0D02FD84218",
+     "anchor": "",
+     "title": "System Model"
+    }
+   },
+   {
+    "written": "id:8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+    "target": {
+     "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+     "anchor": "",
+     "title": "Component architecture"
+    }
+   },
+   {
+    "written": "id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23",
+    "target": {
+     "org_id": "2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23",
+     "anchor": "",
+     "title": "Version 0"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "title": "Page Not Found",
+    "type": "meta",
+    "description": "The target of a link that does not exist in this repository: a page that stayed in ORE Studio when the methodology documents were imported, or a page that moved.",
+    "path": "404.org",
+    "tags": [
+     "site",
+     "meta"
+    ],
+    "updated": "2026-10-27"
+   },
+   "anchor": "404-—-page-not-found-find-what-you-were-looking-for",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "E5635EAC-CCE9-C0A4-A00B-C1780FF4A88E",
+    "title": "Agile",
+    "type": "knowledge",
+    "description": "Index of the agile information architecture — versions, sprints, stories, tasks, captures, and the process that connects them.",
+    "path": "doc/agile/agile.org",
+    "tags": [
+     "agile",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-10-05"
+   },
+   "anchor": "",
+   "text": "doc/meta/"
+  },
+  {
+   "document": {
+    "org_id": "7D72A9DA-984F-4130-BFF6-97B66B233907",
+    "title": "Sprint closure",
+    "type": "knowledge",
+    "description": "The final sprint phase: resolve every story, write the achievements, generate release notes, cut a release when warranted, run the retrospective, and close the sprint.",
+    "path": "doc/agile/sprint_closure.org",
+    "tags": [
+     "agile",
+     "sprint",
+     "closure",
+     "knowledge"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "detail-the-closure-sequence",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "5B271351-399A-4BD7-A096-E5DF1EDAD8F5",
+    "title": "Developer Guide",
+    "type": "knowledge",
+    "description": "Practical developer guide: workflow recipes grouped by phase (setup, build, test, develop, PR, deploy, agile) plus external-resource index.",
+    "path": "doc/developer.org",
+    "tags": [
+     "developer"
+    ],
+    "updated": "2026-06-08"
+   },
+   "anchor": "see-also",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "94F9949A-1580-4D47-9331-AA0597543C99",
+    "title": "LLM Configuration and Artefacts",
+    "type": "knowledge",
+    "description": "Comprehensive overview of all LLM support components: instructions, runbooks, recipes, skills, Systems, settings, and memories.",
+    "path": "doc/llm/llm.org",
+    "tags": [
+     "llm",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-05-26"
+   },
+   "anchor": "see-also",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "F9AD7932-8E11-433C-A812-B57DBC9BF5D8",
+    "title": "LLM Instructions",
+    "type": "knowledge",
+    "description": "Entry point for LLM sessions: the rules and links every AI assistant must load before working on compass-ng.",
+    "path": "doc/llm/llm_instructions.org",
+    "tags": [
+     "meta",
+     "llm",
+     "instructions",
+     "claude",
+     "agents"
+    ],
+    "updated": "2026-05-22"
+   },
+   "anchor": "orientation",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "9AB395D6-0265-4DEB-BA95-04D24C8444AF",
+    "title": "Document type: knowledge",
+    "type": "meta",
+    "description": "The contract for the knowledge document type: folder, frontmatter, sections, and lifecycle notes.",
+    "path": "doc/meta/document_type_knowledge.org",
+    "tags": [
+     "meta",
+     "document_types",
+     "knowledge"
+    ],
+    "updated": "2026-06-05"
+   },
+   "anchor": "contract-index-pages-knowledge-meta-variant",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "82F08C3E-D00F-4888-8C11-CC4358AA9FB7",
+    "title": "Meta",
+    "type": "knowledge",
+    "description": "Index of the document-contract docs — the rules every document in the graph follows.",
+    "path": "doc/meta/meta.org",
+    "tags": [
+     "meta",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-05-24"
+   },
+   "anchor": "",
+   "text": "compass-ng"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "i-am-new-to-this-project",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "i-am-new-to-this-project",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "i-am-an-llm-about-to-do-work-in-this-codebase",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "see-also",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "6F7A122F-BC0F-4F3E-BA46-8B793FF15D10",
+    "title": "compass.legacy",
+    "type": "ores.codegen.component",
+    "description": "Python repository compass: temporal orientation, semantic doc search, and agile scaffolding over the org-roam graph.",
+    "path": "projects/compass.legacy/modeling/component_overview.org",
+    "tags": [
+     "compass",
+     "tooling",
+     "python",
+     "docs",
+     "agile"
+    ],
+    "updated": "2026-09-26"
+   },
+   "anchor": "summary",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "6F7A122F-BC0F-4F3E-BA46-8B793FF15D10",
+    "title": "compass.legacy",
+    "type": "ores.codegen.component",
+    "description": "Python repository compass: temporal orientation, semantic doc search, and agile scaffolding over the org-roam graph.",
+    "path": "projects/compass.legacy/modeling/component_overview.org",
+    "tags": [
+     "compass",
+     "tooling",
+     "python",
+     "docs",
+     "agile"
+    ],
+    "updated": "2026-09-26"
+   },
+   "anchor": "open-questions",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "6F7A122F-BC0F-4F3E-BA46-8B793FF15D10",
+    "title": "compass.legacy",
+    "type": "ores.codegen.component",
+    "description": "Python repository compass: temporal orientation, semantic doc search, and agile scaffolding over the org-roam graph.",
+    "path": "projects/compass.legacy/modeling/component_overview.org",
+    "tags": [
+     "compass",
+     "tooling",
+     "python",
+     "docs",
+     "agile"
+    ],
+    "updated": "2026-09-26"
+   },
+   "anchor": "see-also",
+   "text": "Compass"
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+   "title": "Task: Render the check inventory from the committed configuration",
+   "type": "task",
+   "description": "check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page.",
+   "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_render_the_check_inventory_from_the_committed_configuration.org",
+   "tags": [
+    "let_projects_define_their_checks",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 47EA0E97-85C6-46BC-B67C-4209F9DFA352\n:END:\n#+title: Task: Render the check inventory from the committed configuration\n#+description: check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/render-check-inventory-from-checked-in-config\n#+pr: https://github.com/MASD-Project/compass/pull/216\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe check inventory page is committed, and =compass check= reports it as\ndrift when it no longer matches what compass would write. Until now\ncompass wrote the page's enabled column from the settings of the run,\nafter =--set= and =--codec=. CI's pull request check runs\n=compass check --set document_index.enabled=false --ratchet HEAD^1=, so CI\nexpected \"7 of the 80 codecs enabled, document_index off\" while a local\n=compass check= expected \"8 of the 80\". Every pull request that added a\ncodec either failed CI or drifted locally (#214 and #215).\n\nThe page states what the repository commits: =.compass.org= and the check\ndocuments. Options given on the command line change what a run does, not\nwhat the page says.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Merged in #216 on 2026-11-29. |\n| Waiting on   | Nothing. |\n| Next         | #214 and #215 regenerate the page with compass generate. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- A check with =--set document_index.enabled=false=, or with\n  =--codec check_inventory=, reports no drift on a page generated without\n  them.\n- =compass generate --set ...= writes the same page bytes as\n  =compass generate=.\n- The test that states both fails when the inventory is built from the\n  run's settings.\n- On this repository, a local =compass check= and CI's command both report\n  no drift on the committed page.\n\n* Plan\n\nCI's override stays. Its comment in =continuous-linux.yml= gives the\nreason: document_index writes under =build/output=, which git ignores, so a\nfresh checkout never has its output and the check would always report it\nmissing. Removing the override would break CI; the page was what was\nwrong.\n\n=options_of= (=app/application.cpp=) builds the inventory from a second\nresolution of the configuration: the defaults and the configuration file\nlayer, with an empty command line layer. =--codec= is applied after, to\nthe run's settings only. The run itself still uses every override.\n\n* Measurements\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| CI's check on #215, compass of that branch | 1 new diagnostic, =check_inventory/drift= on =check_inventory.org= | =compass check --no-blame --set document_index.enabled=false --ratchet HEAD^1= | #215 at 29a584f7, run 46257772378 |\n| CI's command, inventory built from the run's settings | exit 1, 1 new diagnostic, =check_inventory/drift= | same | c8872620 with the mutant |\n| CI's command, inventory built from the committed configuration | exit 0, 0 new diagnostics, 70 excused | same | c8872620 |\n| Local check, before and after | 0 =drift= diagnostics; the 70 diagnostics main already holds | =compass check --no-blame= | c8872620, with and without the mutant |\n| CI's override without the ratchet, before | 1 =check_inventory/drift= | =compass check --no-blame --set document_index.enabled=false= | c8872620 with the mutant |\n| CI's override without the ratchet, after | 0 =drift= diagnostics | same | c8872620 |\n| The new test, inventory built from the run's settings | 5 of its 13 assertions fail | =compass.cli.tests \"the check inventory states the committed*\"= | c8872620 with the mutant |\n\nThe mutant passes the run's =settings= to =inventory_of= instead of the\ncommitted ones, which is the code before this task.\n\n* Notes\n\n- =rule_table= reads no enabled state, so the command line never changes\n  it; only check_inventory needed the fix.\n- Other options of check_inventory (=path=, =id=, =title=, and the rest)\n  still take =--set=; they say where and how the page is written, and a run\n  that sets them means to write a different page.\n\n* Test Scenarios\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n| =the check inventory states the committed configuration, whatever --set or --codec a run gives= | passes | Fails 5 assertions against the mutant: drift under --set, drift under --codec, and different page bytes from generate --set. |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/216][#216]] | [cli] Render the check inventory from the committed configuration |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n#216 merged on 2026-11-29, as =af7c11cee0=. check_inventory now writes the\nenabled column from =.compass.org= and the check documents alone. CI's\n=compass check --set document_index.enabled=false --ratchet HEAD^1= and a\nlocal =compass check= expect the same page, so a pull request that adds a\ncodec regenerates the page with =compass generate= and passes both.\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "plan",
+   "measurements",
+   "notes",
+   "test-scenarios",
+   "prs",
+   "review",
+   "result"
+  ],
+  "links": [
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "target": {
+     "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+     "anchor": "",
+     "title": "Story: Let projects define their own checks"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "title": "Story: Let projects define their own checks",
+    "type": "story",
+    "description": "Move the ORE Studio specifics out of compass's codecs into data each project states, so a project adds or tunes its own checks without changing compass.",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/story.org",
+    "tags": [
+     "gates",
+     "checks",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "tasks",
+   "text": "Render the check inventory from the committed configuration"
+  }
+ ]
+}

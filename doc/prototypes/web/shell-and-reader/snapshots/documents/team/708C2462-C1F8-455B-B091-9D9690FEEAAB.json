@@ -1,0 +1,102 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "708C2462-C1F8-455B-B091-9D9690FEEAAB",
+   "title": "Keep journey prototypes on main",
+   "type": "memory",
+   "description": "An accepted prototype stays on main as the design record, as plain static files under doc/prototypes/; React is for the product, never for a prototype.",
+   "path": "doc/llm/memory/keep_journey_prototypes_on_main.org",
+   "tags": [
+    "web",
+    "prototype",
+    "journeys",
+    "memory",
+    "feedback"
+   ],
+   "updated": "2026-10-06"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 708C2462-C1F8-455B-B091-9D9690FEEAAB\n:END:\n#+title: Keep journey prototypes on main\n#+description: An accepted prototype stays on main as the design record, as plain static files under doc/prototypes/; React is for the product, never for a prototype.\n#+type: memory\n#+memory_subtype: feedback\n#+level: cross\n#+filetags: :web:prototype:journeys:memory:feedback:\n#+created: 2026-10-05\n#+updated: 2026-10-06\n\nAn accepted prototype merges into main and stays there as the design record.\nIt is plain HTML, CSS and JavaScript under =doc/prototypes/<name>/=, it is\nlisted in =doc/prototypes/index.org=, and the site build publishes it. React is\nfor the product.\n\n*Why:* Two mechanisms grew. The first was static pages under =doc/prototypes/=.\nThe second was React routes in =ores.web=, added on 2026-10-06. The React form\nneeded the application's shell, its build and its types, so a prototype could\nnot open without running the app, could not deploy with the documentation,\ndrifted with the product, and left two inventories that disagreed. The\noperator's words: \"we want it to be quick\".\n\n*How to apply:* Add a prototype as plain files under =doc/prototypes/<name>/=,\ncopy the design tokens from\n=projects/ores.web/packages/web/src/styles.css=, add a row to\n=doc/prototypes/index.org=, and wire one =ores-deploy-web-app= call in\n=projects/ores.lisp/src/ores-build-site.el=. Do not add a prototype route to\n=ores.web=: React is for the product. =build/scripts/check_prototype_inventory.py\n--check= fails when a prototype is missing from the inventory. The empirical\napparatus of compass-method-prototype is still thrown away.\n",
+  "anchors": [],
+  "links": [],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Keep journey prototypes on main"
+  },
+  {
+   "document": {
+    "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+    "title": "Rule table",
+    "type": "knowledge",
+    "description": "Every rule compass checks, with its codec, what it enforces and the memories and documents that state it in prose, and the memories no rule enforces.",
+    "path": "doc/knowledge/compass/rule_table.org",
+    "tags": [
+     "compass",
+     "rules",
+     "gates",
+     "memory",
+     "knowledge"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "detail-rules",
+   "text": "Keep journey prototypes on main"
+  },
+  {
+   "document": {
+    "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+    "title": "Rule table",
+    "type": "knowledge",
+    "description": "Every rule compass checks, with its codec, what it enforces and the memories and documents that state it in prose, and the memories no rule enforces.",
+    "path": "doc/knowledge/compass/rule_table.org",
+    "tags": [
+     "compass",
+     "rules",
+     "gates",
+     "memory",
+     "knowledge"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "detail-rules",
+   "text": "Keep journey prototypes on main"
+  },
+  {
+   "document": {
+    "org_id": "CA94C762-B0C8-40E7-85CE-D4C6355023CC",
+    "title": "Document type: user_journey",
+    "type": "meta",
+    "description": "The contract for the user_journey document type: folder, frontmatter, sections, and lifecycle notes.",
+    "path": "doc/meta/document_type_user_journey.org",
+    "tags": [
+     "meta",
+     "document_types",
+     "user_journey"
+    ],
+    "updated": "2026-09-27"
+   },
+   "anchor": "contract",
+   "text": "Keep journey prototypes on\n    main"
+  }
+ ]
+}

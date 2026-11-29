@@ -1,0 +1,38 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "528F99DD-FEE9-4007-A526-181DFAB21F5F",
+   "title": "ores.plantuml",
+   "type": "technical_space",
+   "description": "The PlantUML technical space: diagram generation (ER diagrams from the SQL schema).",
+   "path": "share/masd/templates/ores.plantuml.org",
+   "tags": [
+    "codegen",
+    "physical-space",
+    "plantuml"
+   ],
+   "updated": "2026-06-28"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 528F99DD-FEE9-4007-A526-181DFAB21F5F\n:END:\n#+title: ores.plantuml\n#+description: The PlantUML technical space: diagram generation (ER diagrams from the SQL schema).\n#+type: technical_space\n#+level: cross\n#+filetags: :codegen:physical-space:plantuml:\n#+created: 2026-06-28\n#+updated: 2026-06-28\n\nThis page is the node for the =ores.plantuml= technical space in the codegen\nphysical-space address graph. Its title is its MASD address; it gathers the\nfacets generated for this technical space. Each facet is its own document,\nlinked from the table below. Codegen traverses this graph (root → technical\nspace → facet → archetype) to resolve which archetypes an entity generates.\n\n* Summary\n\n(Two to four sentences: what kind of artefacts this technical space covers\nand which model elements drive them.)\n\n* Facets\n\nFacets in this technical space — each links to its own node doc. Generated;\ndo not edit by hand.\n\n| Facet | Archetypes | Description |\n|-------+------------+-------------|\n| [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.plantuml.er]] | 1 | Entity-relationship diagram generation from the bi-temporal SQL schema. |\n\n* See also\n\n- Parent: the =ores= physical-space root.\n",
+  "anchors": [
+   "summary",
+   "facets",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": []
+}

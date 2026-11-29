@@ -1,0 +1,19 @@
+query	type	answer
+serve the documents	story	doc/agile/versions/v0/sprint_01/serve_the_documents/story.org
+serve the documents		doc/agile/versions/v0/sprint_01/serve_the_documents/story.org
+check inventory		doc/knowledge/compass/check_inventory.org
+rule table		doc/knowledge/compass/rule_table.org
+zettelkasten		doc/knowledge/documentation/zettelkasten.org
+Typesense	story	doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org
+cap C++ builds		doc/llm/memory/cap_cpp_builds_at_j2.org
+technical space		doc/knowledge/masd/technical_space.org
+test campaign document type		doc/meta/document_type_test_campaign.org
+MCP conformance runner		doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org
+release notes pipeline		doc/knowledge/compass/release_notes_pipeline.org
+viable system model		doc/meta/viable_system_model.org
+component architecture		projects/modeling/component_architecture.org
+product vision		doc/identity/product_identity.org
+load documents by content hash		doc/agile/versions/v0/sprint_01/serve_the_documents/task_load_and_sync_the_corpus.org
+prototype the shell		doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org
+uniorg		doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org
+sprint themes		doc/agile/sprint_themes.org

@@ -1,0 +1,111 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+   "title": "Story: Search the documents",
+   "type": "story",
+   "description": "Give compass a search command over the documents it already parses: a ranked full-text index built as a codec output, with filters by type, tags, state and sprint, and related pages from the link graph, replacing compass.legacy's index, search, find and debug.",
+   "path": "doc/agile/versions/v0/sprint_01/search_the_documents/story.org",
+   "tags": [
+    "docs",
+    "search",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-22"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: A99024EF-0A82-4763-A457-D82ABC385E6F\n:END:\n#+title: Story: Search the documents\n#+description: Give compass a search command over the documents it already parses: a ranked full-text index built as a codec output, with filters by type, tags, state and sprint, and related pages from the link graph, replacing compass.legacy's index, search, find and debug.\n#+type: story\n#+level: s2\n#+filetags: :docs:search:sprint_01:v0:\n#+created: 2026-11-18\n#+updated: 2026-11-22\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nAn agent or a person runs =compass search <query>= and gets the few pages that\nanswer it, ranked, in well under a second, with no server to run and no index\nto rebuild by hand.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | ABANDONED |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Abandoned: agents search through the service's MCP tools. |\n| Waiting on    | Nothing.                               |\n| Next          | Nothing. |\n| Last touched  | 2026-11-22 |\n\n* Acceptance\n\n- =compass search= (alias =find=) answers a query over every document compass\n  parses, ranking title, heading path, tags and body as compass.legacy's\n  scorer does, with snippets and =line=, =pretty= and =json= output.\n- The index is a codec output kept in the store, rebuilt only for documents\n  whose content changed; there is no =index --rebuild= step.\n- Filters by document type, tags, state and sprint; past-sprint stories and\n  tasks are left out unless asked for, as in compass.legacy.\n- =--related= lists each hit's neighbours from the ID-link graph lint already\n  builds.\n- On ORE Studio, a set of recorded queries returns the same top hits as\n  compass.legacy or better, judged hit by hit, and each query answers in\n  under 200 ms warm.\n- compass.legacy's =index=, =search=, =find= and =debug= rows in Retire legacy\n  tooling point here.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n|      |       |       |     |             |\n\n* Decisions\n\n- Abandoned on 2026-11-22: agents search through the MCP tools of\n  [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]], so compass needs no search command.\n\n* Out of scope\n\n- The search service; Serve the documents does that.\n- Semantic or embedding search.\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "tasks",
+   "decisions",
+   "out-of-scope"
+  ],
+  "links": [
+   {
+    "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "target": {
+     "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+     "anchor": "",
+     "title": "Sprint 1"
+    }
+   },
+   {
+    "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "target": {
+     "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+     "anchor": "",
+     "title": "Story: Serve the documents"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Search the documents"
+  },
+  {
+   "document": {
+    "org_id": "1A7DC6A9-F461-47A6-A585-34F946AD70F5",
+    "title": "Story: Retire legacy tooling",
+    "type": "story",
+    "description": "Remove each piece of legacy tooling, in this repository and in ORE Studio, once compass-ng does its job: the targets, what replaces each, and when it can go.",
+    "path": "doc/agile/versions/v0/sprint_01/retire_legacy_tooling/story.org",
+    "tags": [
+     "legacy",
+     "tooling",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "targets-this-repository-projects-compass-legacy",
+   "text": "Search the documents"
+  },
+  {
+   "document": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "title": "Sprint 1",
+    "type": "sprint",
+    "description": "Sprint 1 -- establish the project shape, measure ORE Studio's codegen and gates, and hold the Version 0 stories.",
+    "path": "doc/agile/versions/v0/sprint_01/sprint.org",
+    "tags": [
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "stories-product",
+   "text": "Search the documents"
+  }
+ ]
+}

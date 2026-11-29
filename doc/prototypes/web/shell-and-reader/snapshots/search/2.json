@@ -1,0 +1,147 @@
+{
+ "query": "check inventory",
+ "type": "",
+ "answer": "doc/knowledge/compass/check_inventory.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "84B5F778-16CD-42D1-8F4C-B412DBE0C9C1",
+    "title": "Check inventory",
+    "type": "knowledge",
+    "description": "Every check and generator compass runs here: whether it is on, what it is for, its rules, and where it is defined.",
+    "path": "doc/knowledge/compass/check_inventory.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "- compass, the tool that runs",
+    "rank": 0.08501683
+   },
+   {
+    "org_id": "47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+    "title": "Task: Render the check inventory from the committed configuration",
+    "type": "task",
+    "description": "check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page.",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_render_the_check_inventory_from_the_committed_configuration.org",
+    "heading_path": [
+     "Review"
+    ],
+    "anchor": "review",
+    "snippet": "| # | Comment summary | File | Decision | Notes",
+    "rank": 0.083333336
+   },
+   {
+    "org_id": "47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+    "title": "Task: Render the check inventory from the committed configuration",
+    "type": "task",
+    "description": "check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page.",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_render_the_check_inventory_from_the_committed_configuration.org",
+    "heading_path": [
+     "PRs"
+    ],
+    "anchor": "prs",
+    "snippet": "Title |\n|----+-------|\n| #216 | [cli] Render the <b>check</b> <b>inventory</b> from the committed configuration",
+    "rank": 0.06969697
+   },
+   {
+    "org_id": "47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+    "title": "Task: Render the check inventory from the committed configuration",
+    "type": "task",
+    "description": "check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page.",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_render_the_check_inventory_from_the_committed_configuration.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page documents a task",
+    "rank": 0.04812834
+   },
+   {
+    "org_id": "84B5F778-16CD-42D1-8F4C-B412DBE0C9C1",
+    "title": "Check inventory",
+    "type": "knowledge",
+    "description": "Every check and generator compass runs here: whether it is on, what it is for, its rules, and where it is defined.",
+    "path": "doc/knowledge/compass/check_inventory.org",
+    "heading_path": [
+     "Detail",
+     "Enabled",
+     "required_sections"
+    ],
+    "anchor": "detail-enabled-requiredsections",
+    "snippet": "Reports each required section a",
+    "rank": 0.03755504
+   },
+   {
+    "org_id": "84B5F778-16CD-42D1-8F4C-B412DBE0C9C1",
+    "title": "Check inventory",
+    "type": "knowledge",
+    "description": "Every check and generator compass runs here: whether it is on, what it is for, its rules, and where it is defined.",
+    "path": "doc/knowledge/compass/check_inventory.org",
+    "heading_path": [
+     "Detail",
+     "Disabled",
+     "skill_namespace"
+    ],
+    "anchor": "detail-disabled-skillnamespace",
+    "snippet": "Reports each skill outside the",
+    "rank": 0.03755504
+   },
+   {
+    "org_id": "84B5F778-16CD-42D1-8F4C-B412DBE0C9C1",
+    "title": "Check inventory",
+    "type": "knowledge",
+    "description": "Every check and generator compass runs here: whether it is on, what it is for, its rules, and where it is defined.",
+    "path": "doc/knowledge/compass/check_inventory.org",
+    "heading_path": [
+     "Detail",
+     "Enabled",
+     "evidence_location"
+    ],
+    "anchor": "detail-enabled-evidencelocation",
+    "snippet": "Reports each evidence document outside",
+    "rank": 0.033766232
+   },
+   {
+    "org_id": "84B5F778-16CD-42D1-8F4C-B412DBE0C9C1",
+    "title": "Check inventory",
+    "type": "knowledge",
+    "description": "Every check and generator compass runs here: whether it is on, what it is for, its rules, and where it is defined.",
+    "path": "doc/knowledge/compass/check_inventory.org",
+    "heading_path": [
+     "Detail",
+     "Enabled",
+     "check_inventory"
+    ],
+    "anchor": "detail-enabled-checkinventory",
+    "snippet": "Writes the page of every",
+    "rank": 0.03286686
+   },
+   {
+    "org_id": "47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+    "title": "Task: Render the check inventory from the committed configuration",
+    "type": "task",
+    "description": "check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page.",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_render_the_check_inventory_from_the_committed_configuration.org",
+    "heading_path": [
+     "Test Scenarios"
+    ],
+    "anchor": "test-scenarios",
+    "snippet": "Scenario | State | Notes |\n|----------+-------+-------|\n| =the <b>check</b> <b>inventory</b> states the committed configuration, whatever --set or --codec a run gives= | passes | Fails 5 assertions against the mutant: drift",
+    "rank": 0.031900827
+   },
+   {
+    "org_id": "47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+    "title": "Task: Render the check inventory from the committed configuration",
+    "type": "task",
+    "description": "check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page.",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_render_the_check_inventory_from_the_committed_configuration.org",
+    "heading_path": [
+     "Notes"
+    ],
+    "anchor": "notes",
+    "snippet": "enabled state, so the command line never changes\n  it; only <b>check</b>_<b>inventory</b> needed the fix.\n- Other options of <b>check</b>_<b>inventory</b> (=path=, =id=, =title",
+    "rank": 0.031368632
+   }
+  ],
+  "total": 198,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

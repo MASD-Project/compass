@@ -1,0 +1,112 @@
+{
+ "environments": [
+  {
+   "name": "agent-a0d760177a0a7b58e",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T14:41:04Z",
+   "documents": 724
+  },
+  {
+   "name": "agent-a2f86024065922161",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T23:29:30Z",
+   "documents": 742
+  },
+  {
+   "name": "agent-a4b76a119eb51fce9",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T15:10:27Z",
+   "documents": 714
+  },
+  {
+   "name": "agent-a68aac94b0684eb3b",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T18:37:34Z",
+   "documents": 739
+  },
+  {
+   "name": "agent-a7d72614040e9d578",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T22:19:29Z",
+   "documents": 740
+  },
+  {
+   "name": "agent-a815ef5a8208a6cac",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T19:07:16Z",
+   "documents": 739
+  },
+  {
+   "name": "agent-a87e63c9175166d33",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T23:31:30Z",
+   "documents": 742
+  },
+  {
+   "name": "agent-a991f34333e7ace8c",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T15:36:46Z",
+   "documents": 715
+  },
+  {
+   "name": "agent-aa60e9cec09aed4f0",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T19:48:30Z",
+   "documents": 739
+  },
+  {
+   "name": "agent-ab3de4f978c795f69",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T21:15:43Z",
+   "documents": 740
+  },
+  {
+   "name": "agent-abf011af08a387387",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T15:15:27Z",
+   "documents": 729
+  },
+  {
+   "name": "close-openapi",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T22:44:00Z",
+   "documents": 740
+  },
+  {
+   "name": "close-rename",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T20:12:07Z",
+   "documents": 739
+  },
+  {
+   "name": "compass",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T23:30:20Z",
+   "documents": 742
+  },
+  {
+   "name": "fix-proof-hook-parse",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T16:36:20Z",
+   "documents": 734
+  },
+  {
+   "name": "prove-openapi",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T22:46:04Z",
+   "documents": 740
+  },
+  {
+   "name": "search-proto",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T18:39:07Z",
+   "documents": 739
+  },
+  {
+   "name": "wt",
+   "kind": "worktree",
+   "synced_at": "2026-11-29T15:34:31Z",
+   "documents": 710
+  }
+ ]
+}

@@ -1,0 +1,890 @@
+[
+ {
+  "view": "team",
+  "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+  "title": "Story: Build the compass web front end",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+  "named": "story"
+ },
+ {
+  "view": "team",
+  "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+  "title": "Task: Prototype the shell and the document view",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+  "named": "task"
+ },
+ {
+  "view": "knowledge",
+  "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+  "title": "Sprint themes",
+  "type": "knowledge",
+  "path": "doc/agile/sprint_themes.org",
+  "named": "table and source block"
+ },
+ {
+  "view": "team",
+  "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+  "title": "Sprint themes",
+  "type": "knowledge",
+  "path": "doc/agile/sprint_themes.org",
+  "named": "table and source block"
+ },
+ {
+  "view": "team",
+  "org_id": "BF22B2B0-21F9-42DF-9683-7E58E95B72AD",
+  "title": "compass-ng Sprint 1 – Release Notes",
+  "type": "release_notes",
+  "path": "doc/agile/versions/v0/sprint_01/release_notes.org",
+  "named": "images"
+ },
+ {
+  "view": "team",
+  "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+  "title": "Facet",
+  "type": "knowledge",
+  "path": "doc/knowledge/masd/facet.org",
+  "named": "missing image"
+ },
+ {
+  "view": "team",
+  "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+  "title": "Story: Serve the documents",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+  "title": "Story: Serve search with Typesense",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+  "title": "Story: Search the documents",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/search_the_documents/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+  "title": "Story: Publish the compass website",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/publish_the_compass_website/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "9C7D654B-204C-5C4A-B0F8-76F5496DB307",
+  "title": "Test Campaign: Serve the documents on compass",
+  "type": "test_campaign",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_2.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+  "title": "Task: Serve the documents over HTTP",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_the_documents_over_http.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "E0812EF2-D653-4979-A6D1-79D31D89B1CC",
+  "title": "Task: Serve the OpenAPI document",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_the_openapi_document.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "1CFB94CF-FD55-408E-B11E-EB61CC128AD1",
+  "title": "Investigation: compass serve's OpenAPI document and Swagger page",
+  "type": "investigation",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/serve_the_openapi_document.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "84B5F778-16CD-42D1-8F4C-B412DBE0C9C1",
+  "title": "Check inventory",
+  "type": "knowledge",
+  "path": "doc/knowledge/compass/check_inventory.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+  "title": "Task: Render the check inventory from the committed configuration",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_render_the_check_inventory_from_the_committed_configuration.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "E1748BC4-CD84-400D-BCFB-B2F3420815ED",
+  "title": "Task: Generate the rule table",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_generate_the_rule_table.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+  "title": "Rule table",
+  "type": "knowledge",
+  "path": "doc/knowledge/compass/rule_table.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+  "title": "Story: Gate the Zettelkasten",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+  "title": "Task: Read up on Zettelkasten",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_read_up_on_zettelkasten.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+  "title": "Task: Ship the Zettelkasten gates",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_ship_the_zettelkasten_gates.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "99D08493-2142-4536-B2A5-0F1B0E68313E",
+  "title": "Cap C++ compilation builds at -j2",
+  "type": "memory",
+  "path": "doc/llm/memory/cap_cpp_builds_at_j2.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "DC0BBA22-9D4F-4FDD-B011-E30B02B4B82F",
+  "title": "Project memory",
+  "type": "knowledge",
+  "path": "doc/llm/memory/memory.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "C26B61E8-1CA7-4241-B1D9-D4D95B7DDB01",
+  "title": "Deploying skills runs Emacs only — run it directly, not C++ compilation",
+  "type": "memory",
+  "path": "doc/llm/memory/deploy_skills_runs_directly.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "B99A4028-CA7F-495E-855B-D3A8DDBBEED4",
+  "title": "How do I build and run compass?",
+  "type": "recipe",
+  "path": "doc/recipes/compass/how_do_i_build_and_run_compass.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "1F522775-710C-4EFE-8317-8354D902816D",
+  "title": "compass.bench",
+  "type": "component",
+  "path": "projects/compass.bench/modeling/component_overview.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "45FA67C9-60BC-420D-BB66-8A272CB1106C",
+  "title": "compass.cli",
+  "type": "component",
+  "path": "projects/compass.cli/modeling/component_overview.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+  "title": "Investigation: what compass hard-codes to ORE Studio",
+  "type": "investigation",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/evidence/investigation_ore_specifics.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+  "title": "Technical Space",
+  "type": "knowledge",
+  "path": "doc/knowledge/masd/technical_space.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "FFA58DE9-F839-4CC0-928F-A1BD9695AC41",
+  "title": "ores.cpp.component",
+  "type": "facet",
+  "path": "share/masd/templates/ores.cpp.component.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "71124286-50D3-4E3F-A948-43A67690FFB3",
+  "title": "ores.cpp.enum",
+  "type": "facet",
+  "path": "share/masd/templates/ores.cpp.enum.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "CA666722-1F34-4591-BC54-BC161BE45EB2",
+  "title": "ores.cmake",
+  "type": "technical_space",
+  "path": "share/masd/templates/ores.cmake.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "1759F0CB-F7E1-4DD4-8A43-766D1107A22B",
+  "title": "ores.doc",
+  "type": "technical_space",
+  "path": "share/masd/templates/ores.doc.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "528F99DD-FEE9-4007-A526-181DFAB21F5F",
+  "title": "ores.plantuml",
+  "type": "technical_space",
+  "path": "share/masd/templates/ores.plantuml.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "42967863-F931-4D04-AF82-2CF47C9758FE",
+  "title": "Document type: test_campaign",
+  "type": "meta",
+  "path": "doc/meta/document_type_test_campaign.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+  "title": "Design: the document service",
+  "type": "design",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+  "title": "Task: Export test campaigns to git",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_export_test_campaigns_to_git.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "F117FAAE-CA74-45EB-8FEB-6F5D82FB7550",
+  "title": "compass.http.testing_queries",
+  "type": "masd.codegen.operation",
+  "path": "projects/compass.http/modeling/compass.http.testing_queries.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+  "title": "Task: Record test campaigns",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_record_test_campaigns.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "7D735EA4-CF09-4013-8671-FEABFC1D3121",
+  "title": "How do I register compass's MCP with Claude Code?",
+  "type": "recipe",
+  "path": "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+  "title": "Task: Serve MCP",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+  "title": "Task: Converge the HTTP and MCP service templates with ORE Studio",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_converge_the_http_and_mcp_service_with_ore_studio.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+  "title": "Design: aligning the document service with ORE Studio's HTTP and MCP",
+  "type": "design",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design_alignment_with_ore_studio.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "58BCC011-F984-4DAA-B054-F3692C529F38",
+  "title": "masd.cpp.http-service",
+  "type": "facet",
+  "path": "share/masd/templates/masd.cpp.http-service.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF",
+  "title": "The compass release-notes pipeline",
+  "type": "knowledge",
+  "path": "doc/knowledge/compass/release_notes_pipeline.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+  "title": "Task: Generate release notes as ORE Studio does",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "A44C3E33-9DFB-4944-B11E-0D68857660F6",
+  "title": "Sprint charts crash when the sprint window has no merged PRs",
+  "type": "capture",
+  "path": "doc/agile/product_backlog/inbox/sprint_charts_crash_with_no_merged_prs.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "6F7A122F-BC0F-4F3E-BA46-8B793FF15D10",
+  "title": "compass.legacy",
+  "type": "ores.codegen.component",
+  "path": "projects/compass.legacy/modeling/component_overview.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+  "title": "Viable System Model",
+  "type": "knowledge",
+  "path": "doc/meta/viable_system_model.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+  "title": "Component architecture",
+  "type": "knowledge",
+  "path": "projects/modeling/component_architecture.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "9E427AF2-7CFB-4C12-9827-C8DF55681BBD",
+  "title": "Create a new component",
+  "type": "runbook",
+  "path": "doc/llm/runbooks/create_a_new_component/runbook.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "CCF4B5C4-0570-4D51-9BCC-0EC7EF427E07",
+  "title": "compass.env",
+  "type": "component",
+  "path": "projects/compass.env/modeling/component_overview.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "F5426198-ACAF-41DA-A043-FF15785E4A1D",
+  "title": "Sprint planning",
+  "type": "knowledge",
+  "path": "doc/agile/sprint_planning.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+  "title": "Product Identity",
+  "type": "product_identity",
+  "path": "doc/identity/product_identity.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "B69989F6-19E1-430D-AC6D-B2416E4C433F",
+  "title": "Compass",
+  "type": "meta",
+  "path": "doc/compass.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "EECA6981-3240-44D9-ADA7-4B8C64A76B44",
+  "title": "S2 Orchestrator",
+  "type": "system",
+  "path": "doc/systems/s2_orchestrator.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "5CAD21DA-21FB-460B-9286-8998B4C6EF52",
+  "title": "S5 Identity Steward",
+  "type": "system",
+  "path": "doc/systems/s5_identity_steward.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+  "title": "Cybernetic Levels",
+  "type": "meta",
+  "path": "doc/meta/cybernetic_levels.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "379EC6BB-620D-4A5D-8A17-33B1D7353586",
+  "title": "Compass document model",
+  "type": "knowledge",
+  "path": "doc/knowledge/compass/compass_document_model.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "F94957C5-382A-4D6E-B292-C02C2772F038",
+  "title": "Tag inventory",
+  "type": "knowledge",
+  "path": "doc/meta/tag_inventory.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+  "title": "Story: Share a content-addressed store",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+  "title": "Investigation: How compass generates itself",
+  "type": "investigation",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "4EA2D9C6-CE60-44A0-8B37-EEF23EA614E8",
+  "title": "Design: the object format of the content-addressed store",
+  "type": "design",
+  "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/design.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "2872EB0E-C981-4566-ACED-3957458973A3",
+  "title": "Task: Load and sync the corpus",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_load_and_sync_the_corpus.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "613AB7F2-385D-4462-BD35-35E7A4A59702",
+  "title": "Design: the org tables",
+  "type": "design",
+  "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/design.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+  "title": "Sprint 1",
+  "type": "sprint",
+  "path": "doc/agile/versions/v0/sprint_01/sprint.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "748BC1E9-263E-49E3-A37E-6A68A7FE1652",
+  "title": "Task: Search the documents in the browser",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_search_the_documents_in_the_browser.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "281DE720-C8FB-4437-8566-B70FE068FB7C",
+  "title": "Task: Read a document in the browser",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+  "title": "Task: Inventory ORE Studio's documentation screens",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "4FAC3AE2-04A8-4C35-B72E-78C7A862EED9",
+  "title": "Stories",
+  "type": "knowledge",
+  "path": "doc/agile/stories.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+  "title": "Agile process",
+  "type": "knowledge",
+  "path": "doc/agile/process.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "E5635EAC-CCE9-C0A4-A00B-C1780FF4A88E",
+  "title": "Agile",
+  "type": "knowledge",
+  "path": "doc/agile/agile.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+  "title": "Glossary",
+  "type": "meta",
+  "path": "doc/meta/glossary.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "FBB18A45-1709-48E0-8853-05C5796379B8",
+  "title": "Task: Rename compass.serve to compass.http",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_rename_compass_serve_to_compass_http.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "948F6046-EDB2-4ADF-8CCF-396306A817A1",
+  "title": "Task: Prototype the link graph in WebGL",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+  "title": "Task: Prototype the agent panel on llama.cpp",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "5E34E2ED-23FF-459F-96D5-E3291C34B0C2",
+  "title": "Task: Prototype the sprint and testing views",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_sprint_and_testing_views.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "8DFC377D-CB3D-464E-B269-F86A4FC8D2CA",
+  "title": "Task: Stand up compass.web on the ores.web stack",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_stand_up_compass_web_on_the_ores_web_stack.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "9BDBF276-1240-4001-A9C2-3987CEFFD231",
+  "title": "Task: Retire the HTML document route",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "2733BFA3-FD64-49F9-838F-47F85A4125CA",
+  "title": "Task: Show the sprint board, its stories and its tasks",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_show_the_sprint_board_stories_and_tasks.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "BF8982E8-7032-44DD-95E9-4B3CEAA60D10",
+  "title": "Task: Draw the sprint charts",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_draw_the_sprint_charts.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "55AACEE0-4551-43E8-8985-A79CE53666C2",
+  "title": "Task: Run test scenarios with screenshots in the browser",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_run_test_scenarios_with_screenshots_in_the_browser.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "D730E00C-E6DF-4ED8-8B38-ECD40C335EF4",
+  "title": "Task: Draw the link graph in WebGL",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_draw_the_link_graph_in_webgl.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "A4FFB55D-43E3-4E2E-AA22-2503F0A49090",
+  "title": "Task: Talk to the compass agent in the browser",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_talk_to_the_compass_agent_in_the_browser.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "D6F014EB-CB9F-44D6-B14A-9544B2691943",
+  "title": "Task: Serve compass behind ORE Studio's gateway",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_compass_behind_ore_studios_gateway.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "44146C3F-FE10-4832-9311-7C2A87D17CDC",
+  "title": "Task: Open compass.web from ores.web",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_open_compass_web_from_ores_web.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A",
+  "title": "Task: Publish the developer link",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_publish_the_developer_link.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+  "title": "Story: Own the MASD meta model and generate compass with it",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+  "title": "Story: Export HTML identical to Emacs",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/export_html_identical_to_emacs/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+  "title": "Story: Query the documents",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/query_the_documents/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "0E48C104-E554-4E34-8395-C611D1DC70B3",
+  "title": "Story: Generate and check the systemd units",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/check_the_systemd_units/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+  "title": "Story: Publish installable binaries",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "D61F946E-BC7E-40FD-B7B4-BB88E49F4D95",
+  "title": "Task: Render documents as HTML",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_render_documents_as_html.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "636044CB-9458-4F96-8642-3F28D2F14DF8",
+  "title": "Task: Show what needs testing",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_show_what_needs_testing.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+  "title": "Task: Model compass's service",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_service.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+  "title": "Task: Generate the HTTP and MCP service",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_the_http_and_mcp_service.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "5CE6BD7D-3EB5-471E-9A44-A323C7CB234A",
+  "title": "Task: Report on graph health",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_report_on_graph_health.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+  "title": "Story: Design output for LLMs",
+  "type": "story",
+  "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/story.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "51D5ADE5-EB49-419C-A3C9-88201BCCCB80",
+  "title": "Task: Review the component plan",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/project_shape/task_review_the_component_plan.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "8A9A460F-8024-4890-B091-C0D02FD84218",
+  "title": "System Model",
+  "type": "knowledge",
+  "path": "projects/modeling/system_model.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "C53486A1-54A3-4FD3-BC5F-15F4CE6BC4ED",
+  "title": "org-roam",
+  "type": "knowledge",
+  "path": "doc/knowledge/documentation/org_roam.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "708C2462-C1F8-455B-B091-9D9690FEEAAB",
+  "title": "Keep journey prototypes on main",
+  "type": "memory",
+  "path": "doc/llm/memory/keep_journey_prototypes_on_main.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+  "title": "Task: Prove compass on compass",
+  "type": "task",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_prove_compass_on_compass.org",
+  "named": null
+ },
+ {
+  "view": "knowledge",
+  "org_id": "46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+  "title": "Agile process",
+  "type": "knowledge",
+  "path": "doc/agile/process.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "0CED1212-6763-4238-B861-9740C62AE499",
+  "title": "Handle a hotfix",
+  "type": "runbook",
+  "path": "doc/llm/runbooks/hotfix/runbook.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+  "title": "Logical Space",
+  "type": "knowledge",
+  "path": "doc/knowledge/masd/logical_space.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+  "title": "Physical Space",
+  "type": "knowledge",
+  "path": "doc/knowledge/masd/physical_space.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+  "title": "Variability",
+  "type": "knowledge",
+  "path": "doc/knowledge/masd/variability.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+  "title": "MASD",
+  "type": "knowledge",
+  "path": "doc/knowledge/masd/masd_hub.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+  "title": "Model Assisted Software Development",
+  "type": "knowledge",
+  "path": "doc/knowledge/masd/masd.org",
+  "named": null
+ },
+ {
+  "view": "team",
+  "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+  "title": "Page Not Found",
+  "type": "meta",
+  "path": "404.org",
+  "named": null
+ }
+]

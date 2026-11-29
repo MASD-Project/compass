@@ -1,0 +1,40 @@
+:PROPERTIES:
+:ID: A944E038-EE42-44E6-B9B9-27E51B8D5CE0
+:END:
+#+title: Web prototypes
+#+description: The prototypes that answer to compass.web: what each argues, and the Gemini review where one exists.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:index:ui:web:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+* Summary
+
+compass.web, the web front end over compass.http: its shell, search, the
+document view, the sprint and testing views, the link graph and the agent.
+
+1 prototype answers to this group. Each one is a static page under
+=doc/prototypes/=, opens with no build and no session, and reads snapshots
+only. The table below opens each one and says what it argues. Where a
+prototype carries a Gemini review, the last column opens it: a review is a
+generated alternative kept beside the agreed design, never instead of it.
+
+[[file:../index.org][Prototypes]] is the top page and the only inventory.
+
+* Detail
+
+** The prototypes
+
+#+ATTR_HTML: :class hug-leading
+| Prototype | What it argues | Open it | Review |
+|-----------+----------------+---------+--------|
+| [[file:shell-and-reader.org][Shell and reader]] | compass.web's shell with its rail of six screens; a search screen in the style of a web search engine, results closest first, each opening its document at the matched section; and a document view that renders org with uniorg from the response compass.http would answer: the org, the stored anchors, links resolved under the view and image addresses. | [[file:shell-and-reader/][prototype]] | none |
+
+** Adding a prototype
+
+Create =doc/prototypes/web/<name>/= with an =index.html=, and a
+=prototype.css= and =prototype.js= when it needs them. Write its design note
+beside it, and leave its review cell at =none=. Add a row to the table above.
+Stop there: compass's =prototypes= check finds every prototype under this
+tree.

@@ -1,0 +1,39 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "CA666722-1F34-4591-BC54-BC161BE45EB2",
+   "title": "ores.cmake",
+   "type": "technical_space",
+   "description": "The CMake technical space: per-component build files (root, src, tests, modeling).",
+   "path": "share/masd/templates/ores.cmake.org",
+   "tags": [
+    "codegen",
+    "physical-space",
+    "cmake"
+   ],
+   "updated": "2026-07-16"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: CA666722-1F34-4591-BC54-BC161BE45EB2\n:END:\n#+title: ores.cmake\n#+description: The CMake technical space: per-component build files (root, src, tests, modeling).\n#+type: technical_space\n#+level: cross\n#+filetags: :codegen:physical-space:cmake:\n#+created: 2026-06-28\n#+updated: 2026-07-16\n\nThis page is the node for the =ores.cmake= technical space in the codegen\nphysical-space address graph. Its title is its MASD address; it gathers the\nfacets generated for this technical space. Each facet is its own document,\nlinked from the table below. Codegen traverses this graph (root → technical\nspace → facet → archetype) to resolve which archetypes an entity generates.\n\n* Summary\n\nThe build system of a component: the root =CMakeLists.txt=, the\nflavour-specific =src/= file, the Catch2 test wiring, and the PlantUML\nmodeling target. Driven by the /component/ model element (not\nentities), following the api/core/service split of the\n[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][component architecture]].\n\n* Shared conventions\n\n- ={{{cmake_license}}}= triple-stache injects the licence header\n  verbatim from the generator's standard data; it is not part of the\n  component model.\n- Everything renders inside a ={{#component}}= section providing\n  =full_name=, =full_name_upper= and, for split components,\n  =api_full_name= / =core_full_name=.\n- CMake's =${var}= syntax passes through Mustache untouched — braces\n  are only magic when doubled.\n\n* Facets\n\nFacets in this technical space — each links to its own node doc. Generated;\ndo not edit by hand.\n\n| Facet | Archetypes | Description |\n|-------+------------+-------------|\n| [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cmake.component]] | 9 | Per-component CMake build files: root, src (kind-keyed), tests, modeling. |\n| [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cmake.service]] | 1 | Service-component src CMakeLists variant. |\n\n* See also\n\n- Parent: the =ores= physical-space root.\n",
+  "anchors": [
+   "summary",
+   "shared-conventions",
+   "facets",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": []
+}

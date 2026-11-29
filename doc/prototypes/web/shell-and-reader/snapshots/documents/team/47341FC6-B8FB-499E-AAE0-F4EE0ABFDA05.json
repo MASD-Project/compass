@@ -1,0 +1,650 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+   "title": "Glossary",
+   "type": "meta",
+   "description": "Definitions of every load-bearing term in the compass-ng information architecture.",
+   "path": "doc/meta/glossary.org",
+   "tags": [
+    "meta",
+    "glossary",
+    "terminology"
+   ],
+   "updated": "2026-09-10"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05\n:END:\n#+title: Glossary\n#+description: Definitions of every load-bearing term in the compass-ng information architecture.\n#+type: meta\n#+level: cross\n#+filetags: :meta:glossary:terminology:\n#+created: 2026-05-18\n#+updated: 2026-09-10\n\nEvery term used across the compass-ng [[id:C0CF98E8-082F-2F04-2533-94B2DA9BE3D2][information architecture]] has a single\ndefinition here. Other documents link to these entries with =[[id:...]]= so\nmeaning is defined once and reused everywhere. Each entry says what the term is\nand (where applicable) carries a small table covering its owner among the\n[[id:926B916E-A57E-498E-99AB-720B583C0362][cybernetic systems]], how to generate one, a representative example, and the\ninventory page that lists every instance.\n\n* Terminology register\n:PROPERTIES:\n:ID: 9C2E4A17-5B3D-4E88-A6F1-2D7B0C4E8351\n:END:\n\nOne word per concept, across every document and not only the skills. Where a\nsynonym below still appears in older prose, the left-hand column is what the\ntext should say. The full entries follow; this table is the index and the\nretirement notice.\n\n#+ATTR_HTML: :class hug-leading\n| Concept                          | We use    | Retired synonyms                         |\n|----------------------------------+-----------+------------------------------------------|\n| A unit of work an agent executes | task      | ticket, issue, unit, slice               |\n| A body of related tasks          | story     | epic, spec, map                          |\n| A recorded idea, not yet work    | capture   | backlog item, inbox item                 |\n| The approach to a kind of work   | method    | playbook, flow                           |\n| The sticky posture for a session | mode      | stance skill, style                      |\n| A rule that is cited, not run    | principle | rule, guideline                          |\n| A durable fact about the domain  | knowledge | research note, doc, ADR                  |\n| Intended behaviour, checkable    | spec      | —                                        |\n| The role a session or delegate acts as | System | persona, agent type, role, function   |\n| Any LLM process doing work       | agent     | —                                        |\n| The agent a human talks to       | session   | —                                        |\n| An agent spawned by another      | delegate  | subagent                                 |\n| The typed thing acted upon       | target    | object, candidate, entity                |\n| The operation applied to it      | action    | command, verb, skill                     |\n| The topic a journey is grouped under | journey group | menu section, module, area, category |\n| Where a journey happens          | screen    | page, surface, view                      |\n| A position within a screen       | step      | stage, phase                             |\n\nTwo terms admit a misreading, and both are worth stating negatively.\n\n- *Spec* denotes an Allium specification and nothing else. A story's plan is a\n  *plan*.\n- *Persona* denotes a Council member and nothing else. The role a session\n  adopts is a *System*.\n\n/Function/ is likewise reserved: it names a\n[[id:F5CB5A45-6557-410B-9E4F-542957561A16][regulatory function]], never the\nrole a session adopts.\n\n* Task\n:PROPERTIES:\n:ID: 31C868B9-306E-4282-BA8C-07E647021B34\n:END:\n\nThe smallest unit of executable work. One task should correspond to one PR.\nBounded by a concrete size limit as per [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][document types]]. The full\ndomain treatment — sizing limits, discovered tasks, ready/done — is\non the [[id:A7CF5191-6786-408F-A4A6-3A508DCADAC1][Tasks]] page.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                         |\n|-----------------+-------------------------------|\n| Owner           | [[id:DBFD530B-4B56-48D1-9F03-3A0D0DA16552][System 1]]                      |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New task]] in the codegen recipe |\n| Example         | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Update C++ standard]]           |\n\n* Story\n:PROPERTIES:\n:ID: 699A8D45-B67E-4D3E-9206-24FA17C51ADA\n:END:\n\nA coherent user-visible outcome, composed of one or more tasks. The unit of\nsprint planning. The full domain treatment — themes and epics, sizing,\nready/done, cross-sprint continuations — is on the [[id:4FAC3AE2-04A8-4C35-B72E-78C7A862EED9][Stories]] page.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                          |\n|-----------------+--------------------------------|\n| Owner           | [[id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8][System 2]]                       |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New story]] in the codegen recipe |\n| Example         | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Build quality]] (from Sprint 01) |\n\n* Sprint\n:PROPERTIES:\n:ID: 0820B7FD-147C-4832-AC25-C043D38D5B61\n:END:\n\nA bounded period of work delivering a set of stories aligned to a [[id:198DA730-D9FB-4BDE-B1C0-B930CD019917][sprint\nmission]]. Closes with a [[id:FABB50E5-518C-42D6-901E-848644E56CA2][release]].\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                           |\n|-----------------+---------------------------------|\n| Owner           | [[id:8F13BA75-EDAA-46CC-9BE2-E356D60BF4F4][System 3]]                        |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New sprint]] in the codegen recipe |\n| Example         | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Sprint 01]]                       |\n\n* Sprint mission\n:PROPERTIES:\n:ID: 198DA730-D9FB-4BDE-B1C0-B930CD019917\n:END:\n\nA one-sentence statement of what the sprint exists to achieve. Used to filter\ncandidate stories.\n\n#+ATTR_HTML: :class hug-leading\n| Field   | Value                                |\n|---------+--------------------------------------|\n| Owner   | [[id:8F13BA75-EDAA-46CC-9BE2-E356D60BF4F4][System 3]]                             |\n| Example | the =* Mission= section of [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Sprint 01]] |\n\n* Release\n:PROPERTIES:\n:ID: FABB50E5-518C-42D6-901E-848644E56CA2\n:END:\n\nThe artefact a [[id:0820B7FD-147C-4832-AC25-C043D38D5B61][sprint]] produces when it closes — a tagged build plus release\nnotes capturing the sprint's landed work. The release is the upward signal that\nwork happened (per [[id:926B916E-A57E-498E-99AB-720B583C0362][cybernetic levels]] information flow). Every sprint cuts a\nrelease; not every release ships a [[id:CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82][version]] — version-level release decisions sit\nwith [[id:6CA8B181-BD81-4EF4-AF27-64F5491D62F0][System 4]].\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                                           |\n|-----------------+-----------------------------------------------------------------|\n| Owner           | [[id:8F13BA75-EDAA-46CC-9BE2-E356D60BF4F4][System 3]] (sprint-level); [[id:6CA8B181-BD81-4EF4-AF27-64F5491D62F0][System 4]] (version-level cut decision)  |\n| How to generate | See [[id:7D72A9DA-984F-4130-BFF6-97B66B233907][Sprint closure]] in the agile process — release notes,        |\n|                 | release cut, post-mortem are steps 2–4 of the closure sequence. |\n\n* Milestone\n:PROPERTIES:\n:ID: 65B2F1A0-3C4D-4E7A-9B8D-1F2A3C4D5E6F\n:END:\n\nThe named major release target that a [[id:CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82][version]] series works towards. A\nmilestone owns the /what and why/: identity, theme, mission, definition\nof done, and time horizon. It does not contain sprints — that is the\nversion's job. When the milestone's definition of done is met, the\ncurrent version series closes and the software cuts the milestone\nrelease (e.g. 1.0.0). The next version series then begins.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                          |\n|-----------------+------------------------------------------------|\n| Owner           | [[id:6CA8B181-BD81-4EF4-AF27-64F5491D62F0][System 4]]                                       |\n| Example         | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Milestone v1.0 — Static World]]                  |\n| Inventory       | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Milestones]]                                     |\n\n* Version\n:PROPERTIES:\n:ID: CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82\n:END:\n\nA release series — a coherent set of [[id:0820B7FD-147C-4832-AC25-C043D38D5B61][sprints]] producing incremental\nbuilds (e.g. 0.0.x, 1.0.x) as it works towards a target [[id:65B2F1A0-3C4D-4E7A-9B8D-1F2A3C4D5E6F][milestone]]. The\nversion name matches the CMake =MAJOR= component: =v0= produces 0.x.x\nbuilds; =v1= produces 1.x.x builds. A version does not carry a mission\nstatement of its own — that lives in its target milestone.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                              |\n|-----------------+------------------------------------|\n| Owner           | [[id:6CA8B181-BD81-4EF4-AF27-64F5491D62F0][System 4]]                           |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New version]] in the codegen recipe   |\n| Example         | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Version 0]] (targets [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Milestone v1.0]])   |\n| Inventory       | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Versions]]                           |\n\n* Version identity\n:PROPERTIES:\n:ID: 83BC06E5-77DD-4ABA-87CB-48A10EC0208A\n:END:\n\nDeprecated. Identity now lives in the target [[id:65B2F1A0-3C4D-4E7A-9B8D-1F2A3C4D5E6F][milestone]] document, not\nin the version. See the =* Identity= section of [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Milestone v1.0]] for the\ncurrent example.\n\n* Product identity\n:PROPERTIES:\n:ID: 436FB40C-422A-465B-B949-E9F0760820C1\n:END:\n\nThe durable statement of what compass-ng is and is not. Used to filter candidate\nversions, far captures, and feature requests.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                     |\n|-----------------+-------------------------------------------|\n| Owner           | [[id:6DF00A64-7CC3-40A7-950B-55D2B05A31C7][System 5]]                                  |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New product identity]] in the codegen recipe |\n| Example         | [[id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4][compass-ng product identity]]               |\n\n* System\n:PROPERTIES:\n:ID: 66F2A9E8-0385-4D56-B4B1-0957208990DC\n:END:\n\nA named role a session acts as, in the sense Stafford Beer gives the word: one\nof the five Systems of a viable system, plus the audit System. Each system\ndocument is the priming context an LLM session loads when it takes the role on:\nits purpose, what to pre-read, which [[id:4F6384FE-CDE9-40F6-B13D-8A84B6CD77F7][skills]] to invoke, and what /not/ to do.\nSystems are role-shaped (descriptive); skills are task-shaped (operational).\nSystems compose skills; skills do not own Systems.\n\nCapitalised and numbered throughout, so that System 3* is never confused with\nthe system, meaning the compass-ng software.\n\n#+ATTR_HTML: :class hug-leading\n| Field     | Value                                             |\n|-----------+---------------------------------------------------|\n| Owner     | cross-cutting (one System per cybernetic level)   |\n| Example   | [[id:EECA6981-3240-44D9-ADA7-4B8C64A76B44][S2 Orchestrator]]                                   |\n| Inventory | [[id:1A5E0079-5771-4213-B624-62FA9AC947B4][Systems]]                                         |\n\n* Skill\n:PROPERTIES:\n:ID: 4F6384FE-CDE9-40F6-B13D-8A84B6CD77F7\n:END:\n\nA concrete, executable capability — /how to do a kind of work/ — in Claude\nCode's skill format (=doc/llm/skills/<slug>/SKILL.org=). Each skill is\nself-contained: it describes when to use it, the procedure, and any artefacts it\nexpects. A skill is /task-shaped/: invokable in one session to perform a unit of\nwork. Contrast with [[id:66F2A9E8-0385-4D56-B4B1-0957208990DC][System]], which is /role-shaped/: a description of what\nsomeone does, listing the skills that role draws on.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                      |\n|-----------------+--------------------------------------------|\n| Owner           | cross-cutting                              |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New Claude Code skill]] in the codegen recipe |\n| Example         | [[id:4B6536DF-56B6-A634-C7FB-FA3CF51E916D][compass-skill-add]]                  |\n| Inventory       | [[id:2003934B-ED05-D114-404B-08C0E0D844BB][Skills]]                                     |\n\n* Recipe\n:PROPERTIES:\n:ID: 117A95F9-B03D-490B-BB74-DA9FE74537E2\n:END:\n\nA how-to document answering one operational question. Has executable scripts\nwhere applicable. Tested by CI.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                           |\n|-----------------+---------------------------------|\n| Owner           | cross-cutting                   |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New recipe]] in the codegen recipe |\n| Example         | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][How do I run the tests?]]         |\n| Inventory       | [[id:46F5ED07-9E63-77B4-2783-E0147EFF45D0][Recipes]]                         |\n\n* Runbook\n:PROPERTIES:\n:ID: B555D2A6-10CA-4A93-973E-F2AF4E1D7E55\n:END:\n\nA named, repeatable composition of [[id:117A95F9-B03D-490B-BB74-DA9FE74537E2][recipes]] and [[id:4F6384FE-CDE9-40F6-B13D-8A84B6CD77F7][skills]] into a complete\nmulti-step procedure. Owned by [[id:227958A5-0F78-4CC6-A116-B83988592B68][System 2 (Orchestrator)]] — it coordinates S1\noperations into higher-level runbooks. Lives under [[proj:doc/llm/runbooks][=doc/llm/runbooks/=]].\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                 |\n|-----------------+---------------------------------------|\n| Owner           | [[id:227958A5-0F78-4CC6-A116-B83988592B68][System 2 (Orchestrator)]]               |\n| How to generate | =compass add runbook=               |\n| Example         | [[id:4F01E2FF-69AB-4839-88D1-4D8C21D99D3C][Start work on a new story]]            |\n| Inventory       | [[id:D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD][Runbooks catalogue]]                  |\n\n* Workflow\n:PROPERTIES:\n:ID: 902A5312-B3A2-4C66-8017-34F0F26658C6\n:END:\n\nA durable design document for one named server-side process: what it achieves,\nwho takes part, which messages it exchanges, the steps it runs and what each one\nproduces, the failure policy it declares, and the read a client follows to\nrender its progress. A workflow page is written from the definition a service\nregisters, not from a run of it — the run is a\n[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][workflow instance]]. Lives under\n[[proj:doc/knowledge/workflows][=doc/knowledge/workflows/=]]. See\n[[id:C4F7114C-B454-4B07-A804-64442D989FD4][Document type: workflow]] for the\ncontract.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                       |\n|-----------------+---------------------------------------------|\n| Owner           | cross-cutting                               |\n| How to generate | =compass add workflow=                      |\n| Inventory       | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Workflow pages]] |\n\n* Report\n:PROPERTIES:\n:ID: A7FCC423-1CA3-4345-BF5B-18D54207B00B\n:END:\n\nA durable description of one report the platform can produce: the decision it\nfeeds, the roles that read it, how often it runs, what it reads and produces,\nthe measures it carries, the ORE XML that configures it, the parameters a\ndefinition of it states, and the test that exercises it. A report page is\nwritten from the report's definition and its configuration, not from a run of\nit — the run is a report instance. Lives under\n[[proj:doc/knowledge/reports][=doc/knowledge/reports/=]]. See\n[[id:4498456E-71DE-4250-8080-727690FAEFE6][Document type: report]] for the\ncontract.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                       |\n|-----------------+---------------------------------------------|\n| Owner           | cross-cutting                               |\n| How to generate | =compass add report=                        |\n| Inventory       | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Report pages]] |\n\n* Service architecture pattern\n:PROPERTIES:\n:ID: 68FAC606-569C-4B9B-932B-3B3A0181AC8B\n:END:\n\nA named, established solution to a recurring problem of service interaction,\nwritten in the pattern-language form: its context, the problem, the forces, the\nsolution, how it handles errors, timeouts and retries, its pitfalls, its\nsecurity, its use in compass-ng, and the authoritative sources that define it.\nA pattern page is named for the pattern in its source, so a design can say \"use\npattern X\" and inherit what is known about X. Lives under\n[[proj:doc/knowledge/service_architecture_patterns][=doc/knowledge/service_architecture_patterns/=]]. See\n[[id:2BF68189-57CF-42F7-BA33-9673B7D620DD][Document type: service_architecture_pattern]] for the\ncontract.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                       |\n|-----------------+---------------------------------------------|\n| Owner           | cross-cutting                               |\n| How to generate | =compass add service_architecture_pattern=                       |\n| Inventory       | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Service architecture patterns]] |\n\n* Knowledge document\n:PROPERTIES:\n:ID: BD1F3458-F991-46BE-ABEB-5F06C2633375\n:END:\n\nA durable factual document about the domain, architecture, or components. Not\nstate, not process — just facts that outlive any sprint.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                       |\n|-----------------+---------------------------------------------|\n| Owner           | cross-cutting                               |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New knowledge document]] in the codegen recipe |\n| Example         | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Open Source Risk Engine (ORE)]]               |\n| Inventory       | [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]]                                   |\n\n* Plan\n:PROPERTIES:\n:ID: 58D491A6-E4BD-4B0D-86BD-BB8465DFD4C7\n:END:\n\nA transient implementation strategy for a single task or story.\nLives next to the work as the =* Plan= section inside that document.\nDistilled into the parent story's =* Decisions= when the work\ncloses; the =* Plan= section is then cleared. Plans do not outlive\ntheir task.\n\n#+ATTR_HTML: :class hug-leading\n| Field   | Value                                                    |\n|---------+----------------------------------------------------------|\n| Owner   | the [[id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8][System 2]] orchestrator running the task or story        |\n| Example | the =* Plan= section of any =STARTED= task in [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Versions]]   |\n\n* Discovered task\n:PROPERTIES:\n:ID: 4EA506F5-C3E9-4F92-8024-A5EED0B3DF43\n:END:\n\nWork spotted in passing while executing another task. Filed without triage in\n=DISCOVERED= state; must leave =DISCOVERED= within one orchestrator session (see\n[[id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD][lifecycle]]).\n\n#+ATTR_HTML: :class hug-leading\n| Field | Value                                              |\n|-------+----------------------------------------------------|\n| Owner | filed by [[id:DBFD530B-4B56-48D1-9F03-3A0D0DA16552][System 1]]; triaged by [[id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8][System 2]] or [[id:8F13BA75-EDAA-46CC-9BE2-E356D60BF4F4][System 3]] |\n\n* Backlog\n:PROPERTIES:\n:ID: E7ACB613-01ED-4351-B704-E6C279E31157\n:END:\n\nA TODO state, not a folder. Tasks and stories in =BACKLOG= have been triaged but\nnot started. The /product backlog/ (work not yet pulled into a sprint) lives\nseparately under =agile/product_backlog/{inbox,next,deferred,discarded}/= as a tree of [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][captures]].\n\n#+ATTR_HTML: :class hug-leading\n| Field     | Value           |\n|-----------+-----------------|\n| Inventory | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Product backlog]] |\n\n* Capture\n:PROPERTIES:\n:ID: 671F18E4-E09C-4B3B-BD24-D33DF8AE38A6\n:END:\n\nA pre-sprint idea: something we may want to do but have not yet pulled into a\nsprint as a story. Captures live within the capture document in a sprint, if\nlong-lived. New captures land in =inbox/= (untriaged); at triage they move to\n=next/= (candidate for the next version), =deferred/= (longer-term wishlist),\nor =discarded/= (explicitly rejected). Captures are /not stateful/ — no\nTODO keyword, no =* Status= table. They have only two effective states:\n/pending/ (the file exists in a bucket) and /promoted/ (the file has been\nconverted into a =story=). On promotion the file is moved into the appropriate\nsprint folder and its =#+type:= flips from =capture= to =story=; *the =:ID:= is\npreserved* so existing links keep working.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                                                                               |\n|-----------------+-----------------------------------------------------------------------------------------------------|\n| Owner           | cross-cutting: filed by [[id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8][System 2]]; identity-fit reviewed by [[id:6DF00A64-7CC3-40A7-950B-55D2B05A31C7][System 5]]; horizon by [[id:6CA8B181-BD81-4EF4-AF27-64F5491D62F0][System 4]] / [[id:8F13BA75-EDAA-46CC-9BE2-E356D60BF4F4][System 3]] |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New capture]] in the codegen recipe                                                                    |\n| Example         | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Add a dashboard for users]] (in the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][next]] bucket)                                                      |\n| Inventory       | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Product backlog]] (browse via [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][next]] / [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][deferred]])                                                             |\n\n* Memory\n:PROPERTIES:\n:ID: 32B3A055-63FA-4EDF-8DCC-901E9D883F22\n:END:\n\nA short, durable note an LLM session writes for the benefit of future\nsessions — feedback the user gave, a fact about them, a fact about\nthe work in flight, or a pointer to an external system. One memory\nper file under [[proj:doc/llm/memory][=doc/llm/memory/=]]; carries =#+type: memory= and a\n=#+memory_subtype:= of =feedback=, =user=, =project=, or\n=reference=. Memory captures /how to work together/; code-derivable\nfacts and architecture belong in [[id:BD1F3458-F991-46BE-ABEB-5F06C2633375][knowledge]] instead.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                                            |\n|-----------------+------------------------------------------------------------------|\n| Owner           | cross-cutting (any LLM session may write, with user approval)    |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New memory]] in the codegen recipe; [[id:391B9231-DBA8-4E8C-97AB-A75E2B9FEA07][How do I create a memory?]] |\n|                 | for the full conventions                                         |\n| Example         | [[id:F9B796DF-2C06-42EF-AACF-D69E53621FF9][Do not re-export ORES_* env vars]]                                 |\n| Inventory       | [[id:DC0BBA22-9D4F-4FDD-B011-E30B02B4B82F][Project memory]]                                                   |\n\n* Investigation report\n:PROPERTIES:\n:ID: A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D\n:END:\n\nA formal historical record of a technical investigation. Captures the original\nproblem, the methodology used, paths explored (including failures), and\nconclusions reached. Designed to preserve knowledge and context for future\nsessions. See [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][document types]] for the full contract.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                           |\n|-----------------+-------------------------------------------------|\n| Owner           | cross-cutting                                   |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New investigation report]] in the codegen recipe |\n\n* User journey\n:PROPERTIES:\n:ID: F44766FA-1E9C-416F-849A-E131101B2ECA\n:END:\n\nA design document describing what one person is trying to do: the actor, the\ntrigger, the steps, the screens, the entity fields each screen shows, and the\noperations and messages each step needs. Lives under\n[[proj:doc/knowledge/journeys][=doc/knowledge/journeys/=]], one subfolder per group of journeys. The groups are\nlogical topics, not components — a component is an implementation concept, and a\njourney is grouped by what the person is trying to do.\n\nA user journey is written before anything is built. The journey itself is the\ndefinition it becomes, and the state that lets a client resume it is a\n[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][workflow instance]]: the journey is not\nserver-side, its state is. Most user journeys keep no such state at all. See\n[[id:CA94C762-B0C8-40E7-85CE-D4C6355023CC][Document type: user_journey]] for the\ncontract, and [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Journey execution]] for how a\njourney is executed.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                       |\n|-----------------+---------------------------------------------|\n| Owner           | cross-cutting                               |\n| How to generate | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][New user journey]] in the codegen recipe |\n| Inventory       | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][User Journeys]] |\n\n* Journey screen\n:PROPERTIES:\n:ID: FA7DCE9E-FB6B-439D-86C8-8BF138D38A96\n:END:\n\nWhere a journey happens. A screen is not a journey and not an entity: it is the\narrangement a person meets, and several journeys may share one.\n\nThe work has already produced the case that separates the three. The\n[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Profile]] group holds three\njourneys — [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Present myself]],\n[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Keep my details current]] and\n[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Change someone's details]] — and\none screen. Three intents, two actors, one arrangement. A menu built from\njourneys would therefore offer three entries that open the same screen, which\nis why a menu holds a *journey group* and not a journey.\n\n#+ATTR_HTML: :class hug-leading\n| Term          | What it is                                                   |\n|---------------+--------------------------------------------------------------|\n| Journey group | The topic a journey is looked up under. What a menu holds. Small and stable, because it is a topic and not a component. |\n| Journey       | What one person is trying to do. A design document, and the unit the catalogue counts. |\n| Screen        | Where journeys happen. May serve several journeys and several actors. |\n| Step          | A position within a screen. An ordered list of steps is a *rail*, which is one screen shape among several. |\n\nA journey whose screen is a rail is not more of a journey than one whose screen\nis a page. The rail is a shape, and the shape answers to the work: the\n[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][First run]] journey is a run and\ntakes a rail, and the profile screen is a page a person returns to and does\nnot.\n\n* Journey group\n:PROPERTIES:\n:ID: 272B7F9A-69A4-419E-B0FF-B20A823749DA\n:END:\n\nThe topic a journey is looked up under, and what a menu holds. The\n[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][User Journeys]] catalogue's groups\nare the definition: a group is a logical topic, never a component, because a\ncomponent is an implementation concept and it moves while what a person is\ntrying to do does not. A journey that does not belong to a group is a\ncatalogue defect, not a group of its own.\n\n#+ATTR_HTML: :class hug-leading\n| Field           | Value                                       |\n|-----------------+---------------------------------------------|\n| Owner           | cross-cutting                               |\n| Inventory       | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][User Journeys]] |\n\n* TODO state\n:PROPERTIES:\n:ID: 8A246D60-6A87-4B54-A023-564EC1965C61\n:END:\n\nThe [[https://orgmode.org/manual/TODO-Items.html][TODO keyword]] on a stateful document's =* Status= headline. The full\nvocabulary is =DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED= (active\nstates left of the bar, terminal states right). Documents that are not stateful\n(knowledge, recipes, systems, meta) have no Status headline. See [[id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD][lifecycle]] for\ntransitions.\n\n* Status headline\n:PROPERTIES:\n:ID: 26AF1BC4-8B83-4AA4-A324-6FBEBC2DE960\n:END:\n\nThe =* Status= headline inside a stateful document. Carries the TODO keyword\n(state) and four subheadings (=** Now=, =** Waiting on=, =** Next=, =** Last\ntouched=) that describe the live operational detail. Updated every time an\norchestrator or agent acts on the document.\n\n* Predecessor story\n:PROPERTIES:\n:ID: CF9B011E-7FF1-4FDB-8B5F-148ADF43A75F\n:END:\n\nA story in a prior sprint that the current story continues. Captured as\n=#+predecessor: <id>= frontmatter plus a =Continued from: [[id:...][...]]= line\nin the body. See cross-sprint stories in [[id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD][lifecycle]].\n\n* Successor story\n:PROPERTIES:\n:ID: 65976DF1-57A0-4BA3-B6A5-A947886C20BD\n:END:\n\nA story in a later sprint that picks up where this one left off. Captured as\n=#+successor: <id>= frontmatter plus a =Continued in: [[id:...][...]]= note in\n=* Decisions=. Audit verifies bidirectional linkage.\n\n* Agent\n:PROPERTIES:\n:ID: 366D6521-79E0-42CE-97F4-5FD0F443A923\n:END:\n\nAny LLM process doing work. The general word: use it when the distinction\nbetween a session and a delegate does not matter. An agent is not a role, so\nit names no level; the level designated S1 is called *Agent*, but that is a\n[[id:5365DE9F-E3F9-4B5F-ACC1-B347B5FCE2A9][System]], acted as by a session or\na delegate. See [[id:F58CA9E7-C65F-4D17-A9A7-95FDE25B9EBD][execution model]]\nfor how the roles compose, and [[id:B544713A-BA23-4D5A-9CEE-084212D7C8BA][S1\nAgent]] for the priming context.\n\n* Session\n:PROPERTIES:\n:ID: 4E8B1D63-7A05-49C2-B3F7-8C1A5D02E9B4\n:END:\n\nThe agent a human is talking to. It has a conversation and an operator, which\nis what separates it from a delegate.\n\n* Delegate\n:PROPERTIES:\n:ID: 6B0F92C5-1E47-4A38-95D2-7F4C3E81A0D6\n:END:\n\nAn agent spawned by another agent to do a bounded piece of work and report\nback. It has no operator, only a brief. Claude Code calls this a *subagent*;\nwe say delegate because the relationship is what matters, not the mechanism.\n\n* Orchestrator\n:PROPERTIES:\n:ID: 32FBC685-B81D-4AF8-9B10-294F9055BC75\n:END:\n\nThe [[id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8][System 2]] LLM session the user has assigned to a story. Forks agents, reviews\ntheir output, decides what to do with discovered work. See [[id:EECA6981-3240-44D9-ADA7-4B8C64A76B44][S2 Orchestrator]] for the priming\ncontext.\n",
+  "anchors": [
+   "9C2E4A17-5B3D-4E88-A6F1-2D7B0C4E8351",
+   "31C868B9-306E-4282-BA8C-07E647021B34",
+   "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "0820B7FD-147C-4832-AC25-C043D38D5B61",
+   "198DA730-D9FB-4BDE-B1C0-B930CD019917",
+   "FABB50E5-518C-42D6-901E-848644E56CA2",
+   "65B2F1A0-3C4D-4E7A-9B8D-1F2A3C4D5E6F",
+   "CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82",
+   "83BC06E5-77DD-4ABA-87CB-48A10EC0208A",
+   "436FB40C-422A-465B-B949-E9F0760820C1",
+   "66F2A9E8-0385-4D56-B4B1-0957208990DC",
+   "4F6384FE-CDE9-40F6-B13D-8A84B6CD77F7",
+   "117A95F9-B03D-490B-BB74-DA9FE74537E2",
+   "B555D2A6-10CA-4A93-973E-F2AF4E1D7E55",
+   "902A5312-B3A2-4C66-8017-34F0F26658C6",
+   "A7FCC423-1CA3-4345-BF5B-18D54207B00B",
+   "68FAC606-569C-4B9B-932B-3B3A0181AC8B",
+   "BD1F3458-F991-46BE-ABEB-5F06C2633375",
+   "58D491A6-E4BD-4B0D-86BD-BB8465DFD4C7",
+   "4EA506F5-C3E9-4F92-8024-A5EED0B3DF43",
+   "E7ACB613-01ED-4351-B704-E6C279E31157",
+   "671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+   "32B3A055-63FA-4EDF-8DCC-901E9D883F22",
+   "A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D",
+   "F44766FA-1E9C-416F-849A-E131101B2ECA",
+   "FA7DCE9E-FB6B-439D-86C8-8BF138D38A96",
+   "272B7F9A-69A4-419E-B0FF-B20A823749DA",
+   "8A246D60-6A87-4B54-A023-564EC1965C61",
+   "26AF1BC4-8B83-4AA4-A324-6FBEBC2DE960",
+   "CF9B011E-7FF1-4FDB-8B5F-148ADF43A75F",
+   "65976DF1-57A0-4BA3-B6A5-A947886C20BD",
+   "366D6521-79E0-42CE-97F4-5FD0F443A923",
+   "4E8B1D63-7A05-49C2-B3F7-8C1A5D02E9B4",
+   "6B0F92C5-1E47-4A38-95D2-7F4C3E81A0D6",
+   "32FBC685-B81D-4AF8-9B10-294F9055BC75"
+  ],
+  "links": [
+   {
+    "written": "id:C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "target": {
+     "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+     "anchor": "",
+     "title": "Orientation"
+    }
+   },
+   {
+    "written": "id:...",
+    "target": null
+   },
+   {
+    "written": "id:926B916E-A57E-498E-99AB-720B583C0362",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "",
+     "title": "Cybernetic Levels"
+    }
+   },
+   {
+    "written": "id:F5CB5A45-6557-410B-9E4F-542957561A16",
+    "target": {
+     "org_id": "F5CB5A45-6557-410B-9E4F-542957561A16",
+     "anchor": "",
+     "title": "Regulatory Functions"
+    }
+   },
+   {
+    "written": "id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98",
+    "target": {
+     "org_id": "8B29A8D8-E004-4E87-B81D-ABEAF68F2B98",
+     "anchor": "",
+     "title": "Document Types"
+    }
+   },
+   {
+    "written": "id:A7CF5191-6786-408F-A4A6-3A508DCADAC1",
+    "target": {
+     "org_id": "A7CF5191-6786-408F-A4A6-3A508DCADAC1",
+     "anchor": "",
+     "title": "Tasks"
+    }
+   },
+   {
+    "written": "id:DBFD530B-4B56-48D1-9F03-3A0D0DA16552",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "DBFD530B-4B56-48D1-9F03-3A0D0DA16552",
+     "title": "Cybernetic Levels"
+    }
+   },
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   },
+   {
+    "written": "id:4FAC3AE2-04A8-4C35-B72E-78C7A862EED9",
+    "target": {
+     "org_id": "4FAC3AE2-04A8-4C35-B72E-78C7A862EED9",
+     "anchor": "",
+     "title": "Stories"
+    }
+   },
+   {
+    "written": "id:BF4F183F-BB33-44F2-A53F-D9BD602E9BE8",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "BF4F183F-BB33-44F2-A53F-D9BD602E9BE8",
+     "title": "Cybernetic Levels"
+    }
+   },
+   {
+    "written": "id:FABB50E5-518C-42D6-901E-848644E56CA2",
+    "target": null
+   },
+   {
+    "written": "id:8F13BA75-EDAA-46CC-9BE2-E356D60BF4F4",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "8F13BA75-EDAA-46CC-9BE2-E356D60BF4F4",
+     "title": "Cybernetic Levels"
+    }
+   },
+   {
+    "written": "id:0820B7FD-147C-4832-AC25-C043D38D5B61",
+    "target": null
+   },
+   {
+    "written": "id:CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82",
+    "target": null
+   },
+   {
+    "written": "id:6CA8B181-BD81-4EF4-AF27-64F5491D62F0",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "6CA8B181-BD81-4EF4-AF27-64F5491D62F0",
+     "title": "Cybernetic Levels"
+    }
+   },
+   {
+    "written": "id:7D72A9DA-984F-4130-BFF6-97B66B233907",
+    "target": {
+     "org_id": "7D72A9DA-984F-4130-BFF6-97B66B233907",
+     "anchor": "",
+     "title": "Sprint closure"
+    }
+   },
+   {
+    "written": "id:65B2F1A0-3C4D-4E7A-9B8D-1F2A3C4D5E6F",
+    "target": null
+   },
+   {
+    "written": "id:6DF00A64-7CC3-40A7-950B-55D2B05A31C7",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "6DF00A64-7CC3-40A7-950B-55D2B05A31C7",
+     "title": "Cybernetic Levels"
+    }
+   },
+   {
+    "written": "id:2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+    "target": {
+     "org_id": "2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+     "anchor": "",
+     "title": "Product Identity"
+    }
+   },
+   {
+    "written": "id:4F6384FE-CDE9-40F6-B13D-8A84B6CD77F7",
+    "target": null
+   },
+   {
+    "written": "id:EECA6981-3240-44D9-ADA7-4B8C64A76B44",
+    "target": {
+     "org_id": "EECA6981-3240-44D9-ADA7-4B8C64A76B44",
+     "anchor": "",
+     "title": "S2 Orchestrator"
+    }
+   },
+   {
+    "written": "id:1A5E0079-5771-4213-B624-62FA9AC947B4",
+    "target": {
+     "org_id": "1A5E0079-5771-4213-B624-62FA9AC947B4",
+     "anchor": "",
+     "title": "Systems"
+    }
+   },
+   {
+    "written": "id:66F2A9E8-0385-4D56-B4B1-0957208990DC",
+    "target": null
+   },
+   {
+    "written": "id:4B6536DF-56B6-A634-C7FB-FA3CF51E916D",
+    "target": {
+     "org_id": "4B6536DF-56B6-A634-C7FB-FA3CF51E916D",
+     "anchor": "",
+     "title": "Skill Add"
+    }
+   },
+   {
+    "written": "id:2003934B-ED05-D114-404B-08C0E0D844BB",
+    "target": {
+     "org_id": "2003934B-ED05-D114-404B-08C0E0D844BB",
+     "anchor": "",
+     "title": "Skills"
+    }
+   },
+   {
+    "written": "id:46F5ED07-9E63-77B4-2783-E0147EFF45D0",
+    "target": {
+     "org_id": "46F5ED07-9E63-77B4-2783-E0147EFF45D0",
+     "anchor": "",
+     "title": "Recipes"
+    }
+   },
+   {
+    "written": "id:117A95F9-B03D-490B-BB74-DA9FE74537E2",
+    "target": null
+   },
+   {
+    "written": "id:227958A5-0F78-4CC6-A116-B83988592B68",
+    "target": {
+     "org_id": "227958A5-0F78-4CC6-A116-B83988592B68",
+     "anchor": "",
+     "title": "Sprint execution"
+    }
+   },
+   {
+    "written": "proj:doc/llm/runbooks",
+    "target": null
+   },
+   {
+    "written": "id:4F01E2FF-69AB-4839-88D1-4D8C21D99D3C",
+    "target": {
+     "org_id": "4F01E2FF-69AB-4839-88D1-4D8C21D99D3C",
+     "anchor": "",
+     "title": "Start work on a new story"
+    }
+   },
+   {
+    "written": "id:D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD",
+    "target": {
+     "org_id": "D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD",
+     "anchor": "",
+     "title": "Runbooks catalogue"
+    }
+   },
+   {
+    "written": "proj:doc/knowledge/workflows",
+    "target": null
+   },
+   {
+    "written": "id:C4F7114C-B454-4B07-A804-64442D989FD4",
+    "target": {
+     "org_id": "C4F7114C-B454-4B07-A804-64442D989FD4",
+     "anchor": "",
+     "title": "Document type: workflow"
+    }
+   },
+   {
+    "written": "proj:doc/knowledge/reports",
+    "target": null
+   },
+   {
+    "written": "id:4498456E-71DE-4250-8080-727690FAEFE6",
+    "target": {
+     "org_id": "4498456E-71DE-4250-8080-727690FAEFE6",
+     "anchor": "",
+     "title": "Document type: report"
+    }
+   },
+   {
+    "written": "proj:doc/knowledge/service_architecture_patterns",
+    "target": null
+   },
+   {
+    "written": "id:2BF68189-57CF-42F7-BA33-9673B7D620DD",
+    "target": {
+     "org_id": "2BF68189-57CF-42F7-BA33-9673B7D620DD",
+     "anchor": "",
+     "title": "Document type: service_architecture_pattern"
+    }
+   },
+   {
+    "written": "id:7474935C-95D1-3034-B833-83DCD9FB3A09",
+    "target": {
+     "org_id": "7474935C-95D1-3034-B833-83DCD9FB3A09",
+     "anchor": "",
+     "title": "Knowledge"
+    }
+   },
+   {
+    "written": "id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD",
+    "target": {
+     "org_id": "8810E0F9-C5B9-4CFA-A710-774AD6C771DD",
+     "anchor": "",
+     "title": "Lifecycle"
+    }
+   },
+   {
+    "written": "id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+    "target": null
+   },
+   {
+    "written": "proj:doc/llm/memory",
+    "target": null
+   },
+   {
+    "written": "id:BD1F3458-F991-46BE-ABEB-5F06C2633375",
+    "target": null
+   },
+   {
+    "written": "id:391B9231-DBA8-4E8C-97AB-A75E2B9FEA07",
+    "target": {
+     "org_id": "391B9231-DBA8-4E8C-97AB-A75E2B9FEA07",
+     "anchor": "",
+     "title": "How do I create a memory?"
+    }
+   },
+   {
+    "written": "id:F9B796DF-2C06-42EF-AACF-D69E53621FF9",
+    "target": {
+     "org_id": "F9B796DF-2C06-42EF-AACF-D69E53621FF9",
+     "anchor": "",
+     "title": "Do not re-export ORES_* env vars in Bash tool calls"
+    }
+   },
+   {
+    "written": "id:DC0BBA22-9D4F-4FDD-B011-E30B02B4B82F",
+    "target": {
+     "org_id": "DC0BBA22-9D4F-4FDD-B011-E30B02B4B82F",
+     "anchor": "",
+     "title": "Project memory"
+    }
+   },
+   {
+    "written": "proj:doc/knowledge/journeys",
+    "target": null
+   },
+   {
+    "written": "id:CA94C762-B0C8-40E7-85CE-D4C6355023CC",
+    "target": {
+     "org_id": "CA94C762-B0C8-40E7-85CE-D4C6355023CC",
+     "anchor": "",
+     "title": "Document type: user_journey"
+    }
+   },
+   {
+    "written": "id:5365DE9F-E3F9-4B5F-ACC1-B347B5FCE2A9",
+    "target": {
+     "org_id": "5365DE9F-E3F9-4B5F-ACC1-B347B5FCE2A9",
+     "anchor": "",
+     "title": "Systems and levels"
+    }
+   },
+   {
+    "written": "id:F58CA9E7-C65F-4D17-A9A7-95FDE25B9EBD",
+    "target": {
+     "org_id": "F58CA9E7-C65F-4D17-A9A7-95FDE25B9EBD",
+     "anchor": "",
+     "title": "Execution Model"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+    "title": "Agile process",
+    "type": "knowledge",
+    "description": "Overview of the project's agile loop — backlog refinement, the three sprint phases, and version closure — with an inventory of the per-concept pages that carry the detail.",
+    "path": "doc/agile/process.org",
+    "tags": [
+     "agile",
+     "process",
+     "sprint",
+     "backlog",
+     "knowledge"
+    ],
+    "updated": "2026-06-05"
+   },
+   "anchor": "see-also",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "A64F482F-8A57-406D-98B2-53476F095E8C",
+    "title": "Sprint health charts",
+    "type": "knowledge",
+    "description": "The four sprint health charts: what each chart measures, why it is generated, how to read it, and the literate gnuplot sources that render them.",
+    "path": "doc/agile/sprint_charts.org",
+    "tags": [
+     "agile",
+     "sprint",
+     "charts",
+     "gnuplot"
+    ],
+    "updated": "2026-06-04"
+   },
+   "anchor": "see-also",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "F9AD7932-8E11-433C-A812-B57DBC9BF5D8",
+    "title": "LLM Instructions",
+    "type": "knowledge",
+    "description": "Entry point for LLM sessions: the rules and links every AI assistant must load before working on compass-ng.",
+    "path": "doc/llm/llm_instructions.org",
+    "tags": [
+     "meta",
+     "llm",
+     "instructions",
+     "claude",
+     "agents"
+    ],
+    "updated": "2026-05-22"
+   },
+   "anchor": "orientation",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "180D0EB5-C08A-4C96-B266-3DF593E8F5E3",
+    "title": "Review and write academic prose",
+    "type": "skill",
+    "description": "",
+    "path": "doc/llm/skills/compass-doc-review-academic/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "writing",
+     "academic"
+    ],
+    "updated": "2026-09-05"
+   },
+   "anchor": "how-to-use-this-skill-5-term",
+   "text": "glossary"
+  },
+  {
+   "document": {
+    "org_id": "180D0EB5-C08A-4C96-B266-3DF593E8F5E3",
+    "title": "Review and write academic prose",
+    "type": "skill",
+    "description": "",
+    "path": "doc/llm/skills/compass-doc-review-academic/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "writing",
+     "academic"
+    ],
+    "updated": "2026-09-05"
+   },
+   "anchor": "reference",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "ADDFBA8F-EAE3-47DD-9FFA-A171DA47ABA3",
+    "title": "Review and rewrite agent output using ASD-STE100 Simplified Technical English",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-doc-review-ste100/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "ste100",
+     "writing"
+    ],
+    "updated": "2026-08-10"
+   },
+   "anchor": "reference",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "AEBC2BC9-A854-4CEC-BA88-1602490AC762",
+    "title": "Skill architecture",
+    "type": "knowledge",
+    "description": "The working index into the skill framework: how dispatch resolves a target to the operations available on it, the three entry points into the model, and a map of the pages treating each part in detail.",
+    "path": "doc/llm/skills/skill_architecture.org",
+    "tags": [
+     "llm",
+     "skills",
+     "claude_code",
+     "architecture",
+     "index"
+    ],
+    "updated": "2026-08-26"
+   },
+   "anchor": "detail-terminology",
+   "text": "glossary"
+  },
+  {
+   "document": {
+    "org_id": "87D41A08-0B37-41CE-8483-B59B36BA87FA",
+    "title": "Skills in the Compass Skill Framework",
+    "type": "knowledge",
+    "description": "A review of the academic and industrial literature on agent skills, four properties the specification does not require and the framework needs, and the definition adopted in response: one action, one typed target, one level, one regulatory function.",
+    "path": "doc/llm/skills/skill_concept.org",
+    "tags": [
+     "llm",
+     "skills",
+     "claude_code",
+     "architecture",
+     "definition"
+    ],
+    "updated": "2026-08-26"
+   },
+   "anchor": "detail-background",
+   "text": "glossary"
+  },
+  {
+   "document": {
+    "org_id": "87D41A08-0B37-41CE-8483-B59B36BA87FA",
+    "title": "Skills in the Compass Skill Framework",
+    "type": "knowledge",
+    "description": "A review of the academic and industrial literature on agent skills, four properties the specification does not require and the framework needs, and the definition adopted in response: one action, one typed target, one level, one regulatory function.",
+    "path": "doc/llm/skills/skill_concept.org",
+    "tags": [
+     "llm",
+     "skills",
+     "claude_code",
+     "architecture",
+     "definition"
+    ],
+    "updated": "2026-08-26"
+   },
+   "anchor": "see-also",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "82F08C3E-D00F-4888-8C11-CC4358AA9FB7",
+    "title": "Meta",
+    "type": "knowledge",
+    "description": "Index of the document-contract docs — the rules every document in the graph follows.",
+    "path": "doc/meta/meta.org",
+    "tags": [
+     "meta",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-05-24"
+   },
+   "anchor": "",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "i-am-new-to-this-project",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "i-want-to-find-something-specific",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "i-am-an-llm-about-to-do-work-in-this-codebase",
+   "text": "Glossary"
+  },
+  {
+   "document": {
+    "org_id": "B544713A-BA23-4D5A-9CEE-084212D7C8BA",
+    "title": "S1 Agent",
+    "type": "system",
+    "description": "System 1 — the Claude delegate that picks up a single task and lands a PR for it.",
+    "path": "doc/systems/s1_agent.org",
+    "tags": [
+     "system",
+     "s1",
+     "agent",
+     "operations"
+    ],
+    "updated": "2026-06-11"
+   },
+   "anchor": "pre-reads",
+   "text": "Glossary"
+  }
+ ]
+}

@@ -1,0 +1,114 @@
+{
+ "query": "cap C++ builds",
+ "type": "",
+ "answer": "doc/llm/memory/cap_cpp_builds_at_j2.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "99D08493-2142-4536-B2A5-0F1B0E68313E",
+    "title": "Cap C++ compilation builds at -j2",
+    "type": "memory",
+    "description": "Use -j2 for C++ compilation; Emacs-only cmake targets need no cap",
+    "path": "doc/llm/memory/cap_cpp_builds_at_j2.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "<b>C</b>++ compilation as: make -<b>C</b> build/output/linux-clang-debug-make -j2  . Never use -j $(nproc). Non-compilation doc targets (compass <b>build</b> --direct skills/site, or the equivalent cmake deploy_skills ... they carry no risk.\n\n*How to apply:* For <b>C</b>++ compilation: always -j2. For compass <b>build</b> --direct skills, the cmake deploy_skills target, etc: run directly",
+    "rank": 0.0068743746
+   },
+   {
+    "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+    "title": "Rule table",
+    "type": "knowledge",
+    "description": "Every rule compass checks, with its codec, what it enforces and the memories and documents that state it in prose, and the memories no rule enforces.",
+    "path": "doc/knowledge/compass/rule_table.org",
+    "heading_path": [
+     "Detail",
+     "Unenforced memories"
+    ],
+    "anchor": "detail-unenforced-memories",
+    "snippet": "marks inside Bash heredocs\n- <b>Builds</b> can run outside the sandbox\n- <b>Cap</b> <b>C</b>++ compilation <b>builds</b> at -j2\n- New captures go to the inbox bucket\n- Check",
+    "rank": 0.00019047619
+   },
+   {
+    "org_id": "DC0BBA22-9D4F-4FDD-B011-E30B02B4B82F",
+    "title": "Project memory",
+    "type": "knowledge",
+    "description": "Persistent project-scope memories for LLM sessions. One memory per file under doc/llm/memory/. Read at session start; appended to over time.",
+    "path": "doc/llm/memory/memory.org",
+    "heading_path": [
+     "Catalogue",
+     "Feedback"
+    ],
+    "anchor": "catalogue-feedback",
+    "snippet": "outside the sandbox — use =dangerouslyDisableSandbox: true=\n  for any =cmake --<b>build</b>= or =make -<b>C</b> build/output/...= call; compiler\n  toolchain and vcpkg detection are blocked inside the sandbox ... drawer; generated UUIDs silently break the link graph.\n- <b>Cap</b> <b>C</b>++ compilation <b>builds</b> at -j2 — never =-j $(nproc)=; Emacs-only cmake targets need no <b>cap</b>",
+    "rank": 8.397343e-05
+   },
+   {
+    "org_id": "C26B61E8-1CA7-4241-B1D9-D4D95B7DDB01",
+    "title": "Deploying skills runs Emacs only — run it directly, not C++ compilation",
+    "type": "memory",
+    "description": "compass build --direct skills runs Emacs in batch mode only; Claude can invoke it directly without deferring to the user.",
+    "path": "doc/llm/memory/deploy_skills_runs_directly.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "deferred the command to the user by\napplying <b>build</b>-parallelism concerns (=-j $(nproc)= crash risk, <b>build</b>\nwrapper) to a target that does not compile anything ... also works in a light environment;\nthe =-j= <b>caps</b> only apply to <b>C</b>++ compilation targets. The equivalent\n=deploy_skills= CMake target works",
+    "rank": 3.6843307e-05
+   },
+   {
+    "org_id": "B99A4028-CA7F-495E-855B-D3A8DDBBEED4",
+    "title": "How do I build and run compass?",
+    "type": "recipe",
+    "description": "Build the compass executable from a fresh checkout and run it.",
+    "path": "doc/recipes/compass/how_do_i_build_and_run_compass.org",
+    "heading_path": [
+     "Answer"
+    ],
+    "anchor": "answer",
+    "snippet": "<b>build</b>/ with the release preset. The preset <b>caps</b> the <b>build</b>\n   at two jobs; the first configure <b>builds</b> the dependencies and takes about a\n   minute, later ... begin_src sh :results verbatim\ncmake --preset linux-clang-release-ninja && cmake --<b>build</b> --preset linux-clang-release-ninja\n#+end_src\n\n3. /Run it/. The executable",
+    "rank": 1.3978194e-05
+   },
+   {
+    "org_id": "1F522775-710C-4EFE-8317-8354D902816D",
+    "title": "compass.bench",
+    "type": "component",
+    "description": "The frozen benchmark harness. It times reading every tracked file of a git checkout, building its include graph, parsing its C++ and SQL with tree-sitter, parsing its org documents into the compass.org tables, resolving their types, storing them, finding the git blob ID of every file, running the codecs over the loaded corpus, loading the codegen models and rendering their templates.",
+    "path": "projects/compass.bench/modeling/component_overview.org",
+    "heading_path": [
+     "Inputs"
+    ],
+    "anchor": "inputs",
+    "snippet": "required because the entries of a unity <b>build</b> all live in\n    the <b>build</b> tree, so no prefix of the \"file\" entries names the source root ... which\n    compile commands do not list. Print them with\n    =clang++ -E -x <b>c</b>++ -v /dev/null=.\n- =compass-bench parse   [-j N] [--repeat R]=.\n- =compass-bench",
+    "rank": 1.2000768e-06
+   },
+   {
+    "org_id": "45FA67C9-60BC-420D-BB66-8A272CB1106C",
+    "title": "compass.cli",
+    "type": "component",
+    "description": "The compass executable and the library behind it: one function per command (generate, diff, check, gc, config, hook, env, sync, db, test) that runs the pipeline over a checkout and returns a result, the command-line parser, the reader of the repository's .compass.org, and the report that prints each result with its exit status.",
+    "path": "projects/compass.cli/modeling/component_overview.org",
+    "heading_path": [
+     "Inputs"
+    ],
+    "anchor": "inputs",
+    "snippet": "command; options may come before\n  or after it.\n\n| Option                          | Default                                  | Meaning                                         |\n|---------------------------------+------------------------------------------+-------------------------------------------------|\n| =-<b>C</b>  =                      | the working directory                    | The checkout, made absolute.                    |\n| =--meta  =                  | =#+meta:=, else =doc/meta=               | The contract ... count of the rest; nothing when none is open. |\n| =--dry-run=, =--<b>cap</b>=, =--grace= | no, 0 bytes, 3600 s                      | =gc= only.                                      |\n| =--input  = =        | none                                     | =env generate= only",
+    "rank": 2.1031822e-07
+   },
+   {
+    "org_id": "5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+    "title": "Investigation: what compass hard-codes to ORE Studio",
+    "type": "investigation",
+    "description": "Every ORE Studio specific in compass's 71 codecs, classified as data, could be data or stays code, with each codec's check family.",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/evidence/investigation_ore_specifics.org",
+    "heading_path": [
+     "Detail",
+     "Specifics"
+    ],
+    "anchor": "detail-specifics",
+    "snippet": "data | ORE's tree layout. |\n| =lint= | =compass.docs/src/codecs/lint.cpp:86= | list | excluded root dirs =<b>build</b>=, =.packages=, =vcpkg=, =external= | could be data | ORE's vendored roots. |\n| =lint= | =compass.docs ... string delimiter =CAT = and 4000-character chunks (653) | stays code | Works around <b>C</b>++ string-literal limits, not an ORE choice. |\n| =ore_output_catalogue= | =compass.crosscheck/src/codecs/ore_output_catalogue.cpp:681= | template",
+    "rank": 1.8845e-08
+   }
+  ],
+  "total": 8,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

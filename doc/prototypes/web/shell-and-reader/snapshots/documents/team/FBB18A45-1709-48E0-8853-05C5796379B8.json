@@ -1,0 +1,87 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "FBB18A45-1709-48E0-8853-05C5796379B8",
+   "title": "Task: Rename compass.serve to compass.http",
+   "type": "task",
+   "description": "Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way.",
+   "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_rename_compass_serve_to_compass_http.org",
+   "tags": [
+    "build_the_compass_web_front_end",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: FBB18A45-1709-48E0-8853-05C5796379B8\n:END:\n#+title: Task: Rename compass.serve to compass.http\n#+description: Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way.\n#+type: task\n#+level: s1\n#+filetags: :build_the_compass_web_front_end:sprint_01:v0:\n#+owner: marco\n#+branch: feature/rename-compass-serve-to-compass-http\n#+pr: 227\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe component =projects/compass.serve= becomes =projects/compass.http=, the\nname the product owner accepted on 2026-11-29 (decision 1 of the story). Its\ndirectory, namespace, include paths, CMake targets, modeling pages\n(=compass.serve.*.org=), component overview and every live page and template\nthat names it move to the new name. The =compass serve= command keeps its\nname. Every later task of the story names compass.http, so this one comes\nfirst, in a pull request of its own that does nothing else.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                   |\n| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |\n| Now          | Merged in #227 (f7bddcd1) after an independent review on 7680f079: the build has no warnings with warnings as errors, 2037 of 2037 tests pass, generate is stable and the ratchet adds no diagnostic. |\n| Waiting on   | Nothing. |\n| Next         | Nothing; Serve the OpenAPI document follows in the story. |\n| Last touched | 2026-11-29                               |\n\n* Acceptance\n\n- One pull request renames the component and changes nothing else; =git log --follow= traces each moved file.\n- After it, no live file names =compass.serve= or =compass::serve=. Records of what was true then (merged task pages, investigations, release notes, evidence) keep the old name. The count of remaining mentions, with the command that found them, is in Measurements.\n- =compass serve= starts the service as before, and the component's tests pass under their new target names.\n- =compass generate= on compass reports nothing to write, and =compass check --ratchet origin/main= reports no new finding.\n- The system model and the component architecture list =compass.http= in the application layer.\n\n* Plan\n\nA script does the rename, so a reviewer reruns it rather than reads 120\nfiles: [[file:evidence/rename_compass_serve_to_compass_http.py][evidence/rename_compass_serve_to_compass_http.py]].\nIt runs in two phases with a commit between them.\n\n1. *move*: =git mv= of =projects/compass.serve=, of its include directory\n   =include/compass.serve= and of its five models =compass.serve.*.org=. No\n   file changes, so every move is a 100% rename. The generated message files\n   change the namespace on most of their lines, so with the edits in the same\n   commit git sees three of them as a delete and an add; the move gets a\n   commit of its own for =git log --follow= to trace every file.\n2. *rewrite*: in every live file, =compass::serve= becomes =compass::http=,\n   =compass.serve= becomes =compass.http= (the word boundary leaves\n   =compass.server= alone), and the include guard prefix =COMPASS_SERVE_=\n   becomes =COMPASS_HTTP_=. In C++ outside the component, the relative\n   qualifier =serve::= becomes =http::=, and a test's namespace alias\n   =serve= becomes =http=. The component name =serve= becomes =http= in its\n   models (=#+component:=, the =:component:= flag, the =:serve:= file tag),\n   in the codegen catalogue row and in the model and codegen test fixtures\n   that use compass's service as their example. Org tables that were aligned\n   before are aligned again with Emacs's =org-table-align=; tables that were\n   not stay as they were.\n\nLive means every tracked text file except =doc/agile/=, which holds the\nrecords of what was true then. Two scripts under =doc/agile= are live tools,\nnot records, because =continuous-linux.yml= runs them on the models:\n=service_model_struct_check.py= and =service_model_binding_check.py=; the\nscript rewrites them too. The open pages of =doc/agile= that describe work\nstill to do were edited by hand (listed in Notes).\n\nThen =compass generate= regenerates the component from its renamed models\nand must write nothing the script did not already write.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Files moved | 72, every one a 100% rename | =git diff -M --name-status b87f634d 3090a63c= | 3090a63c |\n| Moved files =git log --follow= traces past the move | 72 of 72 | [[file:evidence/rename_follow_check.sh][rename_follow_check.sh]] =. 3090a63c=, output in [[file:evidence/rename_follow_check.txt][rename_follow_check.txt]] | ccb1dacb |\n| Old-name mentions in live files before | 1603 in 95 files | =git grep -o -E 'compass::serve\\b\\vert{}compass\\.serve\\b\\vert{}compass_serve\\b\\vert{}\\bCOMPASS_SERVE_' b87f634d -- . ':!doc/agile'= | b87f634d |\n| Live files the script changed | 97 | [[file:evidence/rename_compass_serve_to_compass_http.py][rename_compass_serve_to_compass_http.py]] | ccb1dacb |\n| Second run of the script | 0 moves, 0 files changed | the same script | ccb1dacb |\n| Old-name mentions left | 0 in live files; the rest under =doc/agile=, in the records listed in Notes and in this task's and its story's account of the rename | [[file:evidence/rename_follow_check.sh][rename_follow_check.sh]], output in [[file:evidence/rename_follow_check.txt][rename_follow_check.txt]] | this branch's head |\n| =compass generate= after the rename | 0 tracked files to write, 188 unchanged | =compass generate= twice from the branch's build | ccb1dacb |\n| =compass check --ratchet origin/main= | 0 new diagnostics, 70 excused as present at the merge base | =compass check --ratchet origin/main= | ccb1dacb |\n| Tests, every suite, PostgreSQL ones on throwaway clusters | 2037 of 2037 pass; =compass.http= label 201 tests; =compass.http.tests= alone 201 cases, 2150 assertions, none skipped | =cmake --build -j2= then =ctest -j2= on =linux-clang-release-ninja= | ccb1dacb |\n| After merging main with #219 and #220 | Build 0 warnings; 2037 of 2037 tests pass, 201 =compass.http=; =compass generate= 0 written, 188 unchanged; ratchet 0 new; the script changes nothing | the same commands | 1f993ee5 |\n| Service-model checks CI runs | 55 messages, 18 routes and tools, 0 failures; struct check exits 0 | =service_model_struct_check.py .= and =service_model_binding_check.py .= | ccb1dacb |\n\n* Notes\n\n** Decisions of the rename\n\n- *The namespace is =compass::http=.* Nothing in compass was named =http=\n  as a namespace before. The one name it now meets is the Beast alias\n  =namespace http = beast::http;= inside =compass::http::app= of\n  =src/app/http_server.cpp= and in =tests/app_http_server_tests.cpp=. The\n  alias stays: it is declared in the innermost namespace, so =http::verb=\n  there finds Beast's namespace before the component's, and ORE Studio does\n  the same inside =ores::http::net= (=ores.http/api/src/net/http_session.cpp=).\n  Renaming it would also have touched the two files that #219 and #220 edit.\n- *The component name is =http=.* =#+component:= in the models and the\n  codegen catalogue's row change with the directory, so the catalogue reads\n  =http | projects/compass.http/modeling=.\n- *The command keeps its name.* =compass serve=, its source files\n  =compass.cli/app/serve.*= and =config/serve_settings.*=, the\n  =#+serve_listen:= and =#+serve_secret:= settings and the log\n  =serve-compass.log= name the command, not the component.\n- *The component architecture page needs no change.* It defines the naming\n  rules and lists no component; the system model's application layer is\n  where =compass.http= is listed.\n- *Records keep the old name.* Closed task pages, the designs of Serve the\n  documents, the investigations and every evidence file of past runs under\n  =doc/agile= describe what was true when they were written. The evidence\n  scripts among them, such as =http_service_family.py=,\n  =serve_review_mutations.py= and =mcp_transport_family.py=, prove a past\n  commit and name its paths; rerun on a tree after this one, they need the\n  new path. Only the two model checks CI runs on every push are live. The\n  merge of main brought two more such records from #219 and #220,\n  =cdash_warnings_before.txt= and =werror_deliberate_warning.txt=, which\n  quote compiler output from before the rename.\n\n** Open pages edited by hand\n\nFour open pages of =doc/agile= describe work still to do in the component,\nso they name it as it is now:\n\n- the story's Architecture and Related captures (three mentions; one keeps\n  the old name to say it was renamed);\n- Serve the OpenAPI document's Goal, which drops \"(today\n  =projects/compass.serve/modeling/=)\";\n- Serve the open blame reports' Goal;\n- Model compass's service's =Now= row. Its Plan, Notes and Review stay: they\n  record the review of #193.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR   | Title                                       |\n|------+---------------------------------------------|\n| #227 | [http] Rename compass.serve to compass.http |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n| 1 | Refill the OpenAPI task's Goal paragraph, left at 113 columns by the rename | task_serve_the_openapi_document.org | Fixed | 7680f079 |\n| 2 | Catch2 case tags =[serve]= remain in compass.http's tests | projects/compass.http/tests | Kept | They name the serve feature, as compass.cli's =[config][serve]= does; the CTest labels already follow the component name. |\n\n* Result\n\ncompass's HTTP server is =projects/compass.http=, namespace =compass::http=,\nwith targets =compass.http.lib= and =compass.http.tests=; the =compass serve=\ncommand and its settings keep their names.\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "plan",
+   "measurements",
+   "notes",
+   "notes-decisions-of-the-rename",
+   "notes-open-pages-edited-by-hand",
+   "test-scenarios",
+   "prs",
+   "review",
+   "result"
+  ],
+  "links": [
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "target": {
+     "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+     "anchor": "",
+     "title": "Story: Build the compass web front end"
+    }
+   },
+   {
+    "written": "file:evidence/rename_compass_serve_to_compass_http.py",
+    "target": null
+   },
+   {
+    "written": "file:evidence/rename_follow_check.sh",
+    "target": null
+   },
+   {
+    "written": "file:evidence/rename_follow_check.txt",
+    "target": null
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "tasks",
+   "text": "Rename compass.serve to compass.http"
+  }
+ ]
+}

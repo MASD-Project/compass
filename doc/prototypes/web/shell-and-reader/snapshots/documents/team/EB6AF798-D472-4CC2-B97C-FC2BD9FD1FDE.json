@@ -1,0 +1,861 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+   "title": "Story: Publish installable binaries",
+   "type": "story",
+   "description": "Build compass in CI on every merge and every tag, and publish a release with installable binaries and their manifests, so ORE Studio CI, the fleet and external developers install compass without building it from source.",
+   "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/story.org",
+   "tags": [
+    "ci",
+    "release",
+    "distribution",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE\n:END:\n#+title: Story: Publish installable binaries\n#+description: Build compass in CI on every merge and every tag, and publish a release with installable binaries and their manifests, so ORE Studio CI, the fleet and external developers install compass without building it from source.\n#+type: story\n#+level: s2\n#+filetags: :ci:release:distribution:sprint_01:v0:\n#+created: 2026-11-17\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nA person or a CI job installs a named compass release with one command, without a compiler, a vcpkg tree or a checkout of this repository.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | v0.0.13 is the latest release. Every push to main builds the Linux packages and =install_compass.sh --build= installs them. The Windows nightly fails compass.serve tests on MSVC and clang-cl. |\n| Waiting on    | Nothing. ORE Studio's tasks to run compass check in CI, install it for external developers and retire the Python gates wait on this story. |\n| Next          | Fix the MSVC test failures; then turn warnings into errors once the dashboard is clean. |\n| Last touched  | 2026-11-29 |\n\n* Acceptance\n\n- CI builds and tests compass the way ORE Studio does: a CTest dashboard script, continuous Linux builds, and nightly Linux, macOS and Windows builds.\n- Every CI build submits its configure, build and test results to a compass project on CDash.\n- CPack produces a package for each of Linux, macOS and Windows, and a version tag attaches them to the GitHub release.\n- A version tag produces a GitHub release with a binary archive per supported platform, its compass.manifest, and a SHA-256 checksum.\n- The release binary depends only on the system C and C++ runtimes, proved by running it in a clean container of the oldest supported distribution.\n- An install script downloads a named release, verifies its checksum, installs it under ~/.local/opt/compass and links ~/.local/bin, refusing a checksum mismatch.\n- compass --version on an installed release names the tag, the commit and dirty: no.\n- A pinned version file lets a consumer such as ORE Studio state which release it needs, and the install script reads it.\n- The readme shows ORE Studio's badges for compass: each CI workflow's status, the CDash dashboard, the latest release and the project's activity.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:C83C8A4A-1924-4145-82D2-FD30DEECEC87][Build and package compass as ORE Studio does]] | DONE | 2026-11-18 | 2026-11-19 | Port ORE Studio's CI to compass: the CTest dashboard script submitting to CDash, CPack packages, continuous Linux builds and nightly Linux, macOS and Windows builds that attach their packages to a tagged release. |\n| [[id:081E261C-DF05-4E8A-A75C-2FD8EF39B5EF][Port compass to Windows]] | DONE | 2026-11-18 | 2026-11-18 | Give compass's POSIX-only code (process spawning, memory-mapped files, file locks, directory listing) Windows implementations, so the nightly Windows builds compile, test and package compass with MSVC and clang-cl. |\n| [[id:88BBB6AA-BC95-4C95-AFBF-B8CCE22EFB88][Show build status badges in the readme]] | DONE | 2026-11-18 | 2026-11-18 | Put ORE Studio's badge block at the top of readme.org, adapted to compass, so a reader sees which workflows are red, the CDash dashboard, the latest release and the project's activity. |\n| [[id:D2B95893-E950-4542-8490-949429A95033][Turn warnings into errors on every build]] | STARTED | 2026-11-29 | | Once the Linux, macOS and Windows builds on CDash have shown no warnings for several days, set COMPASS_WARNINGS_AS_ERRORS on by default so a new warning fails the build everywhere. |\n| [[id:92BC3EE7-75EB-4FC1-B37B-A4906CAD6935][Read store objects while Windows replaces them]] | BACKLOG | | | On Windows a reader of a store object can see it missing while a writer replaces it, as compass.store.tests' concurrent-writers test caught once under MSVC; find the cause and make reads of a replaced object always see a whole object. |\n| [[id:CBCD81E9-C210-4150-A201-54CE1434A9A7][Clean up the tests' temporary directories]] | DONE | 2026-11-18 | 2026-11-18 | Give compass one scoped temporary directory in a compass.testing component, as ORE Studio has ores.testing, so a fixture that throws in its constructor or a test process that is killed leaves nothing in /tmp. |\n| [[id:2D1222E9-5C3B-46BC-A3B2-A0B3149A10AF][Submit coverage and memcheck, and document CDash]] | BACKLOG | | | See a Nightly Linux debug build submit coverage and a memcheck run to the Compass dashboard, and write the recipe that shows a developer how to find their build on CDash and submit a local run. |\n| [[id:9404E516-B057-41A4-BA92-A0B67719BB78][Report each Catch2 test to CDash]] | DONE | 2026-11-18 | 2026-11-18 | Register every Catch2 test case as its own CTest test with catch_discover_tests, so CDash shows each test's result and time instead of one entry per suite. |\n| [[id:FCFB1139-0388-4648-8B30-879A0FC6C82E][Generate release notes as ORE Studio does]] | DONE | 2026-11-19 | 2026-11-19 | Port ORE Studio's release-notes pipeline (create, charts, export, commit, draft) to compass: collect the merged PRs, render the sprint's release notes from its stories, export them to Markdown and open a draft GitHub release from a signed tag. |\n| [[id:230FCD4B-EC34-4EDA-8E84-E88129C1F8BC][Publish each package with its checksum]] | DONE | 2026-11-19 | 2026-11-19 | Attach to a release a binary archive per platform with its compass.manifest and a SHA-256 checksum, and make compass --version name the release's tag. |\n| [[id:534ED797-FF80-4BDF-A5A4-37BB1B3DCC6E][Install a release by its tag]] | DONE | 2026-11-19 | 2026-11-19 | Let install_compass.sh download a named release, verify its checksum and install it, and let a consumer pin the release it needs in a file the script reads. |\n| [[id:527B56F3-392D-454C-B72C-75365422655A][Run the release on the oldest distribution]] | DONE | 2026-11-19 | 2026-11-19 | Prove the release binary depends only on the system C and C++ runtimes by running it in a clean container of the oldest supported distribution. |\n| [[id:46B54F1B-257A-4B9D-965B-587108128C55][Cut the first release]] | DONE | 2026-11-19 | 2026-11-19 | Tag v0.0.1, publish its release notes and packages, install it from the release, and tell ORE Studio it can run compass check in CI. |\n| [[id:9F8EB34C-083B-4438-846A-2E2784F80067][Fix the MSVC test failures]] | STARTED | 2026-11-29 | | Make the MSVC build pass every test now each Catch2 case runs as its own process. The four compass.bench store stage cases that crashed are fixed (#119); the Nightly Windows of 2026-11-29 fails five compass.serve cases on MSVC and four on clang-cl, and from 2026-11-24 to 2026-11-28 it failed a compass.db case. |\n| [[id:39E08E05-FFE5-494F-85DA-8D97B7355818][Fix the MSVC nightly's store stage crash]] | DONE | 2026-11-20 | 2026-11-20 | The four compass.bench store stage tests crashed under MSVC release: its optimiser indexed with the whole register a file_range arrived in, upper half included. The bench stages now count rows in size_t. |\n| [[id:5EC18FBE-3335-4593-B904-343849E7BB7B][Retry a Windows read open denied during a replace]] | DONE | 2026-11-20 | 2026-11-20 | The store's concurrent writers test failed in about one Windows run in ten: the reader's open was refused as access denied while a writer replaced the object. Reads now try that error again for about 45 ms. |\n| [[id:0A501D88-A88F-4C45-8628-93BD6C147118][Install a build of main before its release is out]] | DONE | 2026-11-22 | 2026-11-22 | Build the Linux packages on every merge to main and let install_compass.sh --build install a green run's package, marked a pre-release in --version, so environments are unblocked while the release builds. |\n| [[id:BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6][Read the macOS disk image back before converting it]] | DONE | 2026-11-28 | 2026-11-28 | The macOS release nightly failed packaging with hdiutil convert: corrupt image. hdiutil create exits 0 and leaves an unreadable image while the disk is busy, so CPack now runs it through a script that reads the image back and creates it again. |\n\n* Decisions\n\n* Out of scope\n\n- Packaging for distribution package managers (deb, rpm, Homebrew).\n- Wiring the release into ORE Studio's CI; ORE Studio's own story does that.\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "tasks",
+   "decisions",
+   "out-of-scope"
+  ],
+  "links": [
+   {
+    "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "target": {
+     "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+     "anchor": "",
+     "title": "Sprint 1"
+    }
+   },
+   {
+    "written": "id:C83C8A4A-1924-4145-82D2-FD30DEECEC87",
+    "target": {
+     "org_id": "C83C8A4A-1924-4145-82D2-FD30DEECEC87",
+     "anchor": "",
+     "title": "Task: Build and package compass as ORE Studio does"
+    }
+   },
+   {
+    "written": "id:081E261C-DF05-4E8A-A75C-2FD8EF39B5EF",
+    "target": {
+     "org_id": "081E261C-DF05-4E8A-A75C-2FD8EF39B5EF",
+     "anchor": "",
+     "title": "Task: Port compass to Windows"
+    }
+   },
+   {
+    "written": "id:88BBB6AA-BC95-4C95-AFBF-B8CCE22EFB88",
+    "target": {
+     "org_id": "88BBB6AA-BC95-4C95-AFBF-B8CCE22EFB88",
+     "anchor": "",
+     "title": "Task: Show build status badges in the readme"
+    }
+   },
+   {
+    "written": "id:D2B95893-E950-4542-8490-949429A95033",
+    "target": {
+     "org_id": "D2B95893-E950-4542-8490-949429A95033",
+     "anchor": "",
+     "title": "Task: Turn warnings into errors on every build"
+    }
+   },
+   {
+    "written": "id:92BC3EE7-75EB-4FC1-B37B-A4906CAD6935",
+    "target": {
+     "org_id": "92BC3EE7-75EB-4FC1-B37B-A4906CAD6935",
+     "anchor": "",
+     "title": "Task: Read store objects while Windows replaces them"
+    }
+   },
+   {
+    "written": "id:CBCD81E9-C210-4150-A201-54CE1434A9A7",
+    "target": {
+     "org_id": "CBCD81E9-C210-4150-A201-54CE1434A9A7",
+     "anchor": "",
+     "title": "Task: Clean up the tests' temporary directories"
+    }
+   },
+   {
+    "written": "id:2D1222E9-5C3B-46BC-A3B2-A0B3149A10AF",
+    "target": {
+     "org_id": "2D1222E9-5C3B-46BC-A3B2-A0B3149A10AF",
+     "anchor": "",
+     "title": "Task: Submit coverage and memcheck, and document CDash"
+    }
+   },
+   {
+    "written": "id:9404E516-B057-41A4-BA92-A0B67719BB78",
+    "target": {
+     "org_id": "9404E516-B057-41A4-BA92-A0B67719BB78",
+     "anchor": "",
+     "title": "Task: Report each Catch2 test to CDash"
+    }
+   },
+   {
+    "written": "id:FCFB1139-0388-4648-8B30-879A0FC6C82E",
+    "target": {
+     "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+     "anchor": "",
+     "title": "Task: Generate release notes as ORE Studio does"
+    }
+   },
+   {
+    "written": "id:230FCD4B-EC34-4EDA-8E84-E88129C1F8BC",
+    "target": {
+     "org_id": "230FCD4B-EC34-4EDA-8E84-E88129C1F8BC",
+     "anchor": "",
+     "title": "Task: Publish each package with its checksum"
+    }
+   },
+   {
+    "written": "id:534ED797-FF80-4BDF-A5A4-37BB1B3DCC6E",
+    "target": {
+     "org_id": "534ED797-FF80-4BDF-A5A4-37BB1B3DCC6E",
+     "anchor": "",
+     "title": "Task: Install a release by its tag"
+    }
+   },
+   {
+    "written": "id:527B56F3-392D-454C-B72C-75365422655A",
+    "target": {
+     "org_id": "527B56F3-392D-454C-B72C-75365422655A",
+     "anchor": "",
+     "title": "Task: Run the release on the oldest distribution"
+    }
+   },
+   {
+    "written": "id:46B54F1B-257A-4B9D-965B-587108128C55",
+    "target": {
+     "org_id": "46B54F1B-257A-4B9D-965B-587108128C55",
+     "anchor": "",
+     "title": "Task: Cut the first release"
+    }
+   },
+   {
+    "written": "id:9F8EB34C-083B-4438-846A-2E2784F80067",
+    "target": {
+     "org_id": "9F8EB34C-083B-4438-846A-2E2784F80067",
+     "anchor": "",
+     "title": "Task: Fix the MSVC test failures"
+    }
+   },
+   {
+    "written": "id:39E08E05-FFE5-494F-85DA-8D97B7355818",
+    "target": {
+     "org_id": "39E08E05-FFE5-494F-85DA-8D97B7355818",
+     "anchor": "",
+     "title": "Task: Fix the MSVC nightly's store stage crash"
+    }
+   },
+   {
+    "written": "id:5EC18FBE-3335-4593-B904-343849E7BB7B",
+    "target": {
+     "org_id": "5EC18FBE-3335-4593-B904-343849E7BB7B",
+     "anchor": "",
+     "title": "Task: Retry a Windows read open denied during a replace"
+    }
+   },
+   {
+    "written": "id:0A501D88-A88F-4C45-8628-93BD6C147118",
+    "target": {
+     "org_id": "0A501D88-A88F-4C45-8628-93BD6C147118",
+     "anchor": "",
+     "title": "Task: Install a build of main before its release is out"
+    }
+   },
+   {
+    "written": "id:BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6",
+    "target": {
+     "org_id": "BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6",
+     "anchor": "",
+     "title": "Task: Read the macOS disk image back before converting it"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "dependencies",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+    "title": "Story: Clear the valgrind findings",
+    "type": "story",
+    "description": "Make the debug nightly's memcheck report nothing: suppress what is not compass's, with ORE Studio's suppression file and its reasons, and fix the rest.",
+    "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/story.org",
+    "tags": [
+     "valgrind",
+     "memcheck",
+     "ci",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "out-of-scope",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "C83C8A4A-1924-4145-82D2-FD30DEECEC87",
+    "title": "Task: Build and package compass as ORE Studio does",
+    "type": "task",
+    "description": "Port ORE Studio's CI to compass: the CTest dashboard script submitting to CDash, CPack packages, continuous Linux builds and nightly Linux, macOS and Windows builds that attach their packages to a tagged release.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_build_and_package_compass_as_ore_studio_does.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "C83C8A4A-1924-4145-82D2-FD30DEECEC87",
+    "title": "Task: Build and package compass as ORE Studio does",
+    "type": "task",
+    "description": "Port ORE Studio's CI to compass: the CTest dashboard script submitting to CDash, CPack packages, continuous Linux builds and nightly Linux, macOS and Windows builds that attach their packages to a tagged release.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_build_and_package_compass_as_ore_studio_does.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "CBCD81E9-C210-4150-A201-54CE1434A9A7",
+    "title": "Task: Clean up the tests' temporary directories",
+    "type": "task",
+    "description": "Give compass one scoped temporary directory in a compass.testing component, as ORE Studio has ores.testing, so a fixture that throws in its constructor or a test process that is killed leaves nothing in /tmp.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_clean_up_test_temporary_directories.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "CBCD81E9-C210-4150-A201-54CE1434A9A7",
+    "title": "Task: Clean up the tests' temporary directories",
+    "type": "task",
+    "description": "Give compass one scoped temporary directory in a compass.testing component, as ORE Studio has ores.testing, so a fixture that throws in its constructor or a test process that is killed leaves nothing in /tmp.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_clean_up_test_temporary_directories.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "46B54F1B-257A-4B9D-965B-587108128C55",
+    "title": "Task: Cut the first release",
+    "type": "task",
+    "description": "Tag v0.0.1, publish its release notes and packages, install it from the release, and tell ORE Studio it can run compass check in CI.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_cut_the_first_release.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "46B54F1B-257A-4B9D-965B-587108128C55",
+    "title": "Task: Cut the first release",
+    "type": "task",
+    "description": "Tag v0.0.1, publish its release notes and packages, install it from the release, and tell ORE Studio it can run compass check in CI.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_cut_the_first_release.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "39E08E05-FFE5-494F-85DA-8D97B7355818",
+    "title": "Task: Fix the MSVC nightly's store stage crash",
+    "type": "task",
+    "description": "The four compass.bench store stage tests crashed under MSVC release: its optimiser indexed with the whole register a file_range arrived in, upper half included. The bench stages now count rows in size_t.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_fix_the_msvc_nightlys_store_stage_crash.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "39E08E05-FFE5-494F-85DA-8D97B7355818",
+    "title": "Task: Fix the MSVC nightly's store stage crash",
+    "type": "task",
+    "description": "The four compass.bench store stage tests crashed under MSVC release: its optimiser indexed with the whole register a file_range arrived in, upper half included. The bench stages now count rows in size_t.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_fix_the_msvc_nightlys_store_stage_crash.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "9F8EB34C-083B-4438-846A-2E2784F80067",
+    "title": "Task: Fix the MSVC test failures",
+    "type": "task",
+    "description": "Make the MSVC build pass every test now each Catch2 case runs as its own process. The four compass.bench store stage cases that crashed are fixed (#119); the Nightly Windows of 2026-11-29 fails five compass.serve cases on MSVC and four on clang-cl, and from 2026-11-24 to 2026-11-28 it failed a compass.db case.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_fix_the_msvc_test_failures.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "9F8EB34C-083B-4438-846A-2E2784F80067",
+    "title": "Task: Fix the MSVC test failures",
+    "type": "task",
+    "description": "Make the MSVC build pass every test now each Catch2 case runs as its own process. The four compass.bench store stage cases that crashed are fixed (#119); the Nightly Windows of 2026-11-29 fails five compass.serve cases on MSVC and four on clang-cl, and from 2026-11-24 to 2026-11-28 it failed a compass.db case.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_fix_the_msvc_test_failures.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+    "title": "Task: Generate release notes as ORE Studio does",
+    "type": "task",
+    "description": "Port ORE Studio's release-notes pipeline (create, charts, export, commit, draft) to compass: collect the merged PRs, render the sprint's release notes from its stories, export them to Markdown and open a draft GitHub release from a signed tag.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+    "title": "Task: Generate release notes as ORE Studio does",
+    "type": "task",
+    "description": "Port ORE Studio's release-notes pipeline (create, charts, export, commit, draft) to compass: collect the merged PRs, render the sprint's release notes from its stories, export them to Markdown and open a draft GitHub release from a signed tag.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "0A501D88-A88F-4C45-8628-93BD6C147118",
+    "title": "Task: Install a build of main before its release is out",
+    "type": "task",
+    "description": "Build the Linux packages on every merge to main and let install_compass.sh --build install a green run's package, marked a pre-release in --version, so environments are unblocked while the release builds.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_install_a_build_of_main_before_its_release_is_out.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "0A501D88-A88F-4C45-8628-93BD6C147118",
+    "title": "Task: Install a build of main before its release is out",
+    "type": "task",
+    "description": "Build the Linux packages on every merge to main and let install_compass.sh --build install a green run's package, marked a pre-release in --version, so environments are unblocked while the release builds.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_install_a_build_of_main_before_its_release_is_out.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "534ED797-FF80-4BDF-A5A4-37BB1B3DCC6E",
+    "title": "Task: Install a release by its tag",
+    "type": "task",
+    "description": "Let install_compass.sh download a named release, verify its checksum and install it, and let a consumer pin the release it needs in a file the script reads.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_install_a_release_by_its_tag.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "534ED797-FF80-4BDF-A5A4-37BB1B3DCC6E",
+    "title": "Task: Install a release by its tag",
+    "type": "task",
+    "description": "Let install_compass.sh download a named release, verify its checksum and install it, and let a consumer pin the release it needs in a file the script reads.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_install_a_release_by_its_tag.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "081E261C-DF05-4E8A-A75C-2FD8EF39B5EF",
+    "title": "Task: Port compass to Windows",
+    "type": "task",
+    "description": "Give compass's POSIX-only code (process spawning, memory-mapped files, file locks, directory listing) Windows implementations, so the nightly Windows builds compile, test and package compass with MSVC and clang-cl.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_port_compass_to_windows.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "081E261C-DF05-4E8A-A75C-2FD8EF39B5EF",
+    "title": "Task: Port compass to Windows",
+    "type": "task",
+    "description": "Give compass's POSIX-only code (process spawning, memory-mapped files, file locks, directory listing) Windows implementations, so the nightly Windows builds compile, test and package compass with MSVC and clang-cl.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_port_compass_to_windows.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "230FCD4B-EC34-4EDA-8E84-E88129C1F8BC",
+    "title": "Task: Publish each package with its checksum",
+    "type": "task",
+    "description": "Attach to a release a binary archive per platform with its compass.manifest and a SHA-256 checksum, and make compass --version name the release's tag.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_publish_each_package_with_its_checksum.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "230FCD4B-EC34-4EDA-8E84-E88129C1F8BC",
+    "title": "Task: Publish each package with its checksum",
+    "type": "task",
+    "description": "Attach to a release a binary archive per platform with its compass.manifest and a SHA-256 checksum, and make compass --version name the release's tag.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_publish_each_package_with_its_checksum.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "92BC3EE7-75EB-4FC1-B37B-A4906CAD6935",
+    "title": "Task: Read store objects while Windows replaces them",
+    "type": "task",
+    "description": "On Windows a reader of a store object can see it missing while a writer replaces it, as compass.store.tests' concurrent-writers test caught once under MSVC; find the cause and make reads of a replaced object always see a whole object.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_read_store_objects_while_windows_replaces_them.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "92BC3EE7-75EB-4FC1-B37B-A4906CAD6935",
+    "title": "Task: Read store objects while Windows replaces them",
+    "type": "task",
+    "description": "On Windows a reader of a store object can see it missing while a writer replaces it, as compass.store.tests' concurrent-writers test caught once under MSVC; find the cause and make reads of a replaced object always see a whole object.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_read_store_objects_while_windows_replaces_them.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6",
+    "title": "Task: Read the macOS disk image back before converting it",
+    "type": "task",
+    "description": "The macOS release nightly failed packaging with hdiutil convert: corrupt image. hdiutil create exits 0 and leaves an unreadable image while the disk is busy, so CPack now runs it through a script that reads the image back and creates it again.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_read_the_macos_disk_image_back_before_converting_it.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6",
+    "title": "Task: Read the macOS disk image back before converting it",
+    "type": "task",
+    "description": "The macOS release nightly failed packaging with hdiutil convert: corrupt image. hdiutil create exits 0 and leaves an unreadable image while the disk is busy, so CPack now runs it through a script that reads the image back and creates it again.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_read_the_macos_disk_image_back_before_converting_it.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "9404E516-B057-41A4-BA92-A0B67719BB78",
+    "title": "Task: Report each Catch2 test to CDash",
+    "type": "task",
+    "description": "Register every Catch2 test case as its own CTest test with catch_discover_tests, so CDash shows each test's result and time instead of one entry per suite.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_report_each_catch2_test_to_cdash.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "9404E516-B057-41A4-BA92-A0B67719BB78",
+    "title": "Task: Report each Catch2 test to CDash",
+    "type": "task",
+    "description": "Register every Catch2 test case as its own CTest test with catch_discover_tests, so CDash shows each test's result and time instead of one entry per suite.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_report_each_catch2_test_to_cdash.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "5EC18FBE-3335-4593-B904-343849E7BB7B",
+    "title": "Task: Retry a Windows read open denied during a replace",
+    "type": "task",
+    "description": "The store's concurrent writers test failed in about one Windows run in ten: the reader's open was refused as access denied while a writer replaced the object. Reads now try that error again for about 45 ms.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_retry_a_windows_read_open_denied_during_a_replace.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "5EC18FBE-3335-4593-B904-343849E7BB7B",
+    "title": "Task: Retry a Windows read open denied during a replace",
+    "type": "task",
+    "description": "The store's concurrent writers test failed in about one Windows run in ten: the reader's open was refused as access denied while a writer replaced the object. Reads now try that error again for about 45 ms.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_retry_a_windows_read_open_denied_during_a_replace.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "527B56F3-392D-454C-B72C-75365422655A",
+    "title": "Task: Run the release on the oldest distribution",
+    "type": "task",
+    "description": "Prove the release binary depends only on the system C and C++ runtimes by running it in a clean container of the oldest supported distribution.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_run_the_release_on_the_oldest_distribution.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "527B56F3-392D-454C-B72C-75365422655A",
+    "title": "Task: Run the release on the oldest distribution",
+    "type": "task",
+    "description": "Prove the release binary depends only on the system C and C++ runtimes by running it in a clean container of the oldest supported distribution.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_run_the_release_on_the_oldest_distribution.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-19"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "88BBB6AA-BC95-4C95-AFBF-B8CCE22EFB88",
+    "title": "Task: Show build status badges in the readme",
+    "type": "task",
+    "description": "Put ORE Studio's badge block at the top of readme.org, adapted to compass, so a reader sees at a glance which workflows are red, the CDash dashboard, the latest release and the project's activity.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_show_build_status_badges_in_the_readme.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "88BBB6AA-BC95-4C95-AFBF-B8CCE22EFB88",
+    "title": "Task: Show build status badges in the readme",
+    "type": "task",
+    "description": "Put ORE Studio's badge block at the top of readme.org, adapted to compass, so a reader sees at a glance which workflows are red, the CDash dashboard, the latest release and the project's activity.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_show_build_status_badges_in_the_readme.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "2D1222E9-5C3B-46BC-A3B2-A0B3149A10AF",
+    "title": "Task: Submit coverage and memcheck, and document CDash",
+    "type": "task",
+    "description": "See a Nightly Linux debug build submit coverage and a memcheck run to the Compass dashboard, and write the recipe that shows a developer how to find their build on CDash and submit a local run.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_submit_coverage_and_memcheck_and_document_cdash.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "2D1222E9-5C3B-46BC-A3B2-A0B3149A10AF",
+    "title": "Task: Submit coverage and memcheck, and document CDash",
+    "type": "task",
+    "description": "See a Nightly Linux debug build submit coverage and a memcheck run to the Compass dashboard, and write the recipe that shows a developer how to find their build on CDash and submit a local run.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_submit_coverage_and_memcheck_and_document_cdash.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "D2B95893-E950-4542-8490-949429A95033",
+    "title": "Task: Turn warnings into errors on every build",
+    "type": "task",
+    "description": "Once the Linux, macOS and Windows builds on CDash have shown no warnings for several days, set COMPASS_WARNINGS_AS_ERRORS on by default so a new warning fails the build everywhere.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_turn_warnings_into_errors_on_every_build.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "D2B95893-E950-4542-8490-949429A95033",
+    "title": "Task: Turn warnings into errors on every build",
+    "type": "task",
+    "description": "Once the Linux, macOS and Windows builds on CDash have shown no warnings for several days, set COMPASS_WARNINGS_AS_ERRORS on by default so a new warning fails the build everywhere.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_turn_warnings_into_errors_on_every_build.org",
+    "tags": [
+     "publish_installable_binaries",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Publish installable binaries"
+  },
+  {
+   "document": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "title": "Sprint 1",
+    "type": "sprint",
+    "description": "Sprint 1 -- establish the project shape, measure ORE Studio's codegen and gates, and hold the Version 0 stories.",
+    "path": "doc/agile/versions/v0/sprint_01/sprint.org",
+    "tags": [
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "stories-product",
+   "text": "Publish installable binaries"
+  }
+ ]
+}

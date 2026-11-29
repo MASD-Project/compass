@@ -1,0 +1,68 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "C26B61E8-1CA7-4241-B1D9-D4D95B7DDB01",
+   "title": "Deploying skills runs Emacs only — run it directly, not C++ compilation",
+   "type": "memory",
+   "description": "compass build --direct skills runs Emacs in batch mode only; Claude can invoke it directly without deferring to the user.",
+   "path": "doc/llm/memory/deploy_skills_runs_directly.org",
+   "tags": [
+    "llm",
+    "memory",
+    "feedback"
+   ],
+   "updated": "2026-05-22"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: C26B61E8-1CA7-4241-B1D9-D4D95B7DDB01\n:END:\n#+title: Deploying skills runs Emacs only — run it directly, not C++ compilation\n#+description: compass build --direct skills runs Emacs in batch mode only; Claude can invoke it directly without deferring to the user.\n#+type: memory\n#+memory_subtype: feedback\n#+level: cross\n#+filetags: :llm:memory:feedback:\n#+created: 2026-05-22\n#+updated: 2026-05-22\n\n=compass build --direct skills= only invokes Emacs in batch mode via\n[[proj:projects/ores.lisp/src/ores-build-skills.el][=projects/ores.lisp/src/ores-build-skills.el=]]; it performs no C++\ncompilation and needs no cmake/vcpkg. Claude can run it directly without\nasking the user.\n\n*Why:* Session on 2026-05-22 incorrectly deferred the command to the user by\napplying build-parallelism concerns (=-j $(nproc)= crash risk, build\nwrapper) to a target that does not compile anything. The user corrected this\nand requested the rule be made explicit.\n\n*How to apply:* When the user asks to regenerate or redeploy skills, run:\n\n#+begin_src sh\n./compass.sh build --direct skills\n#+end_src\n\nfrom the project root. Do not ask the user to run it. =--direct= calls\nEmacs directly (no cmake/vcpkg), so it also works in a light environment;\nthe =-j= caps only apply to C++ compilation targets. The equivalent\n=deploy_skills= CMake target works too in a full environment.\n",
+  "anchors": [],
+  "links": [
+   {
+    "written": "proj:projects/ores.lisp/src/ores-build-skills.el",
+    "target": null
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+    "title": "Rule table",
+    "type": "knowledge",
+    "description": "Every rule compass checks, with its codec, what it enforces and the memories and documents that state it in prose, and the memories no rule enforces.",
+    "path": "doc/knowledge/compass/rule_table.org",
+    "tags": [
+     "compass",
+     "rules",
+     "gates",
+     "memory",
+     "knowledge"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "detail-unenforced-memories",
+   "text": "Deploying skills runs Emacs only — run it directly, not C++ compilation"
+  },
+  {
+   "document": {
+    "org_id": "DC0BBA22-9D4F-4FDD-B011-E30B02B4B82F",
+    "title": "Project memory",
+    "type": "knowledge",
+    "description": "Persistent project-scope memories for LLM sessions. One memory per file under doc/llm/memory/. Read at session start; appended to over time.",
+    "path": "doc/llm/memory/memory.org",
+    "tags": [
+     "llm",
+     "memory",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-09-17"
+   },
+   "anchor": "catalogue-feedback",
+   "text": "Deploying skills runs Emacs only — run it directly"
+  }
+ ]
+}

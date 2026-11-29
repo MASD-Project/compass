@@ -1,0 +1,16 @@
+{
+  "name": "shell-and-reader-uniorg",
+  "private": true,
+  "description": "The packages bundled into uniorg.js, the same versions @ores/org uses at ORE Studio's main.",
+  "type": "module",
+  "dependencies": {
+    "rehype-sanitize": "6.0.0",
+    "rehype-stringify": "10.0.1",
+    "unified": "11.0.5",
+    "uniorg-parse": "3.2.2",
+    "uniorg-rehype": "2.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
