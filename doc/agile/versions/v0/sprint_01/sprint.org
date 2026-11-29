@@ -26,7 +26,7 @@ Know what we build and what we must beat: the repository shape, and measured bas
 | Start          | 2026-10-27                                             |
 | End (expected) |                                                        |
 | Release Notes  | Added at end of sprint.                                |
-| Now            | Seven stories in flight: Serve the documents (every task done), Own the MASD meta model (the MASD copy in progress), Catch the errors LLMs introduce (LLM error checks in progress in another pull request), Keep MSVC within its template limits (MSVC limit reports in progress in another pull request), Publish installable binaries, Let projects define their own checks and Measure the baseline. |
+| Now            | Eight stories in flight: Surface the open blame reports (the blames command in review), Serve the documents (every task done), Own the MASD meta model (the MASD copy in progress), Catch the errors LLMs introduce (LLM error checks in progress in another pull request), Keep MSVC within its template limits (MSVC limit reports in progress in another pull request), Publish installable binaries, Let projects define their own checks and Measure the baseline. |
 | Waiting on     | ORE Studio, which has to adopt the document service before Serve the documents closes. |
 | Next           | Land the MASD meta model copy, the LLM error checks and the MSVC limit reports; fix the MSVC test failures; move the data ORE Studio's tools share into check documents. |
 | Last touched   | 2026-11-29 |
@@ -73,6 +73,7 @@ Know what we build and what we must beat: the repository shape, and measured bas
 | [[id:41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9][Trace a break to its cause]] | DONE | 2026-11-21 | 2026-11-21 | Every commit and pull request states its story, task and environment, and compass traces a finding on main to the commit, pull request and environment that likely caused it. |
 | [[id:67224021-6300-4FEE-BA62-518F2FEB22AB][Move the skill levels to the project]] | BACKLOG | | | The level of each skill becomes the project's data in a check document, compass stamps it and reports the slices, and ORE Studio's apply_skill_levels.py goes. |
 | [[id:F9ED1184-6A62-4B08-A2F7-D109E2C28605][Gate the knowledge titles]] | DONE | 2026-11-22 | 2026-11-22 | A check codec holds every knowledge page's title to a noun phrase and its file name to the title in snake case, from words a project's check document lists. |
+| [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] | STARTED | 2026-11-29 | | Show every environment the blame reports still open on main, its own first, when it lists them, after it merges or rebases main and when it runs a gate, from the report types a project names in its configuration. |
 
 * Release Notes
 
