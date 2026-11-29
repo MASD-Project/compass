@@ -18,7 +18,7 @@ memories no rule cites are the candidates for the next checks.
 
 * Detail
 
-218 rules, 44 of which cite a memory or a document that states them. Of the 61 memories of this repository, 58 are cited by no rule.
+221 rules, 44 of which cite a memory or a document that states them. Of the 61 memories of this repository, 58 are cited by no rule.
 
 ** Rules
 
