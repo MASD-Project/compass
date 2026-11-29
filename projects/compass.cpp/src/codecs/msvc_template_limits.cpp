@@ -27,7 +27,9 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <stdexcept>
 #include <system_error>
+#include <utility>
 #include <vector>
 #include "compass.codec/types/corpus_view.hpp"
 #include "compass.cpp/ops/column_chains.hpp"
@@ -61,7 +63,10 @@ constexpr std::array<ct::option, 6> options{{
     {"widest", "600", "The longest chain MSVC compiled alone; it ran out "
         "of heap on 1,000 and 1,025 and stopped with C1202 on 1,026."},
     {"batch", "16", "The sources of a unity unit, ORE Studio's "
-        "ORES_UNITY_BUILD_BATCH_SIZE; 0 compiles each source alone."},
+        "ORES_UNITY_BUILD_BATCH_SIZE; 0 compiles each source alone, as "
+        "ORE Studio's ORES_UNITY_BUILD=OFF does, not as CMake's "
+        "UNITY_BUILD_BATCH_SIZE of 0, which puts every source in one "
+        "unit."},
     {"lists", "component_files.cmake", "The name of a target's source "
         "list, under projects/: a set(files ...) of paths relative to it."},
     {"exclusions", "cmake/unity_exclusions.cmake", "The sources kept out "
@@ -74,7 +79,13 @@ struct header {
     std::vector<ops::column_chain> chains;
 };
 
+/**
+ * @brief A translation unit: @p where says which, in words that stay the
+ * same when unrelated sources join its target, and @p name which, by its
+ * position and its first and last sources.
+ */
 struct unit {
+    std::string where;
     std::string name;
     std::vector<std::string> sources;
 };
@@ -91,42 +102,145 @@ bool is_source(std::string_view p) {
     return p.ends_with(".cpp") || p.ends_with(".cc") || p.ends_with(".cxx");
 }
 
+/**
+ * @brief @p text with each CMake line comment blanked, so that a ) or a
+ * quote in a comment is not read as CMake's.
+ */
+std::string uncommented(std::string_view text) {
+    std::string out(text);
+    bool quoted = false;
+    for (std::size_t i = 0; i < out.size(); ++i) {
+        if (quoted && out[i] == '\\')
+            ++i;
+        else if (out[i] == '"')
+            quoted = !quoted;
+        else if (!quoted && out[i] == '#') {
+            for (; i < out.size() && out[i] != '\n'; ++i)
+                out[i] = ' ';
+        }
+    }
+    return out;
+}
+
+/**
+ * @brief The quoted entries of the set(files ...) of @p text, comments
+ * blanked, in order.
+ */
+std::vector<std::string> entries_of(std::string_view text) {
+    std::vector<std::string> out;
+    constexpr std::string_view open = "set(files";
+    auto at = text.find(open);
+    if (at == std::string_view::npos)
+        return out;
+    for (at += open.size(); at < text.size() && text[at] != ')'; ++at) {
+        if (text[at] != '"')
+            continue;
+        const auto close = text.find('"', at + 1);
+        if (close == std::string_view::npos)
+            break;
+        out.emplace_back(text.substr(at + 1, close - at - 1));
+        at = close;
+    }
+    return out;
+}
+
+/**
+ * @brief A target that compiles sources of a list: the variable it takes
+ * them from and the entries left after that variable's list(FILTER)s.
+ */
+struct target {
+    std::string variable;
+    std::vector<std::string> entries;
+};
+
+/**
+ * @brief The targets the CMakeLists.txt @p lists, comments blanked, builds
+ * from @p entries, the list's files: each add_library or add_executable
+ * whose sources are ${files}, or a variable set to ${files}, filtered by
+ * that variable's list(FILTER ... INCLUDE|EXCLUDE REGEX ...) in order, as
+ * CMake filters it. A pattern PCRE2 does not compile filters nothing. With
+ * no CMakeLists.txt, the list is one target.
+ */
+std::vector<target> targets_of(std::optional<std::string_view> lists,
+    const std::vector<std::string>& entries) {
+    if (!lists)
+        return {{"files", entries}};
+    static const pt::regex added(R"re(\badd_(?:library|executable)\(\s*)re"
+        R"re([^\s)]+\s+(?:(?:STATIC|SHARED|MODULE|OBJECT|WIN32|)re"
+        R"re(MACOSX_BUNDLE|EXCLUDE_FROM_ALL)\s+)*\$\{(\w+)\})re");
+    static const pt::regex copied(
+        R"re(\bset\(\s*(\w+)\s+\$\{files\}\s*\))re");
+    static const pt::regex filter(R"re(\blist\(\s*FILTER\s+(\w+)\s+)re"
+        R"re((INCLUDE|EXCLUDE)\s+REGEX\s+"([^"]*)"\s*\))re");
+    std::set<std::string, std::less<>> of_files{"files"};
+    for (const auto& m : copied.find_all(*lists))
+        of_files.emplace(m.group(1));
+    std::vector<target> out;
+    for (const auto& m : added.find_all(*lists)) {
+        const auto variable = m.group(1);
+        if (!of_files.contains(variable) ||
+            std::ranges::any_of(out, [&](const target& t) {
+                return t.variable == variable; }))
+            continue;
+        target t{std::string(variable), entries};
+        for (const auto& f : filter.find_all(*lists)) {
+            if (f.group(1) != variable)
+                continue;
+            std::optional<pt::regex> pattern;
+            try {
+                pattern.emplace(f.group(3));
+            } catch (const std::invalid_argument&) {
+                continue;
+            }
+            const bool keep = f.group(2) == "INCLUDE";
+            std::erase_if(t.entries, [&](const std::string& e) {
+                return pattern->search(e).has_value() != keep; });
+        }
+        out.push_back(std::move(t));
+    }
+    return out;
+}
+
 std::vector<unit> units_of(const ct::corpus_view& v, std::uint32_t batch) {
     static const pt::regex excluded(
         R"re("\$\{CMAKE_SOURCE_DIR\}/([^"]+)")re");
-    static const pt::regex entry(R"re("([^"]+)")re");
     std::set<std::string, std::less<>> alone;
     if (const auto text = v.read_file(v.option("exclusions"))) {
-        for (const auto& m : excluded.find_all(*text))
+        for (const auto& m : excluded.find_all(uncommented(*text)))
             alone.emplace(m.group(1));
     }
     std::vector<unit> out;
     const auto list_name = "/" + std::string(v.option("lists"));
     for (const auto list : v.list_files("projects/", list_name)) {
-        const auto text = v.read_file(list).value_or("");
-        const auto open = text.find("set(files");
-        if (open == std::string::npos)
-            continue;
-        const auto close = text.find(')', open);
         const auto dir = std::string(ops::parent_of(list));
-        std::vector<std::string> unity;
-        for (const auto& m : entry.find_all(
-                 std::string_view(text).substr(open, close - open))) {
-            auto path = dir + "/" + std::string(m.group(1));
-            if (!is_source(path))
-                continue;
-            if (batch == 0 || alone.contains(path))
-                out.push_back({path + ", compiled alone", {path}});
-            else
-                unity.push_back(std::move(path));
-        }
-        for (std::size_t i = 0; i < unity.size(); i += batch) {
-            const auto end = std::min(unity.size(), i + batch);
-            unit u{"unity unit " + std::to_string(i / batch) + " of " + dir +
-                    " (" + std::string(ops::stem_of(unity[i])) + " to " +
-                    std::string(ops::stem_of(unity[end - 1])) + ")",
-                {unity.begin() + i, unity.begin() + end}};
-            out.push_back(std::move(u));
+        const auto lists = v.read_file(dir + "/CMakeLists.txt");
+        const auto cmake = lists ? std::optional(uncommented(*lists))
+                                 : std::nullopt;
+        const auto entries = entries_of(
+            uncommented(v.read_file(list).value_or("")));
+        for (const auto& t : targets_of(cmake, entries)) {
+            const auto label = t.variable == "files" ? dir
+                : "the " + t.variable + " of " + dir;
+            std::vector<std::string> unity;
+            for (const auto& e : t.entries) {
+                auto path = dir + "/" + e;
+                if (!is_source(path))
+                    continue;
+                if (batch == 0 || alone.contains(path)) {
+                    const auto name = path + ", compiled alone";
+                    out.push_back({name, name, {path}});
+                } else
+                    unity.push_back(std::move(path));
+            }
+            for (std::size_t i = 0; i < unity.size(); i += batch) {
+                const auto end = std::min(unity.size(), i + batch);
+                out.push_back({"a unity unit of " + label,
+                    "unity unit " + std::to_string(i / batch) + " of " +
+                        label + " (" + std::string(ops::stem_of(unity[i])) +
+                        " to " + std::string(ops::stem_of(unity[end - 1])) +
+                        ")",
+                    {unity.begin() + i, unity.begin() + end}});
+            }
         }
     }
     return out;
@@ -211,13 +325,14 @@ void run(const ct::corpus_view& v, ct::diagnostic_table& out) {
         return;
     }
     includes graph(v);
-    std::set<std::string, std::less<>> reported;
+    std::set<std::pair<std::string, std::uint32_t>, std::less<>> wide;
     for (const auto& u : units_of(v, *batch)) {
         std::uint64_t applied = 0;
         bool failed = false;
         for (const auto& path : order_of(u, graph)) {
             for (const auto& chain : graph.of(path).chains) {
-                if (chain.size() > *widest && reported.insert(path).second)
+                if (chain.size() > *widest &&
+                    wide.emplace(path, chain[0]).second)
                     ops::report(out, path, chain[*widest], 1,
                         "this column list chains " +
                         std::to_string(chain.size()) + " bindings, past the " +
@@ -234,16 +349,16 @@ void run(const ct::corpus_view& v, ct::diagnostic_table& out) {
                     // one whose operator| it stops on, in every probe.
                     if (chain.size() <= *widest)
                         ops::report(out, path, chain[i < 2 ? 0 : i - 2], 0,
-                            "MSVC stops with C1202 here in " + u.name +
-                            ", on the unit's " + std::to_string(applied) +
-                            "th column binding, the " + std::to_string(i + 1) +
-                            "th of this chain: the first that is the " +
-                            std::to_string(*budget) + "th of its unit or "
-                            "later and the " + std::to_string(*length) +
-                            "th of its chain or later",
+                            "MSVC stops with C1202 on this column list in " +
+                            u.where + ", at the first binding that is "
+                            "binding " + std::to_string(*budget) + " of the "
+                            "unit or later and binding " +
+                            std::to_string(*length) + " of its chain or later",
                             "build the column lists in one call, with "
-                            "make_columns, or move sources out of the "
-                            "unit");
+                            "make_columns, or move sources out of the unit: " +
+                            u.name + " reaches binding " +
+                            std::to_string(i + 1) + " of this chain as its "
+                            "binding " + std::to_string(applied));
                 }
             }
         }

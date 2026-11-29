@@ -19,14 +19,19 @@
  */
 #include "compass.cpp/codecs/msvc_template_limits.hpp"
 
+#include <algorithm>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include "test_checkout.hpp"
 
 namespace {
 
 using namespace compass::cpp;
+namespace ct = compass::codec::types;
 using tests::files;
 using place = std::pair<std::string, std::uint32_t>;
 using places = std::vector<place>;
@@ -77,6 +82,35 @@ files target(const std::vector<std::vector<std::size_t>>& sources,
     return out;
 }
 
+/**
+ * @brief The codec with each option of @p values defaulting to its value.
+ */
+ct::descriptor with(
+    const std::vector<std::pair<std::string_view, std::string_view>>& values) {
+    using options = std::array<ct::option, 6>;
+    static std::vector<std::unique_ptr<options>> kept;
+    auto d = codecs::msvc_template_limits;
+    auto& o = *kept.emplace_back(std::make_unique<options>());
+    std::ranges::copy(d.options, o.begin());
+    for (const auto& [name, value] : values) {
+        std::ranges::find(o, name, &ct::option::key)->default_value = value;
+    }
+    d.options = o;
+    return d;
+}
+
+/**
+ * @brief The path and message of each of @p findings, which a ratchet
+ * compares with the rule.
+ */
+std::vector<std::pair<std::string, std::string>> identities(
+    const std::vector<tests::finding>& findings) {
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const auto& [path, line, message] : findings)
+        out.emplace_back(path, message);
+    return out;
+}
+
 std::vector<std::size_t> repeat(std::size_t count, std::size_t width) {
     return std::vector<std::size_t>(count, width);
 }
@@ -95,10 +129,12 @@ TEST_CASE("a unit fails at the first binding of a long chain once it has "
         target({then(repeat(100, 10), 26)}));
     CHECK(tests::places(fails.findings) == places{{inc + "e100.hpp", 27}});
     REQUIRE(fails.findings.size() == 1);
-    CHECK(std::get<2>(fails.findings[0]).starts_with(
-        "MSVC stops with C1202 here in unity unit 0 of "
-        "projects/ores.x/core/src (s0 to s0), on the unit's 1026th column "
-        "binding, the 26th of this chain"));
+    CHECK(std::get<2>(fails.findings[0]) == "MSVC stops with C1202 on this "
+        "column list in a unity unit of projects/ores.x/core/src, at the "
+        "first binding that is binding 1026 of the unit or later and binding "
+        "18 of its chain or later");
+    CHECK(fails.fixes[0].ends_with("unity unit 0 of projects/ores.x/core/src "
+        "(s0 to s0) reaches binding 26 of this chain as its binding 1026"));
 
     const auto compiles = tests::run(codecs::msvc_template_limits,
         target({then(repeat(100, 10), 25)}));
@@ -132,8 +168,8 @@ TEST_CASE("the budget is per unity unit of 16 sources, and a source the "
     CHECK(tests::places(r.findings) == places{
         {inc + "e51.hpp", 19}, {inc + "e115.hpp", 19}});
     REQUIRE(r.findings.size() == 2);
-    CHECK(std::get<2>(r.findings[1]).contains(
-        " in unity unit 1 of projects/ores.x/core/src (s16 to s16), "));
+    CHECK(r.fixes[1].contains(
+        ": unity unit 1 of projects/ores.x/core/src (s16 to s16) reaches "));
 
     t["cmake/unity_exclusions.cmake"] = "set_source_files_properties(\n"
         "    \"${CMAKE_SOURCE_DIR}/" + src + "s12.cpp\"\n"
@@ -141,8 +177,8 @@ TEST_CASE("the budget is per unity unit of 16 sources, and a source the "
     const auto excluded = tests::run(codecs::msvc_template_limits, t);
     CHECK(tests::places(excluded.findings) == places{{inc + "e55.hpp", 19}});
     REQUIRE(excluded.findings.size() == 1);
-    CHECK(std::get<2>(excluded.findings[0]).contains(
-        " in unity unit 0 of projects/ores.x/core/src (s0 to s16), "));
+    CHECK(excluded.fixes[0].contains(
+        ": unity unit 0 of projects/ores.x/core/src (s0 to s16) reaches "));
 }
 
 TEST_CASE("a header two sources include counts once, where the first "
@@ -178,4 +214,97 @@ TEST_CASE("bindings in a comment or an excluded branch do not count",
     auto& last = t[inc + "e100.hpp"];
     last = "#if 0\n" + last + "#endif\n/*\n" + entity(26) + "*/\n";
     CHECK(tests::run(codecs::msvc_template_limits, t).findings.empty());
+}
+
+TEST_CASE("a source added earlier in the list moves the unit's count, not "
+    "what its finding says", "[codecs][msvc_template_limits]") {
+    const auto before = target({then(repeat(100, 10), 26)});
+    auto after = before;
+    after[inc + "z.hpp"] = entity(3) + entity(3).substr(13);
+    after[src + "a.cpp"] = "#include \"ores.x.core/z.hpp\"\n";
+    auto& list = after[src + "component_files.cmake"];
+    list.insert(list.find('\n') + 1, "    \"a.cpp\"\n");
+    const auto first = tests::run(codecs::msvc_template_limits, before);
+    const auto second = tests::run(codecs::msvc_template_limits, after);
+    REQUIRE(first.findings.size() == 1);
+    CHECK(identities(second.findings) == identities(first.findings));
+    CHECK(tests::places(second.findings) == places{{inc + "e100.hpp", 21}});
+    CHECK(second.fixes[0].ends_with("unity unit 0 of projects/ores.x/core/src "
+        "(a to s0) reaches binding 20 of this chain as its binding 1026"));
+}
+
+TEST_CASE("a ) in a comment of the list does not end it",
+    "[codecs][msvc_template_limits]") {
+    auto t = target({repeat(51, 20), repeat(1, 20)});
+    auto& list = t[src + "component_files.cmake"];
+    list.insert(list.find('\n') + 1, "    # in list order (see the unity "
+        "build)\n");
+    CHECK(tests::places(tests::run(codecs::msvc_template_limits,
+        t).findings) == places{{inc + "e51.hpp", 19}});
+}
+
+TEST_CASE("a target's units are the sources its list(FILTER) keeps, as "
+    "ORE Studio's services keep main.cpp out of the library",
+    "[codecs][msvc_template_limits]") {
+    files t{{"projects/ores.database/include/ores.database/columns.hpp",
+        "#pragma once\n"}};
+    std::string list = "set(files\n";
+    for (const std::string s : {"a", "b", "c", "main", "d", "e", "f", "g",
+             "h"}) {
+        list += "    \"" + s + ".cpp\"\n";
+        t[inc + s + ".hpp"] = entity(1);
+        t[src + s + ".cpp"] = "#include \"ores.x.core/" + s + ".hpp\"\n";
+    }
+    t[src + "component_files.cmake"] = list + ")\n";
+    const auto one_each = with({{"budget", "1"}, {"length", "1"},
+        {"batch", "4"}});
+    const auto unfiltered = tests::run(one_each, t);
+    CHECK(tests::places(unfiltered.findings) == places{
+        {inc + "a.hpp", 4}, {inc + "d.hpp", 4}, {inc + "h.hpp", 4}});
+
+    t[src + "CMakeLists.txt"] = "include(component_files.cmake)\n"
+        "set(lib_files ${files})\n"
+        "list(FILTER lib_files EXCLUDE REGEX \"main.cpp\")\n"
+        "add_library(${lib_target_name} ${lib_files})\n"
+        "# add_library(${other} ${files})\n"
+        "set(exe_files ${files})\n"
+        "list(FILTER exe_files INCLUDE REGEX \"main.cpp\")\n"
+        "add_executable(${exe_target_name} ${exe_files})\n";
+    const auto r = tests::run(one_each, t);
+    CHECK(tests::places(r.findings) == places{
+        {inc + "a.hpp", 4}, {inc + "e.hpp", 4}, {inc + "main.hpp", 4}});
+    REQUIRE(r.fixes.size() == 3);
+    CHECK(r.fixes[0].contains(": unity unit 0 of the lib_files of " +
+        src.substr(0, src.size() - 1) + " (a to d) "));
+    CHECK(r.fixes[1].contains(": unity unit 1 of the lib_files of " +
+        src.substr(0, src.size() - 1) + " (e to h) "));
+    CHECK(r.fixes[2].contains(": unity unit 0 of the exe_files of " +
+        src.substr(0, src.size() - 1) + " (main to main) "));
+    CHECK(std::get<2>(r.findings[0]).contains(
+        " in a unity unit of the lib_files of projects/ores.x/core/src, "));
+}
+
+TEST_CASE("a unit that fails on its chain's first or second binding is "
+    "reported on the chain's first", "[codecs][msvc_template_limits]") {
+    CHECK(tests::places(tests::run(with({{"budget", "2"}, {"length", "1"}}),
+        target({{1, 5}})).findings) == places{{inc + "e1.hpp", 4}});
+    CHECK(tests::places(tests::run(with({{"budget", "2"}, {"length", "2"}}),
+        target({{1, 5}})).findings) == places{{inc + "e1.hpp", 4}});
+    CHECK(tests::places(tests::run(with({{"budget", "2"}, {"length", "3"}}),
+        target({{1, 5}})).findings) == places{{inc + "e1.hpp", 4}});
+}
+
+TEST_CASE("every chain of a header past the widest is reported",
+    "[codecs][msvc_template_limits]") {
+    auto t = target({{601}});
+    t[inc + "e0.hpp"] += entity(602).substr(13);
+    CHECK(tests::places(tests::run(codecs::msvc_template_limits,
+        t).findings) == places{{inc + "e0.hpp", 604}, {inc + "e0.hpp", 1208}});
+}
+
+TEST_CASE("an option that is not a whole number is reported and nothing "
+    "else is", "[codecs][msvc_template_limits]") {
+    const auto r = tests::run(with({{"batch", "sixteen"}}),
+        target({then(repeat(100, 10), 26)}));
+    CHECK(tests::places(r.findings) == places{{".compass.org", 0}});
 }

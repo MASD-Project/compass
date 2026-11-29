@@ -30,9 +30,14 @@ namespace compass::cpp::codecs {
  * flags.
  *
  * The units are the ones CMake builds from each target's source list, a
- * component_files.cmake under projects/: its sources in list order, batch
- * to a unity unit, and each source cmake/unity_exclusions.cmake keeps out
- * of the unity build compiled alone. A unit includes its sources in order
+ * component_files.cmake under projects/. A target is an add_library or
+ * add_executable of the CMakeLists.txt beside the list whose sources are
+ * the list's, or a copy of it its list(FILTER ... REGEX) calls filter, as
+ * ORE Studio's services keep main.cpp out of their library; with no
+ * CMakeLists.txt the list is one target. A target's sources, in list
+ * order, batch to a unity unit, and each source
+ * cmake/unity_exclusions.cmake keeps out of the unity build is compiled
+ * alone. A unit includes its sources in order
  * and every header they reach through a quoted or angled include that
  * names a file of the checkout, by the includer's directory or by its path
  * below an include directory, each header once and after the headers it
@@ -41,8 +46,12 @@ namespace compass::cpp::codecs {
  * the length-th of its chain or later. Rule unit_over_budget: a unit
  * reaches that binding, reported on the line MSVC names, two bindings
  * before it. Rule struct_over_budget: one chain is longer than the widest
- * MSVC compiled alone, 600; it ran out of heap on 1,000. It is reported
- * once, on the chain, and a unit that stops in it is not reported again.
+ * MSVC compiled alone, 600; it ran out of heap on 1,000. Each such chain
+ * is reported once, and a unit that stops in it is not reported again.
+ *
+ * A finding's message names the target, never the unit's position, its
+ * sources or the binding's count, so that a source added to the list
+ * does not change it; its fix names them.
  */
 extern const compass::codec::types::descriptor msvc_template_limits;
 
