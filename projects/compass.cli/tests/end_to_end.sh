@@ -128,11 +128,12 @@ git -c user.name=e2e -c user.email=e2e@localhost commit -q -m first ||
     fail "git commit failed"
 git checkout -q -b hooked || fail "git checkout failed"
 for _ in $(seq 100); do
-    grep -q 'no database is configured' .git/compass-sync.log 2>/dev/null &&
-        break
+    grep -q 'no database is configured' \
+        .git/compass-sync-post-checkout.log 2>/dev/null && break
     sleep 0.1
 done
 [ -e "$root/old/ran" ] && fail "the hook ran the older compass-ng on PATH"
-grep -q 'no database is configured' .git/compass-sync.log 2>/dev/null ||
-    fail "the hook's failed sync left no reason in .git/compass-sync.log"
+grep -q 'no database is configured' \
+    .git/compass-sync-post-checkout.log 2>/dev/null ||
+    fail "the hook's failed sync left no reason in its log"
 exit 0
