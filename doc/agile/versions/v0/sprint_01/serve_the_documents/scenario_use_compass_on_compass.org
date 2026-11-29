@@ -35,7 +35,7 @@ through the service when given =--write-live --record=.
 | Parent story  | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]   |
 | Target screen | =/v1= and =/mcp= of =compass serve= |
 | Clients       |                                          |
-| State         | PENDING                               |
+| State         | PASSED                                   |
 
 * Steps
 
@@ -81,10 +81,10 @@ through the service when given =--write-live --record=.
 
 | Field         | Value |
 |---------------+-------|
-| Status        |       |
-| Completed at  |       |
-| Branch        |       |
-| Commit        |       |
-| Worktree      |       |
+| Status        | PASSED: run 2 of campaign 2, 5 of 5 steps, exported as =test_campaign_2.org= |
+| Completed at  | 2026-11-29T15:51:27Z |
+| Branch        | main |
+| Commit        | =f1fbf09a=, with this page copied in untracked |
+| Worktree      | the main checkout, environment =compass=, served on 127.0.0.1:8433 |
 
 * Notes
