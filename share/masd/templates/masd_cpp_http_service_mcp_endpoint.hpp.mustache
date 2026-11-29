@@ -30,13 +30,6 @@ struct endpoint_options final {
     std::string server_version;
     std::string instructions;
     /**
-     * @brief The origins a browser may call from, beside this machine's own.
-     *
-     * A request that names any other origin is refused, against DNS rebinding;
-     * a client that is not a browser names none.
-     */
-    std::vector<std::string> allowed_origins;
-    /**
      * @brief Whether the service answers local callers, with no gateway.
      *
      * Only then does a tool call that names no Compass-Actor take the actor
@@ -53,9 +46,10 @@ struct endpoint_options final {
  * session. The methods served are initialize, notifications/initialized, ping,
  * tools/list and tools/call; every other method is answered as not found.
  * The server admits a request before the endpoint sees it, so the caller its
- * headers name is the session's owner. A tool call takes the caller from the
- * headers and, when they name no agent, the actor mcp: and the client's name
- * from initialize.
+ * headers name is the session's owner, and a page of another site is refused
+ * by the rule every route shares. A tool call takes the caller from the
+ * headers and, locally, when they name no agent, the actor mcp: and the
+ * client's name from initialize.
  */
 class endpoint final {
 public:

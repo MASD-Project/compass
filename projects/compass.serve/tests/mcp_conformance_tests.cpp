@@ -190,7 +190,6 @@ TEST_CASE("the official MCP conformance runner passes every server scenario /mcp
             mcp::endpoint_options{.server_name = "compass serve",
                                   .server_version = "0.0.0-test",
                                   .instructions = {},
-                                  .allowed_origins = {},
                                   .local = true}),
         router);
     app::server_options options;

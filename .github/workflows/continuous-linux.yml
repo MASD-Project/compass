@@ -93,8 +93,12 @@ jobs:
           # library under share/, all org pages. A change to them alone must
           # still build, so the self-check below sees the outputs it leaves
           # stale.
+          #
+          # The two service-model check scripts live under doc/, and the
+          # model-checks job runs them, so a change to either must run it.
           non_doc=$(git diff --name-only "$last_sha" "$GITHUB_SHA" \
-            | { grep -vE '^(doc/|assets/|\.claude/|\.gemini/|projects/compass\.legacy/)' || true; } \
+            | { awk '!/^doc\// || /^doc\/.*\/service_model_(struct|binding)_check\.py$/' || true; } \
+            | { grep -vE '^(assets/|\.claude/|\.gemini/|projects/compass\.legacy/)' || true; } \
             | { awk '!/\.(md|org)$/ || /^projects\/[^\/]+\/tests\// || /^projects\/([^\/]*\/)*modeling\// || /^share\// || $0 == ".compass.org"' || true; })
           if [[ -n "$non_doc" ]]; then
             echo "Code changes found — building"
@@ -128,6 +132,26 @@ jobs:
           ref="$(build/docker/ci/build.sh --image ghcr.io/masd-project/compass-ci --print-ref)"
           echo "ref=${ref}" >> "$GITHUB_OUTPUT"
           echo "Image: ${ref}"
+
+  model-checks:
+    name: service-model-checks
+    needs: guard
+    if: needs.guard.outputs.should_build == 'true'
+    # compass.serve's models are the source of its messages, and compass.db's
+    # structs are what the service reads. The two scripts hold the models to
+    # those structs and to the binding rules, with no build, so a model that
+    # drifts fails here in seconds. Python -I ignores the environment and the
+    # script directory, and the scripts read only the repository.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Hold the service models to the compass.db structs
+        run: python3 -I doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/evidence/service_model_struct_check.py .
+
+      - name: Hold the service models to the binding rules
+        run: python3 -I doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/evidence/service_model_binding_check.py .
 
   build:
     needs: [guard, image]

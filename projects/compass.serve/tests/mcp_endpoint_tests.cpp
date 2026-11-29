@@ -251,7 +251,7 @@ TEST_CASE("the transport refuses what is not one JSON-RPC request it serves",
                                 {{"origin", "http://localhost.evil.example"}});
     CHECK(rebound.status == domain::http_status::forbidden);
     CHECK(c.post(R"({"jsonrpc":"2.0","id":1,"method":"ping"})",
-                 {{"origin", "http://localhost:6274"}}).status == domain::http_status::ok);
+                 {{"origin", "http://localhost"}}).status == domain::http_status::ok);
 }
 
 TEST_CASE("a request to /mcp without a view the service serves is refused "
@@ -652,7 +652,6 @@ TEST_CASE("a tool provider that fails answers -32603 for the list and an error "
                                               mcp::endpoint_options{.server_name = "test",
                                                                     .server_version = "0",
                                                                     .instructions = {},
-                                                                    .allowed_origins = {},
                                                                     .local = true}),
         router);
     client c(router, service);

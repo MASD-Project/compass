@@ -1,0 +1,6 @@
+baseline                                             All tests passed (464 assertions in 15 test cases)
+a note of another environment is seen                test cases:  15 |  14 passed | 1 failed
+no write locks its run or note                       test cases:  15 |  14 passed | 1 failed
+the action row is written after the commit           test cases:  15 |  14 passed | 1 failed
+restored                                             All tests passed (464 assertions in 15 test cases)
+0

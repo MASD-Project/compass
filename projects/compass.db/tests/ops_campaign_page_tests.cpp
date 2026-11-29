@@ -344,6 +344,29 @@ TEST_CASE("render_campaign escapes what org would read in a note as "
     CHECK(h.size() == 9);
 }
 
+TEST_CASE("render_campaign names each agent beside the person, one a row, on a run and "
+    "a note an agent touched, and none where the person acted",
+    "[ops][campaign_page]") {
+    // cell() puts a zero-width space before a colon, as org-link-make-string does.
+    const std::string zw = "\xE2\x80\x8B";
+    auto c = campaign();
+    c.scenarios[0].runs[0].agents = {"mcp:claude-code", "agent:G-7, the second"};
+    c.notes[1].agents = {"mcp:claude-code"};
+    const auto page = page_of(c);
+    CHECK_THAT(page, ContainsSubstring(
+        "| Tester     | Ana Lima              |\n"
+        "| Agent      | mcp" + zw + ":claude-code       |\n"
+        "| Agent      | agent" + zw + ":G-7, the second |\n"
+        "| Started    |"));
+    CHECK_THAT(page, ContainsSubstring(
+        "| Author  | ben                  |\n"
+        "| Agent   | mcp" + zw + ":claude-code      |\n"));
+    const auto running = page.substr(page.find("*** Run 13"));
+    CHECK_THAT(running.substr(0, running.find("\n** ")),
+        !ContainsSubstring("Agent"));
+    CHECK(page_of(campaign()).find("| Agent") == std::string::npos);
+}
+
 TEST_CASE("render_campaign keeps brackets and bars in tester text and "
     "titles from becoming links or cells", "[ops][campaign_page]") {
     const auto plain_page = page_of(campaign());

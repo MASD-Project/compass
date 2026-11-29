@@ -184,6 +184,22 @@ CREATE TABLE activity.run (
 CREATE INDEX run_scenario_hash ON activity.run (scenario_hash);
 CREATE INDEX run_scenario_id ON activity.run (scenario_id);
 
+-- activity.action is retained: its rows exist nowhere else, so a change
+-- to it needs a migration.
+CREATE TABLE activity.action (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    at timestamptz NOT NULL DEFAULT now(),
+    operation text NOT NULL CHECK (operation IN ('start_run', 'record_step_result', 'attach_screenshot', 'add_note', 'address_note', 'finish_run')),
+    subject text NOT NULL,
+    actor text,
+    run bigint REFERENCES activity.run,
+    note bigint REFERENCES activity.note,
+    step_ord integer,
+    attachment bytea REFERENCES activity.attachment
+);
+CREATE INDEX action_run ON activity.action (run) WHERE run is not null;
+CREATE INDEX action_note ON activity.action (note) WHERE note is not null;
+
 -- activity.attached is retained: its rows exist nowhere else, so a change
 -- to it needs a migration.
 CREATE TABLE activity.attached (

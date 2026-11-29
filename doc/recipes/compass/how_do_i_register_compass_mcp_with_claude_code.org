@@ -78,8 +78,10 @@ To remove it, =claude mcp remove compass --scope user=.
 A session ends after an hour idle, and every local client is one owner, the
 =team= view and your git user, which holds at most sixteen sessions: a
 seventeenth ends the oldest. Either way the next request answers 404, and
-Claude Code opens a new session. A request from a browser page whose
-=Origin= names another host is refused with 403.
+Claude Code opens a new session. A browser page of another site cannot call
+the tools: with no gateway, every route, =/mcp= among them, refuses an
+=Origin= other than the server's own address with 403, and a body that is
+not =application/json= with 415.
 
 * Script
 

@@ -29,7 +29,8 @@ add_executable(${tests_target_name}
     messages_document_queries_protocol_tests.cpp
     messages_errors_protocol_tests.cpp
     messages_testing_queries_protocol_tests.cpp
-    query_reads_tests.cpp)
+    query_reads_tests.cpp
+    query_writes_tests.cpp)
 
 target_link_libraries(${tests_target_name}
     PRIVATE

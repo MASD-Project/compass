@@ -25,7 +25,11 @@ ORE Studio's =projects/ores.http/api/src/mcp/endpoint.cpp=.
 
 Admission to /mcp is the server's: a request with no view the service serves
 is refused before the endpoint, where ORE Studio's endpoint refuses a token
-that names no agent with 401 and WWW-Authenticate. A session's owner is the
+that names no agent with 401 and WWW-Authenticate. The Origin is the
+server's too: with no gateway, the service refuses a page of another site,
+by Origin or Sec-Fetch-Site, for every route, and the server answers 415 to
+a body that is not application/json, so the endpoint keeps no Origin rule
+and no allowed origins of its own. A session's owner is the
 view, the subject and the actor the gateway's headers name, where ORE
 Studio's is the token's subject and act. Locally, with no gateway, a tool
 call takes the actor mcp: and the client's name when the headers name none;
@@ -64,7 +68,6 @@ The template source. compass's =tangle= codec writes it to
 #include "<%wire_root%>/json_document.hpp"
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cstdint>
 #include <exception>
 #include <iostream>
@@ -136,26 +139,6 @@ http_response accepted() {
     return response;
 }
 
-std::string lowercase(std::string_view text) {
-    std::string out(text);
-    std::ranges::transform(
-        out, out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return out;
-}
-
-/// Whether an origin is this machine's: a page served from it is not the
-/// stranger DNS rebinding disguises, which names its own host.
-bool is_local_origin(std::string_view origin) {
-    const auto scheme = origin.find("://");
-    if (scheme == std::string_view::npos || origin.find('@') != std::string_view::npos)
-        return false;
-    auto host = origin.substr(scheme + 3);
-    if (host.starts_with("[::1]"))
-        return host.size() == 5 || host[5] == ':';
-    host = host.substr(0, host.find(':'));
-    return host == "localhost" || host == "127.0.0.1";
-}
-
 /// Whether a client's name may be recorded in an actor: 1 to 64 letters,
 /// digits, dots, underscores, spaces and hyphens.
 bool is_client_name(std::string_view name) {
@@ -198,13 +181,6 @@ bool endpoint::serves_version(std::string_view version) {
 }
 
 std::optional<http_response> endpoint::refusal(const http_request& req) const {
-    const auto origin = req.get_header("Origin");
-    if (!origin.empty() && !is_local_origin(lowercase(origin)) &&
-        std::ranges::none_of(options_.allowed_origins, [&](const std::string& allowed) {
-            return lowercase(allowed) == lowercase(origin);
-        }))
-        return http_response::api_error(http_status::forbidden, "forbidden",
-                                        "The Origin is not one this endpoint serves.");
     const auto version = req.get_header("MCP-Protocol-Version");
     if (!version.empty() && !serves_version(version))
         return http_response::api_error(

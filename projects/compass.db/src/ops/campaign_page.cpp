@@ -269,6 +269,7 @@ void screenshots(std::string& out, const page_context& p,
     }
 }
 
+
 void drawer(std::string& out, std::string_view id) {
     out += std::format(":PROPERTIES:\n:ID: {}\n:END:\n", id);
 }
@@ -283,6 +284,8 @@ void write_run(std::string& out, const page_context& p,
     out += "\n";
     table fields({"Field", "Value"});
     fields.add({"Tester", cell(r.tester)});
+    for (const auto& agent : r.agents)
+        fields.add({"Agent", cell(agent)});
     fields.add({"Started", r.started_at});
     fields.add({"Finished", r.finished ? r.finished->at : "not yet"});
     fields.add({"Definition", r.definition.substr(0, 12)});
@@ -319,6 +322,8 @@ void write_note(std::string& out, const page_context& p,
     out += "\n";
     table fields({"Field", "Value"});
     fields.add({"Author", cell(n.author)});
+    for (const auto& agent : n.agents)
+        fields.add({"Agent", cell(agent)});
     fields.add({"Written", n.created_at});
     if (n.addressed) {
         fields.add({"Addressed by", cell(n.addressed->by)});

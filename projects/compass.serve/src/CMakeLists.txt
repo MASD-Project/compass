@@ -38,6 +38,7 @@ add_library(${lib_target_name}
     ops/views.cpp
     query/convert.cpp
     query/reads.cpp
+    query/writes.cpp
     routes/campaign_writes_routes.cpp
     routes/document_queries_routes.cpp
     routes/testing_queries_routes.cpp)

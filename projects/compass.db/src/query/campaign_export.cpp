@@ -161,6 +161,16 @@ ORDER BY a.id
         run_at.at(to_id(shots.value(row, 0)))->screenshots.push_back(
             std::move(s));
     }
+
+    const auto agents = c.exec(R"sql(
+SELECT a.run, a.actor FROM activity.action a
+JOIN activity.run r ON r.id = a.run
+WHERE r.campaign = $1::bigint AND a.actor <> a.subject
+GROUP BY a.run, a.actor ORDER BY a.run, min(a.id)
+)sql", {campaign});
+    for (std::size_t row = 0; row < agents.rows(); ++row)
+        run_at.at(to_id(agents.value(row, 0)))->agents.emplace_back(
+            agents.value(row, 1));
 }
 
 void read_notes(io::connection& c, const std::string& campaign,
@@ -205,6 +215,16 @@ ORDER BY a.id
         out.notes[note_at.at(to_id(shots.value(row, 0)))].screenshots
             .push_back(std::move(s));
     }
+
+    const auto agents = c.exec(R"sql(
+SELECT a.note, a.actor FROM activity.action a
+JOIN activity.note n ON n.id = a.note
+WHERE n.campaign = $1::bigint AND a.actor <> a.subject
+GROUP BY a.note, a.actor ORDER BY a.note, min(a.id)
+)sql", {campaign});
+    for (std::size_t row = 0; row < agents.rows(); ++row)
+        out.notes[note_at.at(to_id(agents.value(row, 0)))].agents.emplace_back(
+            agents.value(row, 1));
 }
 
 void read_images(io::connection& c, const std::string& campaign,

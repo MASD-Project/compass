@@ -27,9 +27,10 @@ add_executable(${tests_target_name}
     ops_copy_text_tests.cpp
     ops_extract_tests.cpp
     ops_migrations_tests.cpp
-    query_campaign_tests.cpp
+    ops_run_outcome_tests.cpp
     query_search_tests.cpp
     query_testing_tests.cpp
+    types_action_row_codec_tests.cpp
     types_attached_row_codec_tests.cpp
     types_attachment_row_codec_tests.cpp
     types_campaign_row_codec_tests.cpp

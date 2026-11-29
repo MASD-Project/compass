@@ -37,7 +37,7 @@ The documents are read-only. The only writes are the testers' runs and notes.
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
 | Now           | Create compass's database and Load and sync the corpus are in review; Export test campaigns to git is in review; Serve MCP is in review on top of the read half of Serve the documents over HTTP. |
 | Waiting on    | Nothing.                               |
-| Next          | Serve the documents over HTTP: its read half is in review, its writes next. |
+| Next          | Serve the documents over HTTP: its read half and its writes are in review. |
 | Last touched  | 2026-11-28                             |
 
 * Acceptance

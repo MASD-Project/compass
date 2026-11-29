@@ -212,7 +212,13 @@ std::size_t connection::copy_in(std::string_view copy, std::string_view data) {
     return drain(c_);
 }
 
-transaction::transaction(connection& c) : c_(c) { c_.exec("BEGIN"); }
+transaction::transaction(connection& c) : c_(c) {
+    try {
+        c_.exec("BEGIN");
+    } catch (const error& e) {
+        throw begin_failed(e.what(), e.sqlstate());
+    }
+}
 
 transaction::~transaction() {
     if (!open_)

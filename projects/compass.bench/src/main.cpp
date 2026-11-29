@@ -133,7 +133,7 @@ struct options {
     std::filesystem::path questions;
     std::optional<std::string> sprint;
     std::filesystem::path script;
-    compass::db::types::note_kinds note_kinds;
+    std::vector<std::string> note_kinds;
     compass::db::types::ranking ranking;
 };
 
@@ -268,7 +268,7 @@ std::optional<options> parse_campaign_options(int argc, char** argv) {
         } else if (flag == "--note-kinds") {
             std::istringstream in{std::string(value)};
             for (std::string k; std::getline(in, k, ',');)
-                o.note_kinds.names.push_back(k);
+                o.note_kinds.push_back(k);
         } else {
             return std::nullopt;
         }
