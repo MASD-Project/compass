@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/rename-compass-serve-to-compass-http
-#+pr:
+#+pr: 227
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -34,9 +34,9 @@ first, in a pull request of its own that does nothing else.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | In review. The rename script moved 72 files and rewrote the name in the live files; the build, the tests and the checks pass on the branch. |
-| Waiting on   | #219 and #220, which edit =app/http_server.cpp= and =app/service.cpp=, to land first; then main is merged into the branch. |
-| Next         | Merge main after #219 and #220, rebuild and retest. The orchestrator sets DONE after the merge. |
+| Now          | In review as #227. #219 and #220 landed and main is merged into the branch (1f993ee5); git put their edits in the renamed files, the script finds nothing more to rename, and the build and every test pass again. |
+| Waiting on   | Review of #227. |
+| Next         | Merge #227. The orchestrator sets DONE after the merge, here and in the story's task row. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -102,6 +102,7 @@ task and name that file in the Command column.
 | =compass generate= after the rename | 0 tracked files to write, 188 unchanged | =compass generate= twice from the branch's build | ccb1dacb |
 | =compass check --ratchet origin/main= | 0 new diagnostics, 70 excused as present at the merge base | =compass check --ratchet origin/main= | ccb1dacb |
 | Tests, every suite, PostgreSQL ones on throwaway clusters | 2037 of 2037 pass; =compass.http= label 201 tests; =compass.http.tests= alone 201 cases, 2150 assertions, none skipped | =cmake --build -j2= then =ctest -j2= on =linux-clang-release-ninja= | ccb1dacb |
+| After merging main with #219 and #220 | Build 0 warnings; 2037 of 2037 tests pass, 201 =compass.http=; =compass generate= 0 written, 188 unchanged; ratchet 0 new; the script changes nothing | the same commands | 1f993ee5 |
 | Service-model checks CI runs | 55 messages, 18 routes and tools, 0 failures; struct check exits 0 | =service_model_struct_check.py .= and =service_model_binding_check.py .= | ccb1dacb |
 
 * Notes
@@ -132,7 +133,10 @@ task and name that file in the Command column.
   scripts among them, such as =http_service_family.py=,
   =serve_review_mutations.py= and =mcp_transport_family.py=, prove a past
   commit and name its paths; rerun on a tree after this one, they need the
-  new path. Only the two model checks CI runs on every push are live.
+  new path. Only the two model checks CI runs on every push are live. The
+  merge of main brought two more such records from #219 and #220,
+  =cdash_warnings_before.txt= and =werror_deliberate_warning.txt=, which
+  quote compiler output from before the rename.
 
 ** Open pages edited by hand
 
@@ -160,9 +164,9 @@ via its "Verifies task" field.
 
 * PRs
 
-| PR | Title |
-|----+-------|
-|    |       |
+| PR   | Title                                       |
+|------+---------------------------------------------|
+| #227 | [http] Rename compass.serve to compass.http |
 
 * Review
 
