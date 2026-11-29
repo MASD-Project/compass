@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <string_view>
 #include <utility>
+#include "compass.db/query/scope.hpp"
 
 namespace compass::db::types {
 
@@ -76,8 +77,7 @@ WHERE p.environment = $1::bigint AND d.type = 'sprint'
   AND d.org_id IS NOT NULL
   AND ()sql" + v.condition + R"sql()
   AND CASE WHEN $2::text IS NULL THEN d.state = 'STARTED'
-      ELSE d.org_id = $2 OR d.title = $2
-        OR regexp_replace(p.path, '^(.*/)?([^/]+)/[^/]+$', '\2') = $2 END
+      ELSE )sql" + sprint_named("d", "p", "$2") + R"sql( END
 ORDER BY d.org_id = $2 DESC NULLS LAST, d.title = $2 DESC NULLS LAST,
          d.created DESC NULLS LAST, d.title DESC, p.path
 LIMIT 1

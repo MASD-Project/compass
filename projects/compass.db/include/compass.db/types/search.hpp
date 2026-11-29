@@ -54,9 +54,10 @@ struct metadata_match {
  * tag listed and match every keyword and property listed; a keyword
  * matches when any of its values is the one given. Keyword names are lower
  * case, property names as the drawer writes them. state is the State row
- * of the document's Status table. sprint is the :ID: of a sprint page: it
- * holds the page itself and every document whose preamble links to it, or
- * to a story whose preamble links to it.
+ * of the document's Status table. sprint names a sprint page by its :ID:,
+ * its title or its directory, as sprint_state does: it holds the page
+ * itself and every document whose preamble links to it, or to a story
+ * whose preamble links to it.
  */
 struct document_filter {
     std::optional<std::string> type;

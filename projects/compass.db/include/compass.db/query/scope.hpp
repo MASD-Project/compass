@@ -21,6 +21,7 @@
 #define COMPASS_DB_QUERY_SCOPE_HPP
 
 #include <string>
+#include <string_view>
 #include <vector>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/types/search.hpp"
@@ -59,6 +60,14 @@ struct environment_row {
  */
 [[nodiscard]] environment_row find_environment(io::connection& c,
     const std::string& name);
+
+/**
+ * @brief The SQL condition that the sprint page @p document, placed at
+ * @p placement, is the one the text parameter @p name names: by its :ID:,
+ * its title or the name of its directory.
+ */
+[[nodiscard]] std::string sprint_named(std::string_view document,
+    std::string_view placement, std::string_view name);
 
 /**
  * @brief Appends the WHERE clause of the placements p of the environment

@@ -43,6 +43,13 @@ FROM corpus.environment e WHERE e.name = $1
         std::string(r.value(0, 2))};
 }
 
+std::string sprint_named(std::string_view document,
+    std::string_view placement, std::string_view name) {
+    return std::format("({0}.org_id = {2} OR {0}.title = {2} OR "
+        "regexp_replace({1}.path, '^(.*/)?([^/]+)/[^/]+$', '\\2') = {2})",
+        document, placement, name);
+}
+
 void where_documents(statement& s, const std::string& environment_id,
     const types::view_filter& v, const types::document_filter& f) {
     const auto env = s.bind(environment_id) + "::bigint";
@@ -59,9 +66,16 @@ void where_documents(statement& s, const std::string& environment_id,
     equal("audience", f.audience);
     for (const auto& tag : f.tags)
         s.sql += "  AND d.tags @> ARRAY[" + s.bind(tag) + "::text]\n";
-    if (f.sprint)
+    if (f.sprint) {
+        const auto name = s.bind(*f.sprint) + "::text";
         s.sql += "  AND d.hash IN (SELECT corpus.sprint_members(" + env +
-            ", " + s.bind(*f.sprint) + "))\n";
+            ", (SELECT sd.org_id FROM corpus.placement sp\n"
+            "    JOIN corpus.document sd ON sd.hash = sp.hash\n"
+            "    WHERE sp.environment = " + env + " AND sd.type = 'sprint'\n"
+            "      AND " + sprint_named("sd", "sp", name) + "\n"
+            "    ORDER BY sd.org_id = " + name + " DESC, sd.title = " + name +
+            " DESC, sp.path LIMIT 1)))\n";
+    }
     for (const auto& k : f.keywords) {
         const auto name = s.bind(k.name);
         s.sql += std::format("  AND d.keywords @> jsonb_build_object("

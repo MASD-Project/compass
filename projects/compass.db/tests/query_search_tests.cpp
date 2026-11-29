@@ -306,6 +306,11 @@ TEST_CASE("each filter keeps only the documents it names",
     f.sprint = "SPRINT-1";
     CHECK(found(c, f) == std::vector<std::string>{"SPRINT-1", "STORY-1",
         "TASK-1"});
+    f.sprint = "Sprint 1";
+    CHECK(found(c, f) == std::vector<std::string>{"SPRINT-1", "STORY-1",
+        "TASK-1"});
+    f.sprint = "Sprint 9";
+    CHECK(found(c, f).empty());
 
     f = {};
     f.level = "s1";
