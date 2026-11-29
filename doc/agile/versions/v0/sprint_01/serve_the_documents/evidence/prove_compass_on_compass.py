@@ -30,6 +30,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import statistics
 import struct
@@ -959,7 +960,7 @@ def prove_sync(p, pr, timings):
         out = pr.cli("db", "hooks", "install").stdout
         hook = (pr.repo / ".git/hooks/post-checkout").read_text()
         line = [x for x in hook.splitlines() if " sync " in x][0]
-        program = line.split('"')[1]
+        program = shlex.split(line)[0]
         resolved = shutil.which(program) or program
         expect(os.path.samefile(resolved, pr.compass),
                f"the hook runs {resolved}, not the compass that installed it, {pr.compass}")
@@ -978,7 +979,7 @@ def prove_sync(p, pr, timings):
         gone = pr.wait_for(lambda: pr.hits(f"{word}6") == [], 20)
         pr.git("checkout", "-q", "proof-branch")
         back = pr.wait_for(lambda: pr.hits(f"{word}6") == ["doc/proof_branch.org"], 20)
-        log = pr.repo / ".git/compass-sync.log"
+        log = pr.repo / ".git/compass-sync-post-checkout.log"
         expect(gone and back, f"after checkout main: {gone}; after checkout branch: {back}; "
                f"hook log: {log.read_text()[-300:] if log.exists() else 'none'}")
         return "post-checkout synced each switch: the page left with main and came back"

@@ -40,15 +40,15 @@ scratch worktree did sync, run =compass db prune= after removing it.
   =/usr/lib/postgresql/18/bin/pg_ctl -D /home/marco/.local/share/compass/postgres/18/data -l /home/marco/.local/share/compass/postgres/18/postgres.log stop=,
   and the same with =start=.
 - Restart the service after installing a new dev build. Stop it:
-  =kill $(pgrep -f 'compass serve --listen 127.0.0.1:8433')=. Start it
-  from the main checkout:
+  =kill $(pgrep -f '^/home/marco/.local/opt/compass-dev/bin/compass serve --listen 127.0.0.1:8433')=.
+  The pattern is anchored at the binary's path: an unanchored pattern also
+  matches the shell that runs the command, and kills it. Start it from the
+  main checkout:
   =cd /home/marco/Vault/Development/masd/compass && setsid nohup /home/marco/.local/opt/compass-dev/bin/compass serve --listen 127.0.0.1:8433 >> /home/marco/.local/share/compass/serve-compass.log 2>&1 < /dev/null &=.
 - Reinstall the hooks with the dev compass:
-  =~/.local/opt/compass-dev/bin/compass db hooks install=. Once #221 is
-  merged, installed and the hooks reinstalled, a hook's last sync output
-  is in the git directory's =compass-sync.log=. Until then the hooks may
-  run the release =compass-ng=, which has no =sync=, and send its output
-  to =/dev/null=, so a failed sync leaves no trace.
+  =~/.local/opt/compass-dev/bin/compass db hooks install=. Each hook
+  writes its last sync output to its own log in the git directory, such
+  as =compass-sync-post-merge.log=.
 - Test against a second service on another loopback port, such as 8434,
   over =compass_proof=; never restart the one on 8433 for a test.
 - Run the proof read only against the live service. Pass =--write-live=
