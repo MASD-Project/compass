@@ -95,13 +95,27 @@ void write_sync(std::ostream& to, const sync_report& r, bool steps) {
 }
 
 /**
- * @brief The compass a git hook runs: compass-ng from PATH when it is
- * there, as an install puts it, else this binary.
+ * @brief The compass a git hook runs: compass-ng from PATH when it is this
+ * binary, as an install puts it, else this binary by its path, so a hook
+ * never runs another compass than the one that installed it.
  */
 std::string hook_program() {
-    if (platform::process::find_program("compass-ng"))
+    const auto self = platform::process::executable_path();
+    std::error_code ec;
+    if (const auto found = platform::process::find_program("compass-ng");
+        found && fs::equivalent(*found, self, ec))
         return "compass-ng";
-    return platform::process::executable_path().generic_string();
+    return self.generic_string();
+}
+
+/**
+ * @brief The line of a hook that syncs in the background, leaving the
+ * sync's output in the git directory's compass-sync.log, where a failed
+ * sync can be read.
+ */
+std::string hook_line(const std::string& program) {
+    return std::format("\"{}\" sync -C \"$PWD\" "
+        ">\"$(git rev-parse --git-dir)/compass-sync.log\" 2>&1 &\n", program);
 }
 
 /**
@@ -135,8 +149,8 @@ int install_hooks(const fs::path& checkout, std::ostream& out,
         "# background after a checkout, merge or rewrite. Keep this line to "
         "let a\n"
         "# later install rewrite the file.\n"
-        "\"{}\" sync -C \"$PWD\" >/dev/null 2>&1 &\n",
-        hook_marker, program);
+        "{}",
+        hook_marker, hook_line(program));
     int status = exit_success;
     for (const auto name : hook_names) {
         const auto path = dir / name;
@@ -147,8 +161,8 @@ int install_hooks(const fs::path& checkout, std::ostream& out,
             if (old.find(hook_marker) == std::string::npos) {
                 err << "compass: " << path.generic_string() << " exists and "
                     "is not compass's, so it was left as it is; to sync "
-                    "there too, add this line to it:\n  \"" << program
-                    << "\" sync -C \"$PWD\" >/dev/null 2>&1 &\n";
+                    "there too, add this line to it:\n  "
+                    << hook_line(program);
                 status = exit_findings;
                 continue;
             }

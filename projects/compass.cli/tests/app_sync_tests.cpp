@@ -32,6 +32,8 @@
 #include "compass.cli/config/local_settings.hpp"
 #include "compass.db/io/connection.hpp"
 #include "compass.db/ops/migrations.hpp"
+#include "compass.platform/process/environment.hpp"
+#include "compass.platform/process/executable.hpp"
 #include "compass.serve/ops/views.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
 #include "scoped_git_repo.hpp"
@@ -296,4 +298,59 @@ TEST_CASE("db hooks install writes the git hooks and leaves another's alone",
     const auto again = run({"db", "hooks", "install", "-C",
         repo.checkout().generic_string()});
     CHECK_THAT(again.out, ContainsSubstring("post-checkout already current"));
+}
+
+/// Puts a directory first on PATH for as long as it lives.
+class path_first final {
+public:
+    explicit path_first(const std::filesystem::path& dir)
+        : old_(compass::platform::process::environment_variable("PATH")
+                   .value_or("")) {
+        compass::platform::process::set_environment_variable("PATH",
+            dir.generic_string() + ":" + old_);
+    }
+    ~path_first() {
+        compass::platform::process::set_environment_variable("PATH", old_);
+    }
+    path_first(const path_first&) = delete;
+    path_first& operator=(const path_first&) = delete;
+
+private:
+    std::string old_;
+};
+
+std::string post_checkout_after_install(const scoped_git_repo& repo) {
+    const auto r = run({"db", "hooks", "install", "-C",
+        repo.checkout().generic_string()});
+    REQUIRE(r.status == 0);
+    return scoped_git_repo::read_file(
+        repo.checkout() / ".git" / "hooks" / "post-checkout");
+}
+
+TEST_CASE("db hooks install runs this compass, not another compass-ng on "
+    "PATH", "[app][sync]") {
+    const scoped_git_repo repo;
+    const auto bin = repo.checkout().parent_path() / "bin";
+    scoped_git_repo::write_file(bin / "compass-ng", "#!/bin/sh\nexit 0\n");
+    std::filesystem::permissions(bin / "compass-ng",
+        std::filesystem::perms::owner_all);
+    const path_first on_path(bin);
+    const auto hook = post_checkout_after_install(repo);
+    CHECK_THAT(hook, ContainsSubstring("\"" + compass::platform::process::
+        executable_path().generic_string() + "\" sync -C \"$PWD\""));
+    CHECK_THAT(hook, !ContainsSubstring("compass-ng"));
+    CHECK_THAT(hook, ContainsSubstring(
+        ">\"$(git rev-parse --git-dir)/compass-sync.log\" 2>&1 &"));
+}
+
+TEST_CASE("db hooks install runs compass-ng when PATH's is this compass",
+    "[app][sync]") {
+    const scoped_git_repo repo;
+    const auto bin = repo.checkout().parent_path() / "bin";
+    std::filesystem::create_directories(bin);
+    std::filesystem::create_symlink(
+        compass::platform::process::executable_path(), bin / "compass-ng");
+    const path_first on_path(bin);
+    CHECK_THAT(post_checkout_after_install(repo),
+        ContainsSubstring("\"compass-ng\" sync -C \"$PWD\""));
 }
