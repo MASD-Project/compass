@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/serve-the-openapi-document
+#+pr: 230
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -34,11 +34,11 @@ reads it to forward compass's routes and list them.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Rename compass.serve to compass.http. |
-| Next         | Plan the task once its wait clears. |
+| Now          | In review as #230. The document, the Swagger page and their tests are built, and a running compass serve answered both routes; the evidence page records it. |
+| Waiting on   | Review of #230.                        |
+| Next         | Merge #230. The orchestrator sets DONE after the merge, here and in the story's task row. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -51,9 +51,48 @@ reads it to forward compass's routes and list them.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The document is built when asked, from the routes the router holds, as
+ores.http's =endpoint_registry::generate_openapi_json= builds its own and as
+=GET /v1/catalogue= answers today. Those routes are the ones the operation
+models generate, so the document cannot list a route the router does not
+serve or miss one it does.
+
+1. *A route that is no MCP tool.* The router refuses at start-up any route
+   that is neither a transport nor a tool MCP can call. =/openapi.json= and
+   =/swagger= are neither, and the Acceptance keeps MCP's tool list as it is.
+   The route template of =masd.cpp.http-service= gains
+   =route_catalogue::answers_no_tool=, set by =no_tool()=, and the gate
+   accepts such a route only when its method changes nothing and it answers
+   no tool call. The change is made in the archetype pages under
+   =share/masd/templates=, and =compass generate= tangles the templates and
+   renders =route.hpp=, =router.hpp= and =router.cpp=.
+2. *The document.* A new local facet, =openapi= (=include/compass.http/openapi/=,
+   =src/openapi/=), as ores.http has. =document_json= writes OpenAPI 3.0.3,
+   the version ores.http emits: every route under its path and method, named
+   by its tool, with its summary, description, tags, path and query
+   parameters, body and response, and the catalogue's area, entity, writes
+   and caller as =x-compass-= extensions. The models state no tags, so a
+   route is tagged with its area. The codec's schemas are JSON Schema
+   2020-12, which OpenAPI 3.0 does not read, so the document restates them:
+   =$defs= move to =components.schemas=, an optional's ={"type": "null"}=
+   branch becomes =nullable=, and base64 content becomes =format: byte=.
+3. *The routes.* =service::add_openapi_routes= serves =GET /openapi.json=,
+   =GET /swagger= and =GET /swagger/{file}=, and =compass serve= calls it.
+   They sit behind the same admission as every route, so they pass what
+   =/v1/catalogue= passes.
+4. *Swagger UI ships with compass.* ores.http loads Swagger UI 5.29.1 from
+   cdnjs. compass vendors the same version's =swagger-ui-dist= files under
+   =projects/compass.http/vendor/swagger_ui/= with its licence, and the
+   build compiles each file the page loads into the library as an array
+   (=cmake/embed_bytes.cmake=). The page names its files and the document by
+   relative paths, so it works under a gateway's prefix, and sets
+   =validatorUrl: null=, without which Swagger UI asks validator.swagger.io
+   for a badge.
+5. *Validation in CI.* The OpenAPI 3.0 schema (2021-09-28, the one for
+   3.0.3) is vendored under =projects/compass.http/vendor/openapi_schema/=,
+   and a test validates the document against it with a draft-04 validator of
+   its own in =compass.http.tests=. ctest runs in CI, so CI validates the
+   document with no new step, package or network access.
 
 * Measurements
 
@@ -67,9 +106,48 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Build | 0 warnings, 0 errors | =cmake --build --preset linux-clang-release-ninja -j2= | 5f9c08a5 |
+| Tests, every suite, PostgreSQL ones on throwaway clusters | 2044 of 2044 pass, 7 more than main's 2037; =compass.http= label 208 tests | =ctest -j2= on =linux-clang-release-ninja= | 5f9c08a5 |
+| =compass.http.tests= alone | 208 cases, 5315 assertions, all pass | =publish/bin/compass.http.tests= | 5f9c08a5 |
+| =compass generate= | 0 tracked files to write, 188 unchanged, on two runs in a row | =compass generate= twice from the branch's build | 5f9c08a5 |
+| =compass check --ratchet origin/main= | 0 new diagnostics, 70 excused as present at the merge base | =compass check --no-blame -j 2 --ratchet origin/main= | 5f9c08a5 |
+| Routes =compass serve= serves | 25, of which 3 are the new ones | the start-up line of =compass serve=, in [[file:evidence/serve_the_openapi_document.org][serve_the_openapi_document.org]] | 5f9c08a5 |
+| Operations in =/openapi.json= | 25 under 22 paths, 17 component schemas; valid for =openapi-spec-validator= 0.7.2 | curl and =openapi_spec_validator.validate=, in [[file:evidence/serve_the_openapi_document.org][serve_the_openapi_document.org]] | 5f9c08a5 |
+| Requests =/swagger= makes in a browser | 4, all to the server; 0 to any other host | [[file:evidence/swagger_offline_check.cjs][swagger_offline_check.cjs]], output in [[file:evidence/serve_the_openapi_document.org][serve_the_openapi_document.org]] | 5f9c08a5 |
+| Test of a route missing from the document | fails, 24 operations for 25 routes, when =document_json= skips one route | the =[openapi]= tests with the route skipped by hand, in [[file:evidence/serve_the_openapi_document.org][serve_the_openapi_document.org]] | 5f9c08a5 |
+| MCP tools with and without the OpenAPI routes | the same list | =the OpenAPI routes pass the start-up gates and are no MCP tool= in =openapi_document_tests.cpp= | 5f9c08a5 |
 
 * Notes
+
+** What the work found
+
+- *The codec's schemas are not OpenAPI 3.0.* =json_schema<T>()= writes JSON
+  Schema 2020-12: =$schema=, =$defs=, ={"type": "null"}= for an optional,
+  =contentEncoding= for base64, and ="required": []= for a type with no
+  required member. OpenAPI 3.0's schema refuses each of them. ores.http
+  copies such schemas into its document as they are; its document would
+  fail the same validation. compass restates them in =document_json=
+  rather than changing the codec, whose schemas MCP's =inputSchema= reads
+  in 2020-12.
+- *Swagger UI calls validator.swagger.io by default.* The bundle fetches a
+  validity badge from it unless =validatorUrl= is =null=. The page sets it,
+  and the browser check shows no request beyond the server.
+- *Tags.* The operation models state no tags (the component overview: "tags
+  is not used"), so the document tags each route with its catalogue area:
+  =documents=, =agile=, =qa=, and =mcp= for MCP's transport, which states
+  its own. The acceptance's "tags" are met by the area, not by new
+  properties on the models.
+- *Admission needs nothing new.* The server admits a request before it
+  matches a route, so any route added to the router passes what
+  =/v1/catalogue= passes. The test calls the routes through =admit()= with
+  a foreign Host, a page of another site and the gateway's secret.
+- *The servers entry is =/=, as ores.http's.* Behind a gateway that serves
+  compass under a prefix, a client generated from the document would call
+  the gateway's root. The Swagger page itself uses relative paths and works
+  under a prefix. Serve compass behind ORE Studio's gateway decides whether
+  the entry follows the prefix.
+
+** Before the work
 
 *Recommendation:* build the document at run time from the router's registry,
 as ores.http's =endpoint_registry::generate_openapi_json= does. Generate JSON
@@ -96,7 +174,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/230][#230]] | [http] Serve the OpenAPI document and Swagger UI |
 
 * Review
 
