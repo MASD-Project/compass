@@ -39,9 +39,9 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. The product owner answered seven of the eight open decisions on 2026-11-29 and accepted Possibly missed; where the agent's loop runs is still open. The views design awaits sign-off. Rename compass.serve to compass.http merged in #227. Serve the OpenAPI document merged in #230 and its Swagger page is signed off. |
+| Now           | Captured with its tasks. The product owner answered seven of the eight open decisions on 2026-11-29 and accepted Possibly missed; where the agent's loop runs is still open. The views design awaits sign-off. Rename compass.serve to compass.http merged in #227. Serve the OpenAPI document merged in #230 and its Swagger page is signed off. Inventory ORE Studio's documentation screens is signed off; the sprint charts joined the story as Draw the sprint charts. |
 | Waiting on    | Work in flight to settle; product owner direction: start once it has. |
-| Next          | The inventory of ORE Studio's documentation screens, then the four prototypes. |
+| Next          | Prototype the shell and the document view, then the other three prototypes. |
 | Last touched  | 2026-11-29 |
 
 * Acceptance
@@ -93,7 +93,7 @@ its own documentation screens in its favour.
 |------+-------+-------+-----+-------------|
 | [[id:FBB18A45-1709-48E0-8853-05C5796379B8][Rename compass.serve to compass.http]] | DONE | | | Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way. |
 | [[id:E0812EF2-D653-4979-A6D1-79D31D89B1CC][Serve the OpenAPI document]] | DONE | | | Build compass.http's OpenAPI document from the route declarations its operation models generate and serve it at /openapi.json with a Swagger page at /swagger, as ores.http serves its own. |
-| [[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's documentation screens]] | BACKLOG | | | List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind. |
+| [[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's documentation screens]] | DONE | | | List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind. |
 | [[id:035104F6-EF08-4889-84DF-F74B1EBBA979][Prototype the shell and the document view]] | BACKLOG | | | Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response. |
 | [[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]] | BACKLOG | | | Prototype the ID-link graph in WebGL with sigma.js and graphology on compass's and ORE Studio's real link graphs, measuring it against the budget with cosmos.gl as the fallback, for the product owner to sign off the interactions and the numbers. |
 | [[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] | BACKLOG | | | Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel. |
@@ -103,6 +103,7 @@ its own documentation screens in its favour.
 | [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] | BACKLOG | | | Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks. |
 | [[id:9BDBF276-1240-4001-A9C2-3987CEFFD231][Retire the HTML document route]] | BACKLOG | | | Remove the html format from GET /v1/{environment}/documents/{id} and the service's call to compass.html's renderer once compass.web renders org in the browser, keeping the heading anchors compass stores. |
 | [[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]] | BACKLOG | | | Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only. |
+| [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]] | BACKLOG | | | Serve the sprint charts' series from compass.http, computed from the database when asked, and draw them in compass.web: stories done per sprint, the burn-up, tasks done per day and tasks by state, replacing ORE Studio's Charts tab and compass's own chart images made by a script. |
 | [[id:55AACEE0-4551-43E8-8985-A79CE53666C2][Run test scenarios with screenshots in the browser]] | BACKLOG | | | Add the testing pages: what needs testing in the sprint, a step-by-step scenario runner that records results, notes and pasted screenshots through the service's run routes, and the screenshots shown back. |
 | [[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] | BACKLOG | | | Serve the environment's ID-link graph from a new compass route and draw it in compass.web with sigma.js and graphology, with search, local graph, colouring by type and the Zettelkasten overlays. |
 | [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]] | BACKLOG | | | Add the compass agent: a chat panel in compass.web over a compass route that runs the signed-off loop against a local llama-server, retrieves through the query layer, streams over SSE and cites documents that open in compass.web. |
@@ -172,6 +173,16 @@ The product owner's answers of 2026-11-29 settled the rest; see Decisions.
    compass's agent is a concrete answer it can adopt. The agent reads only
    in this story. The product owner's answer did not cover it; Prototype the
    agent panel on llama.cpp asks again with a measured run.
+9. *ORE Studio's agent and compass.* The inventory found ORE Studio's agent
+   answering help questions from a hand-written index (=ores.agent='s
+   =search_help=). The product owner asked on 2026-11-29: /we need 2 agents
+   or the ore studio agent needs to have access to both ORE Studio MCP and
+   compass MCP/. Options: (a) two agents, compass's answering about documents
+   and ORE Studio's about the system; (b) one ORE Studio agent given both
+   MCP servers, compass's =/mcp= reached through ores.http. Not yet
+   recommended: Prototype the agent panel on llama.cpp tries both against
+   recorded questions that need each server, and the product owner decides
+   with decision 4.
 
 * Dependencies
 
@@ -304,7 +315,7 @@ product owner accepted every recommendation in this table on 2026-11-29
 | Notifications and tester assignment (queued scenarios on the bell, a tester role) | ORE sprint 27 QA runner story, its story 3 | Later story |
 | History and diffs of a document | ORE memory History is the shared timeline | Later story, using ORE's shared timeline, never a compare panel |
 | Export from the browser (graph as PNG, JSON or GEXF; a campaign) | Graph Insight; Export test campaigns to git | Out: export stays =compass test export=; graph export a later story |
-| Sprint charts (velocity, burn-up) and the backlog view | ORE sprint 27 board story | Backlog view in scope with the sprint views; charts a later story |
+| Sprint charts (velocity, burn-up) and the backlog view | ORE sprint 27 board story | Backlog view in scope with the sprint views; charts in scope as Draw the sprint charts (the product owner, 2026-11-29, overriding the later story) |
 | Performance budgets: search as you type, the graph's frame rate on ORE Studio's corpus | ORE measure task; Graph Insight | In scope: numbers set at prototype sign-off and checked in their tasks |
 | Search quality: top-5 hit rate on a recorded question set | Search the corpus; ORE measure task | Out: owned by the service's recorded question set |
 | Lists paged with offset, limit and the server's total | ORE memory Lists are always paged | In scope |
@@ -342,6 +353,24 @@ ORE Studio will have these. not sure how this would work. rest looks good.
 #+end_quote
 
 Decision 4 was not answered and stays under Open decisions.
+
+** The product owner's answers to the inventory, 2026-11-29
+
+#+begin_quote
+inventory is fine. sprint charts: these should be done now, dynamically
+generated rather than created by a script. ORE API page stays as is in
+doxygen. published site will be decomissioned once compass covers everything.
+agent help tool: we need to think how this will work, we need 2 agents or the
+ore studio agent needs to have access to both ORE Studio MCP and compass MCP.
+#+end_quote
+
+- The sprint charts are in this story as [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]], computed by compass.http
+  when asked and drawn by compass.web; compass's chart images made by a
+  script retire with it.
+- ORE Studio's API page stays as it is.
+- ORE Studio's published site is decommissioned once compass covers
+  everything.
+- How ORE Studio's agent reaches compass is open decision 9.
 
 ** 1. The component is compass.http
 

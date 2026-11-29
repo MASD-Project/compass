@@ -48,7 +48,8 @@ panel, and decides where the loop runs (decision 4, still open).
 - The run that recorded them is a script under the task's =evidence/= folder with a README stating the =llama-server= build, the model file and its checksum, and the command that starts it; nothing reaches the network beyond localhost.
 - Ten questions about compass's own documents, kept beside the script with the documents each should cite, are asked; each answer, its citations, the time to the first token and the tokens per second are recorded in Measurements.
 - Every citation opens the cited document at its heading.
-- *Sign-off:* the product owner approves the model, where the loop runs and the panel; the choice goes into the story's Decisions (decision 4).
+- Open decision 9 is tried as well: a few questions that need both ORE Studio's facts and compass's documents are run twice, once with two agents (compass's and ORE Studio's) and once with one agent given both MCP servers, compass's =/mcp= reached as ores.http would forward it. The design note sets the two side by side with their answers, citations and times. ORE Studio's MCP is replayed from a recording; nothing in ORE Studio is run or changed.
+- *Sign-off:* the product owner approves the model, where the loop runs, the panel, and how ORE Studio's agent reaches compass; the choices go into the story's Decisions (decisions 4 and 9).
 
 * Plan
 
