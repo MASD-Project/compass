@@ -30,9 +30,10 @@
 
 /**
  * @file writes.hpp
- * @brief The test campaign writes. Each runs in one transaction, is made by
- * a caller with a subject, and records one activity.action row naming the
- * caller's subject and actor and what it touched. A write sees only the rows
+ * @brief The test campaign writes, and the record of a sync. Each runs in
+ * one transaction, is made by a caller with a subject, and records one
+ * activity.action row naming the caller's subject and actor and what it
+ * touched. A write sees only the rows
  * of its request's environment inside the caller's view: any other row is
  * not found, as a row that does not exist is.
  */
@@ -118,6 +119,14 @@ void address_note(db::io::connection& c, const db::types::view_filter& v,
                                                        const db::types::view_filter& v,
                                                        const domain::caller& who,
                                                        const messages::finish_run_request& r);
+
+/**
+ * @brief Records that @p who synced the environment @p environment. The
+ * sync runs in transactions of its own, so this follows it once it has
+ * committed.
+ */
+void record_sync(db::io::connection& c, const domain::caller& who,
+                 const std::string& environment);
 
 }
 

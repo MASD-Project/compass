@@ -54,6 +54,7 @@ namespace compass::db::types {
         ::compass::db::codec::field{"note", &action_row::note},
         ::compass::db::codec::field{"step_ord", &action_row::step_ord},
         ::compass::db::codec::field{"attachment", &action_row::attachment},
+        ::compass::db::codec::field{"environment", &action_row::environment},
     };
 }
 
@@ -68,9 +69,9 @@ template <>
 struct text_form<compass::db::types::action_operation> {
     static constexpr std::string_view wire_name = "a action_operation";
 
-    static constexpr std::string_view names[] = { "start_run", "record_step_result", "attach_screenshot", "add_note", "address_note", "finish_run" };
+    static constexpr std::string_view names[] = { "start_run", "record_step_result", "attach_screenshot", "add_note", "address_note", "finish_run", "sync_environment" };
 
-    static constexpr compass::db::types::action_operation values[] = { compass::db::types::action_operation::start_run, compass::db::types::action_operation::record_step_result, compass::db::types::action_operation::attach_screenshot, compass::db::types::action_operation::add_note, compass::db::types::action_operation::address_note, compass::db::types::action_operation::finish_run };
+    static constexpr compass::db::types::action_operation values[] = { compass::db::types::action_operation::start_run, compass::db::types::action_operation::record_step_result, compass::db::types::action_operation::attach_screenshot, compass::db::types::action_operation::add_note, compass::db::types::action_operation::address_note, compass::db::types::action_operation::finish_run, compass::db::types::action_operation::sync_environment };
 
     static std::string to_text(compass::db::types::action_operation v) {
         return std::string(to_string(v));
@@ -80,7 +81,7 @@ struct text_form<compass::db::types::action_operation> {
         if (const auto v = compass::db::types::action_operation_of(text))
             return *v;
         throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
-                                    std::string(text) + "' is not one of start_run, record_step_result, attach_screenshot, add_note, address_note, finish_run");
+                                    std::string(text) + "' is not one of start_run, record_step_result, attach_screenshot, add_note, address_note, finish_run, sync_environment");
     }
 };
 

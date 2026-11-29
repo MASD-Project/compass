@@ -321,7 +321,7 @@ compass::serve::messages::sync_request bind_sync_environment(const domain::http_
 void add_sync_environment(net::router& r, sync_environment_handler h) {
     r.add_route(r.post("/v1/{environment}/sync")
         .summary("Sync an environment")
-        .description("Brings an environment's documents in the database up to date with its files, so the next read sees an edit made since the last sync.")
+        .description("Brings an environment's documents in the database up to date with its files, so the next read sees an edit made since the last sync. It runs the sync compass sync runs in the checkout the service serves from, and syncs only that checkout's environment: any other is refused as a conflict, since its files are in its own worktree.")
         .catalogue("sync_environment", "documents", "environment", true)
         .idempotent()
         .caller(domain::caller_need::subject)

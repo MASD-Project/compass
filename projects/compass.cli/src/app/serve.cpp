@@ -31,11 +31,13 @@
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/signal_set.hpp>
 #include "compass.cli/app/application.hpp"
+#include "compass.cli/app/sync.hpp"
 #include "compass.cli/config/local_settings.hpp"
 #include "compass.cli/config/repository_file.hpp"
 #include "compass.cli/config/serve_settings.hpp"
 #include "compass.db/io/connection.hpp"
 #include "compass.db/io/schema.hpp"
+#include "compass.db/query/scope.hpp"
 #include "compass.platform/process/run_program.hpp"
 #include "compass.serve/app/service.hpp"
 
@@ -67,6 +69,29 @@ std::string git_user(const fs::path& checkout) {
 
 }
 
+serve::app::environment_sync environment_sync_of(const fs::path& checkout,
+    const config::local_settings& s, unsigned threads) {
+    sync_request r;
+    r.checkout = checkout;
+    r.threads = threads;
+    r.environment = config::environment_name(checkout, s, {});
+    auto name = r.environment;
+    return {std::move(name), [r = std::move(r), database = s.database] {
+        db::io::connection c(database);
+        db::io::require_current(c);
+        const auto report = sync_environment(c, r);
+        serve::messages::sync_response out;
+        out.environment = report.environment;
+        out.placed = report.placed;
+        out.loaded = report.loaded + report.parsed;
+        out.parsed = report.parsed;
+        out.errors = report.errors;
+        out.synced_at = db::query::find_environment(c, r.environment)
+            .synced_at;
+        return out;
+    }};
+}
+
 int run_serve(const types::invocation& i, std::ostream& out,
     std::ostream& err) {
     try {
@@ -88,7 +113,8 @@ int run_serve(const types::invocation& i, std::ostream& out,
         s->service.version = COMPASS_VERSION;
 
         serve::app::connection_pool pool(s->database);
-        serve::app::service service(s->service, pool);
+        serve::app::service service(s->service, pool,
+            environment_sync_of(i.checkout, *local, i.threads));
         serve::net::router router;
         service.add_read_routes(router);
         service.add_write_routes(router);

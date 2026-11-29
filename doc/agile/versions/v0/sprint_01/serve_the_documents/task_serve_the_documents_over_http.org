@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :serve_the_documents:sprint_01:v0:
 #+owner: marco
-#+branch: feature/serve-http-writes
-#+pr: 205
+#+branch: feature/serve-sync-route
+#+pr: 208
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
@@ -34,9 +34,9 @@ and every write records its subject and actor in =activity.action=. See
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | The read half merged in #202; the writes, =activity.action= and the note kinds are in review in #205, with its review's fixes. |
-| Waiting on   | Review of the write half.              |
-| Next         | Close the task once #205 merges.       |
+| Now          | The read half merged in #202 and the writes in #205. The story's end-to-end check found the sync route unserved; it is served, with its MCP tool, in review in #208. |
+| Waiting on   | Review of #208.                        |
+| Next         | Close the task once #208 merges.       |
 | Last touched | 2026-11-29                             |
 
 * Acceptance
@@ -152,6 +152,17 @@ to 5 are the reads; 6 to 9 the writes.
     Activity is never deleted, and the design and =compass.db='s overview
     say why =activity.action='s keys win over the cascades beside them;
     migration 3 is unchanged.
+11. *The sync route.* The story's end-to-end check found
+    =POST /v1/{environment}/sync= generated as =add_sync_environment= but
+    served by nothing, so the catalogue had no =sync_environment= and MCP no
+    sync tool. =service::add_write_routes= now adds it. =compass.serve= does
+    not depend on =compass.cli=, so the service takes an
+    =app::environment_sync=, the environment's name and what syncs it, and
+    =compass serve= builds one with =app::environment_sync_of=, which runs
+    the sync =compass sync= runs in the server's checkout, with its local
+    settings, on a connection of its own. The sync is a write by a subject:
+    =activity.action= gains the operation =sync_environment= and a nullable
+    =environment= column, in migration 3, which no release holds yet.
 
 * Measurements
 
@@ -199,9 +210,38 @@ task and name that file in the Command column.
 | The review's three surviving mutations of =writes.cpp= | 3 of 3 now caught by =[writes]=: a note of another environment seen, no =FOR UPDATE= on the run or the note, the action row written after the commit | =evidence/serve_writes_review_mutations.sh=, the review's =mutate.sh=, output in =evidence/serve_writes_review_mutations.txt= | =197aa9c7= |
 | The full test suite, with the review fixes and =origin/main= merged | 1939 of 1939 pass | =ctest -j2= in =build/output/linux-clang-release-ninja= | =a7df452e= |
 | =compass check --ratchet --no-blame=, against the branch's upstream and against =origin/main= | 0 new diagnostics each, 70 excused at the merge base | the command | =a7df452e= |
+| The full test suite, with the sync route and =origin/main= merged | 1977 of 1977 pass | =ctest -j2= in =build/output/linux-clang-release-ninja= | =54342560= |
+| =compass check --ratchet --no-blame=, against =origin/main= | 0 new diagnostics, 70 excused at the merge base | the command | =aaa0de3a= |
+| =POST /v1/{environment}/sync= live, a clone of the branch on a throwaway cluster | the clone's environment 200, 670 placed and 670 loaded; another environment 409 =conflict=; the catalogue lists =sync_environment=; =tools/list= 19 tools; =tools/call sync_environment= not an error; =activity.action= holds one row each, the second with the actor =mcp:probe= | =evidence/serve_sync_probe.sh=, output in =evidence/serve_sync_probe.txt= | =54342560= |
+| =generate= of the branch's own clean tree with =build/output/compass/doc/document_index.tsv= deleted | the index restored and listed under "not tracked by git", with no "already stale at HEAD" section; the second =generate= writes nothing | =rm= of the index, then =compass generate= twice | =54342560= |
 
 * Notes
 
+- *The sync route syncs only the environment of the server's checkout.*
+  =compass serve= runs in one worktree, and the environment it syncs is
+  the one =compass sync= with no =--environment= syncs there. Any other
+  environment is refused with 409 =conflict=, and the message says to run
+  =compass sync= in that environment's worktree. Two other designs were
+  weighed. Syncing the server's files into the environment named, as
+  =compass sync --environment= does, would point another worktree's
+  environment at this worktree's files. Syncing another environment from
+  the =root= its row records would read a path taken from the database,
+  with the server's settings rather than that worktree's, and a release
+  has no root to read. Every other environment already stays fresh from
+  its own edit hook, run end and git hooks, so the route serves the one
+  case those do not: an agent asking the server it talks to.
+- *The sync's =activity.action= row follows the sync.* The sync commits in
+  the transactions of =compass sync=, which the service does not own, so
+  the row is written after them. A sync that fails records nothing. A
+  sync whose row then fails to write landed, and is answered as a failure.
+- *=compass generate= no longer calls an ignored output stale at HEAD.*
+  The first =generate= after a build listed
+  =build/output/compass/doc/document_index.tsv= as already stale at HEAD
+  and advised committing it, though git ignores it. A file that would be
+  stale but that git cannot track, because it lies outside the checkout
+  or =git check-ignore= names it, is now =change_cause::untracked=, listed
+  under "not tracked by git" with no advice, and =--skip-stale= writes it.
+  An untracked file git does not ignore stays stale: it is one to commit.
 - *=run.tester=, =note.author= and =note.addressed_by= stay, filled from the
   caller's subject.* They are the subject of the write that made or
   addressed the row, which =get_run=, =list_notes= and the export already
@@ -301,6 +341,7 @@ via its "Verifies task" field.
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/202][#202]] | [serve] Serve the documents' read routes over HTTP |
 | [[https://github.com/MASD-Project/compass/pull/205][#205]] | [serve] Serve the campaign writes over HTTP |
+| [[https://github.com/MASD-Project/compass/pull/208][#208]] | [serve] Serve the sync route and its MCP tool; stop calling ignored outputs stale |
 
 * Review
 

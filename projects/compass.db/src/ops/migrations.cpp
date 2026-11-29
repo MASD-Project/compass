@@ -260,9 +260,10 @@ $$;
 )sql";
 
 /*
- * One row per campaign write: the subject it was made as, the agent that
- * acted for the subject, and what it touched. No write before this
- * migration recorded who made it, so the table starts empty.
+ * One row per write of the service, a campaign write or a sync: the
+ * subject it was made as, the agent that acted for the subject, and what
+ * it touched. No write before this migration recorded who made it, so the
+ * table starts empty.
  */
 constexpr std::string_view action_table = R"sql(
 CREATE TABLE activity.action (
@@ -270,13 +271,14 @@ CREATE TABLE activity.action (
     at timestamptz NOT NULL DEFAULT now(),
     operation text NOT NULL CHECK (operation IN ('start_run',
         'record_step_result', 'attach_screenshot', 'add_note',
-        'address_note', 'finish_run')),
+        'address_note', 'finish_run', 'sync_environment')),
     subject text NOT NULL,
     actor text,
     run bigint REFERENCES activity.run,
     note bigint REFERENCES activity.note,
     step_ord integer,
-    attachment bytea REFERENCES activity.attachment
+    attachment bytea REFERENCES activity.attachment,
+    environment text
 );
 CREATE INDEX action_run ON activity.action (run) WHERE run IS NOT NULL;
 CREATE INDEX action_note ON activity.action (note) WHERE note IS NOT NULL;
@@ -285,7 +287,7 @@ CREATE INDEX action_note ON activity.action (note) WHERE note IS NOT NULL;
 constexpr std::array all{
     migration{1, "the corpus, test and activity schemas", create_schemas},
     migration{2, "the document state and sprint for search", search_columns},
-    migration{3, "who made each campaign write", action_table},
+    migration{3, "who made each write", action_table},
 };
 
 }

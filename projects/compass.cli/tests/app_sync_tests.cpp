@@ -22,12 +22,17 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <boost/asio/co_spawn.hpp>
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/use_future.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include "compass.cli/app/application.hpp"
+#include "compass.cli/app/serve.hpp"
 #include "compass.cli/config/local_settings.hpp"
 #include "compass.db/io/connection.hpp"
 #include "compass.db/ops/migrations.hpp"
+#include "compass.serve/ops/views.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
 #include "scoped_git_repo.hpp"
 
@@ -199,6 +204,62 @@ TEST_CASE("the edit hook syncs the one file it names", "[app][sync]") {
         std::to_string(std::stoi(before) + 1));
     CHECK(s.query("SELECT count(*) FROM corpus.section WHERE text = "
         "'Edited.'") == "1");
+}
+
+TEST_CASE("compass serve's sync route syncs the checkout's environment as "
+    "compass sync does, and no other", "[app][sync][serve]") {
+    namespace serve = compass::serve;
+    const synced_repo s;
+    const auto local = config::read_local_settings(s.repo.checkout());
+    REQUIRE(local);
+    serve::app::connection_pool pool(s.database);
+    serve::types::settings settings;
+    settings.views = serve::ops::default_views();
+    settings.local_view = "team";
+    settings.local_subject = "dev";
+    serve::app::service service(settings, pool,
+        app::environment_sync_of(s.repo.checkout(), *local, 2));
+    serve::net::router router;
+    service.add_write_routes(router);
+    const auto post = [&](const std::string& target) {
+        serve::domain::http_request req;
+        req.method = serve::domain::http_method::post;
+        req.target = target;
+        req.headers["host"] = "localhost";
+        REQUIRE_FALSE(service.admit(req));
+        const auto route = router.match(req.method, req.target,
+            req.path_params);
+        REQUIRE(route);
+        boost::asio::io_context io;
+        auto done = boost::asio::co_spawn(io, route->handler(req),
+            boost::asio::use_future);
+        io.run();
+        return done.get();
+    };
+
+    const auto synced = post("/v1/checkout/sync");
+
+    INFO(synced.body);
+    CHECK(synced.status == serve::domain::http_status::ok);
+    CHECK_THAT(synced.body, ContainsSubstring("\"environment\":\"checkout\"") &&
+        ContainsSubstring("\"placed\":4") &&
+        ContainsSubstring("\"loaded\":4"));
+    CHECK(s.placed("checkout") == "4");
+    CHECK(s.query("SELECT string_agg(concat_ws(' ', operation, subject, "
+        "environment), ' | ') FROM activity.action") ==
+        "sync_environment dev checkout");
+
+    s.repo.write("doc/task_c.org", "#+title: Task: c\n#+type: task\n");
+    s.repo.git("add doc/task_c.org");
+    CHECK(post("/v1/checkout/sync").status ==
+        serve::domain::http_status::ok);
+    CHECK(s.placed("checkout") == "5");
+
+    const auto other = post("/v1/other/sync");
+    CHECK(other.status == serve::domain::http_status::conflict);
+    CHECK_THAT(other.body, ContainsSubstring("syncs only checkout"));
+    CHECK(s.query("SELECT count(*) FROM corpus.environment") == "1");
+    CHECK(s.query("SELECT count(*) FROM activity.action") == "2");
 }
 
 TEST_CASE("db prune drops an environment and collects its documents",

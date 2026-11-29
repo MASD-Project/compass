@@ -48,8 +48,10 @@ void write_generate(std::ostream& out, std::ostream& err,
  * Then, to @p err, what produced each file that would change: a line for
  * the scope, when there is one, then the files from the checkout's own
  * change under "from your change", those already stale at HEAD under
- * their own heading with what to do with them, and, when they could not
- * be told apart, all of them under "changed", after a note saying why.
+ * their own heading with what to do with them, those git cannot track,
+ * ignored or outside the checkout, under "not tracked by git" with no
+ * advice, and, when they could not be told apart, all of them under
+ * "changed", after a note saying why.
  * Each file is a line of its action, its path and its producer: the
  * codec, the unit and the input it was rendered from, as
  * ops::producer_label writes them, and below it, for a stale file, the

@@ -20,6 +20,7 @@
 #ifndef COMPASS_SERVE_APP_SERVICE_HPP
 #define COMPASS_SERVE_APP_SERVICE_HPP
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -31,6 +32,7 @@
 #include "compass.serve/domain/caller.hpp"
 #include "compass.serve/domain/http_request.hpp"
 #include "compass.serve/domain/http_response.hpp"
+#include "compass.serve/messages/document_queries_protocol.hpp"
 #include "compass.serve/net/router.hpp"
 #include "compass.serve/types/settings.hpp"
 
@@ -129,15 +131,27 @@ private:
 };
 
 /**
- * @brief The document service: the views it serves, compiled, and the
- * database it reads.
+ * @brief The one environment a service syncs on demand: the environment of
+ * the checkout it serves from, by name, and what syncs it as compass sync
+ * does there, from that checkout and its settings, on a connection of its
+ * own.
+ */
+struct environment_sync {
+    std::string environment;
+    std::function<messages::sync_response()> run;
+};
+
+/**
+ * @brief The document service: the views it serves, compiled, the database
+ * it reads, and the environment it syncs, when it serves from a checkout.
  */
 class service final {
 public:
     /**
      * @throws std::runtime_error when a view of @p s does not compile.
      */
-    service(types::settings s, connection_pool& pool);
+    service(types::settings s, connection_pool& pool,
+            std::optional<environment_sync> sync = std::nullopt);
 
     /**
      * @brief Adds every read route of the operation models, and
@@ -153,8 +167,13 @@ public:
     void add_mcp_routes(net::router& r) const;
 
     /**
-     * @brief Adds the six campaign write routes to @p r. A refused write
-     * answers invalid, not_found or conflict and writes nothing.
+     * @brief Adds the six campaign write routes and
+     * POST /v1/{environment}/sync to @p r. A refused write answers
+     * invalid, not_found or conflict and writes nothing. The sync syncs
+     * only the environment of the service's checkout, and answers any
+     * other, or every one when the service has no checkout, conflict:
+     * another environment's files are in its own worktree, where
+     * compass sync syncs it.
      */
     void add_write_routes(net::router& r);
 
@@ -177,6 +196,7 @@ private:
     types::settings settings_;
     std::map<std::string, db::types::view_filter, std::less<>> views_;
     connection_pool& pool_;
+    std::optional<environment_sync> sync_;
 };
 
 /**
