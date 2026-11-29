@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -34,12 +34,12 @@ The rules are HEAD's =.compass.org= and every check document of
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE                                |
 | Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |
-| Now          | The ratchet already judges the merge base by HEAD's rules. Tests pin it, and the recipes say so. |
-| Waiting on   | Review of the pull request.            |
-| Next         | ORE Studio adopts =knowledge_titles= once compass PR 171 is released. |
-| Last touched | 2026-11-22                             |
+| Now          | Merged in #173 and released in v0.0.13. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -136,3 +136,5 @@ The binary for the ORE Studio rows is compass 15ea0c2 with
 |   |                 |      |          |       |
 
 * Result
+
+Merged in #173 on 2026-11-22.

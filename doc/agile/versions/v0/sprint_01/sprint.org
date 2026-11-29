@@ -26,9 +26,9 @@ Know what we build and what we must beat: the repository shape, and measured bas
 | Start          | 2026-10-27                                             |
 | End (expected) |                                                        |
 | Release Notes  | Added at end of sprint.                                |
-| Now            | Sprint in flight.                                      |
-| Waiting on     | Nothing.                                               |
-| Next           | Create the build skeleton, then measure the baseline.  |
+| Now            | Seven stories in flight: Serve the documents (every task done), Own the MASD meta model (the MASD copy in progress), Catch the errors LLMs introduce (LLM error checks in progress in another pull request), Keep MSVC within its template limits (MSVC limit reports in progress in another pull request), Publish installable binaries, Let projects define their own checks and Measure the baseline. |
+| Waiting on     | ORE Studio, which has to adopt the document service before Serve the documents closes. |
+| Next           | Land the MASD meta model copy, the LLM error checks and the MSVC limit reports; fix the MSVC test failures; move the data ORE Studio's tools share into check documents. |
 | Last touched   | 2026-11-29 |
 
 * Stories
@@ -39,7 +39,7 @@ Know what we build and what we must beat: the repository shape, and measured bas
 | Story                                                                  | State   | Start      | End | Description                                                                                                                                      |
 |------------------------------------------------------------------------+---------+------------+-----+--------------------------------------------------------------------------------------------------------------------------------------------------|
 | [[id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0][Project shape]]             | DONE | 2026-10-27 | 2026-11-16 | Set up the repository layout, the component plan and the document conventions, following ORE Studio and MASD.                                    |
-| [[id:9226D15F-B6A7-458E-970F-BFC839036CBE][Bring up compass legacy]] | STARTED | 2026-10-27 | | Copy the document-management slice of ores.compass into projects/compass.legacy, so the org documents are created and checked by the tool compass-ng uses until compass-ng replaces it. |
+| [[id:9226D15F-B6A7-458E-970F-BFC839036CBE][Bring up compass legacy]] | DONE | 2026-10-27 | 2026-10-27 | Copy the document-management slice of ores.compass into projects/compass.legacy, so the org documents are created and checked by the tool compass-ng uses until compass-ng replaces it. |
 | [[id:E20F0268-BB77-4E40-9FC3-CB2928C64C23][Extract the data model]]    | DONE | 2026-10-27 | 2026-11-16 | Extract the compass document model from ORE Studio (the doc contract and the ores.compass tool) and decide its data-oriented form in compass-ng. |
 | [[id:41B1692D-7666-4BEE-B724-EDB329A5B5CE][Choose the storage engine]] | ABANDONED |            |     | Decide how compass-ng persists data, given 10 or more concurrent clients with mostly reads and a steady stream of writes.                        |
 | [[id:68ED0D5D-9A25-4886-B869-A30FF4A679A5][Measure the baseline]] | STARTED | 2026-11-16 | | Measure ORE Studio's codegen and gates as they are today, and the cost of parsing the whole ORE Studio tree, so every later story has a number to beat. |
@@ -65,14 +65,14 @@ Know what we build and what we must beat: the repository shape, and measured bas
 | [[id:0E48C104-E554-4E34-8395-C611D1DC70B3][Generate and check the systemd units]] | BACKLOG | | | Generate the systemd units of a project's services, compass's own document service among them, from the project's service data, and check that each unit orders and requires every service it depends on and that the deployed units match what would be generated now, so no environment starts its fleet from stale or wrongly wired units. |
 | [[id:42F4ECEE-2049-4226-9716-123BE0C1B9E4][Query the documents]] | BACKLOG | | | Give compass the read-only document commands agents use to orient themselves: list, show, where, status, bearings and the sprint and story views, replacing their compass.legacy versions. |
 | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] | STARTED | 2026-11-18 | | Move the ORE Studio specifics out of compass's codecs into data each project states, so a project adds or tunes its own checks without changing compass. |
-| [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] | STARTED | 2026-11-19 | | Make the debug nightly's memcheck report nothing: suppress what is not compass's, with ORE Studio's suppression file and its reasons, and fix the rest. |
+| [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] | DONE | 2026-11-19 | 2026-11-29 | Make the debug nightly's memcheck report nothing: suppress what is not compass's, with ORE Studio's suppression file and its reasons, and fix the rest. |
 | [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]] | STARTED | 2026-11-19 | | Report, before CI, the structs too large to reflect and the translation units whose template instantiation exceeds what MSVC allows, from a model of the limit measured on MSVC itself. |
 | [[id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679][Keep the result cache small]] | DONE | 2026-11-20 | 2026-11-22 | Bound the result cache shared by a repository's worktrees: store what is the same across worktrees and runs once, and keep a few recent results per worktree rather than every result ever written. |
-| [[id:D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C][Port the gates compass-ng lacks]] | STARTED | 2026-11-21 | | Port the ORE Studio gates that still run as Python, starting with the ones nothing in compass-ng covers: single-writer, which ran only in CI, and xml-bindings-drift, whose port was decided but not done. |
+| [[id:D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C][Port the gates compass-ng lacks]] | DONE | 2026-11-21 | 2026-11-21 | Port the ORE Studio gates that still run as Python, starting with the ones nothing in compass-ng covers: single-writer, which ran only in CI, and xml-bindings-drift, whose port was decided but not done. |
 | [[id:0CC46638-093A-4D82-A465-CB4339DEC6EE][Make a service whole]] | DONE | 2026-11-21 | 2026-11-21 | One check that a service has everything it needs, from the registry entry to its build, generated SQL and certificates, with the obligations stated by the project. |
 | [[id:41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9][Trace a break to its cause]] | DONE | 2026-11-21 | 2026-11-21 | Every commit and pull request states its story, task and environment, and compass traces a finding on main to the commit, pull request and environment that likely caused it. |
 | [[id:67224021-6300-4FEE-BA62-518F2FEB22AB][Move the skill levels to the project]] | BACKLOG | | | The level of each skill becomes the project's data in a check document, compass stamps it and reports the slices, and ORE Studio's apply_skill_levels.py goes. |
-| [[id:F9ED1184-6A62-4B08-A2F7-D109E2C28605][Gate the knowledge titles]] | STARTED | 2026-11-22 | | A check codec holds every knowledge page's title to a noun phrase and its file name to the title in snake case, from words a project's check document lists. |
+| [[id:F9ED1184-6A62-4B08-A2F7-D109E2C28605][Gate the knowledge titles]] | DONE | 2026-11-22 | 2026-11-22 | A check codec holds every knowledge page's title to a noun phrase and its file name to the title in snake case, from words a project's check document lists. |
 
 * Release Notes
 
