@@ -43,6 +43,22 @@ FROM corpus.environment e WHERE e.name = $1
         std::string(r.value(0, 2))};
 }
 
+std::string select_sprint(const types::view_filter& v,
+    std::string_view environment, std::string_view name,
+    std::string_view columns) {
+    return std::format(R"sql(SELECT {2}
+FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash
+WHERE p.environment = {0} AND d.type = 'sprint'
+  AND d.org_id IS NOT NULL
+  AND ({3})
+  AND CASE WHEN {1} IS NULL THEN d.state = 'STARTED'
+      ELSE d.org_id = {1} OR d.title = {1}
+        OR regexp_replace(p.path, '^(.*/)?([^/]+)/[^/]+$', '\2') = {1} END
+ORDER BY d.org_id = {1} DESC NULLS LAST, d.title = {1} DESC NULLS LAST,
+         d.created DESC NULLS LAST, d.title DESC, p.path
+LIMIT 1)sql", environment, name, columns, v.condition);
+}
+
 void where_documents(statement& s, const std::string& environment_id,
     const types::view_filter& v, const types::document_filter& f) {
     const auto env = s.bind(environment_id) + "::bigint";
@@ -61,7 +77,8 @@ void where_documents(statement& s, const std::string& environment_id,
         s.sql += "  AND d.tags @> ARRAY[" + s.bind(tag) + "::text]\n";
     if (f.sprint)
         s.sql += "  AND d.hash IN (SELECT corpus.sprint_members(" + env +
-            ", " + s.bind(*f.sprint) + "))\n";
+            ", (" + select_sprint(v, env, s.bind(*f.sprint) + "::text",
+                "d.org_id") + ")))\n";
     for (const auto& k : f.keywords) {
         const auto name = s.bind(k.name);
         s.sql += std::format("  AND d.keywords @> jsonb_build_object("

@@ -57,6 +57,21 @@ inline constexpr std::string_view repository_file_name = ".compass.org";
  * cell is "path" is a header. A row that does not hold is not an error
  * but a malformed exception on its line of .compass.org, which check
  * reports, whatever @p label says.
+ *
+ * The first table under the level-1 heading "* Open reports", when there
+ * is one, has one kind of report per row: type, the #+type: of its pages;
+ * owner, the field of their * Status table that names the environments
+ * owning one; open, the states that count as open, separated by spaces,
+ * or nothing for each page's #+todo: keywords before its |; and surface,
+ * yes, no, or nothing for yes, whether check and the git hooks show the
+ * open ones. A first row whose first cell is "type" is a header. A row
+ * with other than four cells, no type or owner, a type named twice or
+ * another surface is an error.
+ *
+ * #+owner_prefix: is the prefix an environment's name carries that the
+ * owner fields of the reports leave out: with ores_dev_, an owner
+ * eager_maxwell is the environment ores_dev_eager_maxwell. Only the open
+ * reports read it; it renames no environment.
  */
 [[nodiscard]] std::expected<types::layer, std::string> parse_repository_file(
     std::string_view text, std::string_view label);

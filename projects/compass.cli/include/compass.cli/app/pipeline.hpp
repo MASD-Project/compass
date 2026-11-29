@@ -92,13 +92,26 @@ namespace compass::cli::app {
  * worktree index and dependency record of the checkout are left alone.
  *
  * Unless @p o turns blame off, a check of the checkout then blames its
- * findings, as app::blame does; a check of a commit blames nothing.
+ * findings, as app::blame does; a check of a commit blames nothing. A
+ * check of the checkout also picks the open reports of @p o's kinds from
+ * the documents it loaded, as open_reports does.
  *
  * @throws as generate does, and std::runtime_error when the commit or a
  * tree of it cannot be read, or the meta directory or the output root is
  * not under the checkout.
  */
 [[nodiscard]] types::check_result check(const types::options& o);
+
+/**
+ * @brief The open reports of the checkout of @p o, of the kinds its
+ * configuration file names, seen from its environment, as
+ * ops::select_open_reports picks them. The documents are listed and taken
+ * from the store, or parsed when it lacks them; no codec runs and nothing
+ * is written. Nothing is listed when the file names no kind.
+ *
+ * @throws as check does.
+ */
+[[nodiscard]] types::open_reports open_reports(const types::options& o);
 
 /**
  * @brief Checks the checkout of @p o with only the codec of @p target's

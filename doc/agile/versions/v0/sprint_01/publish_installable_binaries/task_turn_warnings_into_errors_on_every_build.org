@@ -70,6 +70,7 @@ task and name that file in the Command column.
 | Build warnings CDash shows, nightlies of 2026-11-29 | linux-gcc-release 14, linux-gcc-debug 10, linux-clang-debug 6, linux-clang-release 6, macos-clang-release 4, macos-clang-debug 4, windows-clang-release 8, windows-msvc-release 4 | =python3 -I build/scripts/cdash_build_warnings.py 4654161 4654123 4654192 4654142 4655631 4655611 4655850 4655915= (=evidence/cdash_warnings_before.txt=) | d3b95ce5 (Linux, macOS), 86e5d02e (Windows) |
 | Distinct warnings behind those counts | 6 compiler warnings, all in compass code; 0 from third-party headers; 1 configure warning on each Windows leg, from vcpkg | same | same |
 | CDash entries per distinct warning | 2: every count above is twice the number of warnings | same | same |
+| A warning new on main since those nightlies | =app_checks_tests.cpp:554=: =configuration= shadows the file's global (clang =-Wshadow=, MSVC C4459; gcc does not report it) | the branch's first runs, CDash builds 4656549 (clang) and 4656926 (MSVC) | 33e0db5c and de2ea5c1 |
 | CI gcc warnings in http_server.cpp, before and after the fix | 1, then 0 | the build's compile command for that one file, run in =ghcr.io/masd-project/compass-ci:ubuntu26.04-clang21-gcc16-25110e7c2a27= (g++ 16.0.1 20260322) | f1fbf09a, then the branch |
 | Local gcc 16.2.0 release build, warnings | 0 over the whole tree with the fixes. Also 0 for http_server.cpp before them: only the CI compiler reports the maybe-uninitialized | =cmake --preset linux-gcc-release-ninja=, =cmake --build -j2=, =grep -c warning:= on the log | the branch |
 | A deliberate unused variable with the option at its new default | gcc 16.2.0 and the CI image's clang 21 both fail with =-Werror=unused-variable= | =evidence/werror_deliberate_warning.txt= | feature/warnings-as-errors |
@@ -89,13 +90,26 @@ gcc and clang, and =/external:I= with =/external:W0= for MSVC.
 | =http_server.cpp:315=: =<anonymous>= may be used uninitialized | Linux gcc release | ours. A gcc 16 false positive on the =as_tuple= result that holds the accepted socket in the coroutine frame | Accept with =redirect_error=, which builds no tuple. |
 | =scoped_cluster.cpp:59=: unused =longest_socket_directory= | Windows clang | ours: only POSIX code reads it | Define it under =#ifndef _WIN32=, beside its one reader. |
 | =service.cpp:101=: C4267 =size_t= to =unsigned int= | Windows MSVC | ours | Hold =diff= in =std::size_t=. |
+| =app_checks_tests.cpp:554=: =configuration= shadows a global (C4459 on MSVC). New on main after the nightlies | Linux clang, Windows clang and MSVC | ours | Rename the local to =indexed=. |
 | CMake Warning: boost-system's buildsystem uses very long paths | Windows configure, both legs | tooling. vcpkg's port warns when its build tree path is longer than 37 characters | Put vcpkg's build trees under =%SystemDrive%/vcpkg-buildtrees= on a Windows host. |
 
-Every warning appears twice on CDash. CTest.cmake submits the Build part
-early, so a hung test cannot keep the build off the dashboard, and the final
-=ctest_submit= sends every part again. That this second submission doubles
-the entries is inferred, not tested. With no warnings left it no longer
-changes what the dashboard shows.
+Every warning appeared twice in the nightlies of 2026-11-29, so each count
+is twice the number of warnings. The cause is not established. CTest.cmake
+submits the Build part early, so a hung test cannot keep the build off the
+dashboard, and the final =ctest_submit= sends every part again. That would
+explain it, but the main builds of the afternoon of 2026-11-29 show some
+legs with each warning once. With no warnings left it no longer changes
+what the dashboard shows.
+
+Two things about proving a branch on CDash:
+
+- Nightly Linux checked out main whatever ref it was dispatched on, so its
+  four legs on a branch built main. It now checks out the triggering ref,
+  which on the schedule is still main.
+- Every CI build submits as site =github= under its preset's name, and a
+  nightly's stamp is the day, so two nightly runs of one leg on one day,
+  on two branches, reach CDash as one build. Each branch's proof below
+  names the build of its own commit.
 
 * Test Scenarios
 

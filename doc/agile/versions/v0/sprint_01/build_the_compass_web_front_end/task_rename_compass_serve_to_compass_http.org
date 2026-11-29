@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: FBB18A45-1709-48E0-8853-05C5796379B8
+:END:
+#+title: Task: Rename compass.serve to compass.http
+#+description: Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The component =projects/compass.serve= becomes =projects/compass.http=, the
+name the product owner accepted on 2026-11-29 (decision 1 of the story). Its
+directory, namespace, include paths, CMake targets, modeling pages
+(=compass.serve.*.org=), component overview and every live page and template
+that names it move to the new name. The =compass serve= command keeps its
+name. Every later task of the story names compass.http, so this one comes
+first, in a pull request of its own that does nothing else.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Work in flight on =compass.serve= to land (Own the MASD meta model); product owner direction: start once it has. |
+| Next         | Plan the task once its wait clears. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- One pull request renames the component and changes nothing else; =git log --follow= traces each moved file.
+- After it, no live file names =compass.serve= or =compass::serve=. Records of what was true then (merged task pages, investigations, release notes, evidence) keep the old name. The count of remaining mentions, with the command that found them, is in Measurements.
+- =compass serve= starts the service as before, and the component's tests pass under their new target names.
+- =compass generate= on compass reports nothing to write, and =compass check --ratchet origin/main= reports no new finding.
+- The system model and the component architecture list =compass.http= in the application layer.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

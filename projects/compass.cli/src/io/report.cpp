@@ -380,6 +380,7 @@ void write_check(std::ostream& out, std::ostream& err,
     write_problems(err, r.run);
     write_findings(out, r.findings);
     write_blame(out, r.blame);
+    write_open_reports_brief(out, r.open);
     out << std::format("{} diagnostic{}{}{} ({})\n", r.findings.size(),
         r.findings.size() == 1 ? "" : "s", warnings_note(r.findings),
         excused_note(r.excused),
@@ -397,6 +398,7 @@ void write_ratchet(std::ostream& out, std::ostream& err,
                            "findings at HEAD are new\n", c.codec, c.why);
     write_provenance(out, r.provenance);
     write_blame(out, r.blame);
+    write_open_reports_brief(out, r.current.open);
     const auto n = r.split.fresh.size();
     out << std::format("{} new diagnostic{}{}{}, {} excused as present at "
                        "{}, the merge base of HEAD and {}; {} renamed file{} "
@@ -406,6 +408,97 @@ void write_ratchet(std::ostream& out, std::ostream& err,
         store::ops::to_hex(r.merge_base).substr(0, 12), r.base,
         r.renames.size(), r.renames.size() == 1 ? "" : "s",
         corpus_note(r.current.run, r.current.ms), r.ms);
+}
+
+namespace {
+
+/**
+ * @brief How many open reports the brief listing names one by one before
+ * it only counts them.
+ */
+constexpr std::size_t brief_limit = 10;
+
+std::string owners_text(const types::open_report& r) {
+    if (r.owners.empty())
+        return "-";
+    std::string out;
+    for (const auto& o : r.owners)
+        out += (out.empty() ? "" : ",") + o;
+    return out;
+}
+
+std::string age_text(const types::open_report& r) {
+    return r.age ? std::format("{}d", *r.age) : std::string("?");
+}
+
+std::string plural(std::size_t n, std::string_view one,
+    std::string_view many) {
+    return std::format("{} {}", n, n == 1 ? one : many);
+}
+
+}
+
+void write_open_reports(std::ostream& out, const types::open_reports& r) {
+    if (!r.configured) {
+        out << "open reports: .compass.org names no kind of report to keep "
+            "open, so there is nothing to list; to list some, add a * Open "
+            "reports table: | type | owner | open | surface |\n";
+        return;
+    }
+    if (r.reports.empty()) {
+        out << "open reports: none is open\n";
+        return;
+    }
+    const auto owned = static_cast<std::size_t>(std::ranges::count(
+        r.reports, true, &types::open_report::owned));
+    out << std::format("open reports: {}; {} owned by {}, this "
+        "environment{}\n",
+        plural(r.reports.size(), "open report", "open reports"),
+        owned == 0 ? std::string("none") : std::to_string(owned),
+        r.environment, owned == 0 ? "" : ", marked *");
+    for (const auto& o : r.reports)
+        out << std::format("{} {} {} {} {}: {}\n", o.owned ? '*' : ' ',
+            o.state, owners_text(o), age_text(o), o.path, o.title);
+    if (owned == 0)
+        out << "open reports: next: nothing here is yours; the owners "
+            "named answer their own\n";
+    else
+        out << "open reports: next: read each report marked *, answer it "
+            "as its type's contract says, and close it\n";
+}
+
+void write_open_reports_brief(std::ostream& out,
+    const types::open_reports& r) {
+    std::vector<const types::open_report*> shown;
+    std::size_t total = 0;
+    for (const auto& o : r.reports) {
+        if (!o.surface)
+            continue;
+        ++total;
+        if (o.owned)
+            shown.push_back(&o);
+    }
+    if (total == 0)
+        return;
+    if (shown.empty()) {
+        out << std::format("open reports: {} open, none owned by {}, this "
+            "environment; compass blames lists them\n",
+            plural(total, "report", "reports"), r.environment);
+        return;
+    }
+    out << std::format("open reports: {} of the {} open {} owned by {}, this "
+        "environment:\n", shown.size(), total,
+        shown.size() == 1 ? "is" : "are", r.environment);
+    for (std::size_t i = 0; i < shown.size() && i < brief_limit; ++i) {
+        const auto& o = *shown[i];
+        out << std::format("* {} {} {}: {}\n", o.state, age_text(o), o.path,
+            o.title);
+    }
+    if (shown.size() > brief_limit)
+        out << std::format("open reports: and {} more owned by {}\n",
+            shown.size() - brief_limit, r.environment);
+    out << "open reports: next: read each one marked *, answer it, and close "
+        "it; compass blames lists all of them\n";
 }
 
 void write_provenance(std::ostream& out, const types::provenance_result& r) {

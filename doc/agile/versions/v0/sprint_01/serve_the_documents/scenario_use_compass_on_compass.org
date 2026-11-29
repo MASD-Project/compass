@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID: DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66
+:END:
+#+title: Test Scenario: Use compass on compass
+#+description: Search, read and plan compass's own work through the service compass runs for itself, then record the run and export it to git.
+#+type: test_scenario
+#+level: s1
+#+filetags: :serve_the_documents:sprint_01:v0:
+#+target_dialog: compass serve, over HTTP and MCP
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: PENDING | PASSED FAILED
+#+startup: inlineimages
+
+This page documents a test scenario verifying [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]] in [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]. It is filled in with the target screen and checklist of steps before testing starts; record the outcome by hand in =* Results=.
+
+* Before you start
+
+compass serves its own documents. The compass cluster answers on port 5433,
+the repository's local settings name its =compass= database, and
+=compass serve --listen 127.0.0.1:8433= runs from the main checkout. Claude
+Code has the server registered as the MCP server =compass=. The memory
+[[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]] says how to start each.
+
+Each step can be done by hand, with =curl= or from Claude Code. The script
+=evidence/prove_compass_on_compass.py= plays every step and records the run
+through the service when given =--write-live --record=.
+
+* Scenario Info
+
+| Field         | Value                                   |
+|---------------+------------------------------------------|
+| Verifies task | [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]] |
+| Parent story  | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]   |
+| Target screen | =/v1= and =/mcp= of =compass serve= |
+| Clients       |                                          |
+| State         | PASSED                                   |
+
+* Steps
+
+** Find the story by searching
+
+- Search the environment for =serve the documents=, only stories:
+  =GET /v1/<environment>/search?q=serve+the+documents&type=story=, or the
+  MCP tool =search_documents=.
+- Pass: the first hit is /Story: Serve the documents/.
+
+** Read the story as HTML
+
+- Read the story:
+  =GET /v1/<environment>/documents/C1DC377F-4A1B-4131-B734-FE28DB63CF03=.
+- Pass: the body is HTML with an anchor on each heading, such as
+  =id="tasks"=.
+- Pass: the link to each task points at =/docs/<task id>=, as the link
+  template of =.compass.org= says.
+
+** Ask where the sprint stands
+
+- Ask for the sprint state: =GET /v1/<environment>/sprint=, or the MCP tool
+  =get_sprint_state=.
+- Pass: the sprint is the one whose page is =STARTED=, now /Sprint 1/.
+- Pass: /Serve the documents/ is there, and each of its tasks has the state
+  that the task page's =* Status= table gives.
+
+** Find this scenario to test
+
+- Ask what needs testing: =GET /v1/<environment>/testing=, or the MCP tool
+  =list_scenarios_to_test=.
+- Pass: /Serve the documents/ lists this scenario, /Use compass on compass/.
+
+** See an edit after a sync
+
+- Add a new, untracked page to the worktree holding a word that no other
+  page holds, and sync with =compass sync= or
+  =POST /v1/<environment>/sync=. Do not edit a tracked page.
+- Search for the word. Pass: the new page is the one hit.
+- Remove the page again and sync. Pass: the search finds nothing.
+
+* Results
+
+| Field         | Value |
+|---------------+-------|
+| Status        | PASSED: run 2 of campaign 2, 5 of 5 steps, exported as =test_campaign_2.org= |
+| Completed at  | 2026-11-29T15:51:27Z |
+| Branch        | main |
+| Commit        | =f1fbf09a=, with this page copied in untracked |
+| Worktree      | the main checkout, environment =compass=, served on 127.0.0.1:8433 |
+
+* Notes

@@ -131,6 +131,39 @@ struct reader : org_reader {
         }
         return {};
     }
+
+    [[nodiscard]] std::expected<void, std::string> report_row(
+        ot::element_id row, std::vector<types::report_kind>& out) const {
+        const auto begin = t.elements.ranges[row].begin;
+        const auto c = cells(row);
+        if (c.size() != 4)
+            return error(begin, std::format("the * Open reports row has {} "
+                "cells, not 4", c.size()), "write | type | owner | open | "
+                "surface |");
+        types::report_kind k{.type = std::string(verbatim(c[0])),
+            .owner_field = std::string(verbatim(c[1])), .open = {},
+            .surface = true, .line = line_of(text, begin)};
+        if (k.type.empty() || k.owner_field.empty())
+            return error(begin, "the row names no type or no owner field",
+                "write the #+type: of the reports and the * Status field "
+                "that names their owner");
+        if (std::ranges::contains(out, k.type, &types::report_kind::type))
+            return error(begin, std::format("the type '{}' is in * Open "
+                "reports twice", k.type), "keep one row per type");
+        auto rest = c[2];
+        while (!(rest = trim(rest)).empty()) {
+            const auto space = std::min(rest.find_first_of(" \t"),
+                rest.size());
+            k.open.emplace_back(rest.substr(0, space));
+            rest = rest.substr(space);
+        }
+        if (c[3] != "yes" && c[3] != "no" && !c[3].empty())
+            return error(begin, std::format("surface is '{}'", c[3]),
+                "write yes, no, or nothing for yes");
+        k.surface = c[3] != "no";
+        out.push_back(std::move(k));
+        return {};
+    }
 };
 
 }
@@ -159,6 +192,15 @@ std::expected<types::layer, std::string> parse_repository_file(
     for (const auto row : r.rows(table, "name"))
         if (auto ok = r.codec_row(row, out); !ok)
             return failure(ok.error());
+    if (const auto reports = r.table_under("Open reports");
+        !reports.is_none())
+        for (const auto row : r.rows(reports, "type"))
+            if (auto ok = r.report_row(row, out.report_kinds); !ok)
+                return failure(ok.error());
+    if (const auto k = compass::org::ops::find_keyword(r.t,
+            "owner_prefix"); !k.is_none())
+        out.owner_prefix = std::string(trimmed(text,
+            r.t.keywords.values[k]).of(text));
     if (const auto exceptions = r.table_under("Exceptions");
         !exceptions.is_none())
         for (const auto row : r.rows(exceptions, "path"))

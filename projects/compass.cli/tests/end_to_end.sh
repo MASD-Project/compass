@@ -114,4 +114,26 @@ grep -q '^compass: .compass.org:2: enabled is .perhaps.; fix: ' \
     "$root/err" || fail "the configuration error names no line"
 
 expect 2 "an unknown command" "$compass" write
+
+# An older compass-ng on PATH, as a release install leaves one: the hooks
+# must run this compass, and a sync that fails must say why somewhere.
+rm "$repo/.compass.org"
+mkdir -p "$root/old"
+printf '#!/bin/sh\necho "old compass-ng ran" >"%s/old/ran"\n' "$root" \
+    >"$root/old/compass-ng"
+chmod +x "$root/old/compass-ng"
+export PATH="$root/old:$PATH"
+expect 0 "db hooks install" "$compass" db hooks install
+git -c user.name=e2e -c user.email=e2e@localhost commit -q -m first ||
+    fail "git commit failed"
+git checkout -q -b hooked || fail "git checkout failed"
+for _ in $(seq 100); do
+    grep -q 'no database is configured' \
+        .git/compass-sync-post-checkout.log 2>/dev/null && break
+    sleep 0.1
+done
+[ -e "$root/old/ran" ] && fail "the hook ran the older compass-ng on PATH"
+grep -q 'no database is configured' \
+    .git/compass-sync-post-checkout.log 2>/dev/null ||
+    fail "the hook's failed sync left no reason in its log"
 exit 0
