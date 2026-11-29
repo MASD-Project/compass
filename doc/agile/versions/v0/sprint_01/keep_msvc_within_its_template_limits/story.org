@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :cpp:msvc:reflection:sprint_01:v0:
 #+created: 2026-11-19
-#+updated: 2026-11-19
+#+updated: 2026-11-29
 #+environment:
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -54,10 +54,10 @@ unit's instantiations add up.
 |---------------+----------------------------------------|
 | State         | STARTED                                |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | The rule is measured: a unit fails at the first chain of 18 bindings once it has applied 1,026. |
-| Waiting on    | Nothing.                               |
-| Next          | Build the per-unit check in compass; settle what the struct check reports. |
-| Last touched  | 2026-11-19                               |
+| Now           | Both checks are built as =msvc_template_limits= (#214): it names the unit and line MSVC stopped on in the nightly of 2026-11-19, nothing MSVC built, and 23 units of ORE Studio main, two of which MSVC fails where it says. |
+| Waiting on    | #214's review.                         |
+| Next          | Close the story once #214 merges; ORE Studio enables the codec after a compass release carries it. |
+| Last touched  | 2026-11-29                             |
 
 * Acceptance
 
@@ -77,8 +77,8 @@ unit's instantiations add up.
 |------+-------+-------+-----+-------------|
 | [[id:7E35D1B6-C09F-4452-A8EC-015E4D71553C][Investigate the C1202 failures]] | DONE | 2026-11-19 | 2026-11-19 | For each ORE Studio CI run that failed with C1202, find the translation unit, the instantiation chain, the type it stopped on and what else the unit compiled, and class the failure by mechanism. |
 | [[id:EE318663-3EED-4A93-9B15-C8C8C523608E][Measure MSVC's limit]] | DONE | 2026-11-19 | 2026-11-19 | Compile generated probes with MSVC on CI to find, for each mechanism, the size at which C1202 fires, and whether sizes within one unit add up. |
-| [[id:6032264B-E214-4CF8-B915-129E2610647F][Report structs too large to reflect]] | BACKLOG | | | A check that reports each reflected struct or variant whose own size, its members or the field names reachable from it, passes the measured ceiling. |
-| [[id:3F167298-EBEF-4F7C-8E4E-3D7AC4A95C16][Compute reflection depth per translation unit]] | BACKLOG | | | A check that computes, for each translation unit and each unity batch, the instantiation context its reflected types and column lists accumulate, by the measured model, and reports a unit over the limit. |
+| [[id:6032264B-E214-4CF8-B915-129E2610647F][Report structs too large to reflect]] | DONE | 2026-11-29 | 2026-11-29 | A check that reports each reflected struct or variant whose own size, its members or the field names reachable from it, passes the measured ceiling. |
+| [[id:3F167298-EBEF-4F7C-8E4E-3D7AC4A95C16][Compute reflection depth per translation unit]] | DONE | 2026-11-29 | 2026-11-29 | A check that computes, for each translation unit and each unity batch, the instantiation context its reflected types and column lists accumulate, by the measured model, and reports a unit over the limit. |
 
 * Decisions
 
@@ -98,6 +98,20 @@ unit's instantiations add up.
 - *The cure is a flat column list.* Built in one call, as field lists
   are, column lists never failed; it is ORE Studio's generator to
   change. The check stays, for chains a project keeps.
+
+- *One codec, two rules.* =msvc_template_limits= computes each unit
+  of each =component_files.cmake= target and reports
+  =unit_over_budget=, or =struct_over_budget= when the chain it stops in
+  is longer than 600, the widest MSVC compiled alone; MSVC runs out of
+  heap on one of 1,000. A struct's failure is not reported again as its
+  unit's.
+- *Report the line MSVC names.* In every probe and in the nightly, MSVC
+  names the binding two before the one the rule counts.
+- *The checks hold today's column list only.* The five C1202 of the
+  older =std::tuple= list failed after under a hundred bindings and are
+  not reported; reflect-cpp's 81 are not modelled. Neither mechanism is
+  in either repository now, so neither acceptance's clause about them is
+  met, and no probe will be run for them unless one returns.
 
 * Out of scope
 
