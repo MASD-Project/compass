@@ -47,6 +47,7 @@ again.
 - Built exactly as ORE Studio's =doc/prototypes/index.org= at =main= says (decision 7), as Prototype the shell and the document view lists it, with a design note at =doc/prototypes/web/sprint-and-testing.org= and a row in =doc/prototypes/web/index.org=.
 - The board, backlog, story and task views read the shapes of =GET /v1/{environment}/sprint= and the runner those of =GET /v1/{environment}/testing= and the run routes, from JSON snapshots written from a running compass by a script kept beside the prototype.
 - Each screen of the inventory that this story replaces appears, and each difference from ores.web's version is listed in the design note with its reason.
+- The sprint view shows the four sprint charts of [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]] (velocity, burn-up, tasks done per day, tasks by state), drawn from a snapshot in the series shape that task's route proposes.
 - *Sign-off:* the product owner approves the views.
 
 * Plan
