@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: 26409919-470E-4820-B8C1-AC816181F894
+:END:
+#+title: Feature: has_pagination
+#+description: Retired behavioural toggle; list views always paginate with a real total since 2026-09-04.
+#+type: feature
+#+level: cross
+#+filetags: :codegen:variability:feature:
+#+created: 2026-07-31
+#+updated: 2026-09-04
+
+This page is one authored [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][MASD feature]] in [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ORE Studio Variability
+Model]] § "Projection configuration: how an existing artefact family is shaped". Any [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][profile]] that fixes
+this feature's value links here rather than restating its effect.
+
+* Identity
+
+| Field | Value |
+|-------+-------|
+| Literal name | =:has_pagination:= |
+| Bundle | =ores.presentation= |
+| Type | bool |
+| Default | false |
+
+* Effect
+
+Retired as a behavioural toggle on 2026-09-04 (task
+9FF6FAD3): the client model template generated the paginated fetch
+unconditionally. Every list request carried =offset=/=limit= and the
+model reported the server's =total_available_count=, and every list
+window showed the pagination controls. The literal remains
+accepted on entity orgs, and on the profiles listed below, as
+documentation only — setting or clearing it no longer changes
+generated behaviour, and no entity can silently truncate a list by
+leaving it unset.
+
+* Structural consequence
+
+None — the property never mapped to a column or struct field, and
+its retirement changed nothing structurally.
+
+* Used by
+
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Simple lookup]]
+
+* See also
+
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ORE Studio Variability Model]] — the bundle this feature belongs to.

@@ -1,0 +1,57 @@
+:PROPERTIES:
+:ID: FFA58DE9-F839-4CC0-928F-A1BD9695AC41
+:END:
+#+title: ores.cpp.component
+#+description: Per-component C++ presence: the namespace brief, the export macros and the Catch2 test main.
+#+type: facet
+#+model_types: component
+#+level: cross
+#+facet_group: ores.cpp
+#+filetags: :codegen:physical-space:cpp:
+#+created: 2026-06-28
+#+updated: 2026-07-16
+
+This page is the node for the =ores.cpp.component= facet of the codegen
+template library, part of the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp]] [[id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44][technical space]]. Each archetype
+below is documented, and holds its =mustache= source, in its own
+linked page — this page is the facet-level summary and the routing
+table to them.
+
+* Summary
+
+The files every component keeps for its whole life: the aggregate include
+header that documents its outermost namespace, the shared-library export
+macros (all four component profiles) and the Catch2 =test_main= (all four
+profiles). The first-generation scaffolding that used to sit beside them --
+the stub function, its implementation and its test -- moved to
+[[id:4D5A5C43-B0AE-49E0-920F-2513335E0570][ores.cpp.scaffold]], which is
+opt-in.
+
+The umbrella header is not scaffolding and did not stay there. Every
+component keeps one, a multi-module component keeps one per module, and a
+composite keeps none because it has no namespace of its own. It is
+regenerated like any other artefact, so editing the model's description
+updates the Doxygen brief.
+
+* The ores.cpp.component facet
+
+The minimal C++ presence of a /component/: enough generated source that
+CMake targets build and the test runner passes, with or without real code.
+A component that has no models yet adds the opt-in scaffold facet for a
+placeholder to compile and test; once it has one, these three files are what
+remain.
+
+* Archetypes
+
+| Archetype | Description |
+|-----------+-------------|
+| [[id:D92591EC-9F4C-4194-BFE3-B4E1B0806A4E][ores.cpp.component.export]] | Per-component shared-library export/import macros. All component profiles. |
+| [[id:06465495-818E-418D-9A1F-A617865C0ABA][ores.cpp.component.test_main]] | Catch2 main with the project's logging/test-env setup. |
+| [[id:DD7F22E6-112F-44AC-879F-32A9F7E9DBBD][ores.cpp.component.test_suite]] | The test target's shared constants: its logger name and the fixture values every test file uses. |
+| [[id:1CA9A1E1-6E02-47BB-BE1F-40F5888DAAE0][ores.cpp.component.umbrella_header]] | The aggregate include header that carries the component's Doxygen namespace brief. |
+
+* See also
+
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp]] — the parent technical space's generated facet/archetype catalogue and shared Mustache conventions.
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][C++ Technical Space]] — the domain-concept overview of this technical space.
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Codegen template library]] — the groups overview.

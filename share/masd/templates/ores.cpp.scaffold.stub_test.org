@@ -1,0 +1,44 @@
+:PROPERTIES:
+:ID: C435328C-74BF-46A4-B649-44F99D413D46
+:END:
+#+title: ores.cpp.scaffold.stub_test
+#+description: Placeholder Catch2 test so the tests target runs.
+#+type: archetype
+#+output: projects/{component_dir}/tests/stub_tests.cpp
+#+facet: ores.cpp.scaffold
+#+component_kind: flat api core
+#+level: cross
+#+filetags: :codegen:templates:literate:archetype:
+#+created: 2026-06-08
+#+updated: 2026-06-08
+
+Placeholder Catch2 test so the tests target runs.
+
+See the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Template variable reference]] for the complete list of available
+variables and their semantics.
+
+* Template
+
+The full template source. compass's =tangle= codec writes it to
+=cpp_component_stub_test.cpp.mustache= beside this page.
+
+#+begin_src mustache :tangle cpp_component_stub_test.cpp.mustache
+{{! GENERATED FILE — tangled from share/masd/templates/ores.cpp.scaffold.stub_test.org. Edit the org source. }}
+{{{cpp_license}}}
+{{#component}}
+#include "{{full_name}}/domain/stub.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+
+using namespace {{namespace}}::domain;
+
+TEST_CASE("create_stub", "[domain]") {
+    REQUIRE(stub_function() == "STUB code to be removed");
+}
+{{/component}}
+#+end_src
+
+* See also
+
+- Parent facet: [[id:4D5A5C43-B0AE-49E0-920F-2513335E0570][ores.cpp.scaffold]]
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Template variable reference]]

@@ -1,0 +1,13 @@
+{{! GENERATED FILE — tangled from share/masd/templates/ores.cpp.scaffold.stub_test.org. Edit the org source. }}
+{{{cpp_license}}}
+{{#component}}
+#include "{{full_name}}/domain/stub.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+
+using namespace {{namespace}}::domain;
+
+TEST_CASE("create_stub", "[domain]") {
+    REQUIRE(stub_function() == "STUB code to be removed");
+}
+{{/component}}

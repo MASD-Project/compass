@@ -1,0 +1,103 @@
+:PROPERTIES:
+:ID: 4B962D30-2682-467C-A8A9-202FEC80BB82
+:END:
+#+title: ores.cpp.enum.enum_header
+#+description: Enum class with string conversion from the enum model. =enum= profile.
+#+type: archetype
+#+output: projects/{component_dir}/include/ores.{component_include}/messaging/{enum_name}.hpp
+#+facet: ores.cpp.enum
+#+level: cross
+#+filetags: :codegen:templates:literate:archetype:
+#+created: 2026-06-08
+#+updated: 2026-06-08
+
+Enum class with string conversion from the enum model. =enum= profile.
+
+See the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Template variable reference]] for the complete list of available
+variables and their semantics.
+
+* Template
+
+The full template source. compass's =tangle= codec writes it to
+=cpp_enum.hpp.mustache= beside this page.
+
+#+begin_src mustache :tangle cpp_enum.hpp.mustache
+{{! GENERATED FILE — tangled from share/masd/templates/ores.cpp.enum.enum_header.org. Edit the org source. }}
+{{{cpp_license}}}
+{{#enum}}
+#ifndef ORES_{{component_upper}}_MESSAGING_{{name_upper}}_HPP
+#define ORES_{{component_upper}}_MESSAGING_{{name_upper}}_HPP
+
+{{#includes}}
+#include {{{.}}}
+{{/includes}}
+
+namespace {{namespace}} {
+
+/**
+ * @brief {{{brief}}}
+ *
+{{#description_lines}}
+ * {{{.}}}
+{{/description_lines}}
+ */
+enum class {{name}}{{#underlying_type}} : {{underlying_type}}{{/underlying_type}} {
+{{#values}}
+{{#comment}}
+    // {{{comment}}}
+{{/comment}}
+{{#value}}
+    {{name}} = {{value}}{{^last}},{{/last}}
+{{/value}}
+{{^value}}
+    {{name}}{{^last}},{{/last}}
+{{/value}}
+{{/values}}
+};
+
+/**
+ * @brief Convert {{name}} to string representation.
+ *
+ * @param v The enum value to convert.
+ * @return String view of the enum name, or empty for unknown values.
+ */
+[[nodiscard]] constexpr std::string_view to_string({{name}} v) noexcept {
+    switch (v) {
+{{#values}}
+{{^is_sentinel}}
+    case {{enum_name}}::{{name}}: return "{{name}}";
+{{/is_sentinel}}
+{{/values}}
+    default: return {};
+    }
+}
+
+/**
+ * @brief Stream output operator for {{name}}.
+ *
+ * Outputs the enum name followed by the hex value in parentheses.
+ * Example: "get_currencies_request (0x1001)"
+ * If the value is unknown, outputs "[unknown]" prefix.
+ */
+inline std::ostream& operator<<(std::ostream& os, {{name}} v) {
+    const auto name = to_string(v);
+    if (name.empty()) {
+        os << "[unknown]";
+    } else {
+        os << name;
+    }
+    return os << " (0x" << std::hex
+              << static_cast<{{underlying_type}}>(v)
+              << std::dec << ")";
+}
+
+}
+
+#endif
+{{/enum}}
+#+end_src
+
+* See also
+
+- Parent facet: [[id:71124286-50D3-4E3F-A948-43A67690FFB3][ores.cpp.enum]]
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Template variable reference]]

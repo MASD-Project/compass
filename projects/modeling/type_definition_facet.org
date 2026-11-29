@@ -1,0 +1,16 @@
+:PROPERTIES:
+:ID: 429AE3F5-A825-8834-0353-9B98F235AE84
+:END:
+#+title: Type definition facet
+#+author: Marco Craveiro
+#+options: <:nil c:nil todo:nil ^:nil d:nil date:nil author:nil toc:t html-postamble:nil
+#+startup: inlineimages
+
+The type definition facet is a type of facet which implements the conceptual
+type as a [[https://en.wikipedia.org/wiki/Passive_data_structure][Passive data structure]].
+
+* See also
+
+- [[id:B079DA67-8408-4BD0-A93C-D108AC780872][Facet]] — the MASD facet concept this instantiates.
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Applied MASD]] — the full facet catalogue and codegen routes.
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp.domain]], [[id:71124286-50D3-4E3F-A948-43A67690FFB3][ores.cpp.enum]], [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp.domain]], [[id:FFA58DE9-F839-4CC0-928F-A1BD9695AC41][ores.cpp.component]] — the literate templates that generate this facet.

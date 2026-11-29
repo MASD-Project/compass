@@ -1,0 +1,24 @@
+{{! GENERATED FILE — tangled from share/masd/templates/ores.cpp.scaffold.stub_header.org. Edit the org source. }}
+{{{cpp_license}}}
+{{#component}}
+#ifndef ORES_{{name_upper}}_DOMAIN_STUB_HPP
+#define ORES_{{name_upper}}_DOMAIN_STUB_HPP
+
+#include "{{full_name}}/export.hpp"
+#include <string>
+
+namespace {{namespace}}::domain {
+
+/**
+ * @brief Stub to be removed once real domain types are added.
+ */
+struct stub final {
+    int version = 0;
+};
+
+{{full_name_upper}}_EXPORT std::string stub_function();
+
+}
+
+#endif
+{{/component}}
