@@ -8,7 +8,7 @@
 #+filetags: :serve_the_documents:sprint_01:v0:
 #+owner: marco
 #+branch: feature/serve-http-writes
-#+pr: 202
+#+pr: 205
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
@@ -34,7 +34,7 @@ and every write records its subject and actor in =activity.action=. See
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | Both halves are in review: the reads in #202, the writes, =activity.action= and the note kinds in the pull request built on it. |
+| Now          | Both halves are in review: the reads in #202, the writes, =activity.action= and the note kinds in #205, built on it. |
 | Waiting on   | Review of both halves.                 |
 | Next         | Close the task once both merge.        |
 | Last touched | 2026-11-28                             |
@@ -225,7 +225,7 @@ via its "Verifies task" field.
 | PR | Title |
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/202][#202]] | [serve] Serve the documents' read routes over HTTP |
-| PR_WRITES | [serve] Serve the campaign writes over HTTP |
+| [[https://github.com/MASD-Project/compass/pull/205][#205]] | [serve] Serve the campaign writes over HTTP |
 
 * Review
 
