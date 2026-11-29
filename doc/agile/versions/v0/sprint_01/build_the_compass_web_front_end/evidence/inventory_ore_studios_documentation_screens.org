@@ -1,0 +1,215 @@
+:PROPERTIES:
+:ID: E4ED7844-339B-49BF-AC48-087C1BED9F46
+:END:
+#+title: Investigation: ORE Studio's documentation screens at main
+#+description: The script and its output behind the inventory of ores.web's documentation screens and BFF routes, read at ORE Studio commit 9211336f on 2026-11-29, and compass.http's routes as the dogfood service listed them.
+#+type: investigation
+#+level: s1
+#+filetags: :docs:ui:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] behind the
+[[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's documentation screens]] task. It was written on
+2026-11-29.
+
+* Context
+
+The task lists every screen and route of ores.web that shows or serves
+documentation. This page keeps the commands that found them and what the
+commands printed, so a reviewer can run them again.
+
+* Methodology
+
+- ORE Studio was read only through git, never checked out or run. The path
+  the brief named, =~/Development/OreStudio/.git=, does not exist: that
+  directory holds ten =ores_dev_*= clones and a bare =ores.git=. The bare
+  repository's =main= and each clone's local =main= stop at
+  =7ecea3088c0c= (2026-11-25). The clones' =origin/main= is
+  =9211336f31e1b58dbdda8079377cc923971df3af= (2026-11-29 21:57 UTC, merge of
+  ORE Studio PR #5331), the same in the three clones checked. That commit is
+  the one read.
+- The tree was extracted from the clone =ores_dev_prime_origin= with
+  =archive 9211336f projects/ores.web projects/ores.agent/src/help.ts=
+  piped into =tar -x= under a scratch directory.
+- The script below ran over the extracted tree. Beyond it, each screen's
+  file was read for what it shows, and the whole of =projects/= at the
+  commit was searched for other readers of documents: =ls-tree -r
+  --name-only 9211336f projects= (43,071 paths), then =grep -iE
+  "knowledge|doc_root|orgmode"= over =projects/ores.agent/src=,
+  =projects/ores.http= and =projects/ores.shell=.
+- compass's routes come from the dogfood service on =127.0.0.1:8433=,
+  version 0.0.13, by =GET /openapi.json= and =GET /v1/catalogue=, read
+  only.
+
+* The script
+
+#+begin_src sh
+#!/bin/bash
+# Usage: inventory.sh <dir holding the extracted projects/ of ORE Studio>
+set -euo pipefail
+R=$1
+cd "$R/projects/ores.web/packages"
+echo "## BFF routes registered in agile-routes.ts and qa.ts"
+grep -nE "server\.(get|post|put|patch|delete)\(" bff/src/agile-routes.ts bff/src/qa.ts | sed -E "s/ async.*//"
+grep -nA1 "server\.post($" bff/src/qa.ts | grep "'/api" || true
+echo "## Files under web/src/development (no tests)"
+find web/src/development -type f ! -name '*.test.*' | sort
+echo "## Development and API entries in AppRoutes.tsx, areas.ts and cards.ts"
+grep -nE 'path="/development' web/src/AppRoutes.tsx
+grep -nE "'/development'|'/swagger'" web/src/shell/areas.ts web/src/shell/cards.ts
+echo "## Importers of @ores/org (no tests)"
+grep -rlE "from '@ores/org" bff/src web/src | grep -v '\.test\.' | sort
+echo "## Importers of OrgText, DocPanel and docStack in web (no tests)"
+grep -rlE "from '\./(OrgText|DocPanel|docStack)\.js'" web/src | grep -v '\.test\.' | sort
+echo "## Web callers of /api/agile and /api/qa"
+grep -rnoE "/api/(agile|qa)/[a-z]+" web/src/api | sort -u
+echo "## Callers of /api/qa/docs anywhere in ores.web"
+grep -rn "qa/docs" .. | grep -v node_modules
+echo "## Links out to the published site or the docs"
+grep -rnE "github\.io|docsRoot|repoRoot" web/src "$R/projects/ores.agent/src/help.ts" | grep -v '\.test\.'
+#+end_src
+
+* Output
+
+Run as =bash inventory.sh <scratch>/ore=, with the scratch prefix cut.
+
+#+begin_example
+## BFF routes registered in agile-routes.ts and qa.ts
+bff/src/agile-routes.ts:96:    server.get('/api/agile/sprints',
+bff/src/agile-routes.ts:101:    server.get('/api/agile/board',
+bff/src/agile-routes.ts:113:    server.get('/api/agile/charts',
+bff/src/agile-routes.ts:124:    server.get('/api/agile/trees',
+bff/src/agile-routes.ts:129:    server.get('/api/agile/backlog',
+bff/src/agile-routes.ts:134:    server.get('/api/agile/docs/:id',
+bff/src/qa.ts:151:    server.get('/api/qa/scenarios',
+bff/src/qa.ts:156:    server.get('/api/qa/scenarios/:id',
+bff/src/qa.ts:163:    server.get('/api/qa/docs/:id',
+bff/src/qa.ts:172:    server.put('/api/qa/scenarios/:id/run',
+bff/src/qa.ts:193:    server.post(
+bff/src/qa.ts:227:    server.get('/api/qa/scenarios/:id/files/:name',
+194-        '/api/qa/scenarios/:id/steps/:step/images',
+## Files under web/src/development (no tests)
+web/src/development/AttachedImages.tsx
+web/src/development/BacklogTab.tsx
+web/src/development/boardFixture.ts
+web/src/development/BoardTab.tsx
+web/src/development/board.ts
+web/src/development/ChartsTab.tsx
+web/src/development/charts.ts
+web/src/development/DevelopmentArea.tsx
+web/src/development/DocPage.tsx
+web/src/development/DocPanel.tsx
+web/src/development/docStack.ts
+web/src/development/images.ts
+web/src/development/OrgText.tsx
+web/src/development/queries.ts
+web/src/development/queue.ts
+web/src/development/runner.ts
+web/src/development/ScenarioPage.tsx
+web/src/development/ScenarioReport.tsx
+web/src/development/ScenarioRunner.tsx
+web/src/development/TestsQueue.tsx
+web/src/development/testSummary.ts
+web/src/development/UnsavedGuard.tsx
+## Development and API entries in AppRoutes.tsx, areas.ts and cards.ts
+566:                path="/development"
+578:                path="/development/tests/:id"
+590:                path="/development/docs/:id"
+web/src/shell/areas.ts:110:    { nameKey: 'shell.menu.development', to: '/development' },
+web/src/shell/areas.ts:111:    { nameKey: 'shell.menu.api', to: '/swagger', external: true },
+web/src/shell/cards.ts:674:    { to: '/development', bodyKey: 'development.lead', icon: 'apps' },
+web/src/shell/cards.ts:675:    { to: '/swagger', bodyKey: 'shell.api.lead', icon: 'server', external: true },
+## Importers of @ores/org (no tests)
+bff/src/agile/agile-charts.ts
+bff/src/agile/agile-model.ts
+bff/src/agile/file-agile-store.ts
+bff/src/scenarios/file-scenario-store.ts
+bff/src/scenarios/scenario-doc.ts
+web/src/development/OrgText.tsx
+## Importers of OrgText, DocPanel and docStack in web (no tests)
+web/src/development/BacklogTab.tsx
+web/src/development/BoardTab.tsx
+web/src/development/DocPage.tsx
+web/src/development/DocPanel.tsx
+web/src/development/ScenarioPage.tsx
+web/src/development/ScenarioReport.tsx
+web/src/development/ScenarioRunner.tsx
+## Web callers of /api/agile and /api/qa
+web/src/api/agile.ts:52:/api/agile/sprints
+web/src/api/agile.ts:60:/api/agile/board
+web/src/api/agile.ts:68:/api/agile/charts
+web/src/api/agile.ts:74:/api/agile/trees
+web/src/api/agile.ts:80:/api/agile/backlog
+web/src/api/agile.ts:86:/api/agile/docs
+web/src/api/qa.test.ts:27:/api/qa/scenarios
+web/src/api/qa.test.ts:31:/api/qa/scenarios
+web/src/api/qa.test.ts:32:/api/qa/scenarios
+web/src/api/qa.ts:43:/api/qa/scenarios
+web/src/api/qa.ts:49:/api/qa/scenarios
+web/src/api/qa.ts:56:/api/qa/scenarios
+web/src/api/qa.ts:67:/api/qa/scenarios
+web/src/api/qa.ts:78:/api/qa/scenarios
+## Callers of /api/qa/docs anywhere in ores.web
+../packages/bff/src/qa.ts:163:    server.get('/api/qa/docs/:id', async (request) => {
+../packages/bff/src/qa.test.ts:268:            ['GET', `/api/qa/docs/${STORY}`],
+../packages/bff/src/qa.test.ts:323:        const story = await send(server, sessionId, 'GET', `/api/qa/docs/${STORY}`);
+../packages/bff/src/qa.test.ts:325:        const recipe = await send(server, sessionId, 'GET', `/api/qa/docs/${RECIPE}`);
+## Links out to the published site or the docs
+web/src/assets/brand.ts:44:export const PROJECT_SITE = 'https://orestudio.github.io/OreStudio/';
+web/src/assets/README.md:8:Two brand images, both from the main site at `orestudio.github.io/OreStudio`,
+projects/ores.agent/src/help.ts:5:const docsRoot = 'https://orestudio.github.io/OreStudio/doc/';
+projects/ores.agent/src/help.ts:6:const repoRoot = 'https://github.com/OreStudio/OreStudio/blob/main/doc/';
+projects/ores.agent/src/help.ts:145:    url: source.startsWith('recipes/') ? repoRoot + source + '.org' : docsRoot + source + '.html',
+#+end_example
+
+* compass.http's routes
+
+=curl -s http://127.0.0.1:8433/openapi.json=, one line per operation, from
+the dogfood service at version 0.0.13:
+
+#+begin_example
+DELETE /mcp mcp_delete
+GET /mcp mcp_get
+POST /mcp mcp_post
+GET /openapi.json get_openapi
+GET /swagger get_swagger
+GET /swagger/{file} get_swagger_file
+GET /v1/catalogue get_catalogue
+GET /v1/environments list_environments
+GET /v1/version get_version
+POST /v1/{environment}/attachments attach_screenshot
+GET /v1/{environment}/campaigns/{campaign}/notes list_notes
+POST /v1/{environment}/campaigns/{campaign}/notes add_note
+GET /v1/{environment}/documents list_documents
+GET /v1/{environment}/documents/{id} get_document
+GET /v1/{environment}/documents/{id}/backlinks list_backlinks
+GET /v1/{environment}/facets list_facets
+PATCH /v1/{environment}/notes/{note} address_note
+POST /v1/{environment}/runs start_run
+GET /v1/{environment}/runs/{run} get_run
+POST /v1/{environment}/runs/{run}/finish finish_run
+PUT /v1/{environment}/runs/{run}/steps/{step_ord} record_step_result
+GET /v1/{environment}/search search_documents
+GET /v1/{environment}/sprint get_sprint_state
+POST /v1/{environment}/sync sync_environment
+GET /v1/{environment}/testing list_scenarios_to_test
+#+end_example
+
+=GET /v1/catalogue= lists the same 25 routes. None reads a document's
+image, an attachment, the link graph, a product backlog bucket or sprint
+charts.
+
+* Findings
+
+- 12 BFF routes read or write org on disk: six in =agile-routes.ts= and six
+  in =qa.ts=. Each needs only a session and is switched on by
+  =ORES_WEB_DOC_ROOT= (=bff/src/config.ts=, wired at =bff/src/server.ts=
+  lines 2733 to 2742).
+- =GET /api/qa/docs/:id= has no caller in ores.web outside its own test.
+- =@ores/org= has six importers: five in the BFF and =OrgText.tsx= in the
+  web package. =DocPanel=, =ScenarioRunner= and =ScenarioReport= reach it
+  through =OrgText=.
+- Outside ores.web, =projects/ores.agent/src/help.ts= is the only other
+  reader of documentation found: a hand-written index of knowledge and
+  manual excerpts whose citations link to the published site and to GitHub.
