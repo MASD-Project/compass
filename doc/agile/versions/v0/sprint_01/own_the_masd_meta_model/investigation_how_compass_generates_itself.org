@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :own_the_masd_meta_model:sprint_01:v0:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-11-29
 
 A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into how compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.
 
@@ -1068,7 +1068,8 @@ modeling pages link to it. It should move first.
 | =ores.shell.org=                                                       | ORE   | Service provisioning scripts.                                                                         |
 | =ores.cmake.component= (9 =cmake_component_*=, =cmake_composite_root=) | Split | Generic component build files that link =ores.utility= and =ores.logging= by default. Parameterise prefix and default dependencies. |
 | =ores.cmake.service= (=cmake_component_service_src=)                   | ORE   | Links ores.database and NATS.                                                                         |
-| =ores.cpp.component= (=cpp_component_header=, =_test_main=, =_test_suite=, =cpp_export=) | MASD | No ORE Studio names but the prefix.                                        |
+| =ores.cpp.component= (=cpp_component_header=, =_test_suite=, =cpp_export=) | MASD | No ORE Studio names but the prefix.                                        |
+| =ores.cpp.component.test_main= (=cpp_component_test_main=) | Split | The Catch2 main is generic; its =has_test_fixture= branch is ORE Studio's fixture (=ores.testing= listeners, =OPENSSL_cleanup()=). Parameterise the fixture; a prefix rename is not enough. |
 | =ores.cpp.scaffold= (=cpp_component_stub_*=, =cpp_service_stub_test=)  | MASD  | Prefix only. compass's tests already run it.                                                          |
 | =ores.cpp.enum= (=cpp_enum.hpp=)                                       | MASD  | Prefix only.                                                                                          |
 | =ores.cpp.domain= (class, json I/O, table, table I/O)                  | Split | tenant_id 14 (gated), ores.utility 7. Parameterise includes and namespace.                            |
@@ -1223,7 +1224,7 @@ The order of work, as the story's tasks:
 |-------+------+----------+------------|
 | 1 | [[id:65C91AED-EE91-4730-94B0-598248F5921D][Name the product root]] | The address root, library path and meta model directories become configuration; ORE Studio's output unchanged. | Nothing. |
 | 2 | [[id:10FBAF8A-D1B9-4800-A867-CF1BC77C95D3][Ship the MASD library with compass]] | =share/compass/masd= in every package; =library= layers =@compass= under a project's library. | 1 |
-| 3 | [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]] | The classification carried out; ORE Studio's copy deleted in the same release, its output unchanged by a byte. | 2 |
+| 3 | [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]] | The classification carried out; copied first; ORE Studio's copy deleted after the product owner signs off compass, in the change that layers =@compass=, its output unchanged by a byte. | 2 |
 | 4 | [[id:02089780-F445-4220-89E1-3CBCA0347B37][Model compass's tables]] | The MASD entity context, the new features and profiles, a model per table. | 3 |
 | 5 | [[id:B8F7849D-1477-4C30-80A1-49706AB2AA57][Generate compass's schema and row types]] | Generated schema, rows, COPY writers and readers; hand-written migration 1 and staging replaced; tests unchanged. | 4, #176 merged |
 | 6 | [[id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC][Migrate a generated schema]] | Frozen hand-written deltas, the catalog comparison, the retained-table report; before the first release that creates a database. | 5 |

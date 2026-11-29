@@ -8,11 +8,11 @@
 #+filetags: :port_the_gates_compass_ng_lacks:sprint_01:v0:
 #+owner: marco
 #+branch: feature/stop-naming-deleted-scripts
-#+pr:
+#+pr: 135
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-21
-#+updated: 2026-11-21
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,12 +31,12 @@ sweeps those texts and adds a rule that reports the next one.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C][Port the gates compass-ng lacks]] |
-| Now          | Built; in the v0.0.6 PR. |
-| Waiting on   | Nothing.                               |
-| Next         | Merge and release v0.0.6; ORE Studio regenerates. |
-| Last touched | 2026-11-21                               |
+| Now          | Merged in #135 and released in v0.0.6; later sweeps of the same kind are #154, #157 and #165. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -92,7 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/135][#135]] | Make xml_bindings generic, stop naming deleted scripts, and fix the nightlies |
 
 * Review
 
@@ -101,3 +101,8 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Merged in #135 and released in v0.0.6. Every files codec declares the rule
+=names_missing_file=. #154, #157 and #165 swept the markers and headers
+that compass still wrote after v0.0.6 and the three scripts compass still
+read.

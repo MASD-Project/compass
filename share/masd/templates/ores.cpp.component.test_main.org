@@ -1,0 +1,67 @@
+:PROPERTIES:
+:ID: 06465495-818E-418D-9A1F-A617865C0ABA
+:END:
+#+title: ores.cpp.component.test_main
+#+description: Catch2 main with the project's logging/test-env setup.
+#+type: archetype
+#+output: projects/{component_dir}/tests/main.cpp
+#+facet: ores.cpp.component
+#+component_kind: flat api core service
+#+level: cross
+#+filetags: :codegen:templates:literate:archetype:
+#+created: 2026-06-08
+#+updated: 2026-06-08
+
+Catch2 main with the project's logging/test-env setup.
+
+Every component's test target links =ores.testing=, so its main installs the
+logging listener, the database lifecycle listener and the OpenSSL cleanup. A
+component whose tests link none of that -- because it has no database and no
+fixture -- declares =#+test_fixture: none= on its component overview, and this
+template emits the bare Catch2 session its CMake target can compile.
+
+See the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Template variable reference]] for the complete list of available
+variables and their semantics.
+
+* Template
+
+The full template source. compass's =tangle= codec writes it to
+=cpp_component_test_main.cpp.mustache= beside this page.
+
+#+begin_src mustache :tangle cpp_component_test_main.cpp.mustache
+{{! GENERATED FILE — tangled from share/masd/templates/ores.cpp.component.test_main.org. Edit the org source. }}
+{{{cpp_license}}}
+{{#component}}
+{{#has_test_fixture}}
+#include <openssl/crypto.h>
+{{/has_test_fixture}}
+#include <catch2/catch_session.hpp>
+{{#has_test_fixture}}
+#include <catch2/reporters/catch_reporter_registrars.hpp>
+#include "ores.testing/logging_listener.hpp"
+#include "ores.testing/database_lifecycle_listener.hpp"
+
+CATCH_REGISTER_LISTENER(ores::testing::logging_listener)
+CATCH_REGISTER_LISTENER(ores::testing::database_lifecycle_listener)
+{{/has_test_fixture}}
+
+int main(int argc, char* argv[]) {
+{{#has_test_fixture}}
+    // Runs OPENSSL_cleanup() however main returns.
+    struct openssl_cleanup final {
+        ~openssl_cleanup() {
+            OPENSSL_cleanup();
+        }
+    } cleanup;
+
+    ores::testing::logging_listener::set_test_module_name("{{full_name}}.tests");
+{{/has_test_fixture}}
+    return Catch::Session().run(argc, argv);
+}
+{{/component}}
+#+end_src
+
+* See also
+
+- Parent facet: [[id:FFA58DE9-F839-4CC0-928F-A1BD9695AC41][ores.cpp.component]]
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Template variable reference]]
