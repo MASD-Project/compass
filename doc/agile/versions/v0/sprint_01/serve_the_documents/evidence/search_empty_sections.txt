@@ -1,0 +1,242 @@
+# Output of search_empty_sections.sh, beside this file, over an archive of ORE
+# Studio main at 7ecea3088c, a release build, on 8 cores at load average 10
+# to 19. <scratch> is the scratch directory. base is origin/main's search at
+# d216d116; last ranks the sections with no text after those with text, the
+# kept fix; exclude leaves them out; fallback keeps the ranking and builds a
+# text-less section's snippet from its document's description or its
+# heading path. A ranking line holds the rank of the first answering page
+# among the distinct documents hit (- when none is in the first 200 hits),
+# the audience, the query, the sections that match, the empty snippets among
+# the first ten hits, the warm median latency of a 20-hit page, and the first
+# three documents' titles. The three queries carry no answer, so their rank
+# is always -.
+== sync, load average 12.69
+compass: the database is at schema version 3 with text search configuration english; its connection is in <scratch>/ore/.git/compass/local.org
+compass: synced ore: 11548 documents placed, 11546 new to the corpus (0 parsed), placements 11548 added, 0 changed, 0 removed, in 71390 ms
+compass: collected the corpus: 0 documents removed, 11546 left
+VACUUM
+sections|126817
+sections with no text|16018
+documents whose every section has no text|0
+== base, load average 11.14
+  3 developer nats subject environment prefix        hits    62 empty  0    4.5 ms | NATS tests share the running services' subject prefix | Tests share the environment NATS subjects with the running fleet | Prefix Every Subject With make_subject
+  2 developer find unused includes                   hits    35 empty  0   70.0 ms | Task: Forbid the Boost.Log macros outside the logger backend | clang-tidy infrastructure | Task: Implement Hotfix: a library exports a type none of its units compiles
+  2 developer catch2 test naming conventions         hits    24 empty  0    6.3 ms | LLM Instructions | Unit test conventions | ores.utility
+ 18 developer tenant isolation row level security    hits    86 empty  0    4.9 ms | SQL facet | Multi-Party Architecture | Task: Implement Hotfix: three reporting tables carry a tenant and no row-level security
+  2 developer version 0 skips concurrency check      hits    11 empty  0  114.1 ms | Enforce optimistic concurrency version checks at the DB layer (remove the version=0 bypass) | Optimistic Concurrency Versioning: the version=0 Overload and Why It's a Problem | Task: Make the scheduler-triggered report execution correct
+  4 developer timestamps utc bitemporal              hits    13 empty  0   69.3 ms | Story: Hotfix: read_latest_party_types returns empty results | Task: Fix TimeZone-dependent bitemporal sentinel | Transporting a package
+  4 developer which codegen pattern to use           hits   212 empty  0    6.3 ms | Generation Context Design | Task: Create a simple code generator | Codegen Add Surface Entity
+  - developer json vs msgpack payload                hits     4 empty  0   78.7 ms | How do I manage the checkout environment with compass? | Product backlog — inbox | Task: Migrate remaining service-to-service hard-coded rfl::json call sites to wire_codec
+  - developer jetstream durable consumer setup       hits     3 empty  0   65.3 ms | Task: Ensure the streams a service reads | Product backlog — inbox | Inventory: the NATS call sites against the pattern library
+  1 developer service calls itself at startup        hits    93 empty  0    4.0 ms | Bind Before You Call Your Own Service | Story: A service waits for its dependencies and recovers when they return | Client Credentials
+  - developer cron expression format scheduler       hits    10 empty  0   76.2 ms | Story: Scheduling subsystem | Story: Hotfix: scheduler accepts six-field cron expressions | Task: Fix scheduler entity model drift: update to latest format and regenerate
+ 20 developer workflow step fails compensate         hits    80 empty  0    4.9 ms | Workflows | How do I run a workflow that compensates? | How do I run a workflow that fails?
+  1 developer generate nats tls certificates         hits    27 empty  1    4.2 ms | NATS certificates: generation, TLS, layout, and container deployment | Message Queue | How do I initialise the checkout environment?
+ 13 business  how to add a currency                  hits  1306 empty  1   13.0 ms | Task: Add Currency Pairs to the main toolbar | Task: Add currency editing support | Task: Currency add dialog: Save button stays disabled
+  - business  production vs evaluation tenant        hits     6 empty  0  115.4 ms | Sprint 12 | Product backlog — inbox | Product backlog — deferred
+ 21 business  how to book a deal                     hits   266 empty  0    4.4 ms | Test Scenario: Verify grouping completes a structure | Book lifecycle | Book
+  - business  what is tom next                       hits     8 empty  0    1.5 ms | Rolling spot positions with tom-next swaps | Short-date swap points and their value dates | FX Spot Revaluation Types
+  - business  schedule a report daily                hits    12 empty  0   72.3 ms | Risk Reporting | Test Scenario: Verify reporting-cpp safe drift | Scheduler: complete Qt UI and promote to top-level menu
+  2 business  approve a curve change                 hits   172 empty  0    5.0 ms | User Journey: See who changed a curve, and when | User Journey: Decide a publish | Task: Let libpq repositories join an open sqlgen transaction
+  - business  load trades from ore portfolio file    hits    30 empty  0   97.3 ms | ORE Trading Instrument Support — Complete Implementation | Task: Match the run configuration to the inputs the run produces | Task: Bring the trade page prototype to the entity screen specification
+  1 business  colleague locked out of account        hits    16 empty  0   68.6 ms | User Journey: Rescue access | Task: Build the administrator's Rescue access screen | Story: Implement the credentials journeys in ores.web
+ 40 business  what is a cut                          hits  1630 empty  7   10.1 ms | Cut-by-cut expiry management | Snapshots and cuts | The cut prototype
+  2 business  dv01 by curve bucket                   hits    20 empty  0   69.3 ms | Test Scenario: Walk the curve segments and quotes on the screen | Bump and Reprice DV01 ladder | The market data feeds the ACME reports need, by asset class
+ 13 business  set up a new counterparty              hits   141 empty  0    6.4 ms | Test Scenario: Verify attach logo to counterparty | ores.trading.trade_booking | ores.refdata.netting_agreement
+  1 business  how is an ndf settled                  hits    16 empty  0    3.6 ms | An NDF pays a cash difference on its settlement date | FX Settlement Market Convention Data Model | Task: Split currency_pair into identity and convention entities; finalize field model
+
+all        questions 25  hit@1 0.16  hit@5 0.48  MRR 0.307
+developer  questions 13  hit@1 0.15  hit@5 0.62  MRR 0.341
+business   questions 12  hit@1 0.17  hit@5 0.33  MRR 0.269
+empty snippets in the first ten hits: 9 over 25 queries
+latency first run: median 15.3 ms, p95 114.7 ms over 25 queries
+latency warm:      median 10.1 ms, p95 114.5 ms over 125 queries
+-- the three queries
+  - developer release notes                          hits   991 empty  9    8.1 ms | Agile Add Release Notes | The compass release-notes pipeline | Merge release notes collector script into compass
+  - developer market data                            hits  5354 empty  9   38.3 ms | Market Data Configuration | Market Data Identifier | Market Data Requirement
+  - developer fx volatility surface                  hits   453 empty  5    6.5 ms | FX Volatility Surface | Task: Build the synthetic FX volatility surface generator | Task: Add the calibrated FX volatility surface series to oresmd
+== last, load average 10.46
+  3 developer nats subject environment prefix        hits    62 empty  0    4.8 ms | NATS tests share the running services' subject prefix | Tests share the environment NATS subjects with the running fleet | Prefix Every Subject With make_subject
+  2 developer find unused includes                   hits    35 empty  0   72.5 ms | Task: Forbid the Boost.Log macros outside the logger backend | clang-tidy infrastructure | Task: Implement Hotfix: a library exports a type none of its units compiles
+  2 developer catch2 test naming conventions         hits    24 empty  0    6.4 ms | LLM Instructions | Unit test conventions | ores.utility
+ 18 developer tenant isolation row level security    hits    86 empty  0    5.0 ms | SQL facet | Multi-Party Architecture | Task: Implement Hotfix: three reporting tables carry a tenant and no row-level security
+  2 developer version 0 skips concurrency check      hits    11 empty  0  115.7 ms | Enforce optimistic concurrency version checks at the DB layer (remove the version=0 bypass) | Optimistic Concurrency Versioning: the version=0 Overload and Why It's a Problem | Task: Make the scheduler-triggered report execution correct
+  4 developer timestamps utc bitemporal              hits    13 empty  0   70.0 ms | Story: Hotfix: read_latest_party_types returns empty results | Task: Fix TimeZone-dependent bitemporal sentinel | Transporting a package
+  4 developer which codegen pattern to use           hits   212 empty  0    6.6 ms | Generation Context Design | Task: Create a simple code generator | Codegen Add Surface Entity
+  - developer json vs msgpack payload                hits     4 empty  0   81.0 ms | How do I manage the checkout environment with compass? | Product backlog — inbox | Task: Migrate remaining service-to-service hard-coded rfl::json call sites to wire_codec
+  - developer jetstream durable consumer setup       hits     3 empty  0   65.7 ms | Task: Ensure the streams a service reads | Product backlog — inbox | Inventory: the NATS call sites against the pattern library
+  1 developer service calls itself at startup        hits    93 empty  0    4.4 ms | Bind Before You Call Your Own Service | Story: A service waits for its dependencies and recovers when they return | Client Credentials
+  - developer cron expression format scheduler       hits    10 empty  0   73.9 ms | Story: Scheduling subsystem | Story: Hotfix: scheduler accepts six-field cron expressions | Task: Fix scheduler entity model drift: update to latest format and regenerate
+ 20 developer workflow step fails compensate         hits    80 empty  0    4.7 ms | Workflows | How do I run a workflow that compensates? | How do I run a workflow that fails?
+  1 developer generate nats tls certificates         hits    27 empty  0    4.7 ms | NATS certificates: generation, TLS, layout, and container deployment | Message Queue | How do I initialise the checkout environment?
+ 12 business  how to add a currency                  hits  1306 empty  0   13.4 ms | Task: Add Currency Pairs to the main toolbar | Task: Add currency editing support | Task: Currency add dialog: Save button stays disabled
+  - business  production vs evaluation tenant        hits     6 empty  0  119.6 ms | Sprint 12 | Product backlog — inbox | Product backlog — deferred
+ 21 business  how to book a deal                     hits   266 empty  0    4.8 ms | Test Scenario: Verify grouping completes a structure | Book lifecycle | Book
+  - business  what is tom next                       hits     8 empty  0    1.6 ms | Rolling spot positions with tom-next swaps | Short-date swap points and their value dates | FX Spot Revaluation Types
+  - business  schedule a report daily                hits    12 empty  0   74.2 ms | Risk Reporting | Test Scenario: Verify reporting-cpp safe drift | Scheduler: complete Qt UI and promote to top-level menu
+  2 business  approve a curve change                 hits   172 empty  0    5.6 ms | User Journey: See who changed a curve, and when | User Journey: Decide a publish | Task: Let libpq repositories join an open sqlgen transaction
+  - business  load trades from ore portfolio file    hits    30 empty  0   97.0 ms | ORE Trading Instrument Support — Complete Implementation | Task: Match the run configuration to the inputs the run produces | Task: Bring the trade page prototype to the entity screen specification
+  1 business  colleague locked out of account        hits    16 empty  0   69.2 ms | User Journey: Rescue access | Task: Build the administrator's Rescue access screen | Story: Implement the credentials journeys in ores.web
+ 26 business  what is a cut                          hits  1630 empty  0   10.7 ms | Add EOD Cut to book | Read the cut's approval columns and the report instance's copy of the cut | Story: Cut the build time
+  2 business  dv01 by curve bucket                   hits    20 empty  0   69.7 ms | Test Scenario: Walk the curve segments and quotes on the screen | Bump and Reprice DV01 ladder | The market data feeds the ACME reports need, by asset class
+ 13 business  set up a new counterparty              hits   141 empty  0    6.0 ms | Test Scenario: Verify attach logo to counterparty | ores.trading.trade_booking | ores.refdata.netting_agreement
+  1 business  how is an ndf settled                  hits    16 empty  0    4.3 ms | An NDF pays a cash difference on its settlement date | FX Settlement Market Convention Data Model | Task: Split currency_pair into identity and convention entities; finalize field model
+
+all        questions 25  hit@1 0.16  hit@5 0.48  MRR 0.307
+developer  questions 13  hit@1 0.15  hit@5 0.62  MRR 0.341
+business   questions 12  hit@1 0.17  hit@5 0.33  MRR 0.271
+empty snippets in the first ten hits: 0 over 25 queries
+latency first run: median 16.7 ms, p95 114.3 ms over 25 queries
+latency warm:      median 10.7 ms, p95 117.2 ms over 125 queries
+-- the three queries
+  - developer release notes                          hits   991 empty  0    8.6 ms | Merge release notes collector script into compass | Story: Sprint 24 closure: release notes and demo | Sprint 06 Release Notes
+  - developer market data                            hits  5354 empty  0   41.4 ms | Story: Rework the market data feeds into a market data service with adapters | Story: Rework the market data feeds into a market data service with adapters — the remaining work | Story: Rework the market data feeds into a market data service with adapters — the remaining work
+  - developer fx volatility surface                  hits   453 empty  0    6.9 ms | Task: Add the calibrated FX volatility surface series to oresmd | FX Volatility Surface | Task: Build the synthetic FX volatility surface generator
+== exclude, load average 11.84
+  3 developer nats subject environment prefix        hits    62 empty  0    5.1 ms | NATS tests share the running services' subject prefix | Tests share the environment NATS subjects with the running fleet | Prefix Every Subject With make_subject
+  2 developer find unused includes                   hits    35 empty  0   73.5 ms | Task: Forbid the Boost.Log macros outside the logger backend | clang-tidy infrastructure | Task: Implement Hotfix: a library exports a type none of its units compiles
+  2 developer catch2 test naming conventions         hits    24 empty  0    6.5 ms | LLM Instructions | Unit test conventions | ores.utility
+ 18 developer tenant isolation row level security    hits    86 empty  0    4.9 ms | SQL facet | Multi-Party Architecture | Task: Implement Hotfix: three reporting tables carry a tenant and no row-level security
+  2 developer version 0 skips concurrency check      hits    11 empty  0  116.1 ms | Enforce optimistic concurrency version checks at the DB layer (remove the version=0 bypass) | Optimistic Concurrency Versioning: the version=0 Overload and Why It's a Problem | Task: Make the scheduler-triggered report execution correct
+  4 developer timestamps utc bitemporal              hits    13 empty  0   69.8 ms | Story: Hotfix: read_latest_party_types returns empty results | Task: Fix TimeZone-dependent bitemporal sentinel | Transporting a package
+  4 developer which codegen pattern to use           hits   212 empty  0    6.4 ms | Generation Context Design | Task: Create a simple code generator | Codegen Add Surface Entity
+  - developer json vs msgpack payload                hits     4 empty  0   82.9 ms | How do I manage the checkout environment with compass? | Product backlog — inbox | Task: Migrate remaining service-to-service hard-coded rfl::json call sites to wire_codec
+  - developer jetstream durable consumer setup       hits     3 empty  0   66.2 ms | Task: Ensure the streams a service reads | Product backlog — inbox | Inventory: the NATS call sites against the pattern library
+  1 developer service calls itself at startup        hits    93 empty  0    4.3 ms | Bind Before You Call Your Own Service | Story: A service waits for its dependencies and recovers when they return | Client Credentials
+  - developer cron expression format scheduler       hits    10 empty  0   73.5 ms | Story: Scheduling subsystem | Story: Hotfix: scheduler accepts six-field cron expressions | Task: Fix scheduler entity model drift: update to latest format and regenerate
+ 20 developer workflow step fails compensate         hits    80 empty  0    4.6 ms | Workflows | How do I run a workflow that compensates? | How do I run a workflow that fails?
+  1 developer generate nats tls certificates         hits    26 empty  0    3.7 ms | NATS certificates: generation, TLS, layout, and container deployment | Message Queue | How do I initialise the checkout environment?
+ 12 business  how to add a currency                  hits  1301 empty  0   12.4 ms | Task: Add Currency Pairs to the main toolbar | Task: Add currency editing support | Task: Currency add dialog: Save button stays disabled
+  - business  production vs evaluation tenant        hits     6 empty  0  117.3 ms | Sprint 12 | Product backlog — inbox | Product backlog — deferred
+ 21 business  how to book a deal                     hits   266 empty  0    4.6 ms | Test Scenario: Verify grouping completes a structure | Book lifecycle | Book
+  - business  what is tom next                       hits     8 empty  0    1.5 ms | Rolling spot positions with tom-next swaps | Short-date swap points and their value dates | FX Spot Revaluation Types
+  - business  schedule a report daily                hits    12 empty  0   75.0 ms | Risk Reporting | Test Scenario: Verify reporting-cpp safe drift | Scheduler: complete Qt UI and promote to top-level menu
+  2 business  approve a curve change                 hits   172 empty  0    5.3 ms | User Journey: See who changed a curve, and when | User Journey: Decide a publish | Task: Let libpq repositories join an open sqlgen transaction
+  - business  load trades from ore portfolio file    hits    30 empty  0   96.4 ms | ORE Trading Instrument Support — Complete Implementation | Task: Match the run configuration to the inputs the run produces | Task: Bring the trade page prototype to the entity screen specification
+  1 business  colleague locked out of account        hits    16 empty  0   71.3 ms | User Journey: Rescue access | Task: Build the administrator's Rescue access screen | Story: Implement the credentials journeys in ores.web
+ 26 business  what is a cut                          hits  1589 empty  0    9.8 ms | Add EOD Cut to book | Read the cut's approval columns and the report instance's copy of the cut | Story: Cut the build time
+  2 business  dv01 by curve bucket                   hits    20 empty  0   67.7 ms | Test Scenario: Walk the curve segments and quotes on the screen | Bump and Reprice DV01 ladder | The market data feeds the ACME reports need, by asset class
+ 13 business  set up a new counterparty              hits   141 empty  0    5.9 ms | Test Scenario: Verify attach logo to counterparty | ores.trading.trade_booking | ores.refdata.netting_agreement
+  1 business  how is an ndf settled                  hits    16 empty  0    3.7 ms | An NDF pays a cash difference on its settlement date | FX Settlement Market Convention Data Model | Task: Split currency_pair into identity and convention entities; finalize field model
+
+all        questions 25  hit@1 0.16  hit@5 0.48  MRR 0.307
+developer  questions 13  hit@1 0.15  hit@5 0.62  MRR 0.341
+business   questions 12  hit@1 0.17  hit@5 0.33  MRR 0.271
+empty snippets in the first ten hits: 0 over 25 queries
+latency first run: median 15.5 ms, p95 116.9 ms over 25 queries
+latency warm:      median 9.8 ms, p95 116.5 ms over 125 queries
+-- the three queries
+  - developer release notes                          hits   926 empty  0    7.9 ms | Merge release notes collector script into compass | Story: Sprint 24 closure: release notes and demo | Sprint 06 Release Notes
+  - developer market data                            hits  5181 empty  0   38.3 ms | Story: Rework the market data feeds into a market data service with adapters | Story: Rework the market data feeds into a market data service with adapters — the remaining work | Story: Rework the market data feeds into a market data service with adapters — the remaining work
+  - developer fx volatility surface                  hits   446 empty  0    7.1 ms | Task: Add the calibrated FX volatility surface series to oresmd | FX Volatility Surface | Task: Build the synthetic FX volatility surface generator
+== fallback, load average 11.68
+  3 developer nats subject environment prefix        hits    62 empty  0    4.9 ms | NATS tests share the running services' subject prefix | Tests share the environment NATS subjects with the running fleet | Prefix Every Subject With make_subject
+  2 developer find unused includes                   hits    35 empty  0   71.8 ms | Task: Forbid the Boost.Log macros outside the logger backend | clang-tidy infrastructure | Task: Implement Hotfix: a library exports a type none of its units compiles
+  2 developer catch2 test naming conventions         hits    24 empty  0    6.4 ms | LLM Instructions | Unit test conventions | ores.utility
+ 18 developer tenant isolation row level security    hits    86 empty  0    4.9 ms | SQL facet | Multi-Party Architecture | Task: Implement Hotfix: three reporting tables carry a tenant and no row-level security
+  2 developer version 0 skips concurrency check      hits    11 empty  0  116.4 ms | Enforce optimistic concurrency version checks at the DB layer (remove the version=0 bypass) | Optimistic Concurrency Versioning: the version=0 Overload and Why It's a Problem | Task: Make the scheduler-triggered report execution correct
+  4 developer timestamps utc bitemporal              hits    13 empty  0   69.4 ms | Story: Hotfix: read_latest_party_types returns empty results | Task: Fix TimeZone-dependent bitemporal sentinel | Transporting a package
+  4 developer which codegen pattern to use           hits   212 empty  0    6.3 ms | Generation Context Design | Task: Create a simple code generator | Codegen Add Surface Entity
+  - developer json vs msgpack payload                hits     4 empty  0   80.7 ms | How do I manage the checkout environment with compass? | Product backlog — inbox | Task: Migrate remaining service-to-service hard-coded rfl::json call sites to wire_codec
+  - developer jetstream durable consumer setup       hits     3 empty  0   71.6 ms | Task: Ensure the streams a service reads | Product backlog — inbox | Inventory: the NATS call sites against the pattern library
+  1 developer service calls itself at startup        hits    93 empty  0    4.5 ms | Bind Before You Call Your Own Service | Story: A service waits for its dependencies and recovers when they return | Client Credentials
+  - developer cron expression format scheduler       hits    10 empty  0   79.8 ms | Story: Scheduling subsystem | Story: Hotfix: scheduler accepts six-field cron expressions | Task: Fix scheduler entity model drift: update to latest format and regenerate
+ 20 developer workflow step fails compensate         hits    80 empty  0    5.3 ms | Workflows | How do I run a workflow that compensates? | How do I run a workflow that fails?
+  1 developer generate nats tls certificates         hits    27 empty  0    4.3 ms | NATS certificates: generation, TLS, layout, and container deployment | Message Queue | How do I initialise the checkout environment?
+ 13 business  how to add a currency                  hits  1306 empty  0   14.1 ms | Task: Add Currency Pairs to the main toolbar | Task: Add currency editing support | Task: Currency add dialog: Save button stays disabled
+  - business  production vs evaluation tenant        hits     6 empty  0  127.9 ms | Sprint 12 | Product backlog — inbox | Product backlog — deferred
+ 21 business  how to book a deal                     hits   266 empty  0    5.8 ms | Test Scenario: Verify grouping completes a structure | Book lifecycle | Book
+  - business  what is tom next                       hits     8 empty  0    2.8 ms | Rolling spot positions with tom-next swaps | Short-date swap points and their value dates | FX Spot Revaluation Types
+  - business  schedule a report daily                hits    12 empty  0   82.5 ms | Risk Reporting | Test Scenario: Verify reporting-cpp safe drift | Scheduler: complete Qt UI and promote to top-level menu
+  2 business  approve a curve change                 hits   172 empty  0    8.3 ms | User Journey: See who changed a curve, and when | User Journey: Decide a publish | Task: Let libpq repositories join an open sqlgen transaction
+  - business  load trades from ore portfolio file    hits    30 empty  0  106.1 ms | ORE Trading Instrument Support — Complete Implementation | Task: Match the run configuration to the inputs the run produces | Task: Bring the trade page prototype to the entity screen specification
+  1 business  colleague locked out of account        hits    16 empty  0   74.1 ms | User Journey: Rescue access | Task: Build the administrator's Rescue access screen | Story: Implement the credentials journeys in ores.web
+ 40 business  what is a cut                          hits  1630 empty  0   11.5 ms | Cut-by-cut expiry management | Snapshots and cuts | The cut prototype
+  2 business  dv01 by curve bucket                   hits    20 empty  0   78.9 ms | Test Scenario: Walk the curve segments and quotes on the screen | Bump and Reprice DV01 ladder | The market data feeds the ACME reports need, by asset class
+ 13 business  set up a new counterparty              hits   141 empty  0    6.1 ms | Test Scenario: Verify attach logo to counterparty | ores.trading.trade_booking | ores.refdata.netting_agreement
+  1 business  how is an ndf settled                  hits    16 empty  0    4.2 ms | An NDF pays a cash difference on its settlement date | FX Settlement Market Convention Data Model | Task: Split currency_pair into identity and convention entities; finalize field model
+
+all        questions 25  hit@1 0.16  hit@5 0.48  MRR 0.307
+developer  questions 13  hit@1 0.15  hit@5 0.62  MRR 0.341
+business   questions 12  hit@1 0.17  hit@5 0.33  MRR 0.269
+empty snippets in the first ten hits: 0 over 25 queries
+latency first run: median 26.0 ms, p95 120.7 ms over 25 queries
+latency warm:      median 11.5 ms, p95 117.2 ms over 125 queries
+-- the three queries
+  - developer release notes                          hits   991 empty  0    9.2 ms | Agile Add Release Notes | The compass release-notes pipeline | Merge release notes collector script into compass
+  - developer market data                            hits  5354 empty  0   43.9 ms | Market Data Configuration | Market Data Identifier | Market Data Requirement
+  - developer fx volatility surface                  hits   453 empty  0    9.1 ms | FX Volatility Surface | Task: Build the synthetic FX volatility surface generator | Task: Add the calibrated FX volatility surface series to oresmd
+== base, load average 13.71
+  3 developer nats subject environment prefix        hits    62 empty  0    5.4 ms | NATS tests share the running services' subject prefix | Tests share the environment NATS subjects with the running fleet | Prefix Every Subject With make_subject
+  2 developer find unused includes                   hits    35 empty  0   79.4 ms | Task: Forbid the Boost.Log macros outside the logger backend | clang-tidy infrastructure | Task: Implement Hotfix: a library exports a type none of its units compiles
+  2 developer catch2 test naming conventions         hits    24 empty  0    7.1 ms | LLM Instructions | Unit test conventions | ores.utility
+ 18 developer tenant isolation row level security    hits    86 empty  0    5.5 ms | SQL facet | Multi-Party Architecture | Task: Implement Hotfix: three reporting tables carry a tenant and no row-level security
+  2 developer version 0 skips concurrency check      hits    11 empty  0  130.5 ms | Enforce optimistic concurrency version checks at the DB layer (remove the version=0 bypass) | Optimistic Concurrency Versioning: the version=0 Overload and Why It's a Problem | Task: Make the scheduler-triggered report execution correct
+  4 developer timestamps utc bitemporal              hits    13 empty  0   76.4 ms | Story: Hotfix: read_latest_party_types returns empty results | Task: Fix TimeZone-dependent bitemporal sentinel | Transporting a package
+  4 developer which codegen pattern to use           hits   212 empty  0    6.8 ms | Generation Context Design | Task: Create a simple code generator | Codegen Add Surface Entity
+  - developer json vs msgpack payload                hits     4 empty  0   86.8 ms | How do I manage the checkout environment with compass? | Product backlog — inbox | Task: Migrate remaining service-to-service hard-coded rfl::json call sites to wire_codec
+  - developer jetstream durable consumer setup       hits     3 empty  0   73.3 ms | Task: Ensure the streams a service reads | Product backlog — inbox | Inventory: the NATS call sites against the pattern library
+  1 developer service calls itself at startup        hits    93 empty  0    4.4 ms | Bind Before You Call Your Own Service | Story: A service waits for its dependencies and recovers when they return | Client Credentials
+  - developer cron expression format scheduler       hits    10 empty  0   78.4 ms | Story: Scheduling subsystem | Story: Hotfix: scheduler accepts six-field cron expressions | Task: Fix scheduler entity model drift: update to latest format and regenerate
+ 20 developer workflow step fails compensate         hits    80 empty  0    5.0 ms | Workflows | How do I run a workflow that compensates? | How do I run a workflow that fails?
+  1 developer generate nats tls certificates         hits    27 empty  1    3.9 ms | NATS certificates: generation, TLS, layout, and container deployment | Message Queue | How do I initialise the checkout environment?
+ 13 business  how to add a currency                  hits  1306 empty  1   13.4 ms | Task: Add Currency Pairs to the main toolbar | Task: Add currency editing support | Task: Currency add dialog: Save button stays disabled
+  - business  production vs evaluation tenant        hits     6 empty  0  129.6 ms | Sprint 12 | Product backlog — inbox | Product backlog — deferred
+ 21 business  how to book a deal                     hits   266 empty  0    4.9 ms | Test Scenario: Verify grouping completes a structure | Book lifecycle | Book
+  - business  what is tom next                       hits     8 empty  0    1.7 ms | Rolling spot positions with tom-next swaps | Short-date swap points and their value dates | FX Spot Revaluation Types
+  - business  schedule a report daily                hits    12 empty  0   78.6 ms | Risk Reporting | Test Scenario: Verify reporting-cpp safe drift | Scheduler: complete Qt UI and promote to top-level menu
+  2 business  approve a curve change                 hits   172 empty  0    5.7 ms | User Journey: See who changed a curve, and when | User Journey: Decide a publish | Task: Let libpq repositories join an open sqlgen transaction
+  - business  load trades from ore portfolio file    hits    30 empty  0  104.0 ms | ORE Trading Instrument Support — Complete Implementation | Task: Match the run configuration to the inputs the run produces | Task: Bring the trade page prototype to the entity screen specification
+  1 business  colleague locked out of account        hits    16 empty  0   83.8 ms | User Journey: Rescue access | Task: Build the administrator's Rescue access screen | Story: Implement the credentials journeys in ores.web
+ 40 business  what is a cut                          hits  1630 empty  7   11.5 ms | Cut-by-cut expiry management | Snapshots and cuts | The cut prototype
+  2 business  dv01 by curve bucket                   hits    20 empty  0   77.4 ms | Test Scenario: Walk the curve segments and quotes on the screen | Bump and Reprice DV01 ladder | The market data feeds the ACME reports need, by asset class
+ 13 business  set up a new counterparty              hits   141 empty  0    6.2 ms | Test Scenario: Verify attach logo to counterparty | ores.trading.trade_booking | ores.refdata.netting_agreement
+  1 business  how is an ndf settled                  hits    16 empty  0    4.5 ms | An NDF pays a cash difference on its settlement date | FX Settlement Market Convention Data Model | Task: Split currency_pair into identity and convention entities; finalize field model
+
+all        questions 25  hit@1 0.16  hit@5 0.48  MRR 0.307
+developer  questions 13  hit@1 0.15  hit@5 0.62  MRR 0.341
+business   questions 12  hit@1 0.17  hit@5 0.33  MRR 0.269
+empty snippets in the first ten hits: 9 over 25 queries
+latency first run: median 23.3 ms, p95 125.7 ms over 25 queries
+latency warm:      median 11.5 ms, p95 129.6 ms over 125 queries
+-- the three queries
+  - developer release notes                          hits   991 empty  9   15.4 ms | Agile Add Release Notes | The compass release-notes pipeline | Merge release notes collector script into compass
+  - developer market data                            hits  5354 empty  9   41.5 ms | Market Data Configuration | Market Data Identifier | Market Data Requirement
+  - developer fx volatility surface                  hits   453 empty  5    6.9 ms | FX Volatility Surface | Task: Build the synthetic FX volatility surface generator | Task: Add the calibrated FX volatility surface series to oresmd
+== last, load average 14.85
+  3 developer nats subject environment prefix        hits    62 empty  0    5.4 ms | NATS tests share the running services' subject prefix | Tests share the environment NATS subjects with the running fleet | Prefix Every Subject With make_subject
+  2 developer find unused includes                   hits    35 empty  0   85.0 ms | Task: Forbid the Boost.Log macros outside the logger backend | clang-tidy infrastructure | Task: Implement Hotfix: a library exports a type none of its units compiles
+  2 developer catch2 test naming conventions         hits    24 empty  0    6.9 ms | LLM Instructions | Unit test conventions | ores.utility
+ 18 developer tenant isolation row level security    hits    86 empty  0    5.5 ms | SQL facet | Multi-Party Architecture | Task: Implement Hotfix: three reporting tables carry a tenant and no row-level security
+  2 developer version 0 skips concurrency check      hits    11 empty  0  128.6 ms | Enforce optimistic concurrency version checks at the DB layer (remove the version=0 bypass) | Optimistic Concurrency Versioning: the version=0 Overload and Why It's a Problem | Task: Make the scheduler-triggered report execution correct
+  4 developer timestamps utc bitemporal              hits    13 empty  0   81.4 ms | Story: Hotfix: read_latest_party_types returns empty results | Task: Fix TimeZone-dependent bitemporal sentinel | Transporting a package
+  4 developer which codegen pattern to use           hits   212 empty  0    8.0 ms | Generation Context Design | Task: Create a simple code generator | Codegen Add Surface Entity
+  - developer json vs msgpack payload                hits     4 empty  0   89.9 ms | How do I manage the checkout environment with compass? | Product backlog — inbox | Task: Migrate remaining service-to-service hard-coded rfl::json call sites to wire_codec
+  - developer jetstream durable consumer setup       hits     3 empty  0   75.9 ms | Task: Ensure the streams a service reads | Product backlog — inbox | Inventory: the NATS call sites against the pattern library
+  1 developer service calls itself at startup        hits    93 empty  0    8.1 ms | Bind Before You Call Your Own Service | Story: A service waits for its dependencies and recovers when they return | Client Credentials
+  - developer cron expression format scheduler       hits    10 empty  0   89.9 ms | Story: Scheduling subsystem | Story: Hotfix: scheduler accepts six-field cron expressions | Task: Fix scheduler entity model drift: update to latest format and regenerate
+ 20 developer workflow step fails compensate         hits    80 empty  0    5.1 ms | Workflows | How do I run a workflow that compensates? | How do I run a workflow that fails?
+  1 developer generate nats tls certificates         hits    27 empty  0    4.2 ms | NATS certificates: generation, TLS, layout, and container deployment | Message Queue | How do I initialise the checkout environment?
+ 12 business  how to add a currency                  hits  1306 empty  0   15.9 ms | Task: Add Currency Pairs to the main toolbar | Task: Add currency editing support | Task: Currency add dialog: Save button stays disabled
+  - business  production vs evaluation tenant        hits     6 empty  0  134.0 ms | Sprint 12 | Product backlog — inbox | Product backlog — deferred
+ 21 business  how to book a deal                     hits   266 empty  0    7.9 ms | Test Scenario: Verify grouping completes a structure | Book lifecycle | Book
+  - business  what is tom next                       hits     8 empty  0    1.9 ms | Rolling spot positions with tom-next swaps | Short-date swap points and their value dates | FX Spot Revaluation Types
+  - business  schedule a report daily                hits    12 empty  0   82.2 ms | Risk Reporting | Test Scenario: Verify reporting-cpp safe drift | Scheduler: complete Qt UI and promote to top-level menu
+  2 business  approve a curve change                 hits   172 empty  0    5.6 ms | User Journey: See who changed a curve, and when | User Journey: Decide a publish | Task: Let libpq repositories join an open sqlgen transaction
+  - business  load trades from ore portfolio file    hits    30 empty  0  109.9 ms | ORE Trading Instrument Support — Complete Implementation | Task: Match the run configuration to the inputs the run produces | Task: Bring the trade page prototype to the entity screen specification
+  1 business  colleague locked out of account        hits    16 empty  0   77.1 ms | User Journey: Rescue access | Task: Build the administrator's Rescue access screen | Story: Implement the credentials journeys in ores.web
+ 26 business  what is a cut                          hits  1630 empty  0   12.1 ms | Add EOD Cut to book | Read the cut's approval columns and the report instance's copy of the cut | Story: Cut the build time
+  2 business  dv01 by curve bucket                   hits    20 empty  0   81.8 ms | Test Scenario: Walk the curve segments and quotes on the screen | Bump and Reprice DV01 ladder | The market data feeds the ACME reports need, by asset class
+ 13 business  set up a new counterparty              hits   141 empty  0    6.4 ms | Test Scenario: Verify attach logo to counterparty | ores.trading.trade_booking | ores.refdata.netting_agreement
+  1 business  how is an ndf settled                  hits    16 empty  0    4.3 ms | An NDF pays a cash difference on its settlement date | FX Settlement Market Convention Data Model | Task: Split currency_pair into identity and convention entities; finalize field model
+
+all        questions 25  hit@1 0.16  hit@5 0.48  MRR 0.307
+developer  questions 13  hit@1 0.15  hit@5 0.62  MRR 0.341
+business   questions 12  hit@1 0.17  hit@5 0.33  MRR 0.271
+empty snippets in the first ten hits: 0 over 25 queries
+latency first run: median 21.6 ms, p95 133.9 ms over 25 queries
+latency warm:      median 12.1 ms, p95 131.2 ms over 125 queries
+-- the three queries
+  - developer release notes                          hits   991 empty  0    9.8 ms | Merge release notes collector script into compass | Story: Sprint 24 closure: release notes and demo | Sprint 06 Release Notes
+  - developer market data                            hits  5354 empty  0   45.2 ms | Story: Rework the market data feeds into a market data service with adapters | Story: Rework the market data feeds into a market data service with adapters — the remaining work | Story: Rework the market data feeds into a market data service with adapters — the remaining work
+  - developer fx volatility surface                  hits   453 empty  0    8.5 ms | Task: Add the calibrated FX volatility surface series to oresmd | FX Volatility Surface | Task: Build the synthetic FX volatility surface generator
