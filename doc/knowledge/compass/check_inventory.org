@@ -738,6 +738,7 @@ Reports each name rooted at ores that a model's pasted C++ block spells and no h
 | Rule | Statement |
 |------+-----------|
 | =unresolved_name= | Every name rooted at ores that a model's pasted C++ block spells is declared by a header of the tree. |
+| =nothing_to_check= | The tree has a header, and its models a pasted block that spells a name rooted at ores. |
 
 *** pending_models
 
