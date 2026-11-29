@@ -109,7 +109,8 @@ def run(label, file, old, new):
                              capture_output=True, text=True)
     finally:
         path.write_text(original)
-    failed = sorted(set(re.findall(r"^-{79}\n(.+)\n", ran.stdout, re.M)) -
+    failed = sorted(set(n for n in re.findall(r"^-{79}\n(.+)\n", ran.stdout, re.M)
+                        if not n.startswith("/")) -
                     {"compass.serve.tests is a Catch2 v3 test binary."})
     summary = [line for line in ran.stdout.splitlines() if "test cases" in line]
     print(f"== {label}")
