@@ -1,0 +1,12 @@
+# compass under test: 0.0.13; live 127.0.0.1:8433, environment agent-a4b76a119eb51fce9; load average 51.8 62.3 64.0 on 8 cores
+PASS	P01	search latency over the question set	150 searches: p50 6.1 ms, p95 21.6 ms, max 25.9 ms
+PASS	P02	MCP call latency	mcp_get_version_p50_ms 0.4, mcp_get_version_p95_ms 1.2, mcp_search_documents_p50_ms 5.5, mcp_search_documents_p95_ms 9.3, mcp_get_sprint_state_p50_ms 6.2, mcp_get_sprint_state_p95_ms 12.6
+PASS	P03	HTTP read latency per route	document p50 2.0 ms p95 2.1; sprint p50 6.0 ms p95 6.3; facets p50 5.7 ms p95 7.5; backlinks p50 2.6 ms p95 2.9
+PASS	step	Find the story by searching	first hit Story: Serve the documents, 6 ms
+PASS	step	Read the story as HTML	anchors on the headings; task links through /docs/{id}
+PASS	step	Ask where the sprint stands	Sprint 1 STARTED; 10 tasks of the story, states as filed
+PASS	step	Find this scenario to test	Use compass on compass is listed under Serve the documents
+PASS	step	See an edit after a sync	dogfoodword1795964832 found on the edited page after compass sync, gone after the revert
+PASS	D01	the scenario played and recorded on the live service	run 1 of campaign 1: passed
+# timings {"search_p50_ms": 6.1, "search_p95_ms": 21.6, "search_max_ms": 25.9, "mcp_get_version_p50_ms": 0.4, "mcp_get_version_p95_ms": 1.2, "mcp_search_documents_p50_ms": 5.5, "mcp_search_documents_p95_ms": 9.3, "mcp_get_sprint_state_p50_ms": 6.2, "mcp_get_sprint_state_p95_ms": 12.6, "http_document_p50_ms": 2.0, "http_sprint_p50_ms": 6.0, "http_facets_p50_ms": 5.7, "http_backlinks_p50_ms": 2.6}
+# 4 of 4 checks pass

@@ -254,12 +254,23 @@ def bar_chart(values, width=160, height=48):
 # Reads on the live service, against the checkout's files.
 
 
-def prove_reads(p, live, env, checkout):
+def prove_reads(p, live, env, checkout, compass):
     base = f"/v1/{env}"
     files = run(["git", "-C", checkout, "ls-files", "-co", "--exclude-standard", "*.org"]
                 ).stdout.split()
     pages = {f: org_page(os.path.join(checkout, f)) for f in files}
     by_id = {pg["id"]: f for f, pg in pages.items() if pg["id"]}
+
+    def sync_first():
+        r = live.request("POST", f"{base}/sync", {}, tool="sync_environment")
+        if r.status == 200:
+            expect(not r.json["errors"], r)
+            return f"the route: {r.json['placed']} placed, {r.json['parsed']} parsed, " \
+                   f"in {r.ms:.0f} ms"
+        expect(r.status == 409 and "compass sync" in r.json["message"], r)
+        out = run([compass, "-C", checkout, "sync"]).stdout.strip()
+        return f"the route refuses a worktree the server does not serve from, 409; {out}"
+    p.check("R00", "sync the environment before comparing it with its files", sync_first)
 
     def catalogue():
         r = live.get("/v1/catalogue", tool="get_catalogue")
@@ -1254,16 +1265,15 @@ def record_scenario(p, live, env, checkout, compass, timings):
         original = pathlib.Path(target).read_text()
         try:
             pathlib.Path(target).write_text(original + f"\n{word}\n")
-            r = live.request("POST", f"{base}/sync", {}, who)
-            expect(r.status == 200, r)
+            run([compass, "-C", checkout, "sync"])
             hits = [h["path"] for h in live.get(f"{base}/search", q=word).json["hits"]]
             expect(hits == ["doc/knowledge/documentation/zettelkasten.org"], hits)
         finally:
             pathlib.Path(target).write_text(original)
-            live.request("POST", f"{base}/sync", {}, who)
+            run([compass, "-C", checkout, "sync"])
         hits = live.get(f"{base}/search", q=word).json["hits"]
         expect(hits == [], hits)
-        return f"{word} found on the edited page after the sync route, gone after the revert"
+        return f"{word} found on the edited page after compass sync, gone after the revert"
     step("See an edit after a sync", edit)
 
     values = [timings.get(k, 0) for k in ("search_p50_ms", "search_p95_ms",
@@ -1306,7 +1316,9 @@ def main():
     p = Proof()
     timings = {}
     print(f"# compass under test: {run([o.compass, '--version']).stdout.split()[1]}; "
-          f"live {o.live}, environment {o.environment}", flush=True)
+          f"live {o.live}, environment {o.environment}; load average "
+          f"{' '.join(f'{x:.1f}' for x in os.getloadavg())} on {os.cpu_count()} cores",
+          flush=True)
     pr = ProofRepo(o.compass, o.scratch, o.checkout, o.socket_dir, o.pg_port, o.proof_port)
     proof_first = o.live == "proof"
     if proof_first:
@@ -1316,7 +1328,7 @@ def main():
     else:
         live, env, checkout = Http(o.live), o.environment, o.checkout
     if "reads" in parts:
-        prove_reads(p, live, env, checkout)
+        prove_reads(p, live, env, checkout, o.compass)
     if "mcp" in parts:
         prove_mcp_reads(p, live, env)
     if "latency" in parts:
