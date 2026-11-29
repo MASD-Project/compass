@@ -28,7 +28,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 |--------------+----------------------------------------|
 | State        | STARTED |
 | Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
-| Now          | #211 fixes the three compass.serve causes the Nightly Windows of 2026-11-29 found; a Nightly Windows run on its branch checks them. |
+| Now          | #211 fixes the three compass.serve causes the Nightly Windows of 2026-11-29 found. Nightly Windows run 46254313224 on its branch passes all 1940 tests on MSVC and clang-cl. |
 | Waiting on   | Nothing.                               |
 | Next         | Merge #211 once Nightly Windows is green on its branch. |
 | Last touched | 2026-11-29 |
