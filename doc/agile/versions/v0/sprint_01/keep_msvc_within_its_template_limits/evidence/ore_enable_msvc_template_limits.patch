@@ -1,0 +1,10 @@
+--- a/.compass.org	2026-11-29 10:20:14.842976592 +0000
++++ b/.compass.org	2026-11-29 10:20:14.938776778 +0000
+@@ -44,6 +44,7 @@
+ | stream_coverage | yes | |
+ | test_case_reachability | yes | |
+ | translation_unit_budget | yes | |
++| msvc_template_limits | yes | |
+ | unique_type_names | yes | |
+ | unity_collisions | yes | |
+ | xml_family_census | yes | |

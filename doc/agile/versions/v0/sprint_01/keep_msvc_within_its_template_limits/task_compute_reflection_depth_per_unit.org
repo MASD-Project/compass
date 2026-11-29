@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :keep_msvc_within_its_template_limits:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/msvc-template-limits-checks
+#+pr: https://github.com/MASD-Project/compass/pull/214
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-19
-#+updated: 2026-11-19
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,22 +26,42 @@ A unit that would exhaust MSVC's instantiation context is reported before CI, wh
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                   |
 | Parent story | [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]] |
-| Now          | Not yet started.                       |
+| Now          | Done: =msvc_template_limits= names the unit, header and line MSVC stopped on at =e866b76f3e=, and MSVC fails ORE Studio main where it says. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-19                               |
+| Next         | ORE Studio enables the codec once its pinned compass has it. |
+| Last touched | 2026-11-29                             |
 
 * Acceptance
 
 - The check fires on the unit of the trade entity failure and on the other accumulated failures, and is quiet on their fixes.
+- Amended by the story's decision /Amend the acceptance to the column list ORE Studio has/: the other accumulated failures, on the =std::tuple= column list, are not measured; the check fires on the trade entity failure and is quiet on its fix.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+A corpus codec in =compass.cpp=, =msvc_template_limits=, that computes
+the rule of [[id:EE318663-3EED-4A93-9B15-C8C8C523608E][Measure MSVC's limit]] from source, with no MSVC:
+
+1. The units. Each =component_files.cmake= under =projects/= is a
+   target's source list. CMake fills its unity units with the sources in
+   list order, 16 to a unit (=ORES_UNITY_BUILD_BATCH_SIZE=), and compiles
+   each source =cmake/unity_exclusions.cmake= names alone.
+2. The order. A unit includes its sources in turn; each file is defined
+   once, after the files it includes, through every include that names a
+   file of the checkout, by the includer's directory or by its path below
+   an =include/= directory.
+3. The chains. A binding is a call of =key=, =bind=, =key_text= or
+   =bind_text= that follows a =|=, so a list built in one =make_columns=
+   call, which never fails, has none (=ops::column_chains=).
+4. The rule. Count every binding of the unit in that order; report the
+   first that is the 1,026th or later and the 18th of its chain or later.
+   The budget, the length and the batch are options, the measured values
+   their defaults.
+
+Then prove it on the real artifact: every C1202 log of the investigation
+whose tree uses the flat column list, every unit MSVC built in those
+runs, and ORE Studio's main, compiled on MSVC through the probes.
 
 * Measurements
 
@@ -55,9 +75,36 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Units reported at the nightly of 2026-11-19 | 11, all in =ores.trading.core.lib=, 29 to 55: the 11 =model.py predict= gives, and the same units, headers and lines as at compass =c4253835= | =compass check --codec msvc_template_limits=, with only that codec and =document_index=, =required_sections=, =tangle=, =tangle_check= and =rule_table= off ([[file:evidence/msvc_template_limits_e866b76f3e.txt][evidence]]) | ORE Studio =e866b76f3e=, compass =98ad0d29= |
+| What MSVC did in that nightly | finished 506 unity units, all of libraries, and failed one: =ores.trading.core.lib= unit 55, C1202 at =trade_entity.hpp(95)=; the job stopped before any executable or test suite | =msvc_template_limits_vs_ci.py= on run 44485188155 ([[file:evidence/msvc_units_run_44485188155.tsv][evidence]]) | the same |
+| The check against it | 1 true positive, unit 55, at the header and line 95 MSVC names; it is in-sample, since the budget and length were fitted on this failure. 0 false positives over the 505 units MSVC built; 0 missed. The other 10 reported units MSVC never reached: they are predicted, not observed | the same | the same |
+| Out-of-sample support | units 56 and 65 apply 1,168 and 1,154 bindings, past the budget, and MSVC built both; the check is quiet on them, as the length condition says. Units 71 and 49 of main, below, failed on MSVC where the check says | the same, and =trading_core_units_e866b76f3e.tsv= ([[file:evidence/trading_core_units_e866b76f3e.tsv][evidence]]) | the same |
+| Units reported at the nightly of 2026-11-20 | 25, all in =ores.trading.core=, in the message of compass =c4253835=, which named the unit; MSVC finished 405 units, failed only =ores.http.nats= unit 0 (C2461, no C1202), and reached no =ores.trading.core= unit | run 44698223576 ([[file:evidence/msvc_template_limits_9965a00a25.txt][findings]], [[file:evidence/msvc_units_run_44698223576.tsv][units]]) | ORE Studio =9965a00a25= |
+| Units reported on ORE Studio main | 23, all in =ores.trading.core.lib=, 30 to 71, the same as at compass =c4253835=; the codec and =model.py predict= over =unity_unit_bindings.py= agree unit for unit. Units 71 and 49 are confirmed on MSVC, below; the other 21 are predicted | the same command ([[file:evidence/msvc_template_limits_7ecea3088c.txt][findings]], [[file:evidence/trading_core_predicted_failures_7ecea3088c.tsv][model.py]]) | ORE Studio =7ecea3088c=, compass =98ad0d29= |
+| Targets that filter their list | 21 =CMakeLists.txt= keep =main.cpp= out of the library with =list(FILTER lib_files EXCLUDE REGEX "main.cpp")=; the check now batches those libraries without it, and none of them is reported, before or after | =grep -rh "list(FILTER" projects --include=CMakeLists.txt= | ORE Studio =7ecea3088c= |
+| MSVC on main's own headers, units 71 and 49 | unit 71 compiles its first 42 entities and fails on the 43rd at =fx_variance_swap_instrument_entity.hpp(100)=; unit 49 compiles 43 and fails on the 44th at =fx_forward_instrument_entity.hpp(115)=: the entity and line the codec names | =MSVC probes= run 46251798113 ([[file:evidence/probes_run_46251798113.tsv][evidence]]) | compass =ce20ae0e= |
+| The line MSVC names | two bindings before the one whose operator it stops on, in all six C1202 of that run and in the nightly | the same | the same |
+| Fits of the rule over every chain probe | still one, B = 1,026 and L = 18, over 343 probes | =model.py fit evidence/probes_run_*.tsv= | the same |
+| The older column list, on =std::tuple= | not reported: =ores.refdata.core= units 36 and 67 failed with C1202 after 85 and 74 bindings, while 166 and 188 other units built | =msvc_template_limits_vs_ci.py= on runs 40942373087 and 41282957430 ([[file:evidence/msvc_units_run_40942373087.tsv][36]], [[file:evidence/msvc_units_run_41282957430.tsv][67]]) | ORE Studio =1dab64c857=, =def800f245= |
+| compass itself | nothing to report: no =component_files.cmake=, no unity build and no chain, even at budget and length 1; MSVC builds every target of main | =compass check --codec msvc_template_limits=; Nightly Windows run 46240516502 | compass =d3b95ce5= |
+| compass's own check | 0 new diagnostics; the 70 it reports are all present at the merge base =9872ce8c71= and none is in a file this branch changes | =compass check --ratchet=origin/main= | compass =98ad0d29= |
+| The codec's tests | 13 cases, 40 assertions, all pass; among them a CMakeLists.txt added after a run is read on the next, a source added earlier in the list leaves each finding's path, rule and message as they were, a =)= in a list comment does not end the list, and a filtered =main.cpp= gives the units [a b c d] [e f g h] and [main] | =compass.cpp.tests "[msvc_template_limits]"= | compass =98ad0d29= |
 
 * Notes
+
+- The run and the comparison can be rerun: archive an ORE Studio
+  commit, give it a =.compass.org= that enables the codec, run =compass
+  check --codec msvc_template_limits=, and pass the output and the run's
+  =gh run view --log-failed= to =build/scripts/msvc_template_limits_vs_ci.py=.
+- The older column list, built on =std::tuple=, failed in MSVC's tuple
+  header after under a hundred bindings. Its limit was never measured,
+  and ORE Studio replaced it before =e866b76f3e=, so the check holds the
+  constants of the list ORE Studio has today; its five failures are
+  outside them.
+- ORE Studio's main fails the check in 23 units. Its pinned compass does
+  not know the codec, so enabling it there waits for a compass release;
+  the row to add is [[file:evidence/ore_enable_msvc_template_limits.patch][ore_enable_msvc_template_limits.patch]],
+  against ORE Studio's =.compass.org=.
 
 * Test Scenarios
 
@@ -74,7 +121,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/214][#214]] | Report the units and column lists MSVC stops on with C1202 |
 
 * Review
 
@@ -83,3 +130,26 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+=msvc_template_limits=, in =compass.cpp=, computes the measured rule from
+source. It reports each unity unit or lone source of a
+=component_files.cmake= target at the first binding MSVC stops on, on the
+line MSVC names. On ORE Studio's nightly of 2026-11-19 it names unit 55,
+=trade_entity.hpp=, line 95, as MSVC did, and nothing MSVC built. On
+ORE Studio's main it reports 23 units of =ores.trading.core=; MSVC, given
+two of them, fails on the entity and line the check names and compiles
+the entities before it. The fix it names, a list built in one
+=make_columns= call, has no chain and is not reported; MSVC compiled
+units 53 and 55 built that way.
+
+Its one true positive, unit 55 of the 2026-11-19 nightly, is in-sample:
+the budget and the length were fitted on it. The support from outside
+the fit is MSVC failing main's units 71 and 49 where the check says, and
+building units 56 and 65 of that nightly, past the budget, where the
+check is quiet. The other 21 units of main and the 10 the nightly never
+reached are predicted, not observed.
+
+The acceptance asked for the other accumulated failures too. Those five
+were on the =std::tuple= column list ORE Studio no longer has, and the
+story's decision /Amend the acceptance to the column list ORE Studio
+has/ takes them out of it.

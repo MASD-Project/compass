@@ -59,6 +59,9 @@ def first_failure(widths, budget=BUDGET, length=LENGTH):
 def chain_widths(name, shape, entities):
     if shape != "real":
         return entities
+    if name.startswith("main_unit"):
+        unit = int(name.removeprefix("main_unit").split("_")[0])
+        return probe.widths_of(unit, "7ecea3088c")[:len(entities)]
     return probe.widths_of(55 if "unit55" in name else 53)[:len(entities)]
 
 

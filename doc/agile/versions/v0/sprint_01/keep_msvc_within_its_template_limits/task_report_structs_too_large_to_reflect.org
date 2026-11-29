@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :keep_msvc_within_its_template_limits:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/msvc-template-limits-checks
+#+pr: https://github.com/MASD-Project/compass/pull/214
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-19
-#+updated: 2026-11-19
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,22 +26,37 @@ A struct that alone would break MSVC is reported before CI.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                   |
 | Parent story | [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]] |
-| Now          | Not yet started.                       |
+| Now          | Done: rule =struct_over_budget= reports a column list longer than the 600 bindings MSVC compiled alone; MSVC fails one of 1,000. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-19                               |
+| Next         | Nothing; reflect-cpp's limit stays unmeasured unless a project brings it back. |
+| Last touched | 2026-11-29                             |
 
 * Acceptance
 
 - The check fires on the struct of a past failure caused by one struct's size and is quiet on its fix.
+- Amended by the story's decision /Amend the acceptance to the column list ORE Studio has/: every such failure was reflect-cpp's, which ORE Studio no longer uses, so the check fires on a column list MSVC was measured to fail alone and is quiet on one it compiled.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Settle what one struct can break by the measured model, then report it
+with the per-unit check rather than beside it.
+
+- What the model says one struct breaks. A field list never fails, at
+  any width or count probed, up to 600 fields. A column list fails by
+  the per-unit rule; alone it is a unit with one chain, which the rule
+  says fails at its 1,026th binding. The probes stopped at 600, so the
+  plan probes 1,000 to 1,100 to measure that.
+- What is outside the model. The 81 errors of one type too large were
+  reflect-cpp's (=rfl/internal/no_duplicate_field_names.hpp=), which
+  left ORE Studio on 2026-11-09 and which compass does not use; no probe
+  measured it.
+- The check. Rule =struct_over_budget= of =msvc_template_limits=: a
+  chain that alone reaches the budget, reported once on the struct's
+  header, whichever unit includes it. A unit that stops inside such a
+  chain is the struct's failure, so =unit_over_budget= does not report it
+  again; splitting the unit would not help.
 
 * Measurements
 
@@ -55,9 +70,25 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| One column list of 1,000 and of 1,025 bindings | fail: C1060, the compiler out of heap, after 238 s and 277 s | =MSVC probes= run 46251798113 ([[file:evidence/probes_run_46251798113.tsv][evidence]]) | compass =ce20ae0e= |
+| One column list of 1,026 and of 1,100 | fail: C1202, at the binding the per-unit rule names | the same | the same |
+| One column list of 600, the widest that compiled | ok, 18.9 s | run 44590408380 ([[file:evidence/probes_run_44590408380.tsv][evidence]]) | compass =b2fa90a= |
+| The widest column list in ORE Studio | 75 bindings, so none is reported | =compass check --codec msvc_template_limits=: no =struct_over_budget= ([[file:evidence/msvc_template_limits_7ecea3088c.txt][evidence]]) | ORE Studio =7ecea3088c= |
+| compass's column lists | none | the same, with budget and length 1 | compass =d3b95ce5= |
 
 * Notes
+
+- The struct's limit is not the unit's budget. The per-unit rule says
+  one chain fails at its 1,026th binding, and MSVC does stop there with
+  C1202, but it runs out of heap first, at 1,000. Between 600 and 1,000
+  nothing is measured, so the rule takes 600, the widest MSVC compiled,
+  as its option =widest=.
+- Every past failure of one type too large, the 81 errors of the
+  investigation, was reflect-cpp's =no_duplicate_field_names= over the
+  field names reachable through a variant, 502 of them for
+  =trade_instrument=. reflect-cpp left ORE Studio on 2026-11-09, compass
+  never used it, and no probe measured its ceiling, so the check has no
+  rule for it.
 
 * Test Scenarios
 
@@ -74,7 +105,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/214][#214]] | Report the units and column lists MSVC stops on with C1202 |
 
 * Review
 
@@ -83,3 +114,16 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Rule =struct_over_budget= of =msvc_template_limits= reports, once each,
+every column list chained longer than 600 bindings, the widest MSVC
+compiled alone; MSVC fails one of 1,000 with C1060 and one of 1,026 with
+C1202. A unit that stops inside such a list is the struct's failure and
+is not reported again. Field lists need no rule: none failed at any width
+or count probed.
+
+The acceptance asked the check to fire on a past failure of one struct's
+size. Every one was reflect-cpp's, which neither repository uses now and
+which the model does not cover, so the check fires only on the probes
+that measured it, not on a past failure; the story's decision /Amend the
+acceptance to the column list ORE Studio has/ closes the task on that.

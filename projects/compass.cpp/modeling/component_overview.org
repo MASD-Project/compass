@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :cpp:gates:checks:component:
 #+created: 2026-11-16
-#+updated: 2026-11-17
+#+updated: 2026-11-29
 
 This page is the component overview for =compass.cpp=, a simple component in
 the domain layer of the
@@ -228,6 +228,43 @@ keeps in its =.compass.org=.
   model writes. Rule
   =below_ceiling=: a ceiling above what its unit names. The ceilings are an
   option, since each holds a number an exception cannot.
+- *=msvc_template_limits=.* No ORE Studio script came before it: it
+  computes the rule the MSVC probes measured on MSVC 14.51
+  (=build/probes/msvc_c1202/=, see
+  [[id:EE318663-3EED-4A93-9B15-C8C8C523608E][Measure MSVC's limit]]).
+  The units are the ones CMake builds from each =component_files.cmake=
+  under =projects/=. Its =set(files ...)= entries, comments blanked, are
+  filtered per target as the =CMakeLists.txt= beside it says: each
+  =add_library= or =add_executable= of =${files}=, or of a copy of it,
+  takes the entries that copy's =list(FILTER ... INCLUDE|EXCLUDE REGEX
+  ...)= calls keep, as ORE Studio's services keep =main.cpp= out of their
+  library. A target's sources, in list order, go =batch= (16) to a unity
+  unit, and each source =cmake/unity_exclusions.cmake= names is compiled
+  alone; =batch= 0 compiles every source alone, as ORE Studio's
+  =ORES_UNITY_BUILD=OFF= does. A unit holds every file its sources reach
+  through an include that names a file of the checkout, by the includer's
+  directory or by the path below an =include/= directory, each once and
+  after what it includes. A binding is a call of =key=, =bind=,
+  =key_text= or =bind_text= that follows a =|= (=ops::column_chains=), so
+  a list built in one =make_columns= call has none. Rule
+  =unit_over_budget=: the first binding of a unit that is binding
+  =budget= (1,026) of the unit or later and binding =length= (18) of its
+  chain or later, once per unit. Rule =struct_over_budget=: each chain
+  longer than =widest= (600), the widest MSVC compiled alone; a unit that
+  stops in it is not reported again. A finding's message names the
+  target, not the unit's position, its sources or the binding's count, so
+  a source added to the list leaves it as it was under the ratchet; the
+  fix names the unit, its first and last sources and both counts.
+
+  What it does not model. Only an =#if 0= branch, or one after a taken
+  =#if 1=, is dropped; a binding or an include under any other condition
+  counts as written, whichever way the build takes it. A macro is not
+  expanded, so bindings a =#define= writes are not counted. Bindings are
+  counted where they are written, so a chain in a lambda or a template
+  counts once, whether it is instantiated never or many times. The
+  =CMakeLists.txt= is read for its =add_*= and =list(FILTER)= calls only:
+  sources added by any other command, or a filter on a variable not set
+  from =${files}=, are not seen.
 - *=xml_family_census=.* =xml-family-census=
   (=check_xml_family_coverage.py=). The =families= option is the census;
   the rules report a corpus root it does not classify, a family no document

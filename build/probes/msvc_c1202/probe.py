@@ -33,7 +33,9 @@ The probes are:
 - unit53 and unit55: the entity widths ores.trading.core's unity units 53
   and 55 include, in include order, at e866b76f3e. Unit 55 failed with
   C1202 on its last entity; unit 53 compiled.
-- <shape>_single_<w>: one struct of width w.
+- <shape>_single_<w>: one struct of width w; columns_single_1000 to
+  columns_single_1100 bracket the budget, which the rule says one chain
+  alone reaches at 1,026.
 - <shape>_many_<k>x<w>: k structs of width w.
 - sweep_<w>_<k>: k entities of width w, k stepped across the count at
   which the first run failed, to find the exact threshold per width.
@@ -59,9 +61,14 @@ The probes are:
   fails when 1,000 + w reaches the budget and w that length.
 - flat_...: the column lists built in one call, make_columns
   (flat_columns.hpp), instead of a chain of operator|.
+- main_unit<u>_first<n>: ORE Studio's own entity headers at 7ecea3088c,
+  its main of 2026-11-25, as ores.trading.core's unit u includes them,
+  first n (copies under ore_main/). The rule puts the failure of units 49
+  and 71 at their 44th and 43rd entity, so the pairs bracket it.
 
 Each is compiled with cl.exe and the flags ORE Studio's release build
-passes, and its outcome is ok, C1202 or another error. The results go to
+passes, and its outcome is ok, C1202, C1060 (the compiler ran out of heap,
+as one chain of 1,000 does) or another error. The results go to
 results.tsv in the output directory, and to the step summary on CI. Another
 error means the probe itself is broken, so the command then fails.
 
@@ -85,20 +92,24 @@ FLAGS = ["/nologo", "/c", "/TP", "/std:c++latest", "/constexpr:depth100000",
 MIXED_TYPES = ["int", "std::string", "std::optional<std::string>",
                "std::optional<int>", "double", "std::string"]
 MEMBER_TYPES = MIXED_TYPES
+TREES = {"7ecea3088c": "ore_main"}
 SWEEPS = {1: range(900, 1101, 25), 5: range(190, 216), 10: range(95, 111),
           20: range(45, 61), 40: range(22, 29), 75: range(11, 16)}
 
 
-def headers_of(unit: int) -> list[str]:
-    path = EVIDENCE / f"trading_core_unit_{unit}_entities_e866b76f3e.tsv"
+def headers_of(unit: int, commit: str = "e866b76f3e") -> list[str]:
+    path = EVIDENCE / f"trading_core_unit_{unit}_entities_{commit}.tsv"
     names = [r.split("\t")[0] for r in path.read_text().splitlines()[1:] if r]
+    if commit in TREES:
+        return [f"{TREES[commit]}/ores.trading.core/repository/{n}"
+                for n in names]
     index = {h.name: h.relative_to(HERE / "ore").as_posix()
              for h in (HERE / "ore").rglob("*_entity.hpp")}
     return [index[n] for n in names]
 
 
-def widths_of(unit: int) -> list[int]:
-    path = EVIDENCE / f"trading_core_unit_{unit}_entities_e866b76f3e.tsv"
+def widths_of(unit: int, commit: str = "e866b76f3e") -> list[int]:
+    path = EVIDENCE / f"trading_core_unit_{unit}_entities_{commit}.tsv"
     rows = path.read_text().splitlines()[1:]
     return [int(r.split("\t")[1]) for r in rows if r]
 
@@ -139,6 +150,11 @@ def probes() -> dict[str, tuple[str, list[int]]]:
     out["uniq_unit55"] = ("uniq_columns", widths_of(55))
     out["int_many_60x20"] = ("int_columns", [20] * 60)
     out["int_many_45x20"] = ("int_columns", [20] * 45)
+    for u, n in ((71, 42), (71, 43), (49, 43), (49, 44)):
+        out[f"main_unit{u}_first{n}"] = (
+            "real", headers_of(u, "7ecea3088c")[:n])
+    for w in (1000, 1025, 1026, 1100):
+        out[f"columns_single_{w}"] = ("columns", [w])
     for shape in ("columns", "fields"):
         for w in (20, 75, 150, 300):
             out[f"{shape}_single_{w}"] = (shape, [w])
@@ -227,7 +243,8 @@ def compile_one(path: pathlib.Path) -> tuple[str, float, str]:
     if r.returncode == 0:
         return "ok", seconds, ""
     first = next((l for l in text.splitlines() if "error" in l), "")
-    return ("C1202" if "C1202" in text else "error"), seconds, first.strip()
+    outcome = next((c for c in ("C1202", "C1060") if c in text), "error")
+    return outcome, seconds, first.strip()
 
 
 def main() -> int:
