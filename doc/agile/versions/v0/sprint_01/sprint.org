@@ -9,7 +9,7 @@
 #+start_date: 2026-10-27
 #+end_date:
 #+created: 2026-10-27
-#+updated: 2026-11-16
+#+updated: 2026-11-29
 #+todo: STARTED | DONE
 
 * Mission
@@ -29,7 +29,7 @@ Know what we build and what we must beat: the repository shape, and measured bas
 | Now            | Sprint in flight.                                      |
 | Waiting on     | Nothing.                                               |
 | Next           | Create the build skeleton, then measure the baseline.  |
-| Last touched   | 2026-11-16                                             |
+| Last touched   | 2026-11-29 |
 
 * Stories
 
@@ -59,7 +59,7 @@ Know what we build and what we must beat: the repository shape, and measured bas
 | [[id:6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D][Design output for LLMs]] | BACKLOG | | | Make every compass command's output fit for an LLM reader: short and to the point, with a next action, and a full grep-able log of the run in the project directory. |
 | [[id:A99024EF-0A82-4763-A457-D82ABC385E6F][Search the documents]] | ABANDONED | | 2026-11-22 | Give compass a search command over the documents it already parses: a ranked full-text index built as a codec output, with filters by type, tags, state and sprint, and related pages from the link graph, replacing compass.legacy's index, search, find and debug. |
 | [[id:E72BE74F-381C-403E-BCFF-445913C95DEB][Serve search with Typesense]] | ABANDONED | | 2026-11-22 | Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents. |
-| [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] | BACKLOG | | | Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git. |
+| [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] | STARTED | 2026-11-22 | | Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git. |
 | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] | STARTED | 2026-11-22 | | Move the MASD meta model, its technical spaces, facets, archetypes, variability and the generic templates, out of ORE Studio into compass, and have compass generate its own database schema, row types and HTTP and MCP service from models in its own repository. |
 | [[id:38D18E2E-83D6-4329-94B5-0C3C283379D5][Publish the compass website]] | BACKLOG | | | Publish compass's documentation as a website built from its org documents with Emacs org-publish, as ORE Studio's site is, and move the site machinery into compass so ORE Studio builds its site with compass's rather than its own. |
 | [[id:0E48C104-E554-4E34-8395-C611D1DC70B3][Generate and check the systemd units]] | BACKLOG | | | Generate the systemd units of a project's services, compass's own document service among them, from the project's service data, and check that each unit orders and requires every service it depends on and that the deployed units match what would be generated now, so no environment starts its fleet from stale or wrongly wired units. |

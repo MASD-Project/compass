@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-23
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -32,12 +32,12 @@ compass for ORE Studio's contract, which compass's mirrors.
 
 | Field        | Value                                                                                |
 |--------------+--------------------------------------------------------------------------------------|
-| State        | STARTED                                                                              |
+| State        | DONE |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]                     |
-| Now          | The export is merged; the fixes from its review are in a follow-up pull request.     |
-| Waiting on   | Review of the follow-up pull request.                                                |
-| Next         | ORE Studio adopts the contract page from the handoff; Serve the documents over HTTP. |
-| Last touched | 2026-11-23                                                                           |
+| Now          | Merged: the export in #194 and the fixes from its review in #197. The contract page and a handoff note are left for ORE Studio. |
+| Waiting on   | Nothing. |
+| Next         | ORE Studio adopts the contract page, as part of the story's last acceptance item. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -156,6 +156,7 @@ via its "Verifies task" field.
 | PR | Title |
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/194][#194]] | Export test campaigns to git |
+| [[https://github.com/MASD-Project/compass/pull/197][#197]] | [cli] Address the review of compass test export |
 
 * Review
 

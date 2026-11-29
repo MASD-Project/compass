@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -30,12 +30,12 @@ a schema newer than it knows, and migrates an older one only when asked.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | In review on feature/compass-database. |
-| Waiting on   | Review of the pull request.            |
-| Next         | Merge, then Search the corpus.         |
-| Last touched | 2026-11-22                               |
+| Now          | Merged in #176: =compass db init=, =migrate= and =status= create and migrate the corpus, test and activity schemas. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 

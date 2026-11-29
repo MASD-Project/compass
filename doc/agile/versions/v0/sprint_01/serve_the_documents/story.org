@@ -35,10 +35,10 @@ The documents are read-only. The only writes are the testers' runs and notes.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Create compass's database and Load and sync the corpus are in review; Export test campaigns to git is in review; Serve MCP is in review on top of the read half of Serve the documents over HTTP; Search the corpus is in review on feature/search-empty-sections. |
-| Waiting on    | Nothing.                               |
-| Next          | Serve the documents over HTTP: its read half and its writes are in review. |
-| Last touched  | 2026-11-28                             |
+| Now           | Every task is done. compass serves the documents over HTTP and MCP from its own database, and exports test campaigns to git. |
+| Waiting on    | ORE Studio. The one acceptance item left, /ORE Studio is the first client/, is ORE Studio's work, not compass's. |
+| Next          | ORE Studio adopts the service: the =test_campaign= contract page, of which a draft exists; a =* Note kinds= table in its =.compass.org=; and the gateway route, the pages and the assistant that read the service. Then its document pipeline can be deleted and the story closed. |
+| Last touched  | 2026-11-29 |
 
 * Acceptance
 
@@ -119,15 +119,15 @@ The documents are read-only. The only writes are the testers' runs and notes.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:8EA07ED7-30B4-4EEA-AE29-1968A0856330][Create compass's database]] | STARTED | 2026-11-22 | | Give compass its own PostgreSQL database per repository: the compass.db component over libpq, the corpus, test and activity schemas, compass db init and db migrate, and the connection in local settings. |
-| [[id:2872EB0E-C981-4566-ACED-3957458973A3][Load and sync the corpus]] | STARTED | 2026-11-22 | | Load each environment's documents into the corpus schema by content hash and keep it in step with the files: the sync, its triggers in the edit hook, at the end of each run, in git's hooks, compass sync and at deploy, and collection. |
-| [[id:318B663E-885D-4821-BE16-8CBD8E26A060][Search the corpus]] | STARTED | 2026-11-22 | | Search sections with PostgreSQL text search, weighted by title, heading path and text, with snippets, filters on any metadata and facets, measured against a recorded set of questions over ORE Studio. |
-| [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]] | STARTED | 2026-11-28 | | Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway. |
+| [[id:8EA07ED7-30B4-4EEA-AE29-1968A0856330][Create compass's database]] | DONE | 2026-11-22 | 2026-11-22 | Give compass its own PostgreSQL database per repository: the compass.db component over libpq, the corpus, test and activity schemas, compass db init and db migrate, and the connection in local settings. |
+| [[id:2872EB0E-C981-4566-ACED-3957458973A3][Load and sync the corpus]] | DONE | 2026-11-22 | 2026-11-29 | Load each environment's documents into the corpus schema by content hash and keep it in step with the files: the sync, its triggers in the edit hook, at the end of each run, in git's hooks, compass sync and at deploy, and collection. |
+| [[id:318B663E-885D-4821-BE16-8CBD8E26A060][Search the corpus]] | DONE | 2026-11-22 | 2026-11-29 | Search sections with PostgreSQL text search, weighted by title, heading path and text, with snippets, filters on any metadata and facets, measured against a recorded set of questions over ORE Studio. |
+| [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]] | DONE | 2026-11-28 | 2026-11-29 | Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway. |
 | [[id:D61F946E-BC7E-40FD-B7B4-BB88E49F4D95][Render documents as HTML]] | DONE | 2026-11-22 | 2026-11-22 | Render a document's element tree as sanitised HTML with stable heading anchors, id links through the project's link template and images under the caller's view. |
-| [[id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0][Serve MCP]] | STARTED | 2026-11-28 | | Answer MCP at /mcp with compass's own Streamable HTTP transport, written to ORE Studio's design, one tool per route over the same query layer as HTTP, passing the MCP conformance runner. |
+| [[id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0][Serve MCP]] | DONE | 2026-11-28 | 2026-11-29 | Answer MCP at /mcp with compass's own Streamable HTTP transport, written to ORE Studio's design, one tool per route over the same query layer as HTTP, passing the MCP conformance runner. |
 | [[id:636044CB-9458-4F96-8642-3F28D2F14DF8][Show what needs testing]] | DONE | 2026-11-22 | 2026-11-22 | Derive each environment's present sprint, its stories and their test scenarios, and give each scenario a state from its latest run: untested, failed, passed or changed. |
 | [[id:47FAA4EC-138F-476B-891D-8D1DC5D86ACF][Record test campaigns]] | DONE | 2026-11-22 | 2026-11-22 | Let testers record runs, step results, screenshots and campaign notes through the service, each naming its tester and the scenario definition it followed. |
-| [[id:F250A584-EEBD-4AA7-8E68-B8F538A73A63][Export test campaigns to git]] | STARTED | 2026-11-23 | | Write an environment's test campaigns into their stories' folders as test_campaign documents with their runs, notes and PNG screenshots, idempotently, and draft the test_campaign contract. |
+| [[id:F250A584-EEBD-4AA7-8E68-B8F538A73A63][Export test campaigns to git]] | DONE | 2026-11-23 | 2026-11-23 | Write an environment's test campaigns into their stories' folders as test_campaign documents with their runs, notes and PNG screenshots, idempotently, and draft the test_campaign contract. |
 
 * Decisions
 

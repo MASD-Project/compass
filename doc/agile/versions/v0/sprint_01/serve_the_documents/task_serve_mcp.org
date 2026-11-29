@@ -33,12 +33,12 @@ the route's query function. See [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Desig
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | In review, the review of #204 answered: =/mcp= serves the read and write routes as direct tools, and a test runs the conformance runner's seven scenarios it serves. |
-| Waiting on   | Review.                                |
-| Next         | Merge.                                 |
-| Last touched | 2026-11-29                             |
+| Now          | Merged in #204: =/mcp= serves the read and write routes as direct tools, and a test runs the conformance runner's seven scenarios it serves. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 

@@ -59,6 +59,12 @@ namespace compass::serve::ops {
                             std::string>
 compile_views(std::span<const types::view_definition> views);
 
+/**
+ * @brief Whether @p v sees every document, as a view of "all" does, rather
+ * than those whose metadata meets its conditions.
+ */
+[[nodiscard]] bool sees_every_document(const db::types::view_filter& v);
+
 }
 
 #endif

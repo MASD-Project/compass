@@ -173,7 +173,9 @@ public:
      * only the environment of the service's checkout, and answers any
      * other, or every one when the service has no checkout, conflict:
      * another environment's files are in its own worktree, where
-     * compass sync syncs it.
+     * compass sync syncs it. The files the sync could not read are named
+     * only to a view that sees every document, since none has the metadata
+     * a narrower view chooses by; any other view is told how many.
      */
     void add_write_routes(net::router& r);
 

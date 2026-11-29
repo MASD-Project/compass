@@ -32,12 +32,12 @@ and every write records its subject and actor in =activity.action=. See
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | The read half merged in #202 and the writes in #205. The story's end-to-end check found the sync route unserved; it is served, with its MCP tool, in review in #208. |
-| Waiting on   | Review of #208.                        |
-| Next         | Close the task once #208 merges.       |
-| Last touched | 2026-11-29                             |
+| Now          | Merged: the read half in #202, the writes in #205, and the sync route with its MCP tool in #208. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -323,6 +323,16 @@ task and name that file in the Command column.
 - =evidence/http_service_family.py= wrote the first version of the runtime's
   archetype pages from the adapted copy; the pages are the source since, and
   its per-file notes describe that first version.
+- The sync route of #208 answered its =errors=, the files the sync could not
+  read, to every admitted view, so =public= could learn a path it cannot
+  otherwise see. A view chooses documents by their metadata, and a file that
+  could not be read has none, so no view narrower than =all= can tell
+  whether one is inside it. The answer now carries =unreadable=, how many,
+  in every view, and names the files only to a view that sees every
+  document. The test "a sync names the files it could not read only to a
+  view that sees every document" calls the route as =public=. With the
+  service of =61bd1315= and the regenerated message it fails four checks:
+  the body names the hidden path and =unreadable= is 0.
 
 * Test Scenarios
 
@@ -342,6 +352,7 @@ via its "Verifies task" field.
 | [[https://github.com/MASD-Project/compass/pull/202][#202]] | [serve] Serve the documents' read routes over HTTP |
 | [[https://github.com/MASD-Project/compass/pull/205][#205]] | [serve] Serve the campaign writes over HTTP |
 | [[https://github.com/MASD-Project/compass/pull/208][#208]] | [serve] Serve the sync route and its MCP tool; stop calling ignored outputs stale |
+| [[https://github.com/MASD-Project/compass/pull/210][#210]] | [serve] Hide unreadable sync paths from narrow views; close out Serve the documents |
 
 * Review
 

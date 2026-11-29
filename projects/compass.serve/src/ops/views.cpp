@@ -27,6 +27,8 @@ namespace compass::serve::ops {
 
 namespace {
 
+constexpr std::string_view every_document = "true";
+
 std::string_view trim(std::string_view s) {
     while (!s.empty() && (s.front() == ' ' || s.front() == '\t'))
         s.remove_prefix(1);
@@ -68,7 +70,7 @@ std::vector<types::view_definition> default_views() {
 std::expected<std::string, std::string> compile_view(std::string_view documents) {
     documents = trim(documents);
     if (documents == "all")
-        return std::string("true");
+        return std::string(every_document);
     if (documents.empty())
         return std::unexpected(std::string("it states no documents; write all, or "
                                            "conditions such as type: knowledge manual"));
@@ -112,6 +114,10 @@ compile_views(std::span<const types::view_definition> views) {
             return std::unexpected("the view " + v.name + " is declared twice");
     }
     return out;
+}
+
+bool sees_every_document(const db::types::view_filter& v) {
+    return v.condition == every_document;
 }
 
 }
