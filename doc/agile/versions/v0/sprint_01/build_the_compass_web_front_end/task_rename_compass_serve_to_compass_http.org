@@ -32,11 +32,11 @@ first, in a pull request of its own that does nothing else.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE                                   |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | In review as #227. #219 and #220 landed and main is merged into the branch (1f993ee5); git put their edits in the renamed files, the script finds nothing more to rename, and the build and every test pass again. |
-| Waiting on   | Review of #227. |
-| Next         | Merge #227. The orchestrator sets DONE after the merge, here and in the story's task row. |
+| Now          | Merged in #227 (f7bddcd1) after an independent review on 7680f079: the build has no warnings with warnings as errors, 2037 of 2037 tests pass, generate is stable and the ratchet adds no diagnostic. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Serve the OpenAPI document follows in the story. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -172,6 +172,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Refill the OpenAPI task's Goal paragraph, left at 113 columns by the rename | task_serve_the_openapi_document.org | Fixed | 7680f079 |
+| 2 | Catch2 case tags =[serve]= remain in compass.http's tests | projects/compass.http/tests | Kept | They name the serve feature, as compass.cli's =[config][serve]= does; the CTest labels already follow the component name. |
 
 * Result
+
+compass's HTTP server is =projects/compass.http=, namespace =compass::http=,
+with targets =compass.http.lib= and =compass.http.tests=; the =compass serve=
+command and its settings keep their names.
