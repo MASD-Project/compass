@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :catch_llm_error_patterns:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/catch-llm-error-checks
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-16
-#+updated: 2026-11-19
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,10 +28,10 @@ Write a check for each of the top five patterns and prove each against its past 
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:63D5482E-E1E7-45B0-883F-3B2DDFA2B447][Catch the errors LLMs introduce]] |
-| Now          | 1 of 5 shipped (portable C++, in ORE Studio's compass/checks/). TypeScript formatting runs as a format check, proven on 1 failing commit and its fix; its document waits for ORE Studio. |
-| Waiting on   | Nothing.                               |
-| Next         | ORE Studio adopts compass/checks/typescript_format.org after a pin bump; then the domain header includes, which need resolve with THROUGH. |
-| Last touched | 2026-11-19                               |
+| Now          | 5 of 5 checks exist, each proven on a failing ORE Studio commit and quiet on its fix. Portable C++ and TypeScript formatting run in ORE Studio; domain includes, site links and pasted blocks are in this branch. |
+| Waiting on   | ORE Studio: a compass pin bump past this branch, and the patch that adds =compass/checks/domain_includes.org=, enables =paste_block_symbols= and fixes =script_input_code='s model. |
+| Next         | Close the task when ORE Studio runs all five. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -47,10 +47,42 @@ candidates says which engine each needs and what the format lacks.
 | Candidate | Runs | Engine | State |
 |-----------+------+--------+-------|
 | Portable C++ facilities | 34 | =forbid= | DONE: ORE Studio's =compass/checks/portable_cpp.org= since its #4859 |
-| TypeScript formatting | 229 | =format=, built here | STARTED: proven; the document waits for ORE Studio |
-| A generated domain header's includes | 93 | =resolve= with =THROUGH=, not built | BACKLOG |
-| Site links | 52 | none: an extension of =org_links= | BACKLOG |
-| Pasted blocks | 33 | none until a declaration fact carries its qualified name | BACKLOG |
+| TypeScript formatting | 229 | =format=, built here | DONE: ORE Studio's =compass/checks/typescript_format.org= since =eafd002896= |
+| A generated domain header's includes | 93 | =forbid=, as data | STARTED: proven; =compass/checks/domain_includes.org= waits for ORE Studio |
+| Site links | 52 | =org_links=, rule =unresolved_link= | STARTED: proven; runs in ORE Studio after a pin bump, as =org_links= is enabled there |
+| Pasted blocks | 33 | a codec, =paste_block_symbols= | STARTED: proven; ORE Studio enables it in =.compass.org= after a pin bump |
+
+The ranking is [[id:C2E54246-99BD-435E-803E-3C10652B67AB][Rank the patterns]]'s. Its rank 4, the MSVC reflection
+limit, belongs to the template-limits story, so the five here are ranks 1,
+2, 3, 5 and 6.
+
+Domain header includes. The design asked for =resolve= with a =THROUGH=
+table, but the gate it replaces, =test_domain_includes.py=, checks two
+co-occurrences in a header's bytes: =#include <optional>= with no
+=std::optional=, and =std::chrono::= with no =#include <chrono>=. A =forbid=
+=TEXT= rule states each with a lookahead over the file, so the check is data
+and needs no engine. The =<optional>= rule reads only headers of
+=cpp_domain_type_class.hpp.mustache=, whose includes are the model's; the
+test read the headers of entities with a model, the same set. The root fix
+is a template that derives its includes from the members; that is
+generator work, not a check.
+
+Site links. =org_links= gains =unresolved_link=: a fuzzy link that names
+no heading title, =<<target>>=, radio target or =#+name:= of its own
+document; a =*= link that names no heading; a custom-id link that names no
+=CUSTOM_ID=; and a file link whose search option is a line number, which
+export searches for as text. Words compare with their spaces collapsed, as
+org export compares them.
+
+Pasted blocks. The design said this needs a declaration fact with its
+qualified name. The gate it ports, =check_paste_block_symbols.py=, never
+needed one: it records every identifier with the brace path of namespaces
+and types around it, and resolves a pasted =ores::a::b::c= when that path
+holds =c=. =paste_block_symbols= is that walk over the lexer's code, a scan
+codec whose fact for a header is its qualified names under a scope rooted
+at =ores=, and for a model the names its =:implements= blocks spell. The
+walk counts each part of a =namespace a::b {= chain, the fix ORE Studio
+made to its script in =8997f77aed=.
 
 The =format= engine. A check document says =:ENGINE: format= and names
 a formatter compass knows (prettier or clang-format), the candidates for
@@ -82,6 +114,21 @@ task and name that file in the Command column.
 | typescript_format at ORE Studio main =4248f5bdbc= | 0 findings; =prettier --check .= passes | the same | feature/format-check-engine |
 | Run time over ORE Studio main | 15.4 s cold (2,024 files, 5 prettier processes); 0.70 s warm, no process; 0.75 s after one edit, 1 process | the same, -j 2, timed | feature/format-check-engine |
 | Every test | 1257 of 1257 pass | =ctest -j2= in =linux-clang-release-ninja= | feature/format-check-engine |
+| domain_includes at =9aff426f08= (run 37811487307) | =structure.hpp:30= =unused_optional=, the file CI named | =compass check --codec domain_includes= over a =git archive= of the commit, with the patch's check document | feature/catch-llm-error-checks |
+| domain_includes at =d9c218d635^= and at =177a2d6196=, the fix | 0 =unused_optional= findings | the same | feature/catch-llm-error-checks |
+| domain_includes =undeclared_chrono= at =177a2d6196^= and =177a2d6196= | 129 headers, then 0: =177a2d6196= is ORE Studio's =<chrono>= fix | the same | feature/catch-llm-error-checks |
+| domain_includes at ORE Studio main =7ecea3088c= | 1: =script_input_code.hpp=, added in =3feac1c968= after the gate was deleted; 0 at =3feac1c968^= | the same | feature/catch-llm-error-checks |
+| org_links =unresolved_link= at =dbc16b0b85= (run 36228592274) | 2: =[[no_unique_address]]= in the two files CI named | =compass check --codec org_links= over a =git archive= | feature/catch-llm-error-checks |
+| the same at =97c7b7c628=, the fix | 0 | the same | feature/catch-llm-error-checks |
+| the same at =1961f78f1a= (run 36322918394) and =a3d28404bd=, the fix | 2 (=[[file:...org_loader.py::943]]= and =::1452=), then 0 | the same | feature/catch-llm-error-checks |
+| the same at =ca336730cd= (run 41937068639) | 1: =[[nodiscard]]= | the same | feature/catch-llm-error-checks |
+| the same at =91561241f5= (run 41116666786) | 2: =[[commit ef5800d37a]]=, =[[commit 20a6ec0707]]= | the same | feature/catch-llm-error-checks |
+| the same at =79eefb38ad= (run 36936282860) | 0: CI's =<task>= link is in no file of the commit, so a file the build writes holds it | the same; =git grep= | feature/catch-llm-error-checks |
+| the same at ORE Studio main =7ecea3088c= | 0 over 11,549 documents | the same | feature/catch-llm-error-checks |
+| paste_block_symbols at =eb0e61c0c9^= | 3: the three =ores::service::messaging::workflow_*_header= names of =ores.refdata.party.org=, the ones =eb0e61c0c9= fixed | =compass check --codec paste_block_symbols= over a =git archive= | feature/catch-llm-error-checks |
+| the same at =eb0e61c0c9=, the fix | 0 | the same | feature/catch-llm-error-checks |
+| the same at =ed16054a05= (run 40628936127) | 0: the gate's 33 failures were its own defect | the same | feature/catch-llm-error-checks |
+| the same at ORE Studio main =7ecea3088c= | 0; 6.4 s cold at -j 2 over 12,693 headers and 958 models | the same, timed | feature/catch-llm-error-checks |
 
 * Notes
 
@@ -94,7 +141,16 @@ task and name that file in the Command column.
   does, so the check leaves out =**/package-lock.json=; with only the top
   one left out, ORE Studio's main reported
   =tools/ui-tests/package-lock.json=, which prettier ignores.
-- ORE Studio's document, as proven:
+- ORE Studio's patch for the three new checks adds
+  =compass/checks/domain_includes.org=, enables =paste_block_symbols= in
+  =.compass.org=, removes =<optional>= from
+  =ores.trading.script_input_code.org='s =Domain includes= with the header
+  regenerated, and regenerates =check_inventory.org=. With it, a full
+  =compass check= over ORE Studio's main reports nothing from these checks.
+- The site link at =79eefb38ad= is not caught: no file of the commit holds
+  =[[<task>]]=, so a page the site build writes held it. A check of the
+  tree cannot see it.
+- ORE Studio's document for TypeScript formatting, as proven:
 
 #+begin_example
 ,* Definition
