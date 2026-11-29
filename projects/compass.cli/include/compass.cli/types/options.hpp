@@ -180,8 +180,10 @@ struct invocation {
  * relative to the checkout, and to what those outputs feed, pass by pass;
  * empty is every output. skip_stale makes them leave alone the files that
  * were already stale at HEAD. report_kinds are the kinds of report the
- * configuration file keeps open, and environment the name of the
- * checkout's environment, which owns some of them.
+ * configuration file keeps open, owner_prefix the prefix of an
+ * environment's name their owner fields leave out, and environment the
+ * name of the checkout's environment, which owns some of them, as sync
+ * names it; it is set for check and blames only.
  */
 struct options {
     command which = command::generate;
@@ -201,6 +203,7 @@ struct options {
     std::vector<std::string> scope;
     bool skip_stale = false;
     std::vector<report_kind> report_kinds;
+    std::string owner_prefix;
     std::string environment;
 };
 

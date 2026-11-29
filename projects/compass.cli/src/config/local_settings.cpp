@@ -26,7 +26,6 @@
 #include <iterator>
 #include <optional>
 #include <stdexcept>
-#include "compass.cli/config/repository_file.hpp"
 #include "compass.ingest/org/parser.hpp"
 #include "compass.org/ops/document_fields.hpp"
 #include "compass.platform/filesystem/new_file.hpp"
@@ -151,27 +150,15 @@ void write_local_setting(const fs::path& file, std::string_view key,
 }
 
 std::string environment_name(const fs::path& checkout,
-    const local_settings& s, std::string_view given,
-    std::string_view prefix) {
+    const local_settings& s, std::string_view given) {
     if (!given.empty())
         return std::string(given);
     if (!s.environment.empty())
         return s.environment;
-    auto directory = checkout.filename();
-    if (directory.empty())
-        directory = checkout.parent_path().filename();
-    auto name = directory.string();
-    if (!prefix.empty() && name.size() > prefix.size() &&
-        name.starts_with(prefix))
-        name.erase(0, prefix.size());
-    return name;
-}
-
-std::string environment_prefix(const fs::path& checkout) {
-    const auto file = read_repository_file(checkout);
-    if (!file)
-        throw std::runtime_error(file.error());
-    return file->environment_prefix;
+    auto name = checkout.filename();
+    if (name.empty())
+        name = checkout.parent_path().filename();
+    return name.string();
 }
 
 }

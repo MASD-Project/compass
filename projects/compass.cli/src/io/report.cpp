@@ -440,30 +440,31 @@ std::string plural(std::size_t n, std::string_view one,
 
 void write_open_reports(std::ostream& out, const types::open_reports& r) {
     if (!r.configured) {
-        out << "compass: blames: .compass.org names no kind of report to "
-            "keep open, so there is nothing to list; to list some, add a "
-            "* Open reports table: | type | owner | open | surface |\n";
+        out << "open reports: .compass.org names no kind of report to keep "
+            "open, so there is nothing to list; to list some, add a * Open "
+            "reports table: | type | owner | open | surface |\n";
         return;
     }
     if (r.reports.empty()) {
-        out << "compass: blames: no report is open\n";
+        out << "open reports: none is open\n";
         return;
     }
-    const auto owned = std::ranges::count(r.reports, true,
-        &types::open_report::owned);
-    out << std::format("compass: blames: {}; {} owned by {}, this "
+    const auto owned = static_cast<std::size_t>(std::ranges::count(
+        r.reports, true, &types::open_report::owned));
+    out << std::format("open reports: {}; {} owned by {}, this "
         "environment{}\n",
         plural(r.reports.size(), "open report", "open reports"),
-        owned, r.environment, owned == 0 ? "" : ", marked *");
+        owned == 0 ? std::string("none") : std::to_string(owned),
+        r.environment, owned == 0 ? "" : ", marked *");
     for (const auto& o : r.reports)
         out << std::format("{} {} {} {} {}: {}\n", o.owned ? '*' : ' ',
             o.state, owners_text(o), age_text(o), o.path, o.title);
     if (owned == 0)
-        out << "compass: blames: next: nothing here is yours; the owners "
+        out << "open reports: next: nothing here is yours; the owners "
             "named answer their own\n";
     else
-        out << "compass: blames: next: read each report marked *, answer "
-            "it as its type's contract says, and close it\n";
+        out << "open reports: next: read each report marked *, answer it "
+            "as its type's contract says, and close it\n";
 }
 
 void write_open_reports_brief(std::ostream& out,

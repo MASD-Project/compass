@@ -68,8 +68,10 @@ inline constexpr std::string_view repository_file_name = ".compass.org";
  * with other than four cells, no type or owner, a type named twice or
  * another surface is an error.
  *
- * #+environment_prefix: is the prefix a checkout's directory drops to
- * name its environment, as config::environment_name reads it.
+ * #+owner_prefix: is the prefix an environment's name carries that the
+ * owner fields of the reports leave out: with ores_dev_, an owner
+ * eager_maxwell is the environment ores_dev_eager_maxwell. Only the open
+ * reports read it; it renames no environment.
  */
 [[nodiscard]] std::expected<types::layer, std::string> parse_repository_file(
     std::string_view text, std::string_view label);

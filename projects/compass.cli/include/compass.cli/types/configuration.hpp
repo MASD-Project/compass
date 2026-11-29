@@ -68,8 +68,8 @@ struct sourced_path {
  * @brief What one source of configuration sets, as written: the output
  * root and the contract directory, relative to the checkout unless
  * absolute, codec settings in the order they appear, the exceptions its
- * table states, the kinds of report it keeps open, and the prefix the
- * name of a checkout's directory drops to name its environment.
+ * table states, the kinds of report it keeps open, and the prefix an
+ * environment's name carries that their owner fields leave out.
  */
 struct layer {
     std::optional<sourced_path> output;
@@ -77,7 +77,7 @@ struct layer {
     std::vector<setting> settings;
     codec::types::exception_set exceptions;
     std::vector<report_kind> report_kinds;
-    std::string environment_prefix;
+    std::string owner_prefix;
 };
 
 /**

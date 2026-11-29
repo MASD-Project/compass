@@ -126,31 +126,44 @@ fs::path hooks_dir(const fs::path& checkout) {
 }
 
 /**
- * @brief The lines a git hook runs: list the open reports this
- * environment owns, after a merge, a rewrite or a checkout of a branch,
- * not of a file, then sync in the background.
+ * @brief When the git hook @p name lists the open reports: after a merge,
+ * a rebase or a checkout of a branch, but not after an amend, a checkout
+ * of files, or the checkout a rebase starts with, so a rebase lists them
+ * once, from post-rewrite. That checkout is told by HEAD's reflog, as
+ * git apply's rebase has no state directory yet when it runs.
  */
-std::string hook_lines(std::string_view program) {
+std::string_view hook_condition(std::string_view name) {
+    if (name == "post-checkout")
+        return "[ \"$3\" = 1 ] && ! git reflog -1 --format=%gs HEAD "
+            "2>/dev/null |\n"
+            "    grep -q 'rebase (start)'";
+    if (name == "post-rewrite")
+        return "[ \"$1\" != amend ]";
+    return "true";
+}
+
+/**
+ * @brief The lines the git hook @p name runs: list the open reports this
+ * environment owns, when hook_condition holds, then sync in the
+ * background, each with @p program, leaving what they say on stderr and
+ * what the sync prints in compass-sync.log of the git directory, where a
+ * failure can be read.
+ */
+std::string hook_lines(std::string_view name, std::string_view program) {
     return std::format(
-        "if [ \"${{0##*/}}\" != post-checkout ] || [ \"$3\" = 1 ]; then\n"
-        "    \"{0}\" blames -C \"$PWD\" --brief 2>/dev/null\n"
+        "log=\"$(git rev-parse --git-dir)/compass-sync.log\"\n"
+        ": >\"$log\"\n"
+        "if {1}; then\n"
+        "    \"{0}\" blames -C \"$PWD\" --brief 2>>\"$log\"\n"
         "fi\n"
-        "\"{0}\" sync -C \"$PWD\" >/dev/null 2>&1 &\n", program);
+        "\"{0}\" sync -C \"$PWD\" >>\"$log\" 2>&1 &\n",
+        program, hook_condition(name));
 }
 
 int install_hooks(const fs::path& checkout, std::ostream& out,
     std::ostream& err) {
     const auto dir = hooks_dir(checkout);
     const auto program = hook_program();
-    const auto text = std::format(
-        "#!/bin/sh\n"
-        "{}; after a checkout, merge or\n"
-        "# rewrite it lists the open reports this environment owns, then "
-        "syncs\n"
-        "# compass's database in the background. Keep this line to let a "
-        "later\n"
-        "# install rewrite the file.\n"
-        "{}", hook_marker, hook_lines(program));
     int status = exit_success;
     for (const auto name : hook_names) {
         const auto path = dir / name;
@@ -162,11 +175,21 @@ int install_hooks(const fs::path& checkout, std::ostream& out,
                 err << "compass: " << path.generic_string() << " exists and "
                     "is not compass's, so it was left as it is; to list the "
                     "open reports and sync there too, add these lines to "
-                    "it:\n" << hook_lines(program);
+                    "it:\n" << hook_lines(name, program);
                 status = exit_findings;
                 continue;
             }
         }
+        const auto text = std::format(
+            "#!/bin/sh\n"
+            "{}; after a checkout of a\n"
+            "# branch, a merge or a rewrite it lists the open reports this\n"
+            "# environment owns, then syncs compass's database in the "
+            "background,\n"
+            "# both writing to compass-sync.log in the git directory. Keep "
+            "this\n"
+            "# line to let a later install rewrite the file.\n"
+            "{}", hook_marker, hook_lines(name, program));
         const bool changed = platform::filesystem::update_file(path, text);
         fs::permissions(path, fs::perms::owner_all | fs::perms::group_read |
             fs::perms::group_exec | fs::perms::others_read |
@@ -299,7 +322,7 @@ int run_sync(const types::invocation& i, std::ostream& out,
         r.checkout = i.checkout;
         r.threads = i.threads;
         r.environment = config::environment_name(i.checkout, s,
-            i.environment, config::environment_prefix(i.checkout));
+            i.environment);
         if (!i.revision.empty())
             r.commit = io::resolve_commit(i.checkout, i.revision);
         const auto report = sync_environment(c, r);
@@ -318,7 +341,7 @@ int run_test(const types::invocation& i, std::ostream& out,
         auto c = connect(s);
         db::io::require_current(c);
         const auto environment = config::environment_name(i.checkout, s,
-            i.environment, config::environment_prefix(i.checkout));
+            i.environment);
         const auto r = export_campaigns(c, i.checkout, environment,
             i.test.story);
         if (i.test.story && r.campaigns == 0 && r.skipped.empty()) {
@@ -356,8 +379,7 @@ void sync_after_run(const fs::path& checkout, unsigned threads, bool timings,
         sync_request r;
         r.checkout = checkout;
         r.threads = threads;
-        r.environment = config::environment_name(checkout, s, {},
-            config::environment_prefix(checkout));
+        r.environment = config::environment_name(checkout, s, {});
         const auto report = sync_environment(c, r);
         if (timings)
             write_sync(err, report, true);
@@ -378,8 +400,7 @@ void sync_after_edit(const fs::path& checkout, std::string_view path,
         auto c = connect(s);
         db::io::require_current(c);
         const auto report = sync_file(c, checkout,
-            config::environment_name(checkout, s, {},
-                config::environment_prefix(checkout)), path);
+            config::environment_name(checkout, s, {}), path);
         if (timings)
             write_sync(err, report, false);
         else

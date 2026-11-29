@@ -88,16 +88,41 @@ status_table status_of(std::string_view source,
 }
 
 std::vector<std::string> names_in(std::string_view cell) {
+    constexpr std::string_view separators = ", \t";
     std::vector<std::string> out;
+    const auto add = [&out](std::string_view word) {
+        word = unmarked(word);
+        if (!word.empty() && word != "and")
+            out.emplace_back(word);
+    };
     std::size_t at = 0;
-    while (at <= cell.size()) {
-        const auto comma = std::min(cell.find(',', at), cell.size());
-        const auto name = unmarked(cell.substr(at, comma - at));
-        if (!name.empty())
-            out.emplace_back(name);
-        at = comma + 1;
+    while (at < cell.size()) {
+        if (cell.substr(at).starts_with("[[")) {
+            if (const auto end = cell.find("]]", at);
+                end != std::string_view::npos) {
+                const auto link = cell.substr(at + 2, end - at - 2);
+                const auto split = link.find("][");
+                add(split == std::string_view::npos ? link
+                                                    : link.substr(split + 2));
+                at = end + 2;
+                continue;
+            }
+        }
+        if (separators.contains(cell[at])) {
+            ++at;
+            continue;
+        }
+        const auto end = std::min({cell.find_first_of(separators, at),
+            cell.find("[[", at + 1), cell.size()});
+        add(cell.substr(at, end - at));
+        at = end;
     }
     return out;
+}
+
+bool is_plain_name(std::string_view name) noexcept {
+    return !name.empty() &&
+        name.find_first_of(" \t`=~*/+[]") == std::string_view::npos;
 }
 
 std::vector<std::string> open_keywords(std::string_view todo) {
@@ -125,10 +150,35 @@ std::vector<std::string> open_keywords(std::string_view todo) {
     return words;
 }
 
+namespace {
+
+/**
+ * @brief The open states of every #+todo: line of a document, in order:
+ * org reads each line as a sequence of its own.
+ */
+std::vector<std::string> open_states(std::string_view source,
+    const org::types::tables_view& tables) {
+    std::vector<std::string> out;
+    for (std::uint32_t k = 0; k < tables.keywords.size(); ++k) {
+        const org::types::keyword_id id{k};
+        const auto name = org::ops::name_text(tables,
+            tables.keywords.names[id]);
+        if (name != "todo" && name != "seq_todo" && name != "typ_todo")
+            continue;
+        for (auto& w : open_keywords(org::ops::trimmed(source,
+                 tables.keywords.values[id]).of(source)))
+            if (!std::ranges::contains(out, w))
+                out.push_back(std::move(w));
+    }
+    return out;
+}
+
+}
+
 types::open_reports select_open_reports(
     std::span<const types::report_kind> kinds,
     const codec::types::corpus& corpus, std::string_view environment,
-    std::chrono::year_month_day today) {
+    std::string_view owner_prefix, std::chrono::year_month_day today) {
     types::open_reports out;
     out.environment = std::string(environment);
     out.configured = !kinds.empty();
@@ -156,7 +206,7 @@ types::open_reports select_open_reports(
             continue;
         }
         const auto open = kind->open.empty()
-            ? open_keywords(keyword(source, tables, "todo")) : kind->open;
+            ? open_states(source, tables) : kind->open;
         if (open.empty()) {
             out.problems.push_back(path + ": no #+todo: says which states "
                 "are open; fix: add #+todo: to the page, or name the open "
@@ -173,7 +223,18 @@ types::open_reports select_open_reports(
         r.state = std::string(current);
         if (const auto owner = status[kind->owner_field])
             r.owners = names_in(*owner);
-        r.owned = std::ranges::contains(r.owners, environment);
+        for (const auto& o : r.owners)
+            if (!is_plain_name(o))
+                out.problems.push_back(path + ": the owner '" + o + "' is "
+                    "not an environment's name; fix: write each owner bare, "
+                    "separated by commas");
+        r.owned = std::ranges::any_of(r.owners,
+            [&](const std::string& o) {
+                return o == environment || (!owner_prefix.empty() &&
+                    environment.size() == owner_prefix.size() + o.size() &&
+                    environment.starts_with(owner_prefix) &&
+                    environment.ends_with(o));
+            });
         if (const auto created = codec::ops::parse_date(
                 keyword(source, tables, "created")))
             r.age = static_cast<int>((std::chrono::sys_days(today) -

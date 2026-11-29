@@ -37,10 +37,18 @@ namespace compass::cli::ops {
 
 /**
  * @brief The names a cell of a * Status table states, separated by
- * commas, each without the blanks around it and the `, = or ~ that mark
- * it as code: "`solid_dirac`" names solid_dirac.
+ * commas, blanks and the word "and", each without the `, = or ~ that mark
+ * it as code: "`solid_dirac` and =eager_maxwell=" names solid_dirac and
+ * eager_maxwell. An org link [[target][name]] names its description, or
+ * its target when it has none, whole.
  */
 [[nodiscard]] std::vector<std::string> names_in(std::string_view cell);
+
+/**
+ * @brief True when @p name can be an environment's: it holds no blank and
+ * none of the marks of org markup or links.
+ */
+[[nodiscard]] bool is_plain_name(std::string_view name) noexcept;
 
 /**
  * @brief The keywords of the #+todo: value @p todo that are not done:
@@ -58,14 +66,18 @@ namespace compass::cli::ops {
  * and it is not evidence. It is open when the State row of its * Status
  * table holds one of the kind's open states. Its owners are the names in
  * the row of the kind's owner field, and it is owned when one of them is
- * @p environment, whole: eager_maxwell does not own a report of
- * maxwell. A report with no * Status table, no State row, or no open
- * states to judge by is a problem, not a report.
+ * @p environment, whole, or is @p environment less @p owner_prefix: with
+ * the prefix ores_dev_, the owner eager_maxwell is the environment
+ * ores_dev_eager_maxwell, and maxwell is neither. Without the kind's open
+ * states, the open states are those of every #+todo: line of the page,
+ * as org merges them. A report with no * Status table, no State row, or
+ * no open states to judge by is a problem, not a report; an owner that
+ * is_plain_name refuses is a problem beside its report.
  */
 [[nodiscard]] types::open_reports select_open_reports(
     std::span<const types::report_kind> kinds,
     const codec::types::corpus& corpus, std::string_view environment,
-    std::chrono::year_month_day today);
+    std::string_view owner_prefix, std::chrono::year_month_day today);
 
 }
 

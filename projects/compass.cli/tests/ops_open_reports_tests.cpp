@@ -94,6 +94,38 @@ TEST_CASE("names_in reads the names of a cell without their code marks",
     CHECK(ops::names_in("``").empty());
 }
 
+TEST_CASE("names_in splits on blanks and the word and as on commas",
+    "[ops_open_reports]") {
+    CHECK(ops::names_in("`a_b` and `c_d`") == strings{"a_b", "c_d"});
+    CHECK(ops::names_in("a_b c_d\te_f") == strings{"a_b", "c_d", "e_f"});
+    CHECK(ops::names_in("a_b, c_d, and e_f") ==
+        strings{"a_b", "c_d", "e_f"});
+    CHECK(ops::names_in("android and_more") ==
+        strings{"android", "and_more"});
+}
+
+TEST_CASE("names_in names a link by its description, or its target",
+    "[ops_open_reports]") {
+    CHECK(ops::names_in("[[id:5F3A][solid_dirac]]") ==
+        strings{"solid_dirac"});
+    CHECK(ops::names_in("[[id:1][=a_b=]] and [[c_d]],[[id:2][e_f]]") ==
+        strings{"a_b", "c_d", "e_f"});
+    CHECK(ops::names_in("[[id:1][solid dirac]]") ==
+        strings{"solid dirac"});
+}
+
+TEST_CASE("is_plain_name refuses a name with a blank or a mark",
+    "[ops_open_reports]") {
+    CHECK(ops::is_plain_name("solid_dirac"));
+    CHECK(ops::is_plain_name("ores-dev.1"));
+    CHECK_FALSE(ops::is_plain_name("solid dirac"));
+    CHECK_FALSE(ops::is_plain_name("`solid_dirac"));
+    CHECK_FALSE(ops::is_plain_name("=x"));
+    CHECK_FALSE(ops::is_plain_name("~x"));
+    CHECK_FALSE(ops::is_plain_name("[[x"));
+    CHECK_FALSE(ops::is_plain_name(""));
+}
+
 TEST_CASE("open_keywords are the keywords before the bar, or all but the "
     "last without one", "[ops_open_reports]") {
     CHECK(ops::open_keywords("STARTED BLOCKED | DONE ABANDONED") ==
@@ -127,7 +159,7 @@ TEST_CASE("select_open_reports lists the open reports of a kind, the "
     const std::vector kinds{blame_kind()};
 
     const auto r = ops::select_open_reports(kinds, d.corpus,
-        "eager_maxwell", today);
+        "eager_maxwell", {}, today);
 
     CHECK(r.configured);
     CHECK(r.environment == "eager_maxwell");
@@ -145,7 +177,7 @@ TEST_CASE("select_open_reports lists the open reports of a kind, the "
     CHECK(first.age == 9);
 
     const auto other = ops::select_open_reports(kinds, d.corpus,
-        "solid_dirac", today);
+        "solid_dirac", {}, today);
     CHECK(listed(other) == strings{
         "* STARTED blame/e/blame_report.org",
         "* STARTED blame/a/blame_report.org",
@@ -163,7 +195,7 @@ TEST_CASE("select_open_reports takes the kind's open states over the "
     kind.open = {"BLOCKED"};
 
     const auto r = ops::select_open_reports(std::vector{kind}, d.corpus,
-        "x_y", today);
+        "x_y", {}, today);
 
     CHECK(listed(r) == strings{"* BLOCKED b.org"});
 }
@@ -183,7 +215,7 @@ TEST_CASE("select_open_reports names the reports it cannot judge as "
         "| State | STARTED |\n");
 
     const auto r = ops::select_open_reports(std::vector{blame_kind()},
-        d.corpus, "x_y", today);
+        d.corpus, "x_y", {}, today);
 
     REQUIRE(r.problems.size() == 3);
     CHECK(r.problems[0].starts_with("no_state.org: * Status has no State"));
@@ -202,8 +234,77 @@ TEST_CASE("select_open_reports looks for nothing when no kind is named",
     documents d;
     d.add("a.org", page("blame_report", "Blame: a", "STARTED", "`x_y`"));
 
-    const auto r = ops::select_open_reports({}, d.corpus, "x_y", today);
+    const auto r = ops::select_open_reports({}, d.corpus, "x_y", {},
+        today);
 
     CHECK_FALSE(r.configured);
     CHECK(r.reports.empty());
+}
+
+TEST_CASE("select_open_reports names each owner a blank or a mark spoils "
+    "as a problem, and keeps the report", "[ops_open_reports]") {
+    documents d;
+    d.add("a.org", page("blame_report", "Blame: a", "STARTED",
+        "`solid dirac`, [[id:1][eager maxwell]], x_y"));
+
+    const auto r = ops::select_open_reports(std::vector{blame_kind()},
+        d.corpus, "x_y", {}, today);
+
+    CHECK(r.problems == strings{
+        "a.org: the owner '`solid' is not an environment's name; fix: write "
+        "each owner bare, separated by commas",
+        "a.org: the owner 'dirac`' is not an environment's name; fix: write "
+        "each owner bare, separated by commas",
+        "a.org: the owner 'eager maxwell' is not an environment's name; fix: "
+        "write each owner bare, separated by commas"});
+    CHECK(listed(r) == strings{"* STARTED a.org"});
+}
+
+TEST_CASE("select_open_reports gives a report to the environment whose "
+    "name is the owner after the owner prefix", "[ops_open_reports]") {
+    documents d;
+    d.add("a.org", page("blame_report", "Blame: a", "STARTED",
+        "`eager_maxwell`"));
+    d.add("b.org", page("blame_report", "Blame: b", "STARTED",
+        "`ores_dev_eager_maxwell`"));
+    d.add("c.org", page("blame_report", "Blame: c", "STARTED",
+        "`maxwell`"));
+    const std::vector kinds{blame_kind()};
+
+    const auto prefixed = ops::select_open_reports(kinds, d.corpus,
+        "ores_dev_eager_maxwell", "ores_dev_", today);
+    CHECK(prefixed.environment == "ores_dev_eager_maxwell");
+    CHECK(listed(prefixed) == strings{"* STARTED a.org", "* STARTED b.org",
+        "  STARTED c.org"});
+
+    const auto bare = ops::select_open_reports(kinds, d.corpus,
+        "ores_dev_eager_maxwell", {}, today);
+    CHECK(listed(bare) == strings{"* STARTED b.org", "  STARTED a.org",
+        "  STARTED c.org"});
+
+    const auto other = ops::select_open_reports(kinds, d.corpus,
+        "eager_maxwell", "ores_dev_", today);
+    CHECK(listed(other) == strings{"* STARTED a.org", "  STARTED b.org",
+        "  STARTED c.org"});
+}
+
+TEST_CASE("select_open_reports merges the open states of every #+todo: "
+    "line of a page, as org does", "[ops_open_reports]") {
+    documents d;
+    const auto two_lines = [](std::string_view state) {
+        return "#+title: Blame\n#+type: blame_report\n#+todo: STARTED | "
+            "DONE\n#+todo: BLOCKED WAITING | ABANDONED\n\n* Status\n\n"
+            "| Field | Value |\n| State | " + std::string(state) +
+            " |\n| Owner | x_y |\n";
+    };
+    d.add("a.org", two_lines("STARTED"));
+    d.add("b.org", two_lines("WAITING"));
+    d.add("c.org", two_lines("ABANDONED"));
+    d.add("d.org", two_lines("DONE"));
+
+    const auto r = ops::select_open_reports(std::vector{blame_kind()},
+        d.corpus, "x_y", {}, today);
+
+    CHECK(r.problems.empty());
+    CHECK(listed(r) == strings{"* STARTED a.org", "* WAITING b.org"});
 }

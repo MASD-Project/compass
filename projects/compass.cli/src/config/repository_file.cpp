@@ -198,8 +198,8 @@ std::expected<types::layer, std::string> parse_repository_file(
             if (auto ok = r.report_row(row, out.report_kinds); !ok)
                 return failure(ok.error());
     if (const auto k = compass::org::ops::find_keyword(r.t,
-            "environment_prefix"); !k.is_none())
-        out.environment_prefix = std::string(trimmed(text,
+            "owner_prefix"); !k.is_none())
+        out.owner_prefix = std::string(trimmed(text,
             r.t.keywords.values[k]).of(text));
     if (const auto exceptions = r.table_under("Exceptions");
         !exceptions.is_none())

@@ -166,6 +166,26 @@ TEST_CASE("sync names the environment by the local settings or the option",
     CHECK(s.query("SELECT count(*) FROM corpus.document") == "4");
 }
 
+TEST_CASE("the owner prefix of .compass.org renames no environment that "
+    "sync, a run, test export or serve names", "[app][sync]") {
+    const synced_repo s;
+    s.repo.write(".compass.org", "#+owner_prefix: check\n");
+    s.repo.git("add .compass.org");
+
+    CHECK(s.command({"sync"}).status == 0);
+    s.command({"check", "--no-blame"});
+    const auto exported = s.command({"test", "export"});
+
+    CHECK(s.query("SELECT string_agg(name, ' ') FROM corpus.environment") ==
+        "checkout");
+    CHECK_THAT(exported.out, ContainsSubstring("test campaigns of "
+        "checkout:"));
+    const auto local = config::read_local_settings(s.repo.checkout());
+    REQUIRE(local);
+    CHECK(app::environment_sync_of(s.repo.checkout(), *local, 2).environment
+        == "checkout");
+}
+
 TEST_CASE("sync --commit syncs a release from git's objects", "[app][sync]") {
     const synced_repo s;
     s.repo.git("-c user.name=t -c user.email=t@t commit -q -m base");

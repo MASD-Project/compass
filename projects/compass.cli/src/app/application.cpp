@@ -246,13 +246,16 @@ std::expected<types::options, std::vector<std::string>> options_of(
         app::inventory_of(codecs(), *checks, committed));
     auto exceptions = file->exceptions;
     codec::ops::append(exceptions, std::move(checks->exceptions));
-    auto local = config::read_local_settings(i.checkout);
-    if (!local)
-        c.warnings.push_back(local.error() + "; the environment is named by "
-            "its directory");
-    auto environment = config::environment_name(i.checkout,
-        local ? *local : config::local_settings{}, i.environment,
-        file->environment_prefix);
+    std::string environment;
+    if (i.which == types::command::blames ||
+        i.which == types::command::check) {
+        const auto local = config::read_local_settings(i.checkout);
+        if (!local && i.which == types::command::blames)
+            c.warnings.push_back(local.error() + "; the environment is "
+                "named by its directory");
+        environment = config::environment_name(i.checkout,
+            local ? *local : config::local_settings{}, i.environment);
+    }
     return types::options{.which = i.which,
         .checkout = i.checkout,
         .commit = commit,
@@ -273,6 +276,7 @@ std::expected<types::options, std::vector<std::string>> options_of(
         .scope = i.scope,
         .skip_stale = i.skip_stale,
         .report_kinds = file->report_kinds,
+        .owner_prefix = file->owner_prefix,
         .environment = std::move(environment)};
 }
 
