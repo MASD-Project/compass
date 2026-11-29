@@ -1,0 +1,59 @@
+:PROPERTIES:
+:ID: 9C7D654B-204C-5C4A-B0F8-76F5496DB307
+:END:
+#+title: Test Campaign: Serve the documents on compass
+#+description: The test runs and notes of a story's scenarios on the compass environment.
+#+type: test_campaign
+#+level: s1
+#+filetags: :serve_the_documents:sprint_01:v0:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: compass
+#+todo: TODO | DONE
+
+This page records a [[id:42967863-F931-4D04-AF82-2CF47C9758FE][test campaign]] of [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Story: Serve the documents]] on the compass environment. =compass test export= writes it from compass's database, so an edit here is lost at the next export.
+
+* Campaign
+
+| Field       | Value                                                                   |
+|-------------+-------------------------------------------------------------------------|
+| Story       | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Story: Serve the documents]] |
+| Sprint      | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]                   |
+| Environment | compass                                                                 |
+| Opened      | 2026-11-29T15:51:27Z                                                    |
+| Runs        | 1, 0 in progress                                                        |
+| Notes       | 0 open, 0 addressed                                                     |
+
+* Scenarios
+
+** [[id:DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66][Test Scenario: Use compass on compass]]
+
+*** Run 2: passed
+:PROPERTIES:
+:ID: 67953EB8-A564-575C-BF63-B7C8359E2133
+:END:
+
+| Field      | Value                                |
+|------------+--------------------------------------|
+| Tester     | Marco Craveiro                       |
+| Agent      | claude-code​:prove_compass_on_compass |
+| Started    | 2026-11-29T15:51:27Z                 |
+| Finished   | 2026-11-29T15:51:27Z                 |
+| Definition | 55e1281aca69                         |
+| Outcome    | passed                               |
+
+| Step | Title                       | Outcome | Notes                                                                                                                                           |
+|------+-----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1    | Find the story by searching | pass    | first hit Story: Serve the documents, 10 ms                                                                                                     |
+| 2    | Read the story as HTML      | pass    | anchors on the headings; the 9 task links through /docs/{id}                                                                                    |
+| 3    | Ask where the sprint stands | pass    | Sprint 1 STARTED; 9 tasks of the story, states as filed                                                                                         |
+| 4    | Find this scenario to test  | pass    | Use compass on compass is listed under Serve the documents                                                                                      |
+| 5    | See an edit after a sync    | pass    | dogfoodword1795967487 found on the new untracked page doc/dogfood_dogfoodword1795967487.org after compass sync, gone after the page was removed |
+
+Screenshots:
+
+- [[file:test_campaign_2/8b7bfd25eac1415fa24a861637e529c009495861.png]]: Latency in ms: search p50, search p95, MCP search p50, MCP sprint p50
+
+* Notes
+
+No notes.

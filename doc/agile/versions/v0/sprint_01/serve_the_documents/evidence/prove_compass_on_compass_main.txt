@@ -1,0 +1,55 @@
+# compass under test: 0.0.13; live 127.0.0.1:8433, environment agent-a4b76a119eb51fce9; load average 45.9 58.5 62.5 on 8 cores
+PASS	R00	sync the environment before comparing it with its files	the route refuses a worktree the server does not serve from, 409; compass: synced agent-a4b76a119eb51fce9: 714 documents placed, 0 new to the corpus (0 parsed), placements 0 added, 0 changed, 0 removed, in 52 ms
+PASS	R01	GET /v1/catalogue lists every route	22 routes: 12 reads, 7 writes, 3 for /mcp
+PASS	R02	GET /v1/version	{"api_version":"v1","compass_version":"0.0.13"}
+PASS	R03	GET /v1/environments counts the checkout's org files	7 environments; agent-a4b76a119eb51fce9 holds 714, every org file but .compass.org
+PASS	R04	search ranks the page that answers each question	9 of 15 first, all in the top 6; document ranks: 'serve the documents'+{'type': 'story'}: 1; 'serve the documents': 3; 'check inventory': 1; 'rule table': 2; 'zettelkasten': 4; 'Typesense'+{'type': 'story'}: 1; 'cap C++ builds': 1; 'technical space': 1; 'test campaign document type': 1; 'MCP conformance runner': 2; 'release notes pipeline': 1; 'viable system model': 1; 'component architecture': 1; 'product vision': 2; 'load documents by content hash': 6
+PASS	R05	search filters by type and tag, highlights and pages	30 sections; filters, snippets and paging hold
+PASS	R06	GET a document as org gives the file's bytes	12218 bytes, identical to the file
+PASS	R07	GET a document as HTML: anchors and id links	anchors on every heading, 10 task links through /docs/{id}
+PASS	R08	a section hit's anchor is a heading of the rendered page	5 section hits each land on an anchor of their page's HTML
+PASS	R09	backlinks are the pages whose text links the story	18 pages link to the story, as grep finds
+PASS	R10	list documents by type and tag matches the files	10 tasks of the story
+PASS	R11	facets count each type as the files do	33 types, 660 typed documents, as the files say
+PASS	R12	sprint state matches the story and task pages	Sprint 1 STARTED, 35 stories and 167 tasks, every state as filed
+PASS	R13	what needs testing lists the story's scenario	35 stories; Serve the documents has 1 scenario(s): Test Scenario: Use compass on compass passed
+PASS	R14	views: knowledge, public, unknown and repeated	knowledge sees 73 of types ['knowledge']; public sees 0 environments and not the story; an unknown view 401; a repeated view 400
+PASS	R15	errors and cross-site refusals have their status and shape	16 refusals with the documented status and code: 404 404 400 400 400 400 415 404 403 403 403 403 403 403 200 403
+PASS	R16	every answer says when its environment was synced	synced_at 2026-11-29T15:08:12Z
+PASS	R17	a link outside the caller's view renders as plain text	doc/agile/agile.org links meta 4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D: a link for team, text for knowledge
+FAIL	R18	keyword, state and sprint filters match the files	200 {"hits":[],"total":0,"synced_at":"2026-11-29T15:08:12Z"}
+PASS	R19	a sprint is named by its :ID:, title or directory	by :ID:, title and directory; an unknown sprint 404 unknown_sprint
+PASS	M01	tools/list gives the 19 tools	19 tools, one per route; the seven writes are not read-only
+PASS	M02	each read tool answers as its HTTP route	10 read tools answer as their routes do
+PASS	M03	each tool refuses invalid input as an error result	22 refused, every tool at least once: {'invalid': 11, 'unknown_environment': 2, 'not_found': 7, 'unknown_sprint': 1, 'conflict': 1}
+PASS	M04	MCP protocol errors and the session lifecycle	unknown tool -32602, unknown method -32601, ping, bad JSON 400, text/plain 415, DELETE 204, the ended session 404
+PASS	P01	search latency over the question set	150 searches: p50 7.1 ms, p95 23.0 ms, max 27.2 ms
+PASS	P02	MCP call latency	mcp_get_version_p50_ms 0.5, mcp_get_version_p95_ms 3.5, mcp_search_documents_p50_ms 6.9, mcp_search_documents_p95_ms 11.4, mcp_get_sprint_state_p50_ms 9.8, mcp_get_sprint_state_p95_ms 14.1
+PASS	P03	HTTP read latency per route	document p50 4.4 ms p95 7.8; sprint p50 8.3 ms p95 12.0; facets p50 9.2 ms p95 13.8; backlinks p50 5.6 ms p95 9.6
+PASS	S01	compass sync loads the clone, and a second sync changes nothing	compass: synced proofrepo: 713 documents placed, 713 new to the corpus (713 parsed), placements 713 added, 0 changed, 0 removed, in 1913 ms / again: compass: synced proofrepo: 713 documents placed, 0 new to the corpus (0 parsed), placements 0 added, 0 changed, 0 removed, in 40 ms
+PASS	S02	an uncommitted edit is found after compass sync	compass: synced proofrepo: 713 documents placed, 1 new to the corpus (1 parsed), placements 0 added, 1 changed, 0 removed, in 72 ms
+PASS	S03	an edit is found after POST /v1/{environment}/sync	POST /v1/proofrepo/sync 200, 713 placed, in 85 ms
+PASS	S04	an edit is found after the MCP tool sync_environment	sync_environment in 80 ms
+PASS	S05	an edit is found after the PostToolUse edit hook	compass hook exit 0
+PASS	S06	compass check syncs at its end	compass check exit 1, then found
+FAIL	S07	db hooks install names the compass that installed it	the hook runs /home/marco/.local/bin/compass-ng, not the compass that installed it, /home/marco/.local/opt/compass-dev/bin/compass
+FAIL	S08	git's post-checkout hook syncs a branch switch	after checkout main: True; after checkout branch: False; hook log: none
+FAIL	S09	git's post-merge hook syncs a merge	the merged page was not found
+PASS	S10	a rename keeps the :ID: at the new path; a deletion is gone	renamed: same :ID:, new path; deleted: 404 and no hit
+FAIL	S11	a worktree is a second environment sharing the rows	the worktree's checkout hook did not sync it
+PASS	S12	db prune drops the removed worktree's environment	compass: collected the corpus: 6 documents removed, 713 left
+PASS	S13	sync --commit loads a release from git's objects, without edits	compass: synced release: 714 documents placed, 2 new to the corpus (0 parsed), placements 714 added, 0 changed, 0 removed, in 54 ms
+PASS	W01	a green run moves the scenario from untested to passed	run 1: untested then passed, tester Proof Tester
+PASS	W02	a failed step fails the run and the scenario	run 2: a failed step fails the run and the scenario
+PASS	W03	a screenshot is stored once by its bytes	240-byte PNG stored once as 86309bf0550f
+PASS	W04	notes are added, listed and addressed	two notes, one addressed with a reply; open notes 2 then 1
+PASS	W05	a retest after a failure passes the scenario	run 3: the retest passes the scenario again
+PASS	W06	every write tool works through MCP and names the client	a run of 5 steps, a screenshot and a note through MCP in 108 ms, each write p50 8.2 ms, max 14.8 ms; actor mcp:prove-compass
+PASS	W07	refused writes answer their status and write nothing	13 refused writes (401 401 404 400 409 400 409 400 400 409 400 400 400) wrote no action; an unfinished run's finish names its steps
+PASS	W08	activity.action records each write with its subject and actor	add_note by Marco Craveiro via mcp:prove-compass x1; add_note by Proof Tester via prove_compass_on_compass x2; address_note by Marco Craveiro via mcp:prove-compass x1; address_note by Proof Tester via prove_compass_on_compass x1; attach_screenshot by Marco Craveiro via mcp:prove-compass x1; attach_screenshot by Proof Tester via prove_compass_on_compass x2; finish_run by Marco Craveiro via mcp:prove-compass x1; finish_run by Proof Tester via prove_compass_on_compass x3; record_step_result by Marco Craveiro via mcp:prove-compass x5; record_step_result by Proof Tester via prove_compass_on_compass x15; start_run by Marco Craveiro via mcp:prove-compass x1; start_run by Proof Tester via prove_compass_on_compass x4; sync_environment by Marco Craveiro via - x1; sync_environment by Marco Craveiro via mcp:prove-compass x1
+PASS	W09	editing a passed scenario's steps marks it changed	a passed scenario whose steps change is changed
+PASS	W10	test export writes the campaign page and PNGs, idempotently	doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_1.org, 2 PNGs; the second export touched nothing; compass check names nothing in it
+PASS	W11	the exported page is served, its screenshots through the image template	the synced campaign page renders its screenshots as /files/doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_1/86309bf0550f43f8b159174340c8fd4931009754.png
+PASS	C01	every route is exercised over HTTP or MCP	all 19
+# timings {"search_p50_ms": 7.1, "search_p95_ms": 23.0, "search_max_ms": 27.2, "mcp_get_version_p50_ms": 0.5, "mcp_get_version_p95_ms": 3.5, "mcp_search_documents_p50_ms": 6.9, "mcp_search_documents_p95_ms": 11.4, "mcp_get_sprint_state_p50_ms": 9.8, "mcp_get_sprint_state_p95_ms": 14.1, "http_document_p50_ms": 4.4, "http_sprint_p50_ms": 8.3, "http_facets_p50_ms": 9.2, "http_backlinks_p50_ms": 5.6, "sync_first_ms": 1929.7, "sync_unchanged_ms": 40.0, "sync_one_file_ms": 82.9, "mcp_run_of_5_steps_ms": 108.5, "mcp_write_p50_ms": 8.2, "mcp_write_max_ms": 14.8}
+# 47 of 52 checks pass; failed: R18 S07 S08 S09 S11
