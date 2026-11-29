@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-21
-#+updated: 2026-11-21
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -30,12 +30,12 @@ script's second, determinism run.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C][Port the gates compass-ng lacks]] |
-| Now          | Built; byte-identical to ORE Studio's committed codec tables. |
-| Waiting on   | Nothing.                               |
-| Next         | Review and merge; then ORE enables the codec and drops the script. |
-| Last touched | 2026-11-21                               |
+| Now          | Merged in #131 and released in v0.0.5, then made generic in #135 (v0.0.6); byte-identical to ORE Studio's committed codec tables. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -98,7 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/131][#131]] | [crosscheck] Generate ORE's XML bindings as the xml_bindings codec |
 
 * Review
 
@@ -107,3 +107,8 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Merged in #131 and released in v0.0.5. #135 (v0.0.6) moved every ORE
+specific of the codec into a check document, in the story /Let projects
+define their own checks/. ORE Studio enables the codec and drops
+=xml-bindings-drift= and its script.
