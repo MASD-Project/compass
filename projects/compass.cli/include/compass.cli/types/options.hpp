@@ -42,7 +42,8 @@ namespace compass::cli::types {
  * @brief The commands of the compass executable.
  */
 enum class command : std::uint8_t {
-    generate, diff, check, gc, config, hook, env, blame, sync, db, test
+    generate, diff, check, gc, config, hook, env, blame, sync, db, test,
+    serve
 };
 
 /**
@@ -99,6 +100,14 @@ struct test_request {
 };
 
 /**
+ * @brief The arguments of compass serve: the --listen address, host:port,
+ * over the settings' when given.
+ */
+struct serve_request {
+    std::string listen;
+};
+
+/**
  * @brief What the command line asked for, before the configuration file
  * is read.
  *
@@ -140,6 +149,7 @@ struct invocation {
     std::string environment;
     db_request db;
     test_request test;
+    serve_request serve;
 };
 
 /**

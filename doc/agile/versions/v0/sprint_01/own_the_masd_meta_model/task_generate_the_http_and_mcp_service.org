@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :own_the_masd_meta_model:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/serve-http-reads
+#+pr: 202
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -37,12 +37,12 @@ does not wait on ORE Studio. See
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |
-| Now          | Not yet started.                       |
-| Waiting on   | [[id:E754BE53-3A6B-4491-BB26-450D1A34F159][Generate JSON codecs]]; [[id:55F578C5-6F25-4385-B0F2-CDFBDF9A753C][Model compass's service]]; [[id:B8F7849D-1477-4C30-80A1-49706AB2AA57][Generate compass's schema and row types]]. |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-23                               |
+| Now          | =masd.cpp.http-service= and =masd.cpp.http-routes= are in review with the read routes they generate. |
+| Waiting on   | Review of the read half.               |
+| Next         | The generated MCP tool provider, and the write routes' handlers. |
+| Last touched | 2026-11-28                             |
 
 * Acceptance
 
@@ -61,9 +61,27 @@ does not wait on ORE Studio. See
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *Copy the runtime.* =masd.cpp.http-service= holds ORE Studio's route,
+   =route_catalogue=, router and route builder with their start-up gates,
+   typed bodies and OpenAPI registry, from ORE Studio's main at commit
+   =bc0702ad46b8a6097ce5242ece7ba01067699f60=, with compass's caller,
+   refusal, binding and answer beside them. The facet's page lists every
+   divergence; =evidence/http_service_family.py= wrote the first version of
+   the 23 archetype pages from the adapted copy, and the pages are the
+   source since.
+2. *Generate the routes.* =masd.cpp.http-routes= writes each routed
+   request's handler type, binder and =add_<tool>= from the operation
+   model. The binder is built on the context Generate JSON codecs gives
+   each message: =routed=, =http_method=, =http_path=, =has_body= and
+   =path_fields=, with a route's catalogue properties and its query
+   parameters beside them, a message-typed query field spread into one
+   parameter per member. The body is read by =read_body_json= and
+   described by =body_json_schema()=, both of the body fields alone, so
+   the runtime neither reads leniently nor narrows a schema.
+3. *Arrays.* =route_builder::query_array= and =query_param::items= describe
+   a list-valued query parameter as an OpenAPI array; the registry and the
+   catalogue state its items.
+4. *Next.* The MCP tool provider, from the same declarations.
 
 * Measurements
 
@@ -77,7 +95,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Routes the facet generates, and the router's gates accept | 12 read routes served, among them =/v1/catalogue=; =uncatalogued()= empty | =compass.serve.tests "[app]"= | =9ef83a75= |
+| =compass generate= on compass, second run | 0 written, 171 unchanged | =compass generate= | =9ef83a75= |
+| ORE Studio's generated output, main's binary against this branch's | 34524 files each, one tree hash, no file differs | =../serve_the_documents/evidence/ore_generate_unchanged.sh= | =9ef83a75= against =7d66278e= |
 
 * Notes
 
@@ -96,7 +116,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/202][#202]] | [serve] Serve the documents' read routes over HTTP |
 
 * Review
 

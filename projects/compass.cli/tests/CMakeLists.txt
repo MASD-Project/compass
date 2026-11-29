@@ -41,6 +41,7 @@ add_executable(${tests_target_name}
     config_precedence_tests.cpp
     config_check_documents_tests.cpp
     config_repository_file_tests.cpp
+    config_serve_settings_tests.cpp
     io_version_tests.cpp
     ops_attribution_tests.cpp
     ops_blame_tests.cpp

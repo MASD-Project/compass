@@ -513,6 +513,86 @@ TEST_CASE("a routed request states which fields a document may leave out "
         "std::type_identity<compass::serve::messages::note_request>{}));"));
 }
 
+TEST_CASE("a routed request binds each field where :http_in: puts it and "
+    "declares its route", "[codegen][masd]") {
+    mtypes::masd_operation op;
+    op.component = "serve";
+    op.entity = "queries";
+    op.ns = "compass::serve::messages";
+    auto limit = message_field("limit", "std::uint32_t");
+    limit.default_value = "50";
+    limit.http_name = "max";
+    auto tags = message_field("tags", "std::vector<std::string>");
+    tags.http_name = "tag";
+    tags.description = "A tag each page has.";
+    auto q = message_field("q", "std::string", {}, "", mtypes::http_in::query);
+    q.description = "The \"words\" to find.";
+    auto search = message("search_request",
+        {message_field("environment", "std::string", {}, "",
+             mtypes::http_in::path),
+         q,
+         message_field("filter", "filter", {}, "", mtypes::http_in::query),
+         message_field("note", "std::string", {}, "", mtypes::http_in::body)},
+        "post");
+    search.http_path = "/v1/{environment}/search";
+    search.response = "search_response";
+    search.description = "Sections \"matching\" a query.";
+    search.route = {"search_documents", "documents", "document", false, false,
+        false, "Search", "view", ""};
+    op.messages = {
+        message("filter",
+            {message_field("type", "std::optional<std::string>"), limit,
+             tags}),
+        search, message("search_response", {})};
+
+    const auto impl = rendered("masd_cpp_http_routes.cpp.mustache",
+        [&](auto& b, auto library) {
+            return ops::masd_operation_context(b, library, op, "compass",
+                "db");
+        });
+    CHECK_THAT(impl, ContainsSubstring(
+        "    b.body(r);\n"
+        "    b.path(\"environment\", r.environment);\n"
+        "    b.query(\"q\", r.q, true);\n"
+        "    b.query(\"type\", r.filter.type, false);\n"
+        "    b.query(\"max\", r.filter.limit, false);\n"
+        "    b.query(\"tag\", r.filter.tags, false);\n"
+        "    b.finish();\n"));
+    CHECK_THAT(impl, ContainsSubstring(
+        "r.add_route(r.post(\"/v1/{environment}/search\")\n"
+        "        .summary(\"Search\")\n"
+        "        .description(\"Sections \\\"matching\\\" a query.\")\n"
+        "        .catalogue(\"search_documents\", \"documents\", \"document\", "
+        "false)\n"
+        "        .caller(domain::caller_need::view)\n"
+        "        .query_param(\"q\", \"string\", \"\", true, "
+        "\"The \\\"words\\\" to find.\")\n"
+        "        .query_param(\"type\", \"string\", \"\", false, \"\")\n"
+        "        .query_param(\"max\", \"integer\", \"\", false, \"\")\n"
+        "        .query_array(\"tag\", \"string\", false, "
+        "\"A tag each page has.\")\n"
+        "        .body<compass::serve::messages::search_request>()\n"));
+    CHECK_THAT(impl, ContainsSubstring(
+        ".response<compass::serve::messages::search_response>()"));
+    CHECK(impl.find("no_body") == std::string::npos);
+    CHECK(impl.find("bind_filter") == std::string::npos);
+    CHECK(impl.find("bind_search_response") == std::string::npos);
+
+    const auto header = rendered("masd_cpp_http_routes.hpp.mustache",
+        [&](auto& b, auto library) {
+            return ops::masd_operation_context(b, library, op, "compass",
+                "db");
+        });
+    CHECK_THAT(header, ContainsSubstring(
+        "using search_documents_handler = std::function<"
+        "compass::serve::messages::search_response(\n"
+        "    const domain::caller&, const "
+        "compass::serve::messages::search_request&)>;"));
+    CHECK_THAT(header, ContainsSubstring(
+        "@brief Adds POST /v1/{environment}/search, the tool "
+        "search_documents"));
+}
+
 TEST_CASE("a row's JSON codec states the row's members and the text form "
     "of each enumeration", "[codegen][masd]") {
     auto e = heading();

@@ -32,6 +32,7 @@
 #include "compass.cli/app/database.hpp"
 #include "compass.cli/app/env.hpp"
 #include "compass.cli/app/pipeline.hpp"
+#include "compass.cli/app/serve.hpp"
 #include "compass.cli/config/arguments.hpp"
 #include "compass.cli/config/precedence.hpp"
 #include "compass.cli/config/check_documents.hpp"
@@ -323,6 +324,7 @@ int run_command(const types::invocation& i, std::ostream& out,
     case types::command::sync:
     case types::command::db:
     case types::command::test:
+    case types::command::serve:
         break;
     }
     return exit_failure;
@@ -359,6 +361,8 @@ int run(std::span<const std::string_view> args,
             return run_db(invocation, out, err);
         if (invocation.which == types::command::test)
             return run_test(invocation, out, err);
+        if (invocation.which == types::command::serve)
+            return run_serve(invocation, out, err);
         return run_command(invocation, out, err);
     } catch (const std::exception& e) {
         err << "compass: " << e.what() << "\n";

@@ -1,0 +1,130 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#include "compass.cli/config/serve_settings.hpp"
+
+#include <string>
+#include <string_view>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+namespace {
+
+using namespace compass::cli;
+using Catch::Matchers::ContainsSubstring;
+
+constexpr std::string_view page =
+    "#+title: Compass configuration\n"
+    "\n"
+    "* Serve\n"
+    "\n"
+    "| setting       | value                 |\n"
+    "|---------------+-----------------------|\n"
+    "| listen        | 0.0.0.0:9000          |\n"
+    "| link_template | /read/{id}#{anchor}   |\n"
+    "\n"
+    "* Views\n"
+    "\n"
+    "| view   | documents      |\n"
+    "|--------+----------------|\n"
+    "| team   | all            |\n"
+    "| guides | type: knowledge |\n";
+
+}
+
+TEST_CASE("serve reads its address, link template and views from the page, and "
+          "its database and secret from the local settings", "[config][serve]") {
+    config::local_settings local;
+    local.database = "dbname=compass";
+    local.serve_secret = "s3cret";
+    const auto s = config::read_serve_settings(page, local, "", "ana");
+    REQUIRE(s);
+    CHECK(s->server.address == "0.0.0.0");
+    CHECK(s->server.port == 9000);
+    CHECK(s->service.render.link_template == "/read/{id}#{anchor}");
+    CHECK(s->service.render.image_template == "/files/{path}");
+    REQUIRE(s->service.views.size() == 2);
+    CHECK(s->service.views[1].name == "guides");
+    CHECK(s->service.views[1].documents == "type: knowledge");
+    CHECK(s->database == "dbname=compass");
+    CHECK(s->service.gateway_secret == "s3cret");
+    CHECK_FALSE(s->service.local_view);
+}
+
+TEST_CASE("serve's listen address is the flag, else the local settings', else the "
+          "page's, else 127.0.0.1:8080", "[config][serve]") {
+    config::local_settings local;
+    CHECK(config::read_serve_settings(page, local, "[::1]:7000", "ana")->server.address ==
+          "::1");
+    local.serve_listen = "127.0.0.1:7001";
+    CHECK(config::read_serve_settings(page, local, "", "ana")->server.port == 7001);
+    CHECK(config::read_serve_settings(page, local, "127.0.0.1:7002", "ana")->server.port ==
+          7002);
+    const auto bare = config::read_serve_settings("#+title: x\n", {}, "", "ana");
+    REQUIRE(bare);
+    CHECK(bare->server.address == "127.0.0.1");
+    CHECK(bare->server.port == 8080);
+    CHECK(bare->service.views.size() == 3);
+}
+
+TEST_CASE("serve with no gateway secret reads a request that names no view as the "
+          "local caller through team", "[config][serve]") {
+    const auto s = config::read_serve_settings(page, {}, "127.0.0.1:9000", "ana");
+    REQUIRE(s);
+    CHECK(s->service.local_view == "team");
+    CHECK(s->service.local_subject == "ana");
+    CHECK(config::read_serve_settings(page, {}, "[::1]:9000", "ana"));
+}
+
+TEST_CASE("serve with no gateway secret refuses to listen beyond loopback",
+          "[config][serve]") {
+    for (const auto listen : {"", "0.0.0.0:9000", "[::]:9000", "192.168.1.4:9000"})
+        CHECK_THAT(config::read_serve_settings(page, {}, listen, "ana").error(),
+                   ContainsSubstring("#+serve_secret:"));
+    config::local_settings local;
+    local.serve_secret = "s3cret";
+    CHECK(config::read_serve_settings(page, local, "0.0.0.0:9000", "ana"));
+}
+
+TEST_CASE("serve with no gateway secret refuses views that declare no team",
+          "[config][serve]") {
+    CHECK_THAT(config::read_serve_settings("* Views\n\n| view | documents |\n|-+-|\n"
+                                           "| guides | type: knowledge |\n",
+                                           {}, "", "ana")
+                   .error(),
+               ContainsSubstring("the view team"));
+}
+
+TEST_CASE("serve refuses a listen address, a setting or a view it cannot use",
+          "[config][serve]") {
+    CHECK_THAT(config::read_serve_settings(page, {}, "localhost", "ana").error(),
+               ContainsSubstring("is not host:port"));
+    CHECK_THAT(config::read_serve_settings(page, {}, "127.0.0.1:99999", "ana").error(),
+               ContainsSubstring("no port"));
+    CHECK_THAT(config::read_serve_settings("* Serve\n\n| setting | value |\n|-+-|\n"
+                                           "| colour | red |\n",
+                                           {}, "", "ana")
+                   .error(),
+               ContainsSubstring("'colour'"));
+    CHECK_THAT(config::read_serve_settings("* Views\n\n| view | documents |\n|-+-|\n"
+                                           "| odd | colour: red |\n",
+                                           {}, "", "ana")
+                   .error(),
+               ContainsSubstring("the view odd"));
+}

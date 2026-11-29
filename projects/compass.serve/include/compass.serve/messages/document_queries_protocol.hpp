@@ -504,8 +504,6 @@ struct list_environments_request {
 struct environment_summary {
     std::string name;
     environment_kind kind{};
-    std::string root;
-    std::string head;
     std::string synced_at;
     std::uint64_t documents = 0;
 
@@ -520,8 +518,6 @@ struct environment_summary {
     return ::compass::db::codec::field_list{
         ::compass::db::codec::field{"name", &environment_summary::name},
         ::compass::db::codec::field{"kind", &environment_summary::kind},
-        ::compass::db::codec::field{"root", &environment_summary::root},
-        ::compass::db::codec::field{"head", &environment_summary::head},
         ::compass::db::codec::field{"synced_at", &environment_summary::synced_at},
         ::compass::db::codec::field{"documents", &environment_summary::documents, true},
     };

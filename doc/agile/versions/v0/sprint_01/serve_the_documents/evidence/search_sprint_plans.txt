@@ -1,0 +1,173 @@
+compass: synced ore: 11552 documents placed, 11549 new to the corpus (0 parsed), placements 11552 added, 0 changed, 0 removed, in <n> ms
+compass: collected the corpus: 0 documents removed, 11549 left
+compass: synced ore: 11552 documents placed, 11549 new to the corpus (0 parsed), placements 11552 added, 0 changed, 0 removed, in <n> ms
+compass: collected the corpus: 0 documents removed, 11549 left
+unanalysed: column statistics in corpus 0
+analysed: column statistics in corpus 47
+search over HTTP on analysed: 500
+100 runs in each database, alternating, load average 48.43 at the start
+load average 42.56 at the end; milliseconds per run
+unanalysed planning  runs 100  median    2.22  quartiles    2.17    2.38  min    2.03  max  5927.15
+unanalysed execution runs 100  median   58.73  quartiles   57.90   60.80  min   54.65  max 176286.48
+analysed   planning  runs 100  median    2.91  quartiles    2.79    3.07  min    2.57  max  2009.80
+analysed   execution runs 100  median   67.21  quartiles   65.83   69.05  min   60.71  max 23670.52
+== EXPLAIN (ANALYZE) on unanalysed
+  Sort  (cost=9542.69..9543.45 rows=302 width=309) (actual time=62.357..62.364 rows=10.00 loops=1)
+    Sort Key: ranked_1.rank DESC, ranked_1.type_rank, ranked_1.type, ranked_1.path, ranked_1.ord
+    Sort Method: quicksort  Memory: 28kB
+    Buffers: shared hit=38081, temp read=489 written=489
+    CTE q
+      ->  Result  (cost=0.00..0.01 rows=1 width=32) (actual time=0.001..0.001 rows=1.00 loops=1)
+    CTE ranked
+      ->  Nested Loop  (cost=563.32..9133.96 rows=1558 width=208) (actual time=6.302..50.289 rows=9839.00 loops=1)
+            Join Filter: (p.hash = d.hash)
+            Buffers: shared hit=37992
+            ->  Hash Join  (cost=563.04..8616.24 rows=1558 width=168) (actual time=6.271..17.582 rows=9839.00 loops=1)
+                  Hash Cond: (sc_1.hash = p.hash)
+                  Buffers: shared hit=5024
+                  ->  Nested Loop  (cost=397.70..8388.96 rows=3709 width=104) (actual time=2.068..10.055 rows=9839.00 loops=1)
+                        Buffers: shared hit=4640
+                        ->  CTE Scan on q q_1  (cost=0.00..0.02 rows=1 width=32) (actual time=0.003..0.004 rows=1.00 loops=1)
+                              Storage: Memory  Maximum Storage: 17kB
+                        ->  Bitmap Heap Scan on section sc_1  (cost=397.70..8351.85 rows=3709 width=72) (actual time=2.061..8.402 rows=9839.00 loops=1)
+                              Recheck Cond: (tsv @@ q_1.query)
+                              Heap Blocks: exact=4548
+                              Buffers: shared hit=4640
+                              ->  Bitmap Index Scan on section_tsv  (cost=0.00..396.77 rows=3709 width=0) (actual time=1.580..1.580 rows=9839.00 loops=1)
+                                    Index Cond: (tsv @@ q_1.query)
+                                    Index Searches: 1
+                                    Buffers: shared hit=92
+                  ->  Hash  (cost=164.29..164.29 rows=84 width=64) (actual time=4.190..4.191 rows=11552.00 loops=1)
+                        Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 1688kB
+                        Buffers: shared hit=384
+                        ->  Bitmap Heap Scan on placement p  (cost=5.06..164.29 rows=84 width=64) (actual time=0.729..2.122 rows=11552.00 loops=1)
+                              Recheck Cond: (environment = '1'::bigint)
+                              Heap Blocks: exact=208
+                              Buffers: shared hit=384
+                              ->  Bitmap Index Scan on placement_pkey  (cost=0.00..5.04 rows=84 width=0) (actual time=0.700..0.701 rows=11552.00 loops=1)
+                                    Index Cond: (environment = '1'::bigint)
+                                    Index Searches: 1
+                                    Buffers: shared hit=176
+            ->  Index Scan using document_pkey on document d  (cost=0.29..0.31 rows=1 width=160) (actual time=0.001..0.001 rows=1.00 loops=9839)
+                  Index Cond: (hash = sc_1.hash)
+                  Index Searches: 9839
+                  Buffers: shared hit=29517
+    ->  Nested Loop Left Join  (cost=108.75..396.28 rows=302 width=309) (actual time=62.233..62.319 rows=10.00 loops=1)
+          Buffers: shared hit=38072, temp read=489 written=489
+          ->  Nested Loop  (cost=35.05..35.09 rows=1 width=40) (actual time=59.735..59.737 rows=1.00 loops=1)
+                Buffers: shared hit=37992, temp written=488
+                ->  Aggregate  (cost=35.05..35.06 rows=1 width=8) (actual time=59.734..59.735 rows=1.00 loops=1)
+                      Buffers: shared hit=37992, temp written=488
+                      ->  CTE Scan on ranked  (cost=0.00..31.16 rows=1558 width=0) (actual time=6.304..59.064 rows=9839.00 loops=1)
+                            Storage: Disk  Maximum Storage: 4097kB
+                            Buffers: shared hit=37992, temp written=488
+                ->  CTE Scan on q  (cost=0.00..0.02 rows=1 width=32) (actual time=0.000..0.001 rows=1.00 loops=1)
+                      Storage: Memory  Maximum Storage: 17kB
+          ->  Nested Loop Left Join  (cost=73.69..281.91 rows=302 width=300) (actual time=2.483..2.557 rows=10.00 loops=1)
+                Buffers: shared hit=80, temp read=489 written=1
+                ->  Nested Loop Left Join  (cost=69.25..148.53 rows=16 width=268) (actual time=2.472..2.511 rows=10.00 loops=1)
+                      Buffers: shared hit=40, temp read=489 written=1
+                      ->  Limit  (cost=64.83..64.85 rows=10 width=208) (actual time=2.442..2.443 rows=10.00 loops=1)
+                            Buffers: temp read=489 written=1
+                            ->  Sort  (cost=64.83..68.72 rows=1558 width=208) (actual time=2.441..2.442 rows=10.00 loops=1)
+                                  Sort Key: ranked_1.rank DESC, ranked_1.type_rank, ranked_1.type, ranked_1.path, ranked_1.ord
+                                  Sort Method: top-N heapsort  Memory: 34kB
+                                  Buffers: temp read=489 written=1
+                                  ->  CTE Scan on ranked ranked_1  (cost=0.00..31.16 rows=1558 width=208) (actual time=0.010..1.467 rows=9839.00 loops=1)
+                                        Storage: Disk  Maximum Storage: 4097kB
+                                        Buffers: temp read=489 written=1
+                      ->  Bitmap Heap Scan on heading h  (cost=4.43..12.29 rows=2 width=100) (actual time=0.005..0.005 rows=1.00 loops=10)
+                            Recheck Cond: ((hash = ranked_1.hash) AND (ord = ranked_1.heading_ord))
+                            Heap Blocks: exact=10
+                            Buffers: shared hit=40
+                            ->  Bitmap Index Scan on heading_pkey  (cost=0.00..4.42 rows=2 width=0) (actual time=0.003..0.003 rows=1.00 loops=10)
+                                  Index Cond: ((hash = ranked_1.hash) AND (ord = ranked_1.heading_ord))
+                                  Index Searches: 10
+                                  Buffers: shared hit=30
+                ->  Bitmap Heap Scan on section sc  (cost=4.44..78.47 rows=19 width=68) (actual time=0.004..0.004 rows=1.00 loops=10)
+                      Recheck Cond: ((hash = ranked_1.hash) AND (ord = ranked_1.ord))
+                      Heap Blocks: exact=10
+                      Buffers: shared hit=40
+                      ->  Bitmap Index Scan on section_pkey  (cost=0.00..4.43 rows=19 width=0) (actual time=0.002..0.002 rows=1.00 loops=10)
+                            Index Cond: ((hash = ranked_1.hash) AND (ord = ranked_1.ord))
+                            Index Searches: 10
+                            Buffers: shared hit=30
+  Planning:
+    Buffers: shared hit=658
+  Planning Time: 2.129 ms
+  Execution Time: 63.074 ms
+== EXPLAIN (ANALYZE) on analysed
+  Sort  (cost=3111.22..3111.27 rows=17 width=309) (actual time=69.519..69.525 rows=10.00 loops=1)
+    Sort Key: ranked_1.rank DESC, ranked_1.type_rank, ranked_1.type, ranked_1.path, ranked_1.ord
+    Sort Method: quicksort  Memory: 28kB
+    Buffers: shared hit=67214, temp read=489 written=489
+    CTE q
+      ->  Result  (cost=0.00..0.01 rows=1 width=32) (actual time=0.001..0.002 rows=1.00 loops=1)
+    CTE ranked
+      ->  Nested Loop  (cost=378.01..2894.95 rows=637 width=405) (actual time=2.380..57.315 rows=9839.00 loops=1)
+            Join Filter: (p.hash = d.hash)
+            Buffers: shared hit=67125
+            ->  Nested Loop  (cost=377.73..2683.86 rows=637 width=716) (actual time=2.344..26.598 rows=9839.00 loops=1)
+                  Buffers: shared hit=34157
+                  ->  Nested Loop  (cost=377.44..2454.82 rows=637 width=412) (actual time=2.329..10.100 rows=9839.00 loops=1)
+                        Buffers: shared hit=4640
+                        ->  CTE Scan on q q_1  (cost=0.00..0.02 rows=1 width=32) (actual time=0.002..0.003 rows=1.00 loops=1)
+                              Storage: Memory  Maximum Storage: 17kB
+                        ->  Bitmap Heap Scan on section sc_1  (cost=377.44..2448.43 rows=637 width=380) (actual time=2.325..8.487 rows=9839.00 loops=1)
+                              Recheck Cond: (tsv @@ q_1.query)
+                              Heap Blocks: exact=4548
+                              Buffers: shared hit=4640
+                              ->  Bitmap Index Scan on section_tsv  (cost=0.00..377.28 rows=637 width=0) (actual time=1.644..1.644 rows=9839.00 loops=1)
+                                    Index Cond: (tsv @@ q_1.query)
+                                    Index Searches: 1
+                                    Buffers: shared hit=92
+                  ->  Index Scan using document_pkey on document d  (cost=0.29..0.36 rows=1 width=304) (actual time=0.001..0.001 rows=1.00 loops=9839)
+                        Index Cond: (hash = sc_1.hash)
+                        Index Searches: 9839
+                        Buffers: shared hit=29517
+            ->  Index Scan using placement_hash on placement p  (cost=0.29..0.31 rows=1 width=106) (actual time=0.001..0.001 rows=1.00 loops=9839)
+                  Index Cond: (hash = sc_1.hash)
+                  Filter: (environment = '1'::bigint)
+                  Index Searches: 9839
+                  Buffers: shared hit=29517
+    ->  Nested Loop Left Join  (cost=41.68..215.92 rows=17 width=309) (actual time=69.399..69.491 rows=10.00 loops=1)
+          Buffers: shared hit=67205, temp read=489 written=489
+          ->  Nested Loop  (cost=14.33..14.37 rows=1 width=40) (actual time=66.790..66.793 rows=1.00 loops=1)
+                Buffers: shared hit=67125, temp written=488
+                ->  Aggregate  (cost=14.33..14.34 rows=1 width=8) (actual time=66.789..66.790 rows=1.00 loops=1)
+                      Buffers: shared hit=67125, temp written=488
+                      ->  CTE Scan on ranked  (cost=0.00..12.74 rows=637 width=0) (actual time=2.383..65.954 rows=9839.00 loops=1)
+                            Storage: Disk  Maximum Storage: 4097kB
+                            Buffers: shared hit=67125, temp written=488
+                ->  CTE Scan on q  (cost=0.00..0.02 rows=1 width=32) (actual time=0.000..0.001 rows=1.00 loops=1)
+                      Storage: Memory  Maximum Storage: 17kB
+          ->  Nested Loop Left Join  (cost=27.35..197.08 rows=17 width=622) (actual time=2.591..2.670 rows=10.00 loops=1)
+                Buffers: shared hit=80, temp read=489 written=1
+                ->  Nested Loop Left Join  (cost=26.92..111.01 rows=12 width=267) (actual time=2.580..2.620 rows=10.00 loops=1)
+                      Buffers: shared hit=40, temp read=489 written=1
+                      ->  Limit  (cost=26.51..26.53 rows=10 width=208) (actual time=2.549..2.551 rows=10.00 loops=1)
+                            Buffers: temp read=489 written=1
+                            ->  Sort  (cost=26.51..28.10 rows=637 width=208) (actual time=2.548..2.548 rows=10.00 loops=1)
+                                  Sort Key: ranked_1.rank DESC, ranked_1.type_rank, ranked_1.type, ranked_1.path, ranked_1.ord
+                                  Sort Method: top-N heapsort  Memory: 34kB
+                                  Buffers: temp read=489 written=1
+                                  ->  CTE Scan on ranked ranked_1  (cost=0.00..12.74 rows=637 width=208) (actual time=0.009..1.268 rows=9839.00 loops=1)
+                                        Storage: Disk  Maximum Storage: 4097kB
+                                        Buffers: temp read=489 written=1
+                      ->  Index Scan using heading_pkey on heading h  (cost=0.42..8.44 rows=1 width=88) (actual time=0.006..0.006 rows=1.00 loops=10)
+                            Index Cond: ((hash = ranked_1.hash) AND (ord = ranked_1.heading_ord))
+                            Index Searches: 10
+                            Buffers: shared hit=40
+                ->  Memoize  (cost=0.43..8.45 rows=1 width=380) (actual time=0.005..0.005 rows=1.00 loops=10)
+                      Cache Key: ranked_1.hash, ranked_1.ord
+                      Cache Mode: logical
+                      Hits: 0  Misses: 10  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                      Buffers: shared hit=40
+                      ->  Index Scan using section_pkey on section sc  (cost=0.42..8.44 rows=1 width=380) (actual time=0.004..0.004 rows=1.00 loops=10)
+                            Index Cond: ((hash = ranked_1.hash) AND (ord = ranked_1.ord))
+                            Index Searches: 10
+                            Buffers: shared hit=40
+  Planning:
+    Buffers: shared hit=788
+  Planning Time: 3.035 ms
+  Execution Time: 70.290 ms

@@ -441,6 +441,29 @@ types::masd_component parse_masd_component(const document& d) {
     return m;
 }
 
+namespace {
+
+constexpr std::string_view callers[] = {"view", "subject"};
+
+/**
+ * @brief Refuses a routed request whose route the service overview's
+ * properties do not allow.
+ */
+void check_route(const types::masd_message& m) {
+    const auto& r = m.route;
+    if (std::ranges::find(callers, r.caller) == std::end(callers))
+        throw model_error(m.name + "'s :caller: is '" + r.caller +
+            "'; it is one of " + listed(callers));
+    if (r.tool.empty() || r.area.empty() || r.entity.empty() ||
+        r.summary.empty())
+        throw model_error(m.name + " is routed and lacks one of :tool:, "
+            ":area:, :entity: and :summary:");
+    if (m.http_method == "get" && r.writes)
+        throw model_error(m.name + " is a GET that writes");
+}
+
+}
+
 types::masd_operation parse_masd_operation(const document& d) {
     outline o;
     build_outline(d.source, *d.tables, o);
@@ -465,14 +488,38 @@ types::masd_operation parse_masd_operation(const document& d) {
     for (const auto n : children(o, section(o, node_id{0}, "Messages"))) {
         types::masd_message message;
         message.name = o.titles[n.value];
+        message.description = body(o, n);
+        auto& route = message.route;
         for (const auto& [key, value] : properties(o, n)) {
             require_known(key, message_keys, message.name);
+            const auto v = std::string(trim(value));
             if (key == "response")
-                message.response = trim(value);
+                message.response = v;
             else if (key == "http_method")
-                message.http_method = trim(value);
+                message.http_method = v;
             else if (key == "http_path")
-                message.http_path = trim(value);
+                message.http_path = v;
+            else if (key == "tool")
+                route.tool = v;
+            else if (key == "area")
+                route.area = v;
+            else if (key == "entity")
+                route.entity = v;
+            else if (key == "summary")
+                route.summary = v;
+            else if (key == "caller")
+                route.caller = v;
+            else if (key == "max_body_size")
+                route.max_body_size = v;
+            else if (key == "writes" || key == "destructive" ||
+                     key == "idempotent") {
+                if (v != "true" && v != "false")
+                    throw model_error(message.name + "'s :" + std::string(key) + ": is '" +
+                        v + "'; it is true or false");
+                (key == "writes" ? route.writes
+                    : key == "destructive" ? route.destructive
+                                           : route.idempotent) = v == "true";
+            }
         }
         if (!message.http_method.empty() &&
             std::ranges::find(http_methods, message.http_method) ==
@@ -484,9 +531,12 @@ types::masd_operation parse_masd_operation(const document& d) {
             throw model_error(message.name + " states one of :http_method: "
                 "and :http_path: without the other");
         const bool routed = !message.http_method.empty();
+        if (routed)
+            check_route(message);
         for (const auto f : children(o, n)) {
             types::masd_field field;
             field.name = o.titles[f.value];
+            field.description = body(o, f);
             const auto where = message.name + "." + field.name;
             for (const auto& [key, value] : properties(o, f)) {
                 require_known(key, field_keys, where);
