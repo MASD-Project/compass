@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :codegen:masd:dogfood:sprint_01:v0:
 #+created: 2026-11-22
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 #+environment:
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -29,10 +29,10 @@ code.
 |---------------+----------------------------------------|
 | State         | STARTED                                |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | [[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]] written; eight tasks planned from it. |
-| Waiting on    | Nothing.                               |
-| Next          | Review Name the product root and Ship the MASD library with compass; then Move the MASD pages and templates to compass. |
-| Last touched  | 2026-11-23 |
+| Now           | Ten of the fourteen tasks are done: compass generates its schema, row types, JSON codecs and HTTP and MCP service from its own models. |
+| Waiting on    | Nothing. Model compass's tables and Model compass's service wait on Move the MASD pages and templates to compass, for their feature and profile pages. |
+| Next          | Move the MASD pages and templates to compass, which closes Model compass's tables and Model compass's service. Converge the HTTP and MCP service templates with ORE Studio waits on the product owner calling convergence. |
+| Last touched  | 2026-11-29 |
 
 * Acceptance
 
@@ -61,20 +61,20 @@ code.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:65C91AED-EE91-4730-94B0-598248F5921D][Name the product root]] | STARTED | 2026-11-22 | | Make the physical-space root, the library path and the meta model directories configuration instead of the literal ores, so compass's codec, docs codecs and add command serve any project; ORE Studio's output does not change. |
-| [[id:10FBAF8A-D1B9-4800-A867-CF1BC77C95D3][Ship the MASD library with compass]] | STARTED | 2026-11-22 | | Install the MASD library under share/compass/masd in every compass package, and let the codegen library option layer @compass under a project's own library, with the licence and product taken from the project. |
+| [[id:65C91AED-EE91-4730-94B0-598248F5921D][Name the product root]] | DONE | 2026-11-22 | 2026-11-22 | Make the physical-space root, the library path and the meta model directories configuration instead of the literal ores, so compass's codec, docs codecs and add command serve any project; ORE Studio's output does not change. |
+| [[id:10FBAF8A-D1B9-4800-A867-CF1BC77C95D3][Ship the MASD library with compass]] | DONE | 2026-11-22 | 2026-11-22 | Install the MASD library under share/compass/masd in every compass package, and let the codegen library option layer @compass under a project's own library, with the licence and product taken from the project. |
 | [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]] | BACKLOG | | | Move every page and template family the investigation classifies as MASD to compass, split the mixed ones, and delete them from ORE Studio in the same release, with ORE Studio's generated output unchanged by a byte. |
 | [[id:02089780-F445-4220-89E1-3CBCA0347B37][Model compass's tables]] | STARTED | 2026-11-22 | | Write the MASD entity context and the features compass's tables need (schema, key kinds, written_by, values, opclass, on_delete, computed and generated columns), the profiles content-addressed-row, owned-child-row and activity-record, and a model for each table of the corpus, test and activity schemas. |
-| [[id:B8F7849D-1477-4C30-80A1-49706AB2AA57][Generate compass's schema and row types]] | STARTED | 2026-11-23 | | Write the masd.sql.table and masd.cpp.row templates, generate compass's schema and its row types, COPY writers and readers from the models, and replace the hand-written migration 1 and staging code, with the database tests passing unchanged. |
-| [[id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC][Migrate a generated schema]] | STARTED | 2026-11-23 | | Keep hand-written, frozen migrations beside the generated schema, test that the migrations and the generated schema build the same catalog, and report a change to a retained table that has no migration. |
+| [[id:B8F7849D-1477-4C30-80A1-49706AB2AA57][Generate compass's schema and row types]] | DONE | 2026-11-23 | 2026-11-23 | Write the masd.sql.table and masd.cpp.row templates, generate compass's schema and its row types, COPY writers and readers from the models, and replace the hand-written migration 1 and staging code, with the database tests passing unchanged. |
+| [[id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC][Migrate a generated schema]] | DONE | 2026-11-23 | 2026-11-23 | Keep hand-written, frozen migrations beside the generated schema, test that the migrations and the generated schema build the same catalog, and report a change to a retained table that has no migration. |
 | [[id:55F578C5-6F25-4385-B0F2-CDFBDF9A753C][Model compass's service]] | STARTED | 2026-11-23 | | Add HTTP verb, path, field binding, MCP tool and caller properties to the operation model, and write the operation models of Serve the documents' endpoints and tools. |
-| [[id:E754BE53-3A6B-4491-BB26-450D1A34F159][Generate JSON codecs]] | DONE | 2026-11-23 | 2026-11-23 | Generate the JSON reading and writing of every type compass models, row types, enums and the service's messages, and the JSON Schema of each message, so no JSON is written by hand. |
-| [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]] | STARTED | 2026-11-28 | | Copy ORE Studio's route, catalogue declaration, router, start-up gates and typed bodies into a MASD template family, and generate Serve the documents' routes and MCP tool provider from its operation models with it. |
+| [[id:E754BE53-3A6B-4491-BB26-450D1A34F159][Generate JSON codecs]] | DONE | 2026-11-23 | 2026-11-28 | Generate the JSON reading and writing of every type compass models, row types, enums and the service's messages, and the JSON Schema of each message, so no JSON is written by hand. |
+| [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]] | DONE | 2026-11-28 | 2026-11-29 | Copy ORE Studio's route, catalogue declaration, router, start-up gates and typed bodies into a MASD template family, and generate Serve the documents' routes and MCP tool provider from its operation models with it. |
 | [[id:A2D4D196-1BF0-48F1-8C9D-7096651F94E1][Converge the HTTP and MCP service templates with ORE Studio]] | BACKLOG | | | Once compass and ORE Studio stabilise, diff compass's copied HTTP, MCP and JSON codec families against ORE Studio's files, settle each difference as a parameter or a fix, and offer the families in compass's MASD library for ORE Studio to opt into. |
-| [[id:8BA1802D-350E-42FB-8DAC-F51B6F1A4604][Tag evidence documents]] | STARTED | | | Mark recorded artefacts kept for reference with the evidence filetag so they keep the .org extension, are held to no contract, lend their IDs only when no live page has them, and are read by no codec that does not ask for evidence. |
-| [[id:88A57B71-75AA-440C-8290-6FB0DCC2EB9D][Generate a time-of-day column]] | STARTED | 2026-11-22 | | Give a model column of SQL type time the template flags is_time and is_optional_time and a mapping in each of compass's type tables, so ORE Studio can generate a time of day without an empty type. |
-| [[id:B3C7DB74-F882-4E95-A295-2F8EB831DE9B][Close the review of the generated schema]] | STARTED | 2026-11-23 | | Close the should-fix findings of the review of #196: a CI self-check of generated drift, a ratchet that survives a codec the merge base cannot run, a catalog comparison of every kind of object, migrations tested on rows, a retained-table guard against the released schema, and a freeze test that pins removal and the bookkeeping SQL. |
-| [[id:CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD][Close the review of the MASD generator]] | STARTED | 2026-11-28 | | Close the should-fix findings of the review of #195: a closed list of top-level sections, a table in an unlisted schema refused unless bookkeeping, context errors that name their model, one column role, each model parsed once, ORE Studio evidence that records exit codes, and a test of every loader refusal. |
+| [[id:8BA1802D-350E-42FB-8DAC-F51B6F1A4604][Tag evidence documents]] | DONE | 2026-11-22 | 2026-11-22 | Mark recorded artefacts kept for reference with the evidence filetag so they keep the .org extension, are held to no contract, lend their IDs only when no live page has them, and are read by no codec that does not ask for evidence. |
+| [[id:88A57B71-75AA-440C-8290-6FB0DCC2EB9D][Generate a time-of-day column]] | DONE | 2026-11-22 | 2026-11-22 | Give a model column of SQL type time the template flags is_time and is_optional_time and a mapping in each of compass's type tables, so ORE Studio can generate a time of day without an empty type. |
+| [[id:B3C7DB74-F882-4E95-A295-2F8EB831DE9B][Close the review of the generated schema]] | DONE | 2026-11-23 | 2026-11-23 | Close the should-fix findings of the review of #196: a CI self-check of generated drift, a ratchet that survives a codec the merge base cannot run, a catalog comparison of every kind of object, migrations tested on rows, a retained-table guard against the released schema, and a freeze test that pins removal and the bookkeeping SQL. |
+| [[id:CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD][Close the review of the MASD generator]] | DONE | 2026-11-28 | 2026-11-28 | Close the should-fix findings of the review of #195: a closed list of top-level sections, a table in an unlisted schema refused unless bookkeeping, context errors that name their model, one column role, each model parsed once, ORE Studio evidence that records exit codes, and a test of every loader refusal. |
 
 * Decisions
 

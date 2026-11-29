@@ -31,12 +31,12 @@ the service's models call them and add nothing.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | Ranking headings with no text below the sections with text is in review on feature/search-empty-sections. |
-| Waiting on   | Review of the pull request.            |
-| Next         | Merge.                                 |
-| Last touched | 2026-11-29                             |
+| Now          | Merged: the query layer, filters, facets and ranking in #180, and headings with no text ranked below the sections with text in #209. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 

@@ -30,12 +30,12 @@ run names is collected.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | Analysing the tables a sync changes is in review on feature/sync-analyze. |
-| Waiting on   | Review of the pull request.            |
-| Next         | Merge.                                 |
-| Last touched | 2026-11-29                             |
+| Now          | Merged: the sync and its triggers in #176, and the analysis of the tables a sync changes in #207. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
