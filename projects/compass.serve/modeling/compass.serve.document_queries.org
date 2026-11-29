@@ -10,7 +10,7 @@
 #+brief: The document service's reads of the corpus.
 #+filetags: :model:operation:serve:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 The questions an agent, a page or a gateway asks of an environment's
 documents, over HTTP and MCP. Each request message states its route, its
@@ -836,12 +836,23 @@ The documents the corpus lacked and the sync added.
 
 How many of those were parsed rather than taken from the store.
 
+*** unreadable
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+How many files could not be read, in every view.
+
 *** errors
 :PROPERTIES:
 :cpp_type: std::vector<std::string>
 :END:
 
-The files that could not be read.
+The files that could not be read, each with why, for a view that sees every
+document, and none for any other. A view chooses documents by their metadata,
+and a file that could not be read has none, so no narrower view can tell one
+is inside it; such a caller sees only how many there were, in unreadable.
 
 *** synced_at
 :PROPERTIES:

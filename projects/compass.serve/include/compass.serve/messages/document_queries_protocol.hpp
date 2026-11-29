@@ -606,6 +606,7 @@ struct sync_response {
     std::uint64_t placed = 0;
     std::uint64_t loaded = 0;
     std::uint64_t parsed = 0;
+    std::uint64_t unreadable = 0;
     std::vector<std::string> errors;
     std::string synced_at;
 
@@ -622,6 +623,7 @@ struct sync_response {
         ::compass::db::codec::field{"placed", &sync_response::placed, true},
         ::compass::db::codec::field{"loaded", &sync_response::loaded, true},
         ::compass::db::codec::field{"parsed", &sync_response::parsed, true},
+        ::compass::db::codec::field{"unreadable", &sync_response::unreadable, true},
         ::compass::db::codec::field{"errors", &sync_response::errors, true},
         ::compass::db::codec::field{"synced_at", &sync_response::synced_at},
     };

@@ -456,7 +456,7 @@ void service::add_write_routes(net::router& r) {
         });
     });
     routes::add_sync_environment(r, [this](const domain::caller& c, const m::sync_request& q) {
-        static_cast<void>(view_of(c));
+        const auto& view = view_of(c);
         if (!sync_)
             throw refusal(http_status::conflict, "conflict",
                           "This service serves from no checkout, so it syncs no environment; "
@@ -467,6 +467,9 @@ void service::add_write_routes(net::router& r) {
                               ", the environment of the checkout it serves from; run "
                               "compass sync in the worktree of " + q.environment + ".");
         auto out = sync_->run();
+        out.unreadable = out.errors.size();
+        if (!ops::sees_every_document(view))
+            out.errors.clear();
         refusing([&] {
             pool_.write([&](db::io::connection& conn) {
                 query::record_sync(conn, c, out.environment);

@@ -137,6 +137,9 @@ struct who final {
 
 const who ana;
 
+/// A file no document's metadata places in the public view.
+const std::string hidden_file = "doc/agile/private/salaries.org";
+
 const std::string png("\x89PNG\r\n\x1a\n\0\x01\xff", 11);
 
 /// A screenshot's body; exactly one of run and note is meant to be set.
@@ -173,8 +176,8 @@ struct campaign final {
 
     /**
      * @brief The sync of main the checkout would run: it places main again,
-     * with SC-1's last step reworded, on a connection of its own, and counts
-     * itself in syncs.
+     * with SC-1's last step reworded, on a connection of its own, fails to
+     * read hidden_file, and counts itself in syncs.
      */
     app::environment_sync sync_of_main() {
         return {"main", [this] {
@@ -184,6 +187,7 @@ struct campaign final {
                     messages::sync_response out;
                     out.environment = "main";
                     out.placed = 10;
+                    out.errors = {hidden_file + ": not valid UTF-8"};
                     out.synced_at = db::query::find_environment(own, "main").synced_at;
                     return out;
                 }};
@@ -724,6 +728,21 @@ TEST_CASE("a sync of the served environment syncs it, so the next read sees it, 
     CHECK_FALSE(synced.synced_at.empty());
     CHECK(w.scalar(actions) == "sync_environment ana mcp:claude-code main");
     CHECK(w.start("SC-1").steps[2].body == "- Shut the widget.");
+}
+
+TEST_CASE("a sync names the files it could not read only to a view that sees every "
+          "document, and tells any other view how many", "[serve][writes][sync]") {
+    campaign w;
+
+    const auto narrow = w.call(http_method::post, "/v1/main/sync", "", {"public", "ana", {}});
+    CHECK_THAT(narrow.body, !ContainsSubstring(hidden_file));
+    const auto counted = w.ok<messages::sync_response>(narrow);
+    CHECK(counted.unreadable == 1);
+    CHECK(counted.errors.empty());
+
+    const auto all = w.ok<messages::sync_response>(w.call(http_method::post, "/v1/main/sync"));
+    CHECK(all.unreadable == 1);
+    CHECK(all.errors == std::vector<std::string>{hidden_file + ": not valid UTF-8"});
 }
 
 TEST_CASE("a sync of another environment, of none from a service with no checkout, or "
