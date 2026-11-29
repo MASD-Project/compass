@@ -37,6 +37,7 @@ or any keyword with the facets the service returns.
 
 * Acceptance
 
+- The page is the search screen signed off in [[id:035104F6-EF08-4889-84DF-F74B1EBBA979][Prototype the shell and the document view]]: one query box in the style of a web search engine, with the results below it ordered by how closely each document matches, best first.
 - Results come from =GET /v1/{environment}/search= and the facets from =GET /v1/{environment}/facets=; the page parses no org.
 - The list is paged with an offset, a limit and the server's total.
 - A result opens its document at the heading that matched, and the address bar holds the query and filters, so a search is a link.
