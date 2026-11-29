@@ -158,7 +158,10 @@ The component has four parts.
 - *Search.* The query is =websearch_to_tsquery= under the database's text
   search configuration, over =corpus.section.tsv=. A hit is a section of a
   document placed in the environment that passes the view, a SQL condition
-  over =corpus.document= aliased =d=, and every filter. Hits are ordered by
+  over =corpus.document= aliased =d=, and every filter. Sections with text
+  of their own come first, so a heading with no text, which matches through
+  its document's title or its heading path and has no passage to show,
+  never outranks one that has. Then hits are ordered by
   =ts_rank_cd=, with normalization 2 (rank divided by the section's length)
   unless the caller asks otherwise, then by the document type's place in
   the ranking's type order, then type, path and section. That default is

@@ -23,6 +23,7 @@
 #include <chrono>
 #include <format>
 #include <fstream>
+#include <ranges>
 #include <stdexcept>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/query/search.hpp"
@@ -125,6 +126,9 @@ std::vector<question_result> run_search_stage(const std::string& conninfo,
         deep.limit = hits_asked;
         const auto response = db::query::search(c, team, deep, how);
         result.total = response.total;
+        result.empty = static_cast<std::size_t>(std::ranges::count_if(
+            response.hits | std::views::take(10),
+            [](const auto& h) { return h.snippet.empty(); }));
         std::vector<std::string> seen;
         for (const auto& h : response.hits) {
             if (std::ranges::contains(seen, h.org_id))
@@ -147,16 +151,19 @@ void write_search_report(std::ostream& os,
     scores business;
     std::vector<double> first;
     std::vector<double> warm;
+    std::size_t empty = 0;
     for (const auto& r : results) {
-        os << std::format("{:>3} {:<9} {:<38} hits {:>5} {:>6.1f} ms | ",
+        os << std::format("{:>3} {:<9} {:<38} hits {:>5} empty {:>2} "
+            "{:>6.1f} ms | ",
             r.rank == 0 ? std::string("-") : std::to_string(r.rank),
-            r.asked.audience, r.asked.query, r.total,
+            r.asked.audience, r.asked.query, r.total, r.empty,
             percentile(r.warm_ms, 0.5));
         for (std::size_t i = 0; i < r.top.size(); ++i)
             os << (i == 0 ? "" : " | ") << r.top[i];
         os << "\n";
         all.add(r.rank);
         (r.asked.audience == "developer" ? developer : business).add(r.rank);
+        empty += r.empty;
         first.push_back(r.first_ms);
         warm.insert(warm.end(), r.warm_ms.begin(), r.warm_ms.end());
     }
@@ -164,6 +171,8 @@ void write_search_report(std::ostream& os,
     write_scores(os, "all", all);
     write_scores(os, "developer", developer);
     write_scores(os, "business", business);
+    os << std::format("empty snippets in the first ten hits: {} over {} "
+        "queries\n", empty, results.size());
     os << std::format("latency first run: median {:.1f} ms, p95 {:.1f} ms "
         "over {} queries\n", percentile(first, 0.5), percentile(first, 0.95),
         first.size());

@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :bench:performance:component:
 #+created: 2026-11-16
-#+updated: 2026-11-23
+#+updated: 2026-11-29
 
 This page is the component overview for =compass.bench=, a simple component
 in the tooling layer of the
@@ -119,7 +119,9 @@ cache that any worktree's dependency record names (=compass.codec='s
 =search= is not a stage of a checkout. It asks each question of a recorded
 set through =compass.db='s =query::search=, against a database a sync
 filled, and scores where the first page that answers it ranks among the
-documents hit: hit@1, hit@5 and MRR, overall and by audience. It times a
+documents hit: hit@1, hit@5 and MRR, overall and by audience. It counts
+the hits among each question's first ten whose snippet is empty, a section
+with no passage to show, and their sum. It times a
 page of 20 hits for each question, once and then =--repeat= times, and
 reports the median and p95 of the first runs and of the repeats.
 

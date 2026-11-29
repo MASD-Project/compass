@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,12 +31,12 @@ the service's models call them and add nothing.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | DONE                                 |
+| State        | STARTED                              |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | =search= and =facets= answer over ORE Studio's 11,180 documents; the default ranking puts an answering page in the top five for 12 of 25 recorded questions. |
+| Now          | Ranking headings with no text below the sections with text is in review on feature/search-empty-sections. |
 | Waiting on   | Review of the pull request.            |
-| Next         | The generated HTTP route and MCP tool call =search= and =facets=. |
-| Last touched | 2026-11-22                               |
+| Next         | Merge.                                 |
+| Last touched | 2026-11-29                             |
 
 * Acceptance
 
@@ -113,6 +113,15 @@ about 10.
 | Tag and keyword filters together | 0.8 to 1.7 ms; =BitmapAnd= of =document_tags= and =document_keywords= | as above | as above |
 | Sprint facet over every document | 30 sprints in 53 ms; 717 ms for the first version, in the same earlier run | as above | as above |
 | Largest section and the cost of its snippet | 1,384,228 bytes (=Product backlog — inbox=), =ts_headline= 124 ms; median section 242 bytes | =psql= against the same cluster | as above |
+| Sections with no text of their own, ORE Studio main at =7ecea308= | 16,018 of 126,817; no document has only such sections | =evidence/search_empty_sections.sh=, output in =evidence/search_empty_sections.txt= | =d216d116= |
+| Empty snippets in the first ten hits, before | "release notes" 9, "market data" 9, "fx volatility surface" 5; 9 over the 25 recorded questions | as above | =d216d116= |
+| Empty snippets in the first ten hits, each of the three variants | 0 for each of the three queries and over the 25 questions | as above | this task's branch |
+| Recorded questions, before and with each variant | hit@1 0.16, hit@5 0.48, MRR 0.307 for all four; business MRR 0.269 before and with fallback, 0.271 with last and exclude | as above | as above |
+| Sections matched, last and fallback against exclude | the same as before for both; exclude drops "release notes" from 991 to 926, "market data" from 5,354 to 5,181 | as above | as above |
+| Warm latency of a 20-hit page, two passes each, interleaved | median 10.1 and 11.5 ms before, 10.7 and 12.1 ms with last; p95 114.5 and 129.6 ms before, 117.2 and 131.2 ms with last; 125 queries a pass, load average 10 to 15 | as above | as above |
+| =a heading with no text of its own ranks below a section with text= | fails on =d216d116=, 5 of 7 assertions; passes with the fix | =compass.db.tests= | as above |
+| The full test suite, origin/main merged | 1973 of 1973 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =48633841= |
+| =compass check --ratchet --no-blame= | 0 new diagnostics, 70 excused at the merge base =d216d116= | the command | =48633841= |
 
 * Notes
 
@@ -148,6 +157,34 @@ about 10.
   1 or the new =document_state=. The environment's placements are read by a
   sequential scan when every placement is in one environment, which is the
   right plan there; =placement_hash= serves the join otherwise.
+- *Headings with no text.* A section's vector holds its document's title
+  and its heading path as well as its text, so under normalization 2 a
+  heading with no text of its own, =Smile Models= or =🛠️ Key Improvements=,
+  is its document's shortest section and the highest ranked whenever the
+  query's words are in the title or the heading path. Its hit has no
+  snippet. Three fixes were scored on the recorded questions: ranking such
+  sections after every section with text (=last=), leaving them out of
+  the search (=exclude=), and keeping the ranking with a snippet from the
+  document's description or the heading path (=fallback=). All three take
+  the empty snippets among the first ten hits to none and leave hit@1,
+  hit@5 and MRR where they were; =last= and =exclude= move two business
+  questions' answers up, "how to add a currency" from 13th to 12th and
+  "what is a cut" from 40th to 26th. =last= is kept: it matches every section it
+  matched before, so the total is unchanged and a heading with no text and
+  no subheading can still be found, while =exclude= cannot find it, and
+  =fallback= keeps the empty heading first with a description in place of
+  a passage. Each subheading's vector carries the heading's words through
+  its path, so a page matched by a heading with no text is matched by the
+  sections under it too. The latency is the same within the run-to-run
+  spread: the two passes of the same build differ by 1.4 ms at the warm
+  median, the builds by 0.6 ms. The fix changes the query alone, not the
+  vector the sync writes, so no migration was needed.
+- *Boilerplate passages.* With the headings with no text out of the way,
+  "fx volatility surface" puts a task first whose =Review= and =PRs= tables
+  match through the title, and the knowledge page =FX Volatility Surface=
+  second, with its =Delta Conventions= passage. Every section of a page
+  matches its title's words at weight A, so the shortest sections of a
+  matching page still lead. That is ranking work for a later task.
 - *Types.* The structs follow the investigation's operation model: the
   environment is a field of the request, the view is passed beside it, as
   the caller's header will be. They are deleted when the generated messages
@@ -169,6 +206,7 @@ via its "Verifies task" field.
 | PR | Title |
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/180][#180]] | Search the corpus: query layer, filters, facets and a measured ranking |
+| [[https://github.com/MASD-Project/compass/pull/209][#209]] | [db] Rank headings with no text below the sections with text |
 
 * Review
 

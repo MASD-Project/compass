@@ -42,7 +42,8 @@ struct question {
 /**
  * @brief How search did on one question. rank is the place of the first
  * answering page among the distinct documents of the hits, from 1; 0 when
- * none is among them. top holds the titles of the first three documents.
+ * none is among them. top holds the titles of the first three documents,
+ * and empty counts the first ten hits whose snippet is empty.
  * first_ms is the first run of the query for one page of the default size,
  * warm_ms each repetition after; the rank is read from a deeper page that
  * is not timed.
@@ -52,6 +53,7 @@ struct question_result {
     std::size_t rank = 0;
     std::size_t total = 0;
     std::vector<std::string> top;
+    std::size_t empty = 0;
     double first_ms = 0;
     std::vector<double> warm_ms;
 };

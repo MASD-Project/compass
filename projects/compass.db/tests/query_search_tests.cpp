@@ -429,3 +429,23 @@ TEST_CASE("pages of hits follow one another without overlap",
         whole.push_back(h.org_id + "#" + h.anchor);
     CHECK(paged == whole);
 }
+
+TEST_CASE("a heading with no text of its own ranks below a section with text",
+    "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    place(c, "main", {
+        docs.add("#+title: Release notes\n\n* Key improvements\n\n"
+                 "** Faster search\n\nQueries return sooner.\n"),
+    });
+    const auto r = query::search(c, everything, request("release notes"));
+    REQUIRE(r.hits.size() == 2);
+    CHECK(r.total == 2);
+    CHECK(r.hits[0].heading_path ==
+        std::vector<std::string>{"Key improvements", "Faster search"});
+    CHECK(r.hits[0].snippet == "Queries return sooner.");
+    CHECK(r.hits[1].heading_path ==
+        std::vector<std::string>{"Key improvements"});
+    CHECK(r.hits[1].snippet.empty());
+    CHECK(r.hits[1].rank > r.hits[0].rank);
+}

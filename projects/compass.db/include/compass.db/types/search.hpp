@@ -119,6 +119,12 @@ struct search_response {
  * ORE Studio: normalization 2 divides a section's rank by its length, so a
  * long section that mentions every word once stops outranking the short
  * one about them.
+ *
+ * Whatever the ranking, a section with text of its own comes before every
+ * section with none. Under normalization 2 a heading with no text is the
+ * shortest section of its document, its vector only the title and heading
+ * path, so it would outrank the sections under it and its hit would carry
+ * no snippet.
  */
 struct ranking {
     std::array<float, 4> weights{0.1F, 0.2F, 0.4F, 1.0F};
