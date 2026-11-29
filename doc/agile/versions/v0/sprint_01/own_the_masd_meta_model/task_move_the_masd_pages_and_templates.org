@@ -8,7 +8,7 @@
 #+filetags: :own_the_masd_meta_model:sprint_01:v0:
 #+owner: marco
 #+branch: feature/copy-the-masd-pages-and-templates
-#+pr:
+#+pr: 213
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
@@ -30,7 +30,7 @@ the same release, so a page of the meta model lives in one repository.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |
-| Now          | The pages and families the investigation classes MASD are copied into compass: 23 modeling pages and 24 template files. ORE Studio is not changed. |
+| Now          | The pages and families the investigation classes MASD are copied into compass in #213: 23 modeling pages and 24 template files. ORE Studio is not changed. |
 | Waiting on   | The product owner's sign-off of compass, before ORE Studio's copies are deleted. |
 | Next         | Split the mixed pages and families, and have =physical_inventory=, =tangle_check= and =check_inventory= read the layered library. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
 | Last touched | 2026-11-29 |
@@ -182,7 +182,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/213][#213]] | [masd] Copy the MASD pages and template families from ORE Studio |
 
 * Review
 
