@@ -8,11 +8,11 @@
 #+filetags: :let_projects_define_their_checks:sprint_01:v0:
 #+owner: marco
 #+branch: feature/codec-data-in-check-documents
-#+pr:
+#+pr: 133
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-21
-#+updated: 2026-11-21
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -35,12 +35,12 @@ rather than stop silently.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |
-| Now          | Built and verified on ORE Studio's main. |
-| Waiting on   | Nothing.                               |
-| Next         | Review and merge; then the value sets and output catalogue moves. |
-| Last touched | 2026-11-21                               |
+| Now          | Merged in #133 and released in v0.0.5. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
 
 * Acceptance
 
@@ -118,7 +118,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/133][#133]] | [cli] Read codecs' data from check documents, not ORE Studio's Python |
 
 * Review
 
@@ -127,3 +127,6 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Merged in #133 on 2026-11-21. A check document whose =* Definition= drawer
+holds =:CODEC:= gives the named codecs their tables.
