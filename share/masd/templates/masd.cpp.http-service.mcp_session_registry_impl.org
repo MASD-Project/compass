@@ -1,0 +1,149 @@
+:PROPERTIES:
+:ID: E5B739EB-DA37-4953-84C6-BACDB2BED661
+:END:
+#+title: masd.cpp.http-service.mcp_session_registry_impl
+#+description: The definitions of session_registry. Output projects/{component_dir}/src/mcp/session_registry.cpp.
+#+type: archetype
+#+output: projects/{component_dir}/src/mcp/session_registry.cpp
+#+facet: masd.cpp.http-service
+#+level: cross
+#+filetags: :codegen:templates:literate:archetype:masd:mcp:
+#+created: 2026-11-28
+#+updated: 2026-11-29
+
+This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
+one file of compass's MCP transport, rendered into the component that switches
+the facet on.
+
+* Origin
+
+Written by compass, not copied: ORE Studio's transport is not on main. It
+follows the behaviour table of the alignment design and the structure, names
+and messages of ORE Studio's uncommitted transport, read on 2026-11-28, so a
+later diff against ORE Studio's merged files is small. Its counterpart is
+ORE Studio's =projects/ores.http/api/src/mcp/session_registry.cpp=.
+
+An identifier is 128 bits of std::random_device as hexadecimal, where ORE
+Studio's comes from its session store.
+
+* Context
+
+The context is the library's values and =masd_component=:
+=component_namespace=, =component_root=, the directory the component's
+headers are included from, =guard_prefix=, and =wire_namespace= and
+=wire_root=, the JSON codec runtime's namespace and include directory. The
+template switches the delimiters to =<% %>=, because the C++ it holds has
+braces of its own.
+
+* Template
+
+The template source. compass's =tangle= codec writes it to
+=masd_cpp_http_service_mcp_session_registry_impl.cpp.mustache= beside this page.
+
+#+begin_src mustache :tangle masd_cpp_http_service_mcp_session_registry_impl.cpp.mustache
+{{! GENERATED FILE — tangled from share/masd/templates/masd.cpp.http-service.mcp_session_registry_impl.org. Edit the org source. }}
+{{=<% %>=}}
+<%& cpp_license%>
+<%#masd_component%>
+#include "<%component_root%>/mcp/session_registry.hpp"
+
+#include <algorithm>
+#include <random>
+#include <utility>
+
+namespace <%component_namespace%>::mcp {
+
+namespace {
+
+/**
+ * @brief A fresh session identifier: 128 bits from the system's entropy, as
+ * hexadecimal, which is visible ASCII as the transport requires.
+ */
+std::string mint_identifier() {
+    static constexpr std::string_view digits = "0123456789abcdef";
+    std::random_device entropy;
+    std::string out;
+    for (int word = 0; word < 4; ++word) {
+        auto bits = static_cast<std::uint32_t>(entropy());
+        for (int nibble = 0; nibble < 8; ++nibble, bits >>= 4U)
+            out.push_back(digits[bits & 0xFU]);
+    }
+    return out;
+}
+
+}
+
+session_registry::session_registry(std::chrono::seconds idle_limit,
+                                   std::size_t capacity,
+                                   std::size_t per_owner,
+                                   now_function now)
+    : idle_limit_(idle_limit)
+    , capacity_(capacity)
+    , per_owner_(per_owner)
+    , now_(std::move(now)) {}
+
+void session_registry::evict_idle(clock::time_point now) {
+    std::erase_if(entries_,
+                  [&](const auto& item) { return now - item.second.last_used > idle_limit_; });
+}
+
+std::string session_registry::open(const std::string& owner, session opened) {
+    const auto now = now_();
+    std::scoped_lock lock(mutex_);
+    evict_idle(now);
+    const auto owned = std::ranges::count_if(
+        entries_, [&](const auto& item) { return item.second.owner == owner; });
+    if (owned > 0 && static_cast<std::size_t>(owned) >= per_owner_) {
+        auto oldest = entries_.end();
+        for (auto it = entries_.begin(); it != entries_.end(); ++it)
+            if (it->second.owner == owner &&
+                (oldest == entries_.end() || it->second.last_used < oldest->second.last_used))
+                oldest = it;
+        entries_.erase(oldest);
+    }
+    if (!entries_.empty() && entries_.size() >= capacity_) {
+        const auto oldest = std::ranges::min_element(
+            entries_, {}, [](const auto& item) { return item.second.last_used; });
+        entries_.erase(oldest);
+    }
+    auto identifier = mint_identifier();
+    entries_.emplace(identifier, entry{owner, std::move(opened), now});
+    return identifier;
+}
+
+std::optional<session_registry::session>
+session_registry::touch(const std::string& identifier, const std::string& owner) {
+    const auto now = now_();
+    std::scoped_lock lock(mutex_);
+    const auto found = entries_.find(identifier);
+    if (found == entries_.end() || found->second.owner != owner)
+        return std::nullopt;
+    if (now - found->second.last_used > idle_limit_) {
+        entries_.erase(found);
+        return std::nullopt;
+    }
+    found->second.last_used = now;
+    return found->second.opened;
+}
+
+bool session_registry::close(const std::string& identifier, const std::string& owner) {
+    std::scoped_lock lock(mutex_);
+    const auto found = entries_.find(identifier);
+    if (found == entries_.end() || found->second.owner != owner)
+        return false;
+    entries_.erase(found);
+    return true;
+}
+
+std::size_t session_registry::size() const {
+    std::scoped_lock lock(mutex_);
+    return entries_.size();
+}
+
+}
+<%/masd_component%>
+#+end_src
+
+* See also
+
+- Parent facet: [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]]

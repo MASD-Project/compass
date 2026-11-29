@@ -1,0 +1,112 @@
+== a session answers whoever names its identifier
+    failed: a request without its session, with an unknown one or with another caller's is
+    failed: a session belongs to its view as well as its subject
+    failed: an owner past its cap loses its own oldest session, not another's
+test cases:  29 |  26 passed | 3 failed
+-- exit status 42
+== a read is not stated idempotent
+    failed: a tool states MCP's three hints from whether its route writes, is destructive
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== an unknown tool answers an error result, not -32602
+    failed: the transport refuses what is not one JSON-RPC request it serves
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a tool call ignores the arguments its reader refuses
+    failed: tools/call answers the route's response, and refuses arguments its input schema
+test cases:  29 |  28 passed |  1 failed
+-- exit status 42
+== the id is checked after the session, as before the fix
+    failed: an id that is neither a string nor an integer is refused before it is copied,
+test cases:  4 |  3 passed | 1 failed
+-- exit status -11
+== a null id is refused as -32602, not -32600
+    failed: an id that is neither a string nor an integer is refused before it is copied,
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== initialize passes without an id
+    failed: an id that is neither a string nor an integer is refused before it is copied,
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a client's name is not bounded
+    failed: a client's name is 1 to 64 safe characters, and a client that names none is
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== behind a gateway the client names its own actor
+    failed: behind a gateway a tool call takes the actor the gateway names, and none when
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a session answers any served revision
+    failed: a session answers only the protocol revision it settled
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== 2025-03-26 is served again
+    failed: initialize answers the revision asked for when it is served, else the latest
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a notification with no session answers 200
+    failed: a notification with no session is refused, not accepted
+    failed: a request without its session, with an unknown one or with another caller's is
+test cases:  29 |  27 passed | 2 failed
+-- exit status 42
+== GET does not check the revision
+    failed: GET and DELETE refuse an unserved revision, and DELETE a foreign origin,
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== DELETE does not check the revision
+    failed: GET and DELETE refuse an unserved revision, and DELETE a foreign origin,
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a session's owner leaves out the view
+    failed: a session belongs to its view as well as its subject
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a failing tools/list is not caught
+    failed: a tool provider that fails answers -32603 for the list and an error result for
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a failing tools/list is not logged
+    failed: a tool provider that fails answers -32603 for the list and an error result for
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a failing tools/call is not caught
+    failed: a tool provider that fails answers -32603 for the list and an error result for
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a failing tools/call is not logged
+    failed: a tool provider that fails answers -32603 for the list and an error result for
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a route's failing tool is not caught
+    failed: a route's tool that fails answers internal and writes its name and the failure
+    failed: a tool that fails over /mcp answers internal and is logged with its tool
+test cases:  29 |  27 passed | 2 failed
+-- exit status 42
+== a route's failing tool is not logged
+    failed: a route's tool that fails answers internal and writes its name and the failure
+    failed: a tool that fails over /mcp answers internal and is logged with its tool
+test cases:  29 |  27 passed | 2 failed
+-- exit status 42
+== destructive and idempotent are swapped
+    failed: a write's hints keep destructive and idempotent apart
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== an idle session answers on its own use
+    failed: a session idle past its limit ends, on its own use and on another's opening
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== idle sessions are never evicted
+    failed: a session idle past its limit ends, on its own use and on another's opening
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== a full registry grows past its capacity
+    failed: a full registry ends the session used longest ago, whoever owns it
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== the tool door lets an escaped NUL through
+    failed: an escaped NUL is refused alike by the HTTP door and the tool door
+test cases:  29 |  28 passed | 1 failed
+-- exit status 42
+== 26 of 26 faults turn [mcp] red
+All tests passed (365 assertions in 29 test cases)
+-- restored: exit status 0

@@ -146,6 +146,13 @@ public:
     void add_read_routes(net::router& r);
 
     /**
+     * @brief Serves MCP's Streamable HTTP transport at /mcp on @p r: one
+     * direct tool per route @p r holds when a client asks, each calling its
+     * route's handler. @p r must outlive the routes.
+     */
+    void add_mcp_routes(net::router& r) const;
+
+    /**
      * @brief Adds the six campaign write routes to @p r. A refused write
      * answers invalid, not_found or conflict and writes nothing.
      */

@@ -92,6 +92,7 @@ int run_serve(const types::invocation& i, std::ostream& out,
         serve::net::router router;
         service.add_read_routes(router);
         service.add_write_routes(router);
+        service.add_mcp_routes(router);
         if (const auto refused = router.uncatalogued(); !refused.empty())
             throw std::runtime_error("a route the catalogue cannot accept: " +
                 refused.front());
@@ -127,7 +128,8 @@ int run_serve(const types::invocation& i, std::ostream& out,
             << server.port() << (s->service.gateway_secret.empty()
                 ? ", for local callers through the team view"
                 : ", behind the gateway")
-            << "\n" << std::flush;
+            << "\ncompass: MCP at http://" << s->server.address << ":"
+            << server.port() << "/mcp\n" << std::flush;
         server.run();
         out << "compass: stopped serving\n";
         return exit_success;

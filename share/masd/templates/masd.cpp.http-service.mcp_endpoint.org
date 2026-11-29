@@ -1,0 +1,146 @@
+:PROPERTIES:
+:ID: 64DEF6FB-F5D1-420F-BBAA-4630022E5787
+:END:
+#+title: masd.cpp.http-service.mcp_endpoint
+#+description: endpoint and register_routes: MCP's Streamable HTTP transport at /mcp. Output projects/{component_dir}/include/{component_dir}/mcp/endpoint.hpp.
+#+type: archetype
+#+output: projects/{component_dir}/include/{component_dir}/mcp/endpoint.hpp
+#+facet: masd.cpp.http-service
+#+level: cross
+#+filetags: :codegen:templates:literate:archetype:masd:mcp:
+#+created: 2026-11-28
+#+updated: 2026-11-29
+
+This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
+one file of compass's MCP transport, rendered into the component that switches
+the facet on.
+
+* Origin
+
+Written by compass, not copied: ORE Studio's transport is not on main. It
+follows the behaviour table of the alignment design and the structure, names
+and messages of ORE Studio's uncommitted transport, read on 2026-11-28, so a
+later diff against ORE Studio's merged files is small. Its counterpart is
+ORE Studio's
+=projects/ores.http/api/include/ores.http.api/mcp/endpoint.hpp=.
+
+No logger and no export macro. register_routes takes the router and no
+OpenAPI registry, which compass does not serve.
+
+* Context
+
+The context is the library's values and =masd_component=:
+=component_namespace=, =component_root=, the directory the component's
+headers are included from, =guard_prefix=, and =wire_namespace= and
+=wire_root=, the JSON codec runtime's namespace and include directory. The
+template switches the delimiters to =<% %>=, because the C++ it holds has
+braces of its own.
+
+* Template
+
+The template source. compass's =tangle= codec writes it to
+=masd_cpp_http_service_mcp_endpoint.hpp.mustache= beside this page.
+
+#+begin_src mustache :tangle masd_cpp_http_service_mcp_endpoint.hpp.mustache
+{{! GENERATED FILE — tangled from share/masd/templates/masd.cpp.http-service.mcp_endpoint.org. Edit the org source. }}
+{{=<% %>=}}
+<%& cpp_license%>
+<%#masd_component%>
+#ifndef <%guard_prefix%>MCP_ENDPOINT_HPP
+#define <%guard_prefix%>MCP_ENDPOINT_HPP
+
+#include "<%component_root%>/domain/http_request.hpp"
+#include "<%component_root%>/domain/http_response.hpp"
+#include "<%component_root%>/mcp/session_registry.hpp"
+#include "<%component_root%>/mcp/tools.hpp"
+#include <boost/asio/awaitable.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace <%component_namespace%>::net {
+class router;
+}
+
+namespace <%component_namespace%>::mcp {
+
+/**
+ * @brief What an MCP endpoint states about itself, and whom it serves.
+ */
+struct endpoint_options final {
+    std::string server_name;
+    std::string server_version;
+    std::string instructions;
+    /**
+     * @brief Whether the service answers local callers, with no gateway.
+     *
+     * Only then does a tool call that names no Compass-Actor take the actor
+     * mcp: and the client's name; behind a gateway the gateway names it.
+     */
+    bool local = false;
+};
+
+/**
+ * @brief MCP's Streamable HTTP transport, served at one path.
+ *
+ * POST carries one JSON-RPC 2.0 message and is answered with JSON. GET is
+ * answered with 405, because the server sends nothing unasked. DELETE ends a
+ * session. The methods served are initialize, notifications/initialized, ping,
+ * tools/list and tools/call; every other method is answered as not found.
+ * The server admits a request before the endpoint sees it, so the caller its
+ * headers name is the session's owner, and a page of another site is refused
+ * by the rule every route shares. A tool call takes the caller from the
+ * headers and, locally, when they name no agent, the actor mcp: and the
+ * client's name from initialize.
+ */
+class endpoint final {
+public:
+    /// The latest protocol revision served, answered to a client that asks
+    /// for one this endpoint does not serve.
+    static constexpr std::string_view latest_version = "2025-11-25";
+
+    endpoint(std::shared_ptr<const tool_provider> tools,
+             endpoint_options options,
+             std::shared_ptr<session_registry> sessions = std::make_shared<session_registry>());
+
+    [[nodiscard]] boost::asio::awaitable<domain::http_response>
+    post(const domain::http_request& req) const;
+
+    [[nodiscard]] domain::http_response get(const domain::http_request& req) const;
+
+    [[nodiscard]] domain::http_response remove(const domain::http_request& req) const;
+
+    /**
+     * @brief Whether a protocol revision is one this endpoint serves.
+     */
+    [[nodiscard]] static bool serves_version(std::string_view version);
+
+private:
+    [[nodiscard]] std::optional<domain::http_response>
+    refusal(const domain::http_request& req) const;
+
+    std::shared_ptr<const tool_provider> tools_;
+    endpoint_options options_;
+    std::shared_ptr<session_registry> sessions_;
+};
+
+/**
+ * @brief Serves an endpoint at /mcp.
+ *
+ * The routes are MCP's transport: they change nothing themselves, and each
+ * call they carry reaches its own route's handler, so they declare no tool
+ * and write nothing.
+ */
+void register_routes(const std::shared_ptr<const endpoint>& served, net::router& router);
+
+}
+
+#endif
+<%/masd_component%>
+#+end_src
+
+* See also
+
+- Parent facet: [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]]

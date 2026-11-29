@@ -1,0 +1,72 @@
+{{! GENERATED FILE — tangled from share/masd/templates/masd.cpp.http-service.mcp_route_tools_impl.org. Edit the org source. }}
+{{=<% %>=}}
+<%& cpp_license%>
+<%#masd_component%>
+#include "<%component_root%>/mcp/route_tools.hpp"
+
+#include "<%component_root%>/domain/refusal.hpp"
+#include "<%component_root%>/net/answer.hpp"
+#include <algorithm>
+#include <exception>
+#include <iostream>
+
+namespace <%component_namespace%>::mcp {
+
+namespace {
+
+tool_result refused(domain::http_status status, const std::string& code,
+                    const std::string& message) {
+    return {.text = domain::http_response::api_error(status, code, message).body,
+            .is_error = true,
+            .structured = true};
+}
+
+}
+
+route_tools::route_tools(const net::router& r) : router_(r) {}
+
+std::vector<tool> route_tools::list(const domain::http_request&) const {
+    std::vector<tool> out;
+    for (const auto& route : router_.routes()) {
+        if (!route.tool_call)
+            continue;
+        const auto& c = route.catalogue;
+        out.push_back({.name = c.tool,
+                       .title = c.summary,
+                       .description = c.description,
+                       .input_schema = route.input_schema,
+                       .read_only = !c.writes,
+                       .destructive = c.writes && c.destructive,
+                       .idempotent = !c.writes || c.idempotent});
+    }
+    return out;
+}
+
+boost::asio::awaitable<std::optional<tool_result>>
+route_tools::call(const domain::http_request& caller,
+                  std::string name,
+                  <%wire_namespace%>::json_value arguments) const {
+    const auto& routes = router_.routes();
+    const auto found = std::ranges::find_if(routes, [&](const domain::route& r) {
+        return r.tool_call && r.catalogue.tool == name;
+    });
+    if (found == routes.end())
+        co_return std::nullopt;
+    tool_result out;
+    try {
+        const auto c = net::caller_of(caller, found->caller);
+        out = {.text = found->tool_call(c, arguments.exists() ? arguments.write() : "{}"),
+               .structured = true};
+    } catch (const domain::refusal& r) {
+        out = refused(r.status(), r.code(), r.what());
+    } catch (const std::exception& e) {
+        std::cerr << ("compass serve: " + found->catalogue.tool + " failed: " + e.what() + "\n")
+                  << std::flush;
+        out = refused(domain::http_status::internal_server_error, "internal",
+                      "The service could not answer.");
+    }
+    co_return out;
+}
+
+}
+<%/masd_component%>

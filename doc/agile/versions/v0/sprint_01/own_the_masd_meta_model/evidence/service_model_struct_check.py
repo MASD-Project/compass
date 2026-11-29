@@ -41,6 +41,9 @@ NEW = {
     "step_result_request", "finish_run_request", "finish_run_response",
     "attach_request", "attach_response", "add_note_request",
     "address_note_request",
+    # get_catalogue's tool reads its arguments as this message; compass.db
+    # has no catalogue.
+    "catalogue_request",
 }
 
 UNMODELLED = {

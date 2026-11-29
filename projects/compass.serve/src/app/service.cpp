@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -33,6 +34,8 @@
 #include "compass.ingest/org/parser.hpp"
 #include "compass.org/types/tables.hpp"
 #include "compass.serve/domain/refusal.hpp"
+#include "compass.serve/mcp/endpoint.hpp"
+#include "compass.serve/mcp/route_tools.hpp"
 #include "compass.serve/net/answer.hpp"
 #include "compass.serve/ops/views.hpp"
 #include "compass.serve/query/convert.hpp"
@@ -374,6 +377,14 @@ void service::add_read_routes(net::router& r) {
                                       "shape of ORE Studio's route_catalogue.")
                          .catalogue("get_catalogue", "documents", "service", false)
                          .caller(domain::caller_need::view)
+                         .input<m::catalogue_request>()
+                         .tool_call([&r](const domain::caller& c, std::string_view arguments) {
+                             return net::call_tool<m::catalogue_request>(
+                                 c, arguments, [&](const domain::caller&,
+                                                   const m::catalogue_request&) {
+                                     return domain::http_response::json(catalogue_json(r));
+                                 });
+                         })
                          .handler([&r](const domain::http_request& req) {
                              return net::ready(net::answer(
                                  req, domain::caller_need::view,
@@ -383,6 +394,16 @@ void service::add_read_routes(net::router& r) {
                          })
                          .build();
     r.add_route(catalogue);
+}
+
+void service::add_mcp_routes(net::router& r) const {
+    auto tools = std::make_shared<const mcp::route_tools>(r);
+    auto served = std::make_shared<const mcp::endpoint>(
+        std::move(tools), mcp::endpoint_options{.server_name = "compass serve",
+                                                .server_version = settings_.version,
+                                                .instructions = {},
+                                                .local = settings_.gateway_secret.empty()});
+    mcp::register_routes(served, r);
 }
 
 void service::add_write_routes(net::router& r) {
@@ -462,6 +483,9 @@ std::string catalogue_json(const net::router& r) {
         item.set("area", c.area);
         item.set("entity", c.entity);
         item.set("writes", c.writes);
+        item.set("destructive", c.destructive);
+        item.set("idempotent", c.idempotent);
+        item.set("transport", c.transport);
         item.set("takes_no_body", c.takes_no_body);
         item.set("summary", c.summary);
         item.set("description", c.description);

@@ -57,6 +57,13 @@ query_parameters(std::string_view target);
 [[nodiscard]] bool is_text(std::string_view text);
 
 /**
+ * @brief Whether every string of @p json, JSON text, is text by is_text():
+ * the bytes are, and no string escapes a NUL. The HTTP body and the MCP
+ * arguments both pass through it, so the two doors refuse the same values.
+ */
+[[nodiscard]] bool is_json_text(std::string_view json);
+
+/**
  * @brief Refuses, as 415 unsupported_media_type, a request that carries a
  * body or a Content-Type and whose media type is not application/json.
  *
@@ -146,6 +153,8 @@ public:
     template <typename T>
     void body(T& into) const {
         require_json(request_);
+        if (!is_json_text(request_.body))
+            throw domain::refusal::invalid("The body is not UTF-8 text.");
         try {
             into = compass::db::codec::wire_traits<T>::read_body_json(
                 request_.body.empty() ? std::string_view("{}")

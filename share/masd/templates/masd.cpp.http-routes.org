@@ -10,7 +10,7 @@
 #+facet_group: masd.cpp
 #+filetags: :codegen:physical-space:cpp:http:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-28
 
 This page is the node for the =masd.cpp.http-routes= facet of the MASD
 library. Its archetypes are
@@ -31,6 +31,7 @@ gates check it as ORE Studio's check its own routes:
 | =:http_method:=, =:http_path:= | =get=, =post=, =put=, =patch= or =delete_= with the path |
 | =:summary:=, the request's prose | =summary=, =description= |
 | =:tool:=, =:area:=, =:entity:=, =:writes:= | =catalogue= |
+| =:destructive:=, =:idempotent:= on a write | =destructive=, =idempotent= |
 | =:caller:= | =caller(caller_need::view)= or =caller(caller_need::subject)= |
 | each query field, a message-typed one spread a member a parameter | =query_param= with its OpenAPI type, whether it is required and its prose |
 | no =body= field on a route that is not a =GET= | =no_body= |
@@ -38,6 +39,7 @@ gates check it as ORE Studio's check its own routes:
 | =:max_body_size:= | =max_body= |
 | the request | =input<T>()=, the tool's input schema |
 | =:response:= | =response<T>()= |
+| the handler, as MCP reaches it | =tool_call=, which reads the request from the MCP arguments by the request's reader |
 
 The binding follows the service's rules, stated once in the component's
 runtime (=net/binding.hpp=): a path field from its placeholder, a query

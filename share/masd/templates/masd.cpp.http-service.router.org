@@ -30,6 +30,13 @@ called. The logger is left out: compass has none. rate_limit() and sink()
 are left out with the route's rate_policy and sink: the gateway limits, and
 compass.serve's server reads every body into a string.
 
+transport() is taken from ORE Studio's work in progress on its MCP
+transport, not yet on main. destructive(), idempotent() and tool_call() are
+compass's own: MCP's hints of a write, and how =tools/call= reaches the
+route's handler. uncatalogued() also refuses a route that is neither a
+transport nor a tool MCP can call, so every route the router serves is in
+=tools/list=.
+
 * Context
 
 The context is the library's values and =masd_component=:
@@ -147,6 +154,29 @@ public:
     route_builder& place(domain::route_catalogue placed);
 
     /**
+     * @brief States that the route is a transport that carries calls to other
+     * routes, so it does not write whatever its method.
+     */
+    route_builder& transport();
+
+    /**
+     * @brief States that the route's write may replace or remove what an
+     * earlier call wrote.
+     */
+    route_builder& destructive();
+
+    /**
+     * @brief States that repeating the route's write with the same arguments
+     * changes nothing more.
+     */
+    route_builder& idempotent();
+
+    /**
+     * @brief States how MCP's tools/call reaches the route's tool.
+     */
+    route_builder& tool_call(domain::tool_handler h);
+
+    /**
      * @brief States the type of everything the route's tool takes, path, query
      * and body alike, whose JSON Schema is the tool's input schema.
      */
@@ -254,6 +284,7 @@ private:
     domain::caller_need caller_ = domain::caller_need::view;
     bool caller_declared_ = false;
     std::string input_schema_;
+    domain::tool_handler tool_call_;
     domain::route_catalogue catalogue_;
     std::vector<domain::query_param> query_params_;
     std::uint64_t max_body_size_ = 0;
@@ -331,12 +362,13 @@ public:
      * - Its area is not a published area.
      * - It shares its tool with another route.
      * - Its method changes something, it declares that it does not write, and
-     *   it is not a bulk get or an operation named for reading. This keeps
-     *   every write inside the six-eyes hold.
+     *   it is not a bulk get, an operation named for reading or a transport.
+     *   This keeps every write inside the six-eyes hold.
      * - Its method can carry a body (POST, PUT, PATCH or DELETE), and it
      *   declares no typed body and no empty body. This makes every tool state
      *   its input.
      * - It declares an empty body together with a typed body.
+     * - It is not a transport, and it answers no tool call.
      */
     [[nodiscard]] std::vector<std::string> uncatalogued() const;
 

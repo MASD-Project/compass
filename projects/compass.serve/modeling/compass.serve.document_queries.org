@@ -770,6 +770,13 @@ The path prefix's version, =v1=.
 
 compass's version, as =compass --version= prints it.
 
+** catalogue_request
+
+What =get_catalogue= takes: nothing. It states no route, because
+=GET /v1/catalogue= is declared beside the generated routes, but its tool
+reads its arguments as this message, so an argument is refused as any
+other tool refuses one and its input schema is this message's.
+
 ** sync_request
 :PROPERTIES:
 :tool:        sync_environment
@@ -871,9 +878,11 @@ The files that could not be read.
 - =document_filter= binds from the query string by the overview's rules: one
   parameter per member, a vector as a repeated parameter, and =keyword= and
   =property= split at the first colon.
-- =GET /v1/catalogue= (=get_catalogue=) is not modelled here. Its answer is
-  the copied =route_catalogue= of every route, which the copied route family
-  writes with its own codec.
+- =GET /v1/catalogue= (=get_catalogue=) is not modelled here as a route. Its
+  answer is the copied =route_catalogue= of every route, which the copied
+  route family writes with its own codec. Its input, =catalogue_request=, is
+  modelled, so its MCP tool reads and describes its arguments as every other
+  tool does.
 
 * See also
 
