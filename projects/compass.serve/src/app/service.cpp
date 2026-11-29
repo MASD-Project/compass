@@ -216,9 +216,11 @@ void connection_pool::discard_idle() {
     idle_.clear();
 }
 
-service::service(types::settings s, connection_pool& pool)
+service::service(types::settings s, connection_pool& pool,
+                 std::optional<environment_sync> sync)
     : settings_(std::move(s))
-    , pool_(pool) {
+    , pool_(pool)
+    , sync_(std::move(sync)) {
     auto views = ops::compile_views(settings_.views);
     if (!views)
         throw std::runtime_error(views.error());
@@ -452,6 +454,25 @@ void service::add_write_routes(net::router& r) {
                 query::address_note(conn, view_of(c), c, q);
             });
         });
+    });
+    routes::add_sync_environment(r, [this](const domain::caller& c, const m::sync_request& q) {
+        static_cast<void>(view_of(c));
+        if (!sync_)
+            throw refusal(http_status::conflict, "conflict",
+                          "This service serves from no checkout, so it syncs no environment; "
+                          "run compass sync in the worktree of " + q.environment + ".");
+        if (q.environment != sync_->environment)
+            throw refusal(http_status::conflict, "conflict",
+                          "This service syncs only " + sync_->environment +
+                              ", the environment of the checkout it serves from; run "
+                              "compass sync in the worktree of " + q.environment + ".");
+        auto out = sync_->run();
+        refusing([&] {
+            pool_.write([&](db::io::connection& conn) {
+                query::record_sync(conn, c, out.environment);
+            });
+        });
+        return out;
     });
 }
 

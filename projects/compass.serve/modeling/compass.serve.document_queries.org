@@ -792,7 +792,10 @@ other tool refuses one and its input schema is this message's.
 :END:
 
 Brings an environment's documents in the database up to date with its files,
-so the next read sees an edit made since the last sync.
+so the next read sees an edit made since the last sync. It runs the sync
+compass sync runs in the checkout the service serves from, and syncs only
+that checkout's environment: any other is refused as a conflict, since its
+files are in its own worktree.
 
 *** environment
 :PROPERTIES:
@@ -800,7 +803,7 @@ so the next read sees an edit made since the last sync.
 :http_in:  path
 :END:
 
-The environment to sync: a worktree the service can read.
+The environment to sync: the one of the checkout the service serves from.
 
 ** sync_response
 
@@ -864,13 +867,16 @@ The files that could not be read.
   generated ones live, apart from those.
   The others are new: =document_summary=, =list_documents_*=,
   =get_document_*=, =backlink=, =backlinks_*=, =list_environments_*=,
-  =version_*= and =sync_*=. No query function answers them yet.
+  =version_*= and =sync_*=.
 - =view_filter= and =ranking= of =types/search.hpp= are not messages: the
   view comes from the gateway's =Compass-View= header, and the ranking is
   the server's configuration.
 - =sync_request= is not =compass::cli::app::sync_request=, which carries a
   checkout path, a commit and a thread count and never crosses the wire. The
-  tool takes an environment; the service finds its checkout. The design
+  tool takes an environment; the service syncs it from its own checkout,
+  through =compass::serve::app::environment_sync=, which =compass serve=
+  builds from the sync =compass sync= runs, since =compass.serve= does not
+  depend on =compass.cli=. The design
   makes sync an MCP tool only; it has a route, =POST /v1/{environment}/sync=,
   because in ORE Studio a tool is a route's catalogue name.
 - =facets_request.q= is a plain =std::string= with no default, so the struct

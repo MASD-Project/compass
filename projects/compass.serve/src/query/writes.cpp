@@ -123,11 +123,12 @@ void record(io::connection& c, const domain::caller& who, db::types::action_row 
     if (a.attachment)
         attachment = store::ops::to_hex(*a.attachment);
     c.exec(R"sql(
-INSERT INTO activity.action (operation, subject, actor, run, note, step_ord, attachment)
-VALUES ($1, $2, $3, $4::bigint, $5::bigint, $6::integer, decode($7, 'hex'))
+INSERT INTO activity.action (operation, subject, actor, run, note, step_ord, attachment,
+                             environment)
+VALUES ($1, $2, $3, $4::bigint, $5::bigint, $6::integer, decode($7, 'hex'), $8)
 )sql",
            {std::string(db::types::to_string(a.operation)), a.subject, a.actor, number(a.run),
-            number(a.note), number(a.step_ord), attachment});
+            number(a.note), number(a.step_ord), attachment, a.environment});
 }
 
 db::types::action_row action(action_operation op) {
@@ -513,6 +514,15 @@ RETURNING to_char(finished_at AT TIME ZONE 'UTC', )sql") +
     record(c, who, std::move(a));
     tx.commit();
     return out;
+}
+
+void record_sync(io::connection& c, const domain::caller& who, const std::string& environment) {
+    require_subject(who);
+    io::transaction tx(c);
+    auto a = action(action_operation::sync_environment);
+    a.environment = environment;
+    record(c, who, std::move(a));
+    tx.commit();
 }
 
 }

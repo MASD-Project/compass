@@ -20,10 +20,23 @@
 #ifndef COMPASS_CLI_APP_SERVE_HPP
 #define COMPASS_CLI_APP_SERVE_HPP
 
+#include <filesystem>
 #include <ostream>
+#include "compass.cli/config/local_settings.hpp"
 #include "compass.cli/types/options.hpp"
+#include "compass.serve/app/service.hpp"
 
 namespace compass::cli::app {
+
+/**
+ * @brief The sync compass serve offers on demand: the one compass sync runs
+ * in the worktree @p checkout, of the environment its local settings @p s
+ * name, into the database they name, with @p threads threads. Each run
+ * connects anew, as compass sync does.
+ */
+[[nodiscard]] serve::app::environment_sync environment_sync_of(
+    const std::filesystem::path& checkout, const config::local_settings& s,
+    unsigned threads);
 
 /**
  * @brief compass serve: answers the service's read routes over HTTP from

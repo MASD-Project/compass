@@ -39,6 +39,7 @@
 #include "compass.db/io/corpus.hpp"
 #include "compass.db/io/schema.hpp"
 #include "compass.db/ops/extract.hpp"
+#include "compass.db/query/scope.hpp"
 #include "compass.db/query/testing.hpp"
 #include "compass.ingest/org/parser.hpp"
 #include "compass.serve/app/service.hpp"
@@ -156,15 +157,36 @@ struct note_body final {
     std::string text = "The widget squeaks.";
 };
 
-/// A router answering every route from a fresh database.
+/**
+ * @brief A router answering every route from a fresh database, as a service
+ * that serves from the checkout of main, unless @p checkout is false.
+ */
 struct campaign final {
-    campaign()
+    explicit campaign(bool checkout = true)
         : conninfo(fresh())
         , c(conninfo)
         , pool(conninfo)
-        , s(settings(), pool) {
+        , s(settings(), pool, checkout ? std::optional(sync_of_main()) : std::nullopt) {
         s.add_read_routes(router);
         s.add_write_routes(router);
+    }
+
+    /**
+     * @brief The sync of main the checkout would run: it places main again,
+     * with SC-1's last step reworded, on a connection of its own, and counts
+     * itself in syncs.
+     */
+    app::environment_sync sync_of_main() {
+        return {"main", [this] {
+                    ++syncs;
+                    db::io::connection own(conninfo);
+                    place(own, "main", "Shut the widget.");
+                    messages::sync_response out;
+                    out.environment = "main";
+                    out.placed = 10;
+                    out.synced_at = db::query::find_environment(own, "main").synced_at;
+                    return out;
+                }};
     }
 
     static types::settings settings() {
@@ -337,6 +359,7 @@ struct campaign final {
     app::connection_pool pool;
     app::service s;
     net::router router;
+    int syncs = 0;
 };
 
 /// The status and code of a refused write.
@@ -349,7 +372,8 @@ std::string refusal_of(const domain::http_response& r) {
 
 const std::string actions = "SELECT string_agg(concat_ws(' ', operation, subject, "
                             "coalesce(actor, '-'), run, note, step_ord, "
-                            "left(encode(attachment, 'hex'), 8)), ' | ' ORDER BY id) "
+                            "left(encode(attachment, 'hex'), 8), environment), ' | ' "
+                            "ORDER BY id) "
                             "FROM activity.action";
 
 }
@@ -680,7 +704,97 @@ TEST_CASE("the router's start-up gates accept every write route", "[serve][write
     CHECK(w.router.uncatalogued().empty());
     const auto catalogue = app::catalogue_json(w.router);
     for (const auto* tool : {"start_run", "record_step_result", "finish_run",
-                             "attach_screenshot", "add_note", "address_note"})
+                             "attach_screenshot", "add_note", "address_note",
+                             "sync_environment"})
         CHECK_THAT(catalogue, ContainsSubstring(std::string("\"tool\":\"") + tool + "\""));
-    CHECK(w.router.routes().size() == 18);
+    CHECK(w.router.routes().size() == 19);
+}
+
+TEST_CASE("a sync of the served environment syncs it, so the next read sees it, and "
+          "records who asked", "[serve][writes][sync]") {
+    campaign w;
+    const who agent{"team", "ana", "mcp:claude-code"};
+
+    const auto synced = w.ok<messages::sync_response>(
+        w.call(http_method::post, "/v1/main/sync", "", agent));
+
+    CHECK(w.syncs == 1);
+    CHECK(synced.environment == "main");
+    CHECK(synced.placed == 10);
+    CHECK_FALSE(synced.synced_at.empty());
+    CHECK(w.scalar(actions) == "sync_environment ana mcp:claude-code main");
+    CHECK(w.start("SC-1").steps[2].body == "- Shut the widget.");
+}
+
+TEST_CASE("a sync of another environment, of none from a service with no checkout, or "
+          "with no subject is refused before it syncs", "[serve][writes][sync]") {
+    campaign w;
+    const auto other = w.call(http_method::post, "/v1/feature_x/sync");
+    CHECK(refusal_of(other) == "409 conflict");
+    CHECK_THAT(other.body, ContainsSubstring("syncs only main, the environment of the "
+                                             "checkout it serves from"));
+    CHECK(refusal_of(w.call(http_method::post, "/v1/main/sync", "",
+                            {"team", "", std::nullopt})) == "401 no_subject");
+    CHECK(w.syncs == 0);
+    CHECK(w.scalar("SELECT count(*) FROM activity.action") == "0");
+
+    campaign unserved(false);
+    const auto none = unserved.call(http_method::post, "/v1/main/sync");
+    CHECK(refusal_of(none) == "409 conflict");
+    CHECK_THAT(none.body, ContainsSubstring("serves from no checkout"));
+    CHECK(unserved.scalar("SELECT count(*) FROM activity.action") == "0");
+}
+
+TEST_CASE("sync_environment is the nineteenth MCP tool, and a call of it syncs and "
+          "records the session's agent", "[serve][writes][sync][mcp]") {
+    campaign w;
+    w.s.add_mcp_routes(w.router);
+    const who local{"team", "ana", std::nullopt};
+    const auto post = [&](const std::string& body, const std::string& session) {
+        auto req = campaign::request(http_method::post, "/mcp", body, local);
+        if (!session.empty())
+            req.headers["mcp-session-id"] = session;
+        REQUIRE_FALSE(w.s.admit(req));
+        return w.answer(std::move(req));
+    };
+    const auto opened = post(R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{)"
+                             R"("protocolVersion":"2025-11-25","capabilities":{},)"
+                             R"("clientInfo":{"name":"probe","version":"1"}}})",
+                             "");
+    REQUIRE(opened.status == http_status::ok);
+    const auto session = opened.headers.at("Mcp-Session-Id");
+
+    const auto listed =
+        json_document::parse(post(R"({"jsonrpc":"2.0","id":2,"method":"tools/list"})", session).body);
+    REQUIRE(listed);
+    const auto tools = listed->root().member("result").member("tools").elements();
+    CHECK(tools.size() == 19);
+    const auto sync = std::ranges::find_if(tools, [](const auto& t) {
+        return t.member("name").text_or() == "sync_environment";
+    });
+    REQUIRE(sync != tools.end());
+    CHECK(sync->member("annotations").member("readOnlyHint").flag() == false);
+    CHECK(sync->member("annotations").member("idempotentHint").flag() == true);
+
+    const auto call = [&](std::string_view environment) {
+        auto r = json_document::parse(
+            post(R"({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{)"
+                 R"("name":"sync_environment","arguments":{"environment":")" +
+                     std::string(environment) + R"("}}})",
+                 session).body);
+        REQUIRE(r);
+        return std::move(*r);
+    };
+    const auto refused = call("feature_x");
+    CHECK(refused.root().member("result").member("isError").flag() == true);
+    CHECK(refused.root().member("result").member("structuredContent").member("code").text_or() ==
+          "conflict");
+    CHECK(w.syncs == 0);
+
+    const auto synced = call("main");
+    const auto result = synced.root().member("result");
+    CHECK(result.member("isError").flag() == false);
+    CHECK(result.member("structuredContent").member("environment").text_or() == "main");
+    CHECK(w.syncs == 1);
+    CHECK(w.scalar(actions) == "sync_environment ana mcp:probe main");
 }
