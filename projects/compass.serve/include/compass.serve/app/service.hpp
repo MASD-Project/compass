@@ -38,10 +38,13 @@ namespace compass::serve::app {
 
 /**
  * @brief Connections to one database, each lent to one request at a time
- * and kept for the next.
+ * and kept for the next unless it broke. Each new connection runs its
+ * statements under a statement_timeout of statement_timeout_ms.
  */
 class connection_pool final {
 public:
+    static constexpr int statement_timeout_ms = 15000;
+
     explicit connection_pool(std::string conninfo);
 
     /// A connection lent until the lease ends.
@@ -66,7 +69,32 @@ public:
      */
     [[nodiscard]] lease acquire();
 
+    /**
+     * @brief Runs @p r on a connection. When the connection turns out
+     * broken, as after the database restarts, drops every idle connection
+     * and runs @p r once more on a new one. For reads only: a write that
+     * failed so may have landed.
+     * @throws db::io::error when the second run fails too.
+     */
+    template <typename Read>
+    auto read(Read&& r) {
+        {
+            const auto l = acquire();
+            try {
+                return r(*l);
+            } catch (const db::io::error&) {
+                if (!(*l).broken())
+                    throw;
+            }
+        }
+        discard_idle();
+        const auto l = acquire();
+        return r(*l);
+    }
+
 private:
+    void discard_idle();
+
     std::string conninfo_;
     std::mutex mutex_;
     std::vector<std::unique_ptr<db::io::connection>> idle_;

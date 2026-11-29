@@ -201,17 +201,6 @@ route_builder& route_builder::max_body(std::uint64_t bytes) {
     return *this;
 }
 
-route_builder& route_builder::rate_limit(std::string_view policy) {
-    rate_policy_ = std::string(policy);
-    return *this;
-}
-
-route_builder& route_builder::sink(
-    std::function<std::unique_ptr<domain::body_sink>(const domain::http_request&)> factory) {
-    sink_ = std::move(factory);
-    return *this;
-}
-
 route_builder& route_builder::summary(std::string s) {
     catalogue_.summary = std::move(s);
     return *this;
@@ -277,9 +266,7 @@ domain::route route_builder::build() const {
     r.tool_call = tool_call_;
     r.catalogue = catalogue_;
     r.query_params = query_params_;
-    r.sink = sink_;
     r.max_body_size = max_body_size_;
-    r.rate_policy = rate_policy_;
     r.body_schema = body_schema_;
     r.success_response_schema = success_response_schema_;
     return r;
@@ -329,10 +316,10 @@ router::match(domain::http_method method,
 
 
     /*
-     * A path two patterns match goes to the more specific one, as the BFF's
-     * framework sent it: a literal segment beats a parameter at the first place
-     * they differ, so /parties/children never reaches /parties/{id}. Order of
-     * registration decides only between patterns of equal standing.
+     * A path two patterns match goes to the more specific one: a literal
+     * segment beats a parameter at the first place they differ, so
+     * /v1/catalogue never reaches /v1/{environment}. Order of registration
+     * decides only between patterns of equal standing.
      */
     const domain::route* best = nullptr;
     const std::vector<int>* best_rank = nullptr;
@@ -382,9 +369,9 @@ std::vector<std::string> router::uncatalogued() const {
                                   route.method == domain::http_method::put ||
                                   route.method == domain::http_method::patch ||
                                   route.method == domain::http_method::delete_;
-        if (carries_body && !route.body_schema && !route.sink && !route.catalogue.takes_no_body)
+        if (carries_body && !route.body_schema && !route.catalogue.takes_no_body)
             out.push_back(name + " declares neither its typed body nor that it takes none");
-        if (route.catalogue.takes_no_body && (route.body_schema || route.sink))
+        if (route.catalogue.takes_no_body && route.body_schema)
             out.push_back(name + " declares that it takes no body, and also a body");
         if (changes && !route.catalogue.writes && !route.catalogue.transport &&
             !domain::may_declare_read(route.catalogue))

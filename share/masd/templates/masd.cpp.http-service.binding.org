@@ -74,6 +74,12 @@ namespace <%component_namespace%>::net {
 [[nodiscard]] std::vector<std::pair<std::string, std::string>>
 query_parameters(std::string_view target);
 
+/**
+ * @brief Whether @p text is UTF-8 that PostgreSQL's text holds: well formed,
+ * no surrogate or overlong form, and no NUL.
+ */
+[[nodiscard]] bool is_text(std::string_view text);
+
 namespace binding_detail {
 
 template <typename T>
@@ -169,6 +175,9 @@ private:
 
     template <typename T>
     static T convert(std::string_view name, const std::string& text) {
+        if (!is_text(text))
+            throw domain::refusal::invalid("The parameter " + std::string(name) +
+                " is not UTF-8 text.");
         if constexpr (std::is_same_v<T, std::string>) {
             return text;
         } else if constexpr (std::is_same_v<T, bool>) {

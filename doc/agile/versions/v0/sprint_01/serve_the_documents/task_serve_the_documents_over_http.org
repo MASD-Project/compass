@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -37,7 +37,7 @@ and every write records its subject and actor in =activity.action=. See
 | Now          | The read half is in review: =compass serve=, the twelve read routes, views compiled to SQL, the gateway's secret and the local caller. |
 | Waiting on   | Review of the read half.               |
 | Next         | The writes: the campaign write handlers, the caller headers on writes and =activity.action=. |
-| Last touched | 2026-11-28                             |
+| Last touched | 2026-11-29                             |
 
 * Acceptance
 
@@ -78,12 +78,36 @@ records the reads.
    database, gateway secret and an address of its own from the local
    settings, =#+database:=, =#+serve_secret:= and =#+serve_listen:=. With no
    secret there is no gateway, and a request that names no view reads as
-   the git user through =team=. SIGINT or SIGTERM stops accepting, lets the
-   open connections finish for up to five seconds and exits 0.
-4. *Tests on a real database.* The serve suite answers every query of
+   the git user through =team=. So with no secret =compass serve= refuses to
+   start on an address that is not loopback, or when =* Views= declares no
+   =team=, and answers only a =Host= of =localhost= or a loopback address,
+   which stops a web page reaching it by DNS rebinding. The secret is
+   compared in constant time. The command refuses to start when the
+   router's start-up gates refuse a route. SIGINT or SIGTERM stops
+   accepting, answers the requests in flight with =Connection: close=, lets
+   the open connections finish for up to five seconds and exits 0.
+4. *The server's limits.* The server reads a request's header and admits it
+   before it looks up the route or reads the body, so a caller without the
+   secret learns no route and sends no body. It refuses a repeated =Host= or
+   =Compass-= header with 400. It reads the body up to the route's
+   =:max_body_size:=, else 1 MiB, and answers 413 to a longer one, stated or
+   chunked. Four threads read and write the connections; the handlers run
+   on eight workers, so a slow statement holds no connection's thread and
+   at most eight statements, and eight pooled connections, are in use at
+   once. A pooled connection runs under a 15 s =statement_timeout=, a
+   broken one is dropped and the read retried once on a new connection, so
+   the service recovers when the database restarts. Above 256 open
+   connections a new one is closed unanswered, and a failed accept waits
+   100 ms before the next. Every 5xx is written to standard error, with
+   what failed and the route's tool. A =limit= is at most 100, and a
+   parameter that is not UTF-8 text is refused with 400.
+5. *Tests on a real database.* The serve suite answers every query of
    =reads.cpp= through the router against the throwaway =initdb= cluster.
    The cluster's socket moves under =/tmp= when =TMPDIR= is too long for a
-   socket path, and is named by port 54329, never 5432.
+   socket path, and is named by port 54329, never 5432. Its directory is
+   mode 0700 and the socket 0700, because the superuser is trusted on it;
+   a test runs the fallback. The server's own suite drives =http_server=
+   over loopback sockets.
 
 * Measurements
 
@@ -97,27 +121,72 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Read routes =compass serve= answers on ORE Studio's main | 12 of 12 answer 200, among them =/v1/catalogue= | =evidence/serve_reads_ore_studio.sh=, output in =evidence/serve_reads_ore_studio.txt= | =9ef83a75= |
-| Refusals | no secret 403; no view 401; an unserved view 401; an unknown environment 404; an unknown parameter 400; a run and a campaign outside the public view 404 | the same | =9ef83a75= |
-| Array query parameters in the catalogue | 11 across =search_documents=, =list_facets= and =list_documents=, each with string items | the same | =9ef83a75= |
-| =search_documents= latency, 200 calls, analysed database | p50 7.3 ms, p95 11.7 ms for "trade lifecycle"; p50 60.8 ms, p95 73.9 ms for "sprint" | the same | =9ef83a75= |
-| =get_document= latency, 200 calls, analysed database | p50 1.8 ms org, 1.9 ms HTML; p95 5.2 and 5.8 ms | the same | =9ef83a75= |
-| =get_document= latency, as a fresh sync leaves the database | p50 37.1 ms org, 22.1 ms HTML | the same | =9ef83a75= |
-| Link-target query of =read_document=, old against new | 15.1 against 3.1 ms for 1 link; 64.2 against 0.4 ms for 9; 1486 against 13.9 ms for 691; the same rows each time | =EXPLAIN ANALYZE= of both queries on the synced copy | =02e8b23b= |
+| Read routes =compass serve= answers on ORE Studio's main | 12 of 12 answer 200, among them =/v1/catalogue= | =evidence/serve_reads_ore_studio.sh= with the binary of the review fixes, output in =evidence/serve_reads_ore_studio.txt= | =5994cdfd= |
+| Refusals | no secret 403; no view 401; an unserved view 401; an unknown environment 404; an unknown parameter 400; a run and a campaign outside the public view 404 | the same | =5994cdfd= |
+| Local mode, no secret | a run read with no view 200, as through =team=; through =public= 404; with =Host: compass.example.org= 403 | the same | =5994cdfd= |
+| Array query parameters in the catalogue | 11 across =search_documents=, =list_facets= and =list_documents=, each with string items | the same | =5994cdfd= |
+| =search_documents= latency, analysed database | p50 9.4 ms (8.6 to 10.1), p95 16.3 ms for "trade lifecycle"; p50 65.9 ms (63.7 to 71.1), p95 105 ms for "sprint"; the median of five passes of 200 calls, with the range of the passes' p50 | the same | =5994cdfd= |
+| =get_document= latency, analysed database | p50 3.1 ms org (2.8 to 3.3), 3.2 ms HTML (2.7 to 3.4); p95 7.5 and 7.2 ms; =/v1/version= p50 0.9 ms | the same | =5994cdfd= |
+| =get_document= latency, as a fresh sync leaves the database, autovacuum off | p50 37.3 ms org (35.9 to 40.1), 37.1 ms HTML (36.1 to 39.9): 12 times the analysed p50 as org, 11.7 times as HTML | the same | =5994cdfd= |
+| =get_document='s statements, mean of 2000 calls | as the sync leaves the database, the link-target query 32.0 ms and the document's row 3.3 ms; after =ANALYZE=, 0.06 and 0.13 ms | =pg_stat_statements= in the same script | =5994cdfd= |
+| The first version of this evidence, 37.1 ms org against 22.1 ms HTML before =ANALYZE= | reproduces as 40.6 against 23.8 ms: autovacuum analysed =corpus.document= and =corpus.heading= 44 and 45 s after the sync, during the org calls | =evidence/serve_reads_autoanalyze.sh=, output in =evidence/serve_reads_autoanalyze.txt= | =5994cdfd= |
+| =search_documents= statement for "sprint", with and without statistics, interleaved | execution median 60.2 ms (quartiles 59.0 to 61.7) unanalysed against 68.3 ms (67.0 to 70.4) analysed; planning 2.2 against 2.9 ms; 100 runs each, alternating | =evidence/search_sprint_plans.sh=, output in =evidence/search_sprint_plans.txt= | =5994cdfd= |
+| Link-target query of =read_document=, old against new, analysed | 1662 against 23.3 ms for the 691 links of =1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E=, the product backlog's inbox; 16.1 against 0.26 ms for the 1 link of =442CB9B0-653A-4C76-8427-0D6C839B4419=; the median of five runs each, alternating; the sorted rows of the two queries do not differ | =evidence/link_targets_ore_studio.sh= over =evidence/link_targets_old.sql= and =evidence/link_targets_new.sql=, output in =evidence/link_targets_ore_studio.txt= | the queries of =02e8b23b= and its parent, synced by the binary of =5994cdfd= |
+| The same, as the sync leaves the database | 3434 against 62.1 ms for 691 links; 36.0 against 65.0 ms for 1 link, where the new query is the slower; the same rows | the same | the same |
+| SIGTERM with two keep-alive connections open | the busy one answered 200 with =Connection: close=; a new connection refused; the idle one closed 5.0 s after the signal; exit 0 at 5.0 s | =evidence/serve_reads_ore_studio.sh= | =5994cdfd= |
 | ORE Studio's generated output, main's binary against this branch's | 34524 files each, one tree hash, =diff -r= finds no file that differs | =evidence/ore_generate_unchanged.sh=, output in =evidence/ore_generate_unchanged.txt= | =9ef83a75= against =7d66278e= |
-| The full test suite | 1902 of 1902 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =9ef83a75= |
-| =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at the merge base | the command | =9ef83a75= |
+| The full test suite | 1929 of 1929 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =9fee2827= |
+| =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at the merge base | the command | =9fee2827= |
+| The review's probes, rerun over compass's own =doc/= | wildcard listen with no secret refused, exit 2; =Host: evil.example= 403; a repeated =Compass-View= 400; =limit=4294967295= 400; =q=%ff%fe= and =q=%00= 400; a 2 MiB body with =Content-Length= 413; =public= sees no environment; six reads after =pg_ctl restart= all 200; above 256 idle connections a new one is reset, and served again once they close | =evidence/serve_review_setup.sh= and =serve_review_probe.sh=, output in =evidence/serve_review_probe.txt=; =serve_review_probe2.sh= for the restart alone | =1c42fb47= |
+| The review's surviving mutations, and the new code's | 21 of 21 caught; the secret's length term and the connection cap survived the first run, and their tests were tightened until they caught them | =evidence/serve_review_mutations.py=, output in =evidence/serve_review_mutations.txt= | =1c42fb47= |
 
 * Notes
 
-- A freshly synced database has no planner statistics until autovacuum
-  analyses it, and =get_document= takes about 20 times as long until then;
-  sync runs no =ANALYZE=. A single edited file syncs often, so analysing
-  on every sync costs more than it saves; a first sync or =db init= could
-  analyse, which is the database task's to decide.
-- =search_documents= for a word as common as "sprint" takes about 60 ms on
-  ORE Studio's 11548 documents, with or without statistics; the cost is in
-  =compass.db='s search, which this task does not change.
+- The latency figures are serial: each call is one =curl= on a new TCP
+  connection, from one client, so they say nothing of concurrency or of
+  keep-alive. They were taken on 8 cores at a load average of 36 to 79
+  from other work on the machine, which each pass records, and their
+  maxima are that machine's stalls more than the service's. The corpus is
+  every =.org= file of ORE Studio's main at =7ecea308=, 11552 documents;
+  the first version of this evidence had 11548.
+- Before =ANALYZE=, =get_document= is bound by the link-target query of
+  =read_document=, 32.0 of its 37 ms. With no statistics the planner takes
+  the environment's rows of =corpus.placement= for 84, against 11552, and
+  joins =corpus.document= and =corpus.heading= by hash over sequential
+  scans instead of by their =:ID:= indexes. The database task should
+  analyse =corpus.placement=, =corpus.document= and =corpus.heading= at
+  least: with document and heading analysed by autovacuum and placement
+  not, the call still took 24 ms, against 3 ms after a full =ANALYZE=. A
+  single edited file syncs often, so analysing on every sync costs more
+  than it saves; a first sync or =db init= could analyse, which is the
+  database task's to decide.
+- The new link-target query is faster than the old one in both states for
+  the 691-link inbox, and after =ANALYZE= for one link. Before =ANALYZE=
+  it is the slower for one link, 65.0 against 36.0 ms, for the reason
+  above.
+- The first version of this evidence measured two planner states in its
+  "as the sync leaves it" block: autovacuum analysed during the org calls,
+  so HTML, measured after, read 22.1 ms against org's 37.1. With
+  autovacuum off, org and HTML take the same time in each state, as they
+  should, since HTML runs the same queries and then renders. The "about
+  20 times" of that version was the org ratio of the mixed block; both
+  formats are now about 12 times.
+- After =ANALYZE=, =get_document= takes 3.1 ms, of which about 0.9 ms is
+  the database's by =pg_stat_statements=. =/v1/version=, which reads
+  nothing, takes 0.9 ms of =curl=, connection and HTTP. The remaining
+  1.3 ms is the handler's own work and the larger response, which this run
+  does not split.
+- =search_documents= for "sprint" is slower after =ANALYZE=, and the
+  interleaved run shows that the plan, not the load, makes it so: 68.3
+  against 60.2 ms at the median. With statistics the planner joins
+  placement by 9839 probes of =placement_hash=, one per matching section,
+  instead of one hash of the environment's placements. Either way the
+  statement is bound by ranking all 9839 sections that match "sprint",
+  which the total and the order need; that is =compass.db='s search, which
+  this task does not change. The 789 ms maximum of the first version is
+  not an effect of =ANALYZE=: these runs had their largest outliers in the
+  unanalysed state, 441 ms over HTTP and 4.2 s at the statement, which are
+  the stalls above.
 - The old binary of the generated-output comparison is =origin/main= at
   =7d66278e=, built from =git archive=; its manifest names this checkout's
   commit, because the archive is not a repository.

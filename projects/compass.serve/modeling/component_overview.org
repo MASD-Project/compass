@@ -177,16 +177,16 @@ written by a refused call.
 
 | Code | HTTP | When |
 |------+------+------|
-| =invalid= | 400 | The body is not JSON, a member, argument or parameter is unknown, a required field is missing, a value is outside its =:values:=, or the query function refuses the request as invalid. |
-| =no_view= | 401 | The request has no =Compass-View=. |
+| =invalid= | 400 | The body is not JSON, a member, argument or parameter is unknown, a required field is missing, a value is outside its =:values:=, a parameter is not UTF-8 text or holds NUL, a =limit= is above 100, the request carries =Host= or a =Compass-= header more than once, or the query function refuses the request as invalid. |
+| =no_view= | 401 | The request has no =Compass-View=, or names a view the service does not serve. |
 | =no_subject= | 401 | A write has no =Compass-Subject=. |
-| =forbidden= | 403 | A gateway secret is configured and the request does not carry it. |
-| =not_found= | 404 | The document, run, campaign or note is not in the environment. |
+| =forbidden= | 403 | A gateway secret is configured and the request does not carry it, or none is and the request's =Host= is not =localhost= or a loopback address. |
+| =not_found= | 404 | The document, run, campaign or note is not in the environment, or no route answers the method and path: a known path under another method is 404 too, not 405. |
 | =unknown_environment= | 404 | The database holds no environment of that name. |
 | =unknown_sprint= | 404 | No sprint of that name, or none is =STARTED=. |
 | =conflict= | 409 | The row's state forbids the write, such as a step result on a finished run. |
 | =too_large= | 413 | The body is longer than the route's =:max_body_size:= or the server's default. |
-| =internal= | 500 | A statement failed or the server broke. The message names no internals. |
+| =internal= | 500 | A statement failed, ran past the pool's 15 s =statement_timeout=, or the server broke. The message names no internals; the server writes the failure to standard error. |
 
 Over MCP, a refused =tools/call= answers a result with =isError: true=,
 whose =structuredContent= is the =error_response= and whose one text item is

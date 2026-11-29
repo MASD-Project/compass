@@ -21,8 +21,10 @@
 
 #include <csignal>
 #include <exception>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -90,6 +92,14 @@ int run_serve(const types::invocation& i, std::ostream& out,
         serve::net::router router;
         service.add_read_routes(router);
         service.add_mcp_routes(router);
+        if (const auto refused = router.uncatalogued(); !refused.empty())
+            throw std::runtime_error("a route the catalogue cannot accept: " +
+                refused.front());
+        std::mutex log_mutex;
+        s->server.log = [&err, &log_mutex](std::string_view line) {
+            const std::lock_guard lock(log_mutex);
+            err << line << "\n" << std::flush;
+        };
         serve::app::http_server server(router,
             [&service](serve::domain::http_request& r) {
                 return service.admit(r);
@@ -102,7 +112,15 @@ int run_serve(const types::invocation& i, std::ostream& out,
             if (!ec)
                 server.stop();
         });
-        std::thread watcher([&] { signals_io.run(); });
+        const std::jthread watcher([&] { signals_io.run(); });
+        struct stop_watching {
+            boost::asio::io_context& io;
+            boost::asio::signal_set& signals;
+            ~stop_watching() {
+                signals.cancel();
+                io.stop();
+            }
+        } const stop_watcher{signals_io, signals};
 
         out << "compass: serving " << router.routes().size()
             << " routes on http://" << s->server.address << ":"
@@ -112,9 +130,6 @@ int run_serve(const types::invocation& i, std::ostream& out,
             << "\ncompass: MCP at http://" << s->server.address << ":"
             << server.port() << "/mcp\n" << std::flush;
         server.run();
-        signals.cancel();
-        signals_io.stop();
-        watcher.join();
         out << "compass: stopped serving\n";
         return exit_success;
     } catch (const std::exception& e) {

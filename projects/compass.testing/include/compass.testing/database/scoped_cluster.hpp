@@ -74,6 +74,15 @@ public:
     [[nodiscard]] std::string connection_string(
         std::string_view database) const;
 
+    /**
+     * @brief The directory of the server's socket: the cluster's own, or a
+     * new one under /tmp when the cluster's is too long for a socket path.
+     * Only this user may enter it.
+     */
+    [[nodiscard]] const std::filesystem::path& socket_directory() const {
+        return socket_;
+    }
+
 private:
     void run(const std::string& program, std::vector<std::string> arguments,
         bool as_server) const;

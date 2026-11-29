@@ -33,6 +33,7 @@
 #include "compass.db/codec/wire_traits_fwd.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <exception>
+#include <iostream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -63,7 +64,9 @@ inline boost::asio::awaitable<domain::http_response> ready(domain::http_response
  * returns nothing.
  *
  * A refusal, from the caller, the binding or the handler, answers its status
- * and its code; any other failure answers internal, naming no internals.
+ * and its code; any other failure answers internal, naming no internals,
+ * and writes one line to standard error naming the request and the failure,
+ * so the operator can tell a dead database from a defect.
  */
 template <typename Call>
 domain::http_response
@@ -84,7 +87,9 @@ answer(const domain::http_request& request, domain::caller_need need, Call&& cal
         }
     } catch (const domain::refusal& r) {
         return domain::http_response::api_error(r.status(), r.code(), r.what());
-    } catch (const std::exception&) {
+    } catch (const std::exception& e) {
+        std::cerr << ("compass serve: " + request.target + " failed: " + e.what() + "\n")
+                  << std::flush;
         return domain::http_response::api_error(domain::http_status::internal_server_error,
                                                 "internal",
                                                 "The service could not answer.");

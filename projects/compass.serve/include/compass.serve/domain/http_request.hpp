@@ -25,7 +25,6 @@
 #ifndef COMPASS_SERVE_DOMAIN_HTTP_REQUEST_HPP
 #define COMPASS_SERVE_DOMAIN_HTTP_REQUEST_HPP
 
-#include "compass.serve/domain/body_sink.hpp"
 #include "compass.serve/domain/http_method.hpp"
 #include <cstdint>
 #include <optional>
@@ -65,24 +64,13 @@ struct http_request final {
 
     /**
      * @brief Request body.
-     *
-     * Empty on a route that streamed its body, because the bytes went to the
-     * sink instead.
      */
     std::string body;
 
     /**
-     * @brief The number of bytes the body carried, buffered or streamed.
+     * @brief The number of bytes the body carried.
      */
     std::uint64_t body_bytes = 0;
-
-    /**
-     * @brief The sink the body was streamed into, when the route asked for one.
-     *
-     * Null on a buffered route. The session owns the sink and it outlives the
-     * handler call, so the handler may commit or abort it.
-     */
-    body_sink* sink = nullptr;
 
     /**
      * @brief Remote endpoint address.

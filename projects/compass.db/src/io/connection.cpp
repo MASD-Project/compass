@@ -170,6 +170,10 @@ connection& connection::operator=(connection&& other) noexcept {
     return *this;
 }
 
+bool connection::broken() const noexcept {
+    return c_ == nullptr || PQstatus(c_) != CONNECTION_OK;
+}
+
 result connection::exec(std::string_view sql,
     const std::vector<parameter>& parameters) {
     const std::string statement(sql);

@@ -25,6 +25,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include "compass.serve/domain/http_request.hpp"
 #include "compass.serve/domain/http_response.hpp"
 #include "compass.serve/net/router.hpp"
@@ -33,13 +34,22 @@ namespace compass::serve::app {
 
 /**
  * @brief Where and how the server listens. port 0 takes a free port.
- * max_body is the largest body a route that states none reads.
+ * threads read and write the connections; workers run the routes' handlers,
+ * so at most that many statements run at once. Above max_connections open
+ * connections, a new one is closed unanswered. max_body is the largest body
+ * a route that states none reads. log takes one line per request that
+ * failed with a 5xx, and per request when log_requests is set; without it
+ * nothing is logged.
  */
 struct server_options {
     std::string address = "127.0.0.1";
     std::uint16_t port = 8080;
     unsigned threads = 4;
+    unsigned workers = 8;
+    unsigned max_connections = 256;
     std::uint64_t max_body = 1024 * 1024;
+    std::function<void(std::string_view)> log;
+    bool log_requests = false;
 };
 
 /**
@@ -49,9 +59,12 @@ struct server_options {
 using admission = std::function<std::optional<domain::http_response>(domain::http_request&)>;
 
 /**
- * @brief A small HTTP/1.1 server on Boost.Beast: it reads each request, admits
- * it, finds its route in the router and answers what the route's handler
- * answers. It authenticates no one: the gateway in front of it does.
+ * @brief A small HTTP/1.1 server on Boost.Beast: it reads each request's
+ * header, admits it, finds its route in the router, reads the body up to the
+ * route's limit and answers what the route's handler answers. It
+ * authenticates no one: the gateway in front of it does. A request that
+ * repeats Host or one of the gateway's Compass- headers is refused before
+ * admission, because which copy counts would depend on the reader.
  */
 class http_server final {
 public:

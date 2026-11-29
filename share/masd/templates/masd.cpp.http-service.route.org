@@ -24,7 +24,9 @@ The authentication position, requires_auth, auth_declared and
 required_roles, is caller_need caller and caller_declared: what the gateway
 must present. input_schema is added, the JSON Schema of everything the
 route's tool takes. query_param has items, the type of each value of an
-array-valued parameter. No export macro.
+array-valued parameter. sink and rate_policy are left out: compass.serve's
+server reads every body into a string and has no rate limiter. No export
+macro.
 
 route_catalogue::transport is taken from ORE Studio's work in progress on
 its MCP transport, not yet on main: a route such as =POST /mcp= carries
@@ -56,7 +58,6 @@ The template source. compass's =tangle= codec writes it to
 #ifndef <%guard_prefix%>DOMAIN_ROUTE_HPP
 #define <%guard_prefix%>DOMAIN_ROUTE_HPP
 
-#include "<%component_root%>/domain/body_sink.hpp"
 #include "<%component_root%>/domain/caller.hpp"
 #include "<%component_root%>/domain/http_method.hpp"
 #include "<%component_root%>/domain/http_request.hpp"
@@ -64,7 +65,6 @@ The template source. compass's =tangle= codec writes it to
 #include <boost/asio/awaitable.hpp>
 #include <cstdint>
 #include <functional>
-#include <memory>
 #include <optional>
 #include <regex>
 #include <string>
@@ -247,19 +247,6 @@ struct route final {
     tool_handler tool_call;
 
     /**
-     * @brief Says the body of this route is a stream, and where it goes.
-     *
-     * Empty means the body is read into the request, which is what every JSON
-     * route wants. A route that takes an object states a factory instead: the
-     * session reads the body in chunks straight into the sink the factory
-     * returns, so the object never sits in memory.
-     *
-     * The factory sees the request before its body has been read, which is what
-     * lets a route that takes an object name the object from its path.
-     */
-    std::function<std::unique_ptr<body_sink>(const http_request&)> sink;
-
-    /**
      * @brief The most this route will read for one request body, in bytes.
      *
      * Zero means the server's default applies. A route that accepts an upload
@@ -267,14 +254,6 @@ struct route final {
      * a refusal and not the server's memory.
      */
     std::uint64_t max_body_size = 0;
-
-    /**
-     * @brief The rate policy this route runs under, by name.
-     *
-     * Empty means the default for the route's authentication position. Routes
-     * that name the same policy share its budget.
-     */
-    std::string rate_policy;
 
     /**
      * @brief The route's place in the catalogue, and its documentation.
