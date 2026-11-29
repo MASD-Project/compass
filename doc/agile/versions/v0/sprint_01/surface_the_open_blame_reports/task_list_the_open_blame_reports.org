@@ -96,10 +96,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Open blame reports on ORE Studio main | 5, all STARTED: =solid_dirac= 3, =eager_maxwell= 2; the checkout =ores_dev_eager_maxwell= marks the 2 and =ores_dev_solid_dirac= the 3, by =#+owner_prefix: ores_dev_= | =compass blames= and =--brief= on a snapshot with the data patch; =evidence/blames_ore_511f238a53.txt= | ORE Studio 511f238a53; compass 439e84a7 |
-| Time of =compass blames=, 10,655 documents, =-j 2= | 0.64 to 0.76 s | as above | ORE Studio 511f238a53; compass 439e84a7 |
-| Open reports on compass | none: =.compass.org= names no kind | =compass blames -C .= | 439e84a7 |
-| New findings against main | 0 new, 70 excused as on main at f1fbf09ace2e | =compass check --ratchet origin/main=, after =compass generate=, in a clone with no database | 439e84a7 |
+| Open blame reports on ORE Studio main | 5, all STARTED: =solid_dirac= 3, =eager_maxwell= 2; the checkout =ores_dev_eager_maxwell= marks the 2 and =ores_dev_solid_dirac= the 3, by =#+owner_prefix: ores_dev_= | =compass blames= and =--brief= on a snapshot with the data patch; =evidence/blames_ore_511f238a53.txt= | ORE Studio 511f238a53; compass 18c510e1 |
+| Time of =compass blames=, 10,655 documents, =-j 2= | 0.64 to 1.01 s | as above | ORE Studio 511f238a53; compass 18c510e1 |
+| Open reports on compass | none: =.compass.org= names no kind | =compass blames -C .= | 18c510e1 |
+| New findings against main | 0 new, 70 excused as on main at 42fccd24982c | =compass check --ratchet origin/main=, after =compass generate=, in a clone with no database | 18c510e1 |
 
 * Notes
 

@@ -6,13 +6,13 @@ open reports: 5 open reports; 2 owned by ores_dev_eager_maxwell, this environmen
   STARTED solid_dirac 0d doc/agile/versions/v0/sprint_31/blame/the-publications-screen-is-untranslated-and-outside-the-menu/blame_report.org: Blame: the publications screen is untranslated and outside the menu
   STARTED solid_dirac 0d doc/agile/versions/v0/sprint_31/blame/the-schema-gate-refuses-two-new-scheduler-tables/blame_report.org: Blame: the schema gate refuses two new scheduler tables
 open reports: next: read each report marked *, answer it as its type's contract says, and close it
-(exit 0, .670544285 s)
+(exit 0, 1.006706445 s)
 $ compass blames -C ores_dev_eager_maxwell --brief
 open reports: 2 of the 5 open are owned by ores_dev_eager_maxwell, this environment:
 * STARTED 0d doc/agile/versions/v0/sprint_31/blame/the-memcheck-leg-reports-112-entries-not-its-cases/blame_report.org: Blame: the memcheck leg reports 112 entries not its cases
 * STARTED 0d doc/agile/versions/v0/sprint_31/blame/the-synthetic-handler-aborts-inside-calibrate-class/blame_report.org: Blame: the synthetic handler aborts inside calibrate_class
 open reports: next: read each one marked *, answer it, and close it; compass blames lists all of them
-(exit 0, .641301254 s)
+(exit 0, .637679430 s)
 $ compass blames -C ores_dev_solid_dirac
 open reports: 5 open reports; 3 owned by ores_dev_solid_dirac, this environment, marked *
 * STARTED solid_dirac 0d doc/agile/versions/v0/sprint_31/blame/a-publish-notice-opens-the-act/blame_report.org: Blame: a publish notice opens the act and the suite still asserts the record
@@ -21,11 +21,11 @@ open reports: 5 open reports; 3 owned by ores_dev_solid_dirac, this environment,
   STARTED eager_maxwell 0d doc/agile/versions/v0/sprint_31/blame/the-memcheck-leg-reports-112-entries-not-its-cases/blame_report.org: Blame: the memcheck leg reports 112 entries not its cases
   STARTED eager_maxwell 0d doc/agile/versions/v0/sprint_31/blame/the-synthetic-handler-aborts-inside-calibrate-class/blame_report.org: Blame: the synthetic handler aborts inside calibrate_class
 open reports: next: read each report marked *, answer it as its type's contract says, and close it
-(exit 0, .755667084 s)
+(exit 0, .672571377 s)
 $ compass blames -C ores_dev_solid_dirac --brief
 open reports: 3 of the 5 open are owned by ores_dev_solid_dirac, this environment:
 * STARTED 0d doc/agile/versions/v0/sprint_31/blame/a-publish-notice-opens-the-act/blame_report.org: Blame: a publish notice opens the act and the suite still asserts the record
 * STARTED 0d doc/agile/versions/v0/sprint_31/blame/the-publications-screen-is-untranslated-and-outside-the-menu/blame_report.org: Blame: the publications screen is untranslated and outside the menu
 * STARTED 0d doc/agile/versions/v0/sprint_31/blame/the-schema-gate-refuses-two-new-scheduler-tables/blame_report.org: Blame: the schema gate refuses two new scheduler tables
 open reports: next: read each one marked *, answer it, and close it; compass blames lists all of them
-(exit 0, .676741331 s)
+(exit 0, .657071613 s)
