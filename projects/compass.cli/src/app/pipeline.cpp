@@ -1027,9 +1027,31 @@ public:
     /**
      * @brief Why the output at @p path, relative to the output root,
      * changes when the checkout generates @p generated there, none for a
-     * file it no longer generates. HEAD runs from @p record.
+     * file it no longer generates. HEAD runs from @p record. A file that
+     * would be stale but that git cannot track is untracked.
      */
     types::change_cause cause(std::string_view path,
+        const std::optional<store::types::blob_id>& generated,
+        const ct::dependency_record& record) {
+        const auto found = compare(path, generated, record);
+        if (found == types::change_cause::stale && !trackable(path))
+            return types::change_cause::untracked;
+        return found;
+    }
+
+    [[nodiscard]] const std::string& note() const noexcept { return note_; }
+
+    /**
+     * @brief The wall time evaluating HEAD took, none when it did not run.
+     */
+    [[nodiscard]] std::optional<double> ms() const noexcept { return ms_; }
+
+private:
+    enum class state : std::uint8_t {
+        changed, clean, reconfigured, none, compared
+    };
+
+    types::change_cause compare(std::string_view path,
         const std::optional<store::types::blob_id>& generated,
         const ct::dependency_record& record) {
         observe();
@@ -1048,17 +1070,22 @@ public:
         return ops::cause_of(generated, it->second.first, it->second.second);
     }
 
-    [[nodiscard]] const std::string& note() const noexcept { return note_; }
-
     /**
-     * @brief The wall time evaluating HEAD took, none when it did not run.
+     * @brief Whether git can track the output at @p path, relative to the
+     * output root: it lies in the checkout and git does not ignore it.
+     * git check-ignore answers for a path git tracks that it is not
+     * ignored, whatever the patterns say.
      */
-    [[nodiscard]] std::optional<double> ms() const noexcept { return ms_; }
-
-private:
-    enum class state : std::uint8_t {
-        changed, clean, reconfigured, none, compared
-    };
+    bool trackable(std::string_view path) {
+        const auto in = checkout_path(o_, path);
+        if (!in)
+            return false;
+        auto [it, added] = trackable_.try_emplace(*in, true);
+        if (added)
+            it->second = io::git_lines(o_.checkout,
+                {"check-ignore", "--", *in}).empty();
+        return it->second;
+    }
 
     void evaluate(const ct::dependency_record& record) {
         const auto start = std::chrono::steady_clock::now();
@@ -1114,6 +1141,7 @@ private:
     std::optional<double> ms_;
     std::map<std::string, std::pair<store::types::blob_id,
         std::optional<store::types::blob_id>>, std::less<>> files_;
+    std::map<std::string, bool, std::less<>> trackable_;
 };
 
 /**

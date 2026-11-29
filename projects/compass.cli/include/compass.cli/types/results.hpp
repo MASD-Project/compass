@@ -197,10 +197,12 @@ struct blame_report {
  * input the checkout changed since HEAD changed it, or the file itself
  * was edited since HEAD. stale: HEAD's inputs already generate what the
  * checkout's do, and HEAD holds another file, so it was out of date
- * before the checkout changed anything. unknown: there is no HEAD to
- * compare with.
+ * before the checkout changed anything. untracked: it would be stale, but
+ * git tracks nothing at its path, which lies outside the checkout or is
+ * one git ignores, so there is nothing to commit. unknown: there is no
+ * HEAD to compare with.
  */
-enum class change_cause : std::uint8_t { yours, stale, unknown };
+enum class change_cause : std::uint8_t { yours, stale, untracked, unknown };
 
 /**
  * @brief A file generate changes, or diff would change, and what produced

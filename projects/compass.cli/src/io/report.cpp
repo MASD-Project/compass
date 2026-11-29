@@ -318,6 +318,8 @@ void write_attribution(std::ostream& out, const types::attribution& a,
     write_section(out, a, types::change_cause::stale, std::format(
         "already stale at HEAD, as nothing changed since HEAD caused them; "
         "{}", advice), all);
+    write_section(out, a, types::change_cause::untracked, "not tracked by "
+        "git, as git ignores them or they lie outside the checkout", all);
     write_section(out, a, types::change_cause::unknown, "changed", all);
 }
 

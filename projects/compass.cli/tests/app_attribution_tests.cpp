@@ -19,6 +19,7 @@
  */
 #include "compass.cli/app/application.hpp"
 
+#include <filesystem>
 #include <format>
 #include <tuple>
 #include <sstream>
@@ -197,6 +198,37 @@ TEST_CASE("a file whose input is only an untracked file is from the change",
     CHECK_THAT(r.err, ContainsSubstring("1 file\n"
         "  restore doc/old.txt (tangle, doc/old.org)\n"
         "      hand edit: commit "));
+}
+
+TEST_CASE("an output git ignores is not stale at HEAD and has nothing to "
+    "commit", "[app][attribution]") {
+    scoped_git_repo repo;
+    repo.write(".gitignore", "/out/\n");
+    repo.write(".compass.org", "* Codecs\n| tangle | yes | |\n"
+        "| document_index | yes | path=out/document_index.tsv |\n");
+    repo.write("doc/a.org", "#+title: A\n"
+        "#+begin_src text :tangle a.txt\na\n#+end_src\n");
+    REQUIRE(run(repo, "gen").status == 0);
+    repo.write("doc/a.txt", "by hand\n");
+    commit(repo, "base");
+    const auto index = repo.checkout() / "out/document_index.tsv";
+    REQUIRE(std::filesystem::exists(index));
+    std::filesystem::remove(index);
+
+    const auto planned = run(repo, "diff");
+    const auto r = run(repo, "gen");
+
+    CHECK(r.status == 0);
+    CHECK(std::filesystem::exists(index));
+    for (const auto& said : {planned.err, r.out + r.err}) {
+        CHECK_THAT(said, ContainsSubstring("already stale at HEAD, as "
+            "nothing changed since HEAD caused them; ") &&
+            ContainsSubstring("1 file\n  restore doc/a.txt (tangle, "
+                "doc/a.org)\n"));
+        CHECK_THAT(said, ContainsSubstring("not tracked by git, as git "
+            "ignores them or they lie outside the checkout: 1 file\n"
+            "  restore out/document_index.tsv (document_index)\n"));
+    }
 }
 
 TEST_CASE("generate --skip-stale writes the change and leaves the drift",
