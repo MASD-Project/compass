@@ -32,11 +32,11 @@ a pull request of its own.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE                                   |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | From a clean clone of the branch, the proof passes 52 of 52 with a compass built from main and #221 and #222. Against the live service, read only, it passes 52 of 53: R18 fails until #222 is installed there. |
-| Waiting on   | The merge of #221 and #222, then a dev install and a restart of the live service. |
-| Next         | Rerun the proof against the live service once the fixes are installed; it must pass every check before this task is DONE. |
+| Now          | Done. Against the live service at main 42fccd24, read only, the proof passes 53 of 53. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. Run the script read only against the live service before each release. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -227,8 +227,9 @@ via its "Verifies task" field.
 
 * Result
 
-Not yet done: the proof must pass against the live service once #221 and
-#222 are installed there. So far, compass serves compass. From a clean
+Done. With #221 and #222 merged and installed, the proof passes 53 of 53
+against the live service, read only, at main 42fccd24
+(=evidence/prove_compass_on_compass_live.txt=). From a clean
 clone of this branch, every check passes, 52 of 52, with a compass built
 from main and the two fixes. Against the live service, read only, 52 of
 53 pass, and the one failure, R18, is the sprint filter that #222 fixes.

@@ -35,7 +35,7 @@ The documents are read-only. The only writes are the testers' runs and notes.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | compass serves the documents over HTTP and MCP from its own database, and exports test campaigns to git. compass serves itself: =evidence/prove_compass_on_compass.py= passes every check with #221 and #222, and Prove compass on compass stays STARTED until they merge and the proof passes against the live service. Name exported test campaigns by their stable id is in the backlog. |
+| Now           | compass serves the documents over HTTP and MCP from its own database, and exports test campaigns to git. compass serves itself: =evidence/prove_compass_on_compass.py= passes 53 of 53 against the live service. Name exported test campaigns by their stable id is in the backlog. |
 | Waiting on    | ORE Studio. The one acceptance item left, /ORE Studio is the first client/, is ORE Studio's work, not compass's. |
 | Next          | ORE Studio adopts the service: the =test_campaign= contract page, of which a draft exists; a =* Note kinds= table in its =.compass.org=; and the gateway route, the pages and the assistant that read the service. Then its document pipeline can be deleted and the story closed. |
 | Last touched  | 2026-11-29 |
@@ -128,7 +128,7 @@ The documents are read-only. The only writes are the testers' runs and notes.
 | [[id:636044CB-9458-4F96-8642-3F28D2F14DF8][Show what needs testing]] | DONE | 2026-11-22 | 2026-11-22 | Derive each environment's present sprint, its stories and their test scenarios, and give each scenario a state from its latest run: untested, failed, passed or changed. |
 | [[id:47FAA4EC-138F-476B-891D-8D1DC5D86ACF][Record test campaigns]] | DONE | 2026-11-22 | 2026-11-22 | Let testers record runs, step results, screenshots and campaign notes through the service, each naming its tester and the scenario definition it followed. |
 | [[id:F250A584-EEBD-4AA7-8E68-B8F538A73A63][Export test campaigns to git]] | DONE | 2026-11-23 | 2026-11-23 | Write an environment's test campaigns into their stories' folders as test_campaign documents with their runs, notes and PNG screenshots, idempotently, and draft the test_campaign contract. |
-| [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]] | STARTED | 2026-11-29 | | Prove every promise of the Serve the documents story against compass's own documents, through the live service compass runs for itself, with a rerunnable script, and fix what it finds. |
+| [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]] | DONE | 2026-11-29 | 2026-11-29 | Prove every promise of the Serve the documents story against compass's own documents, through the live service compass runs for itself, with a rerunnable script, and fix what it finds. |
 | [[id:9D9815F6-D0C6-42DA-9622-BA01932410A0][Name exported test campaigns by their stable id]] | BACKLOG | | | Name an exported test campaign's page and screenshot folder by the campaign's stable :ID:, not its database row number, so an export from another database or environment cannot overwrite a committed page or leave stale screenshots. |
 
 * Decisions
