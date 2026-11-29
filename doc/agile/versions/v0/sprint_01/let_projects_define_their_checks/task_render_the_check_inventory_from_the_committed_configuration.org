@@ -37,11 +37,11 @@ what the page says.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |
-| Now          | Fix and test in review in #216. |
-| Waiting on   | Review of the pull request. |
-| Next         | Merge; then #214 and #215 regenerate the page with compass generate. |
+| Now          | Merged in #216 on 2026-11-29. |
+| Waiting on   | Nothing. |
+| Next         | #214 and #215 regenerate the page with compass generate. |
 | Last touched | 2026-11-29 |
 
 * Acceptance
@@ -111,3 +111,9 @@ committed ones, which is the code before this task.
 |   |                 |      |          |       |
 
 * Result
+
+#216 merged on 2026-11-29, as =af7c11cee0=. check_inventory now writes the
+enabled column from =.compass.org= and the check documents alone. CI's
+=compass check --set document_index.enabled=false --ratchet HEAD^1= and a
+local =compass check= expect the same page, so a pull request that adds a
+codec regenerates the page with =compass generate= and passes both.
