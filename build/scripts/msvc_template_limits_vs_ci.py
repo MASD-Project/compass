@@ -28,15 +28,45 @@ a true positive, one it built a false positive, and a unit it failed on
 with C1202 that is not reported a false negative. Units MSVC never reached
 are counted apart. With a fourth argument, the units MSVC finished are
 written there as target, unit and outcome rows.
+
+A unit is a CMake target's unity unit: a library's, an executable's or a
+test suite's, by the <target>.dir/Unity/unity_<n>_cxx of the log. The
+check names the unit in its fix, by the directory of its list and, for a
+target that filters the list, the variable that holds the target's
+sources; the CMakeLists.txt there names the target that compiles that
+variable. A source compiled alone is not a unity unit and is not
+compared.
 """
 
 import pathlib
 import re
 import sys
 
-UNIT = re.compile(r"(ores\.[a-z.]+)\.lib\.dir[\\/]Unity[\\/]unity_(\d+)_cxx")
-REPORTED = re.compile(r"msvc_template_limits/\w+: .* in unity unit (\d+) of (\S+) ")
-NAME = re.compile(r'set\(name "([^"]+)"\)')
+UNIT = re.compile(r"([\w.]+)\.dir[\\/]Unity[\\/]unity_(\d+)_cxx")
+REPORTED = re.compile(r"msvc_template_limits/unit_over_budget: .*"
+                      r": unity unit (\d+) of (?:the (\w+) of )?(\S+) \(")
+SET = re.compile(r'\bset\(\s*(\w+)\s+"?([^\s")]+)"?\s*\)')
+ADDED = re.compile(r"\badd_(?:library|executable)\(\s*([^\s)]+)\s+"
+                   r"(?:(?:STATIC|SHARED|MODULE|OBJECT|WIN32|MACOSX_BUNDLE|"
+                   r"EXCLUDE_FROM_ALL)\s+)*\$\{(\w+)\}")
+VARIABLE = re.compile(r"\$\{(\w+)\}")
+
+
+def target_of(lists, variable):
+    """The target the CMakeLists.txt text lists compiles variable into."""
+    text = re.sub(r"#[^\n]*", "", lists)
+    values = dict(SET.findall(text))
+
+    def expand(v, depth=0):
+        if depth > 8:
+            return v
+        return VARIABLE.sub(lambda m: expand(values.get(m.group(1), ""),
+                                             depth + 1), v)
+
+    for expr, v in ADDED.findall(text):
+        if v == variable:
+            return expand(expr)
+    raise SystemExit(f"no target compiles ${{{variable}}}")
 
 
 def outcomes(log):
@@ -62,8 +92,9 @@ def main() -> int:
     for line in open(sys.argv[2]):
         m = REPORTED.search(line)
         if m:
-            lists = (root / m.group(2) / "CMakeLists.txt").read_text()
-            reported.add((NAME.search(lists).group(1), int(m.group(1))))
+            lists = (root / m.group(3) / "CMakeLists.txt").read_text()
+            target = target_of(lists, m.group(2) or "files")
+            reported.add((target, int(m.group(1))))
     built, c1202 = outcomes(sys.argv[3])
     if len(sys.argv) > 4:
         rows = [f"{t}\t{u}\t{o}" for (t, u), o in sorted(built.items())]
