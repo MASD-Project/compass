@@ -340,10 +340,11 @@ TEST_CASE("test export names the agent beside the person on each run and "
     const auto agent_note = page.substr(page.find("Note " +
         std::to_string(note) + " on"));
     CHECK_THAT(agent_note.substr(0, agent_note.find("#+begin_example")),
-        ContainsSubstring("| Agents       | mcp\xE2\x80\x8B:claude-code, agent\xE2\x80\x8B:G-7 |"));
+        ContainsSubstring("| Agent        | mcp\xE2\x80\x8B:claude-code      |\n"
+                          "| Agent        | agent\xE2\x80\x8B:G-7            |\n"));
     const auto run = page.substr(page.find("*** Run 1"));
-    CHECK_THAT(run.substr(0, run.find("\n*** ", 1)), !ContainsSubstring("Agents"));
+    CHECK_THAT(run.substr(0, run.find("\n*** ", 1)), !ContainsSubstring("| Agent"));
     const auto person = page.substr(page.find("Note " +
         std::to_string(note + 1) + " on"));
-    CHECK_THAT(person, !ContainsSubstring("Agents"));
+    CHECK_THAT(person, !ContainsSubstring("| Agent"));
 }
