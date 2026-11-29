@@ -104,7 +104,7 @@ idle machine.
 | MCP write latency, a run of 5 steps, a screenshot and a note | 89 ms in all; each write p50 7.1 ms, max 15.6 ms | =evidence/prove_compass_on_compass_fixed.txt=, W06 | =6dfcb84a= |
 | Campaign lifecycle on =compass_proof= | untested, passed, failed, passed on retest, changed after the steps changed; 2 notes, 1 addressed, and 1 through MCP addressed; a PNG stored once; export of 1 page with 1 open and 2 addressed notes and 2 PNGs, into a clone without the committed campaign pages; a second export writing nothing | =evidence/prove_compass_on_compass_fixed.txt=, W01 to W11 | =6dfcb84a= |
 | The scenario on the live service, the =compass= environment of the main checkout | run 2 of campaign 2 passed, 5 of 5 steps; exported as =test_campaign_2.org= with its PNG | =evidence/prove_compass_on_compass_record.txt=, =--write-live --record=, then =compass test export --environment compass= | checkout =f1fbf09a=, script =24b4622d=, dev compass =f1fbf09a= |
-| =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at =f1fbf09a= | the command, dev compass | =a494ea9f= |
+| =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at =f1fbf09a= | the command, dev compass, in a clean clone after =compass generate=, so nothing syncs into the live database | =cfaa2518= |
 | =db hooks install= test on main | fails 3 of 20 assertions; =end_to_end.sh= fails with "the hook ran the older compass-ng on PATH"; both pass with the fix | =compass.cli.tests "db hooks install*"=, =end_to_end.sh= | =187e7861= |
 | Suites with each fix | =compass.cli= 235 of 235; =compass.db= and =compass.serve= 315 of 315 | =ctest -j2 -L ...= | =187e7861=, =d71cd2d3= |
 
