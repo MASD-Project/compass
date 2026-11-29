@@ -88,7 +88,7 @@ task and name that file in the Command column.
 | The older column list, on =std::tuple= | not reported: =ores.refdata.core= units 36 and 67 failed with C1202 after 85 and 74 bindings, while 166 and 188 other units built | =msvc_template_limits_vs_ci.py= on runs 40942373087 and 41282957430 ([[file:evidence/msvc_units_run_40942373087.tsv][36]], [[file:evidence/msvc_units_run_41282957430.tsv][67]]) | ORE Studio =1dab64c857=, =def800f245= |
 | compass itself | nothing to report: no =component_files.cmake=, no unity build and no chain, even at budget and length 1; MSVC builds every target of main | =compass check --codec msvc_template_limits=; Nightly Windows run 46240516502 | compass =d3b95ce5= |
 | compass's own check | 0 new diagnostics; the 70 it reports are all present at the merge base =9872ce8c71= and none is in a file this branch changes | =compass check --ratchet=origin/main= | compass =98ad0d29= |
-| The codec's tests | 13 cases, 39 assertions, all pass; among them a source added earlier in the list leaves each finding's path, rule and message as they were, a =)= in a list comment does not end the list, and a filtered =main.cpp= gives the units [a b c d] [e f g h] and [main] | =compass.cpp.tests "[msvc_template_limits]"= | compass =98ad0d29= |
+| The codec's tests | 13 cases, 40 assertions, all pass; among them a CMakeLists.txt added after a run is read on the next, a source added earlier in the list leaves each finding's path, rule and message as they were, a =)= in a list comment does not end the list, and a filtered =main.cpp= gives the units [a b c d] [e f g h] and [main] | =compass.cpp.tests "[msvc_template_limits]"= | compass =98ad0d29= |
 
 * Notes
 

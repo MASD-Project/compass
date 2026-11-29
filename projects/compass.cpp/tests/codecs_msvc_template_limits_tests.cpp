@@ -261,6 +261,7 @@ TEST_CASE("a target's units are the sources its list(FILTER) keeps, as "
     const auto unfiltered = tests::run(one_each, t);
     CHECK(tests::places(unfiltered.findings) == places{
         {inc + "a.hpp", 4}, {inc + "d.hpp", 4}, {inc + "h.hpp", 4}});
+    const auto before = t;
 
     t[src + "CMakeLists.txt"] = "include(component_files.cmake)\n"
         "set(lib_files ${files})\n"
@@ -270,7 +271,7 @@ TEST_CASE("a target's units are the sources its list(FILTER) keeps, as "
         "set(exe_files ${files})\n"
         "list(FILTER exe_files INCLUDE REGEX \"main.cpp\")\n"
         "add_executable(${exe_target_name} ${exe_files})\n";
-    const auto r = tests::run(one_each, t);
+    const auto r = tests::run_after_edit(one_each, before, t);
     CHECK(tests::places(r.findings) == places{
         {inc + "a.hpp", 4}, {inc + "e.hpp", 4}, {inc + "main.hpp", 4}});
     REQUIRE(r.fixes.size() == 3);
