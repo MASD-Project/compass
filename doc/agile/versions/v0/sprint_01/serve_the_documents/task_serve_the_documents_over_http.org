@@ -8,7 +8,7 @@
 #+filetags: :serve_the_documents:sprint_01:v0:
 #+owner: marco
 #+branch: feature/serve-sync-route
-#+pr: 205
+#+pr: 208
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
@@ -34,9 +34,9 @@ and every write records its subject and actor in =activity.action=. See
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
-| Now          | The read half merged in #202 and the writes in #205. The story's end-to-end check found the sync route unserved; it is served, with its MCP tool, on =feature/serve-sync-route=. |
-| Waiting on   | Review of the sync route's pull request. |
-| Next         | Close the task once the sync route merges. |
+| Now          | The read half merged in #202 and the writes in #205. The story's end-to-end check found the sync route unserved; it is served, with its MCP tool, in review in #208. |
+| Waiting on   | Review of #208.                        |
+| Next         | Close the task once #208 merges.       |
 | Last touched | 2026-11-29                             |
 
 * Acceptance
@@ -341,6 +341,7 @@ via its "Verifies task" field.
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/202][#202]] | [serve] Serve the documents' read routes over HTTP |
 | [[https://github.com/MASD-Project/compass/pull/205][#205]] | [serve] Serve the campaign writes over HTTP |
+| [[https://github.com/MASD-Project/compass/pull/208][#208]] | [serve] Serve the sync route and its MCP tool; stop calling ignored outputs stale |
 
 * Review
 
