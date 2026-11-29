@@ -32,7 +32,7 @@ the same release, so a page of the meta model lives in one repository.
 | Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |
 | Now          | The pages and families the investigation classes MASD are copied into compass: 23 modeling pages and 24 template files. ORE Studio is not changed. |
 | Waiting on   | The product owner's sign-off of compass, before ORE Studio's copies are deleted. |
-| Next         | Split the mixed pages and families. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
+| Next         | Split the mixed pages and families, and have =physical_inventory=, =tangle_check= and =check_inventory= read the layered library. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
 | Last touched | 2026-11-29 |
 
 * Acceptance
@@ -98,7 +98,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Files copied, and links pointed at the 404 page | 47 files (23 pages, 24 template files); 120 links to 33 pages | [[file:evidence/masd_pages_copy.py][masd_pages_copy.py]] | ORE Studio =7ecea3088c=, compass =d3b95ce5= |
+| A rerun of the copy over the copied tree | the same bytes in all 47 files and every other file | =md5sum -c= over the outputs after a second =--write= | compass =d3b95ce5= with the copy |
+| New diagnostics of =compass check= | 0; 71 excused as present at the merge base | =compass check --no-blame -j 2 --set document_index.enabled=false --ratchet d3b95ce5= | =ef56d5f0= |
+| Files =compass diff= would write | 1, =build/output/compass/doc/document_index.tsv=, which git ignores | =compass diff --files= | =ef56d5f0= |
+| Whether tangle reads the copied families | an extra line at the end of =cpp_enum.hpp.mustache= makes =compass diff= write that file | =compass diff --files=, the change then reverted | =ef56d5f0= |
+| ORE Studio with its copies and =@compass= layered | refused: both libraries hold the node =ores.cmake.org= | [[file:evidence/masd_pages_copy_diff.sh][masd_pages_copy_diff.sh]], output in [[file:evidence/masd_pages_copy_diff.txt][masd_pages_copy_diff.txt]] | ORE Studio =7ecea3088c=, compass =ef56d5f0= |
+| ORE Studio without its 24 copied template files, =@compass= layered, against its own library | both 0 to write, 34,298 unchanged; the same empty diff | the same | the same |
+| What =physical_inventory= rewrites in that tree | =ores.org= and =ores.cpp.org=: their tables lose the rows of the nodes compass now holds | the same | the same |
 
 * Notes
 
@@ -147,8 +154,18 @@ A follow-up, after the product owner signs off compass, and not done here.
 One ORE Studio change deletes the 47 files above from its tree and sets
 its library to =@compass,projects/ores.codegen/library=.
 [[file:evidence/masd_pages_copy_diff.sh][evidence/masd_pages_copy_diff.sh]]
-rehearses that change on a scratch copy and shows the output it gives is
-ORE Studio's own (see Measurements).
+rehearses that change on a scratch copy (see Measurements). Code
+generation plans and writes exactly what ORE Studio's own library does.
+
+That change needs one more thing first. =physical_inventory=, which
+writes the index tables of =ores.org= and =ores.cpp.org=, reads the one
+=directory= its option names, not the layered library. In the rehearsal
+it drops the rows of =ores.cmake=, =ores.doc=, =ores.plantuml=,
+=ores.cpp.component=, =ores.cpp.enum= and =ores.cpp.scaffold= from those
+tables. =tangle_check= and =check_inventory= also read one directory and
+were off in the rehearsal. Before ORE Studio deletes its copies, these
+codecs must read every library =codegen.library= lists, or the deletion
+must leave them a reason to be off. This is not fixed here.
 
 * Test Scenarios
 

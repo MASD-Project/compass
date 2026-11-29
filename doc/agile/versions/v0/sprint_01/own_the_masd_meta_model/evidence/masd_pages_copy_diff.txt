@@ -1,0 +1,11 @@
+ORE Studio main: 7ecea3088c0c63ba5ca4ca1cdc82c3d5cd8c05c6
+own: exit 0; 0 to write, 34524 unchanged, 0 to restore, 0 to remove, 0 to keep
+both: exit 2; compass: codegen: the libraries <compass build>/publish/share/compass/masd and projects/ores.codegen/library both hold the node ores.cmake.org; a node lives in one library
+compass: codegen: the libraries <compass build>/publish/share/compass/masd and projects/ores.codegen/library both hold the node ores.cmake.org; a node lives in one library
+left out of the second copy: 24 files compass ships
+own_off: exit 0; 0 to write, 34298 unchanged, 0 to restore, 0 to remove, 0 to keep
+copied: exit 0; 0 to write, 34298 unchanged, 0 to restore, 0 to remove, 0 to keep
+copied: plans and writes what own_off does, 0 files to write
+inventory: exit 1; 2 to write, 34344 unchanged, 0 to restore, 0 to remove, 0 to keep
+  write projects/ores.codegen/library/templates/ores.cpp.org (physical_inventory)
+  write projects/ores.codegen/library/templates/ores.org (physical_inventory)

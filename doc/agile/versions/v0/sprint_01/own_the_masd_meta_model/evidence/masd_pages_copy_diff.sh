@@ -21,18 +21,22 @@ usage() {
     cat <<'EOF'
 usage: masd_pages_copy_diff.sh <compass> <ORE Studio git dir> <scratch dir>
 
-Runs compass diff over a scratch copy of ORE Studio's main three times:
+Runs compass diff over scratch copies of ORE Studio's main:
 
-  own      ORE Studio's configuration as it is, its library alone;
-  both     the library @compass,projects/ores.codegen/library with ORE
-           Studio's copies of the copied families still in place, which
-           must refuse: a node lives in one library;
-  copied   the same library over a second scratch copy that leaves out
-           ORE Studio's copies of the copied families, so compass's
-           copies render them, with tangle, tangle_check and
-           check_inventory off.
+  own        ORE Studio's configuration as it is, its library alone;
+  both       the library @compass,projects/ores.codegen/library with ORE
+             Studio's copies of the copied families still in place, which
+             must refuse: a node lives in one library;
+  own_off    own with tangle, tangle_check, check_inventory and
+             physical_inventory off, the codecs that read the templates
+             directory alone rather than the layered library;
+  copied     the layered library and the same codecs off, over a second
+             scratch copy that leaves out ORE Studio's copies of the
+             copied families, so compass's copies render them;
+  inventory  copied with physical_inventory on, to show what it would
+             rewrite: it reads ORE Studio's templates directory alone.
 
-copied must write the files own writes. The compass binary must sit in a
+copied must plan and write what own_off does. The compass binary must sit in a
 bin directory with share/compass/masd beside it, as a build lays it out.
 The scratch directory must not hold ore or ore_without_copies. Nothing
 is read from the ORE Studio repository but an archive of main.
@@ -90,11 +94,19 @@ grep -m 1 'both hold the node' "$scratch/both.err"
 
 echo "left out of the second copy: ${#shipped[@]} files compass ships"
 
-run copied "$without" "${layered[@]}" --set tangle.enabled=false \
-    --set tangle_check.enabled=false --set check_inventory.enabled=false
-if cmp -s "$scratch/own.diff" "$scratch/copied.diff"; then
-    echo "copied: writes the same files as own, $(grep -c '^+++ ' "$scratch/copied.diff") files"
+off=(--set tangle.enabled=false --set tangle_check.enabled=false
+    --set check_inventory.enabled=false --set physical_inventory.enabled=false)
+run own_off "$ore" "${off[@]}"
+run copied "$without" "${layered[@]}" "${off[@]}"
+summary() { head -n 1 "$scratch/$1.err" | sed "s/ under .*//"; }
+if [ "$(summary own_off)" = "$(summary copied)" ] &&
+    cmp -s "$scratch/own_off.diff" "$scratch/copied.diff"; then
+    echo "copied: plans and writes what own_off does, $(grep -c "^+++ " "$scratch/copied.diff") files to write"
 else
     echo "copied: different; see $scratch/copied.diff and $scratch/copied.err"
     exit 1
 fi
+
+run inventory "$without" "${layered[@]}" --set tangle.enabled=false \
+    --set tangle_check.enabled=false --set check_inventory.enabled=false || true
+grep "^  write " "$scratch/inventory.err" || true
