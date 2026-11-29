@@ -176,7 +176,8 @@ std::string swagger_page(std::string_view title, std::string_view spec_url) {
                 filter: true,
                 tagsSorter: 'none',
                 operationsSorter: 'method',
-                // Swagger UI asks validator.swagger.io for a badge unless told not to.
+                // BaseLayout draws no validator badge; null keeps any layout
+                // from asking validator.swagger.io for one.
                 validatorUrl: null
             });
         };
