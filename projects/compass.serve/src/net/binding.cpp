@@ -23,6 +23,8 @@
  * To modify, update the template and regenerate.
  */
 #include "compass.serve/net/binding.hpp"
+#include <algorithm>
+#include <cctype>
 
 namespace compass::serve::net {
 
@@ -125,6 +127,24 @@ bool is_text(std::string_view text) {
             return false;
     }
     return true;
+}
+
+void require_json(const domain::http_request& request) {
+    const auto declared = request.get_header("Content-Type");
+    if (request.body.empty() && declared.empty())
+        return;
+    std::string type = declared.substr(0, declared.find(';'));
+    while (!type.empty() && (type.back() == ' ' || type.back() == '\t'))
+        type.pop_back();
+    std::ranges::transform(type, type.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (type != "application/json")
+        throw domain::refusal(domain::http_status::unsupported_media_type,
+                              "unsupported_media_type",
+                              "The body is " +
+                                  (declared.empty() ? std::string("of no declared type")
+                                                    : "of type " + declared) +
+                                  "; send it as application/json.");
 }
 
 binding::binding(const domain::http_request& request)

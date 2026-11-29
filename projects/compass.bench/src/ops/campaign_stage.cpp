@@ -28,14 +28,15 @@
 #include <sstream>
 #include <stdexcept>
 #include "compass.db/io/connection.hpp"
-#include "compass.db/query/campaign.hpp"
-#include "compass.db/types/step_result_row.hpp"
+#include "compass.serve/query/writes.hpp"
 
 namespace compass::bench::ops {
 
 namespace {
 
-using db::types::step_outcome;
+namespace messages = serve::messages;
+using messages::step_outcome;
+using serve::query::rejected_write;
 
 std::string rest_of(std::istringstream& in) {
     std::string rest;
@@ -55,7 +56,7 @@ std::string tester_of(const std::string& word) {
 }
 
 step_outcome outcome_of(const std::string& word) {
-    if (const auto o = db::types::step_outcome_of(word))
+    if (const auto o = messages::step_outcome_of(word))
         return *o;
     throw std::runtime_error("no step outcome " + word);
 }
@@ -85,24 +86,30 @@ std::string read_file(const std::filesystem::path& p) {
 struct session {
     db::io::connection& c;
     const std::string& environment;
-    const db::types::note_kinds& kinds;
+    const std::vector<std::string>& kinds;
     const std::filesystem::path& base;
+    const db::types::view_filter all{"true"};
     std::int64_t run = 0;
     std::int64_t campaign = 0;
     std::int64_t note = 0;
-    std::string tester;
+    serve::domain::caller tester;
+
+    static serve::domain::caller as(const std::string& word) {
+        serve::domain::caller out;
+        out.subject = tester_of(word);
+        return out;
+    }
 
     std::string play(const std::string& verb, std::istringstream& in) {
         if (verb == "start") {
-            db::types::start_run_request r;
+            messages::start_run_request r;
             r.environment = environment;
             std::string who;
             in >> r.scenario_id >> who;
-            r.tester = tester_of(who);
-            const auto out = db::query::start_run(c, r);
+            tester = as(who);
+            const auto out = serve::query::start_run(c, all, tester, r);
             run = out.run;
             campaign = out.campaign;
-            tester = r.tester;
             return std::format("run {} campaign {} steps {} definition {}",
                 out.run, out.campaign, out.steps.size(),
                 out.definition.substr(0, 10));
@@ -110,22 +117,23 @@ struct session {
         if (verb == "campaign") {
             std::string who;
             in >> campaign >> who;
-            tester = tester_of(who);
+            tester = as(who);
             return std::format("campaign {}", campaign);
         }
         if (verb == "step") {
-            db::types::step_result_request r;
+            messages::step_result_request r;
             std::string outcome;
             in >> r.step_ord >> outcome;
+            r.environment = environment;
             r.run = run;
             r.outcome = outcome_of(outcome);
             r.notes = optional_rest(in);
-            r.tester = tester;
-            db::query::record_step_result(c, r);
+            serve::query::record_step_result(c, all, tester, r);
             return "recorded";
         }
         if (verb == "attach") {
-            db::types::attach_request r;
+            messages::attach_request r;
+            r.environment = environment;
             std::string file;
             std::string where;
             in >> file >> where;
@@ -137,15 +145,15 @@ struct session {
                     r.step_ord = std::stoi(where);
             }
             r.media_type = media_type_of(file);
-            r.bytes = read_file(base / file);
+            r.bytes.bytes = read_file(base / file);
             r.caption = optional_rest(in);
-            r.tester = tester;
-            const auto out = db::query::attach_screenshot(c, r);
+            const auto out = serve::query::attach_screenshot(c, all, tester, r);
             return std::format("attached {} as {}", out.attached,
                 out.attachment.substr(0, 10));
         }
         if (verb == "note") {
-            db::types::add_note_request r;
+            messages::add_note_request r;
+            r.environment = environment;
             std::string scenario;
             std::string step;
             in >> r.kind >> scenario >> step;
@@ -155,34 +163,32 @@ struct session {
             if (step != "-")
                 r.step_ord = std::stoi(step);
             r.text = rest_of(in);
-            r.tester = tester;
-            note = db::query::add_note(c, kinds, r);
+            note = serve::query::add_note(c, all, tester, kinds, r).note;
             return std::format("note {}", note);
         }
         if (verb == "address") {
-            db::types::address_note_request r;
+            messages::address_note_request r;
+            r.environment = environment;
             std::string who;
             in >> who;
             r.note = note;
-            r.tester = tester_of(who);
             r.reply = optional_rest(in);
-            db::query::address_note(c, r);
+            serve::query::address_note(c, all, as(who), r);
             return "addressed";
         }
         if (verb == "finish") {
-            db::types::finish_run_request r;
+            messages::finish_run_request r;
+            r.environment = environment;
             r.run = run;
-            r.tester = tester;
-            const auto out = db::query::finish_run(c, r);
-            return std::format("outcome {}", db::types::to_string(
-                out.outcome));
+            const auto out = serve::query::finish_run(c, all, tester, r);
+            return std::format("outcome {}", messages::to_string(out.outcome));
         }
         throw std::runtime_error("no script verb " + verb);
     }
 };
 
-std::string_view reason_of(db::query::rejected_write::reason r) {
-    using enum db::query::rejected_write::reason;
+std::string_view reason_of(rejected_write::reason r) {
+    using enum rejected_write::reason;
     switch (r) {
     case invalid: return "invalid";
     case not_found: return "not found";
@@ -194,7 +200,7 @@ std::string_view reason_of(db::query::rejected_write::reason r) {
 }
 
 void run_campaign_stage(const std::string& conninfo,
-    const std::string& environment, const db::types::note_kinds& kinds,
+    const std::string& environment, const std::vector<std::string>& kinds,
     std::istream& script, const std::filesystem::path& base,
     std::ostream& os) {
     db::io::connection c(conninfo);
@@ -209,7 +215,7 @@ void run_campaign_stage(const std::string& conninfo,
         std::string result;
         try {
             result = s.play(verb, in);
-        } catch (const db::query::rejected_write& e) {
+        } catch (const rejected_write& e) {
             result = std::format("REJECTED ({}): {}", reason_of(e.why()),
                 e.what());
         }

@@ -35,10 +35,16 @@ NEW = {
     "version_request", "version_response", "sync_request", "sync_response",
     "get_run_request", "step_result", "get_run_response",
     "list_notes_request", "campaign_note", "list_notes_response",
+    # The campaign writes take these messages since Serve the documents over
+    # HTTP deleted compass.db's request and response structs.
+    "start_run_request", "run_step", "start_run_response",
+    "step_result_request", "finish_run_request", "finish_run_response",
+    "attach_request", "attach_response", "add_note_request",
+    "address_note_request",
 }
 
 UNMODELLED = {
-    "view_filter", "ranking", "note_kinds", "environment", "placement",
+    "view_filter", "ranking", "environment", "placement",
     "exported_screenshot", "exported_step", "exported_run",
     "exported_scenario", "exported_note", "exported_image", "page_ref",
     "campaign_rows", "exported_file", "corpus_document", "campaign_snapshot",
@@ -55,22 +61,15 @@ TEXT_IN_STRUCT = {
     "run_finish": {"outcome"},
 }
 
-# The alignment design moves the caller out of the six write requests and
-# puts the environment first in every path. The structs follow in Serve the
-# documents over HTTP.
+# A message that matches its struct but for members a design moved. The
+# message leaves out the checkout and the commit, which name the machine and
+# the history, so no view sees them.
 CHANGED = {
-    "start_run_request": {"drops": ["tester"], "adds": []},
-    "step_result_request": {"drops": ["tester"], "adds": ["environment"]},
-    "finish_run_request": {"drops": ["tester"], "adds": ["environment"]},
-    "attach_request": {"drops": ["tester"], "adds": ["environment"]},
-    "add_note_request": {"drops": ["tester"], "adds": ["environment"]},
-    "address_note_request": {"drops": ["tester"], "adds": ["environment"]},
-    # The message leaves out the checkout and the commit, which name the
-    # machine and the history, so no view sees them.
     "environment_summary": {"drops": ["root", "head"], "adds": []},
 }
 
-RESPONSE_WRAPS = {"add_note_request": ("std::int64_t", "add_note_response")}
+# A request whose query function answers a type its :response: wraps.
+RESPONSE_WRAPS = {}
 
 
 def strip_comments(text):

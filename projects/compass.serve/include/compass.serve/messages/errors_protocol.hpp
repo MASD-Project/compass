@@ -40,7 +40,7 @@ namespace compass::serve::messages {
 /**
  * @brief The values :values: lists for error_code.
  */
-enum class error_code { invalid, no_view, no_subject, forbidden, not_found, unknown_environment, unknown_sprint, conflict, too_large, internal };
+enum class error_code { invalid, no_view, no_subject, forbidden, not_found, unknown_environment, unknown_sprint, conflict, too_large, unsupported_media_type, internal };
 
 /**
  * @brief Each value of error_code as the wire names it.
@@ -56,9 +56,10 @@ enum class error_code { invalid, no_view, no_subject, forbidden, not_found, unkn
     case error_code::unknown_sprint: return "unknown_sprint";
     case error_code::conflict: return "conflict";
     case error_code::too_large: return "too_large";
+    case error_code::unsupported_media_type: return "unsupported_media_type";
     case error_code::internal: return "internal";
     }
-    throw std::invalid_argument("Not a error_code: the value is not one of invalid, no_view, no_subject, forbidden, not_found, unknown_environment, unknown_sprint, conflict, too_large, internal");
+    throw std::invalid_argument("Not a error_code: the value is not one of invalid, no_view, no_subject, forbidden, not_found, unknown_environment, unknown_sprint, conflict, too_large, unsupported_media_type, internal");
 }
 
 /**
@@ -84,6 +85,8 @@ enum class error_code { invalid, no_view, no_subject, forbidden, not_found, unkn
         return error_code::conflict;
     if (text == "too_large")
         return error_code::too_large;
+    if (text == "unsupported_media_type")
+        return error_code::unsupported_media_type;
     if (text == "internal")
         return error_code::internal;
     return std::nullopt;
@@ -121,9 +124,9 @@ template <>
 struct text_form<compass::serve::messages::error_code> {
     static constexpr std::string_view wire_name = "a error_code";
 
-    static constexpr std::string_view names[] = { "invalid", "no_view", "no_subject", "forbidden", "not_found", "unknown_environment", "unknown_sprint", "conflict", "too_large", "internal" };
+    static constexpr std::string_view names[] = { "invalid", "no_view", "no_subject", "forbidden", "not_found", "unknown_environment", "unknown_sprint", "conflict", "too_large", "unsupported_media_type", "internal" };
 
-    static constexpr compass::serve::messages::error_code values[] = { compass::serve::messages::error_code::invalid, compass::serve::messages::error_code::no_view, compass::serve::messages::error_code::no_subject, compass::serve::messages::error_code::forbidden, compass::serve::messages::error_code::not_found, compass::serve::messages::error_code::unknown_environment, compass::serve::messages::error_code::unknown_sprint, compass::serve::messages::error_code::conflict, compass::serve::messages::error_code::too_large, compass::serve::messages::error_code::internal };
+    static constexpr compass::serve::messages::error_code values[] = { compass::serve::messages::error_code::invalid, compass::serve::messages::error_code::no_view, compass::serve::messages::error_code::no_subject, compass::serve::messages::error_code::forbidden, compass::serve::messages::error_code::not_found, compass::serve::messages::error_code::unknown_environment, compass::serve::messages::error_code::unknown_sprint, compass::serve::messages::error_code::conflict, compass::serve::messages::error_code::too_large, compass::serve::messages::error_code::unsupported_media_type, compass::serve::messages::error_code::internal };
 
     static std::string to_text(compass::serve::messages::error_code v) {
         return std::string(to_string(v));
@@ -133,7 +136,7 @@ struct text_form<compass::serve::messages::error_code> {
         if (const auto v = compass::serve::messages::error_code_of(text))
             return *v;
         throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
-                                    std::string(text) + "' is not one of invalid, no_view, no_subject, forbidden, not_found, unknown_environment, unknown_sprint, conflict, too_large, internal");
+                                    std::string(text) + "' is not one of invalid, no_view, no_subject, forbidden, not_found, unknown_environment, unknown_sprint, conflict, too_large, unsupported_media_type, internal");
     }
 };
 #endif

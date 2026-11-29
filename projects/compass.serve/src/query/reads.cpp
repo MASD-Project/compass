@@ -84,17 +84,13 @@ std::string utc(std::string_view column) {
         " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), '')";
 }
 
-/**
- * @brief Whether the view @p v sees, in the environment the parameter
- * @p environment names, the document of :ID: @p id: a SQL condition.
- */
+}
+
 std::string sees_document(const db::types::view_filter& v, std::string_view environment,
                           std::string_view id) {
     return "EXISTS (SELECT 1 FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash\n"
         "    WHERE p.environment = " + std::string(environment) + "::bigint AND d.org_id = " +
         std::string(id) + " AND (" + v.condition + "))";
-}
-
 }
 
 messages::list_documents_response list_documents(db::io::connection& c,

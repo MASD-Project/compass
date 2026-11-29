@@ -10,7 +10,7 @@
 #+brief: The document service's refusal.
 #+filetags: :model:operation:serve:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-11-29
 
 What the service answers when it refuses a call, over HTTP and MCP. It has
 the shape of ORE Studio's =api_error= body, a code a client can act on and a
@@ -32,7 +32,7 @@ A refused call.
 *** code
 :PROPERTIES:
 :cpp_type: error_code
-:values:   invalid no_view no_subject forbidden not_found unknown_environment unknown_sprint conflict too_large internal
+:values:   invalid no_view no_subject forbidden not_found unknown_environment unknown_sprint conflict too_large unsupported_media_type internal
 :END:
 
 Why the call was refused.

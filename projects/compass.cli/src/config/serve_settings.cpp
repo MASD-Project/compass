@@ -100,6 +100,18 @@ std::expected<serve_settings, std::string> read_serve_settings(
         }
     if (out.service.views.empty())
         out.service.views = serve::ops::default_views();
+    if (const auto table = r.table_under("Note kinds"); !table.is_none())
+        for (const auto row : r.rows(table, "kind")) {
+            const auto c = r.cells(row);
+            if (c.empty() || c[0].empty())
+                return std::unexpected("a * Note kinds row names no kind; fix: write "
+                    "| kind | meaning |");
+            const auto kind = std::string(verbatim(c[0]));
+            if (std::ranges::contains(out.service.note_kinds, kind))
+                return std::unexpected(std::format("* Note kinds names '{}' twice",
+                    kind));
+            out.service.note_kinds.push_back(kind);
+        }
     if (const auto views = serve::ops::compile_views(out.service.views);
         !views)
         return std::unexpected(views.error());

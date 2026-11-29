@@ -184,3 +184,44 @@ TEST_CASE("a parameter is text when it is well-formed UTF-8 without NUL", "[serv
     CHECK_FALSE(net::is_text("\xf4\x90\x80\x80"));
     CHECK_FALSE(net::is_text("\xe2\x28\xa1"));
 }
+
+TEST_CASE("a service with no gateway refuses a page of another site, or of another port "
+          "of this machine", "[serve][app]") {
+    auto local = settings();
+    local.local_view = "team";
+    const app::service at_home(local, unreachable_pool());
+    const auto admitted = [&](const std::string& origin, const std::string& site) {
+        domain::http_request req;
+        req.headers["host"] = "127.0.0.1:18147";
+        if (!origin.empty())
+            req.headers["origin"] = origin;
+        if (!site.empty())
+            req.headers["sec-fetch-site"] = site;
+        const auto refused = at_home.admit(req);
+        if (refused)
+            CHECK(refused->status == domain::http_status::forbidden);
+        return !refused;
+    };
+    CHECK(admitted("", ""));
+    CHECK(admitted("http://127.0.0.1:18147", "same-origin"));
+    CHECK(admitted("", "none"));
+    CHECK_FALSE(admitted("https://evil.example", "cross-site"));
+    CHECK_FALSE(admitted("https://evil.example", ""));
+    CHECK_FALSE(admitted("", "cross-site"));
+    CHECK_FALSE(admitted("", "same-site"));
+    CHECK_FALSE(admitted("http://127.0.0.1:3000", ""));
+    CHECK_FALSE(admitted("http://localhost:18147", ""));
+    CHECK_FALSE(admitted("https://127.0.0.1:18147", ""));
+    CHECK_FALSE(admitted("null", ""));
+
+    CHECK(app::from_another_site(domain::http_request{}) == std::nullopt);
+    auto gateway = settings();
+    gateway.gateway_secret = "s3cret";
+    const app::service behind(gateway, unreachable_pool());
+    domain::http_request through;
+    through.headers["compass-secret"] = "s3cret";
+    through.headers["compass-view"] = "team";
+    through.headers["origin"] = "https://compass.example.org";
+    through.headers["sec-fetch-site"] = "same-site";
+    CHECK_FALSE(behind.admit(through));
+}

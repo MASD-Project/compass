@@ -25,7 +25,8 @@
 #include <optional>
 #include <span>
 #include <vector>
-#include "compass.db/types/campaign.hpp"
+#include "compass.db/types/run_row.hpp"
+#include "compass.db/types/step_result_row.hpp"
 
 namespace compass::db::ops {
 

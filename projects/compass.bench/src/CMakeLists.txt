@@ -62,6 +62,7 @@ target_link_libraries(${lib_target_name}
         compass.ingest.lib
         compass.model.lib
         compass.platform.lib
+        compass.serve.lib
         compass.store.lib
         Threads::Threads
         unofficial::tree-sitter::tree-sitter

@@ -24,7 +24,7 @@ ROUTE_PROPS = ("tool", "area", "entity", "writes", "summary", "http_method",
                "http_path", "caller")
 ERROR_CODES = ["invalid", "no_view", "no_subject", "forbidden", "not_found",
                "unknown_environment", "unknown_sprint", "conflict",
-               "too_large", "internal"]
+               "too_large", "unsupported_media_type", "internal"]
 
 
 def models(root):
