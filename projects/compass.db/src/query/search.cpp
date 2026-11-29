@@ -89,13 +89,15 @@ types::search_response search(io::connection& c, const types::view_filter& v,
         "::float4[], sc.tsv, q.query, " +
         s.bind(std::to_string(how.normalization)) + "::integer) AS rank,\n"
         "       coalesce(array_position(" + s.bind(text_array(how.type_order)) +
-        "::text[], d.type), 2147483647) AS type_rank\n"
+        "::text[], d.type), 2147483647) AS type_rank,\n"
+        "       sc.text = '' AS no_text\n"
         "FROM q, corpus.placement p\n"
         "JOIN corpus.document d ON d.hash = p.hash\n"
         "JOIN corpus.section sc ON sc.hash = d.hash\n";
     where_documents(s, e.id, v, r.filter);
     s.sql += "  AND sc.tsv @@ q.query\n),\npage AS (\n"
-        "SELECT * FROM ranked ORDER BY rank DESC, type_rank, type, path, ord\n"
+        "SELECT * FROM ranked\n"
+        "ORDER BY no_text, rank DESC, type_rank, type, path, ord\n"
         "LIMIT " + s.bind(std::to_string(r.limit)) + "::bigint OFFSET " +
         s.bind(std::to_string(r.offset)) + "::bigint\n)\n";
     s.sql += R"sql(SELECT t.total, page.hash IS NOT NULL,
@@ -110,7 +112,8 @@ CROSS JOIN q
 LEFT JOIN page ON true
 LEFT JOIN corpus.section sc ON sc.hash = page.hash AND sc.ord = page.ord
 LEFT JOIN corpus.heading h ON h.hash = page.hash AND h.ord = page.heading_ord
-ORDER BY page.rank DESC, page.type_rank, page.type, page.path, page.ord
+ORDER BY page.no_text, page.rank DESC, page.type_rank, page.type, page.path,
+         page.ord
 )sql";
     const auto rows = c.exec(s.sql, s.parameters);
     types::search_response out;
