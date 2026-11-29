@@ -161,6 +161,15 @@ task and name that file in the Command column.
 | =compass check --ratchet origin/main --no-blame= | 0 new diagnostics, 70 excused at the merge base | the command | =9ef83a75= |
 | The review's probes, rerun over compass's own =doc/= | wildcard listen with no secret refused, exit 2; =Host: evil.example= 403; a repeated =Compass-View= 400; =limit=4294967295= 400; =q=%ff%fe= and =q=%00= 400; a 2 MiB body with =Content-Length= 413; =public= sees no environment; six reads after =pg_ctl restart= all 200; above 256 idle connections a new one is reset, and served again once they close | =evidence/serve_review_setup.sh= and =serve_review_probe.sh=, output in =evidence/serve_review_probe.txt=; =serve_review_probe2.sh= for the restart alone | review-fix |
 | The review's surviving mutations, and the new code's | 21 of 21 caught; the secret's length term and the connection cap survived the first run, and their tests were tightened until they caught them | =evidence/serve_review_mutations.py=, output in =evidence/serve_review_mutations.txt= | review-fix |
+| A whole campaign through the write routes on ORE Studio's main, with the gateway's secret and headers | a run of an 11-step scenario started, 11 steps recorded, a 2 MiB PNG attached in a 2.8 MB body, a note added, addressed by another person, the run finished =failed=: every call 200 or 204 | =evidence/serve_writes_ore_studio.sh=, output in =evidence/serve_writes_ore_studio.txt= | =f1b54df5= |
+| =activity.action= after that campaign | 16 rows, one per write: 14 by =ana= with actor =agent:G-42=, =address_note= by =ben= and =finish_run= by =ana= with no actor; =run.tester= =ana=, =note.author= =ana=, =note.addressed_by= =ben= | the same | =f1b54df5= |
+| Write refusals | no subject 401 =no_subject=; a wrong secret 403; a step of a finished run 409; an unknown note kind 400; a note addressed twice 409; an unknown run 404; 16 action rows before and after them | the same | =f1b54df5= |
+| =compass test export= of that campaign | the page and the screenshot written; the run and the note each carry an =Agents= row naming =agent:G-42= | the same | =f1b54df5= |
+| Faults injected into the write half | 5 of 5 caught: no actor recorded, a run of another environment seen, a conflict answered 400, migration 3 without its note index, the person named as an agent | =evidence/serve_writes_faults.sh=, output in =evidence/serve_writes_faults.txt= | =f1b54df5= |
+| ORE Studio's generated output, the read half's binary against this branch's | GEN_ROW | =evidence/ore_generate_unchanged.sh=, output in =evidence/serve_writes_generate_unchanged.txt= | =9fee2827= against =f1b54df5= |
+| The full test suite, with the writes | 1933 of 1933 pass, none skipped | =ctest -j2= in =build/output/linux-clang-release-ninja= | =f1b54df5= |
+| =compass check --ratchet --no-blame=, against the read half and against =origin/main= | 0 new diagnostics each, 70 excused at the merge base | the command | =f1b54df5= |
+| =compass generate=, run twice | the second run writes nothing | the command | =f1b54df5= |
 
 * Notes
 
