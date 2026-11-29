@@ -332,11 +332,17 @@ def prove_reads(p, live, env, checkout, compass):
     def catalogue():
         r = live.get("/v1/catalogue", tool="get_catalogue")
         expect(r.status == 200, r)
-        tools = [x["tool"] for x in r.json["routes"]]
-        expect(len(tools) == 22, f"{len(tools)} routes")
+        routes = r.json["routes"]
+        tools = [x["tool"] for x in routes]
+        mcp = [x for x in routes if x["transport"]]
+        plain = [x for x in routes if x["answers_no_tool"]]
+        expect(len(routes) == 25 and len(mcp) == 3 and len(plain) == 3,
+               f"{len(routes)} routes, {len(mcp)} for /mcp, {len(plain)} with no tool")
         expect(set(READ_TOOLS + WRITE_TOOLS) <= set(tools),
                f"missing {set(READ_TOOLS + WRITE_TOOLS) - set(tools)}")
-        return f"{len(tools)} routes: 12 reads, 7 writes, 3 for /mcp"
+        expect(not any(x["writes"] for x in plain), plain)
+        return f"{len(routes)} routes: 12 reads, 7 writes, 3 for /mcp, " \
+               f"3 with no tool ({', '.join(x['path'] for x in plain)})"
     p.check("R01", "GET /v1/catalogue lists every route", catalogue)
 
     def version():
@@ -628,6 +634,28 @@ def prove_reads(p, live, env, checkout, compass):
         return f"by :ID:, title and directory {names}; an unknown sprint 404 " \
                f"{missing.json['code']}"
     p.check("R19", "a sprint is named by its :ID:, title or directory", sprint_names)
+
+    def openapi():
+        catalogue = live.get("/v1/catalogue")
+        expect(catalogue.status == 200, catalogue)
+        routes = {(x["method"].lower(), x["path"]) for x in catalogue.json["routes"]}
+        doc = live.get("/openapi.json")
+        expect(doc.status == 200 and doc.json and doc.json["openapi"] == "3.0.3", doc)
+        documented = {(m, path) for path, ops in doc.json["paths"].items() for m in ops}
+        expect(documented == routes, f"undocumented {routes - documented}, "
+                                     f"unknown {documented - routes}")
+        page = live.get("/swagger")
+        expect(page.status == 200 and "swagger-ui" in page.text, page)
+        scripts = re.findall(r'(?:src|href)="([^"]+)"', page.text)
+        expect(scripts and not any("//" in x for x in scripts),
+               f"the page loads from another host: {scripts}")
+        loaded = [live.get(x if x.startswith("/") else "/swagger/" + x.split("/")[-1])
+                  for x in scripts]
+        expect(all(x.status == 200 for x in loaded), loaded)
+        return f"/openapi.json documents all {len(routes)} routes; /swagger loads " \
+               f"{len(scripts)} files, all from the server"
+    p.check("R20", "GET /openapi.json documents every route and /swagger loads nothing "
+                   "from another host", openapi)
     return ranks
 
 
