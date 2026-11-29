@@ -1,5 +1,5 @@
 diff --git a/.compass.org b/.compass.org
-index f827b7c..508530b 100644
+index f827b7c..ffe5564 100644
 --- a/.compass.org
 +++ b/.compass.org
 @@ -7,9 +7,10 @@
@@ -10,11 +10,11 @@ index f827b7c..508530b 100644
 +#+updated: 2026-11-29
  #+output: .
  #+meta: doc/meta
-+#+environment_prefix: ores_dev_
++#+owner_prefix: ores_dev_
  
  compass-ng, the C++ compass, reads this page before every run. The codec
  table names each codec, whether it runs, and its options as =key=value=
-@@ -99,6 +100,21 @@ rule_table stay off, because ORE Studio has its own index and contract checks.
+@@ -99,6 +100,22 @@ rule_table stay off, because ORE Studio has its own index and contract checks.
  | commit_provenance | yes | |
  | env_format | yes | |
  
@@ -25,9 +25,10 @@ index f827b7c..508530b 100644
 +=compass-ng check= and the git hooks =compass-ng db hooks install= writes show
 +the ones this environment owns. A report is a page of the type, its owners the
 +names in the field of its =* Status= table, and it is open in the states before
-+the =|= of its =#+todo:=. The environment is the name of the checkout's
-+directory less =#+environment_prefix:=, so =ores_dev_eager_maxwell= is
-+=eager_maxwell=, as the =Environment= trailer names it.
++the =|= of its =#+todo:=. The environment is named as =compass-ng sync=
++names it, by the checkout's directory, so the owner =eager_maxwell=, as the
++=Environment= trailer names it, is the environment =ores_dev_eager_maxwell=
++by =#+owner_prefix:=.
 +
 +| type         | owner | open | surface |
 +|--------------+-------+------+---------|
