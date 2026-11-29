@@ -45,6 +45,8 @@ SCENARIO_ID = "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66"
 STORY_DIR = "doc/agile/versions/v0/sprint_01/serve_the_documents"
 SCENARIO_PATH = STORY_DIR + "/scenario_use_compass_on_compass.org"
 TASK_PATH = STORY_DIR + "/task_prove_compass_on_compass.org"
+# The checkout this script is in, whose scenario and task pages are the ones proven.
+SCRIPT_ROOT = pathlib.Path(__file__).resolve().parents[7]
 
 # Each question, its filters, and the page that answers it.
 QUESTIONS = [
@@ -810,7 +812,7 @@ class ProofRepo:
         self.git("fetch", "-q", "--depth", "1", "file://" + self.source_repo(), head)
         self.git("checkout", "-q", "-B", "main", "FETCH_HEAD")
         for rel in (SCENARIO_PATH, TASK_PATH):
-            shutil.copy(os.path.join(self.source, rel), self.repo / rel)
+            shutil.copy(SCRIPT_ROOT / rel, self.repo / rel)
         self.git("add", SCENARIO_PATH, TASK_PATH)
         committed = [str(x.relative_to(self.repo))
                      for x in (self.repo / STORY_DIR).glob("test_campaign_*")]
