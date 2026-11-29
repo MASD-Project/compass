@@ -64,7 +64,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
           sparse-checkout: |
             build/docker/ci
           sparse-checkout-cone-mode: false
@@ -115,9 +114,10 @@ jobs:
             family: linux
             compiler: clang
     steps:
+      # The triggering ref: main on the schedule, the chosen branch on a
+      # dispatch, so a branch can be proved on every Linux leg before it lands.
       - uses: actions/checkout@v7
         with:
-          ref: main
           submodules: true
 
       - name: Trust the workspace

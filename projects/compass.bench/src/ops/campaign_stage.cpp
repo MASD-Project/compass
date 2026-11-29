@@ -193,6 +193,7 @@ std::string_view reason_of(rejected_write::reason r) {
     case invalid: return "invalid";
     case not_found: return "not found";
     case conflict: return "conflict";
+    case no_subject: return "no subject";
     }
     return "invalid";
 }

@@ -1,0 +1,28 @@
+4654161 linux-gcc-release-ninja: build warnings 14, configure warnings 0
+  2x projects/compass.bench/src/ops/campaign_stage.cpp:192:12: warning: enumeration value ‘no_subject’ not handled in switch [-Wswitch]
+  2x projects/compass.codegen/tests/ops_masd_context_tests.cpp:432:23: warning: declaration of ‘b’ shadows a previous local [-Wshadow]
+  2x projects/compass.codegen/tests/ops_physical_space_tests.cpp:286:46: warning: declaration of ‘nodes’ shadows a global declaration [-Wshadow]
+  2x projects/compass.serve/src/app/http_server.cpp:315:5: warning: ‘<anonymous>’ may be used uninitialized [-Wmaybe-uninitialized]
+4654123 linux-gcc-debug-ninja: build warnings 10, configure warnings 0
+  2x projects/compass.bench/src/ops/campaign_stage.cpp:192:12: warning: enumeration value ‘no_subject’ not handled in switch [-Wswitch]
+  2x projects/compass.codegen/tests/ops_masd_context_tests.cpp:432:23: warning: declaration of ‘b’ shadows a previous local [-Wshadow]
+  2x projects/compass.codegen/tests/ops_physical_space_tests.cpp:286:46: warning: declaration of ‘nodes’ shadows a global declaration [-Wshadow]
+4654192 linux-clang-debug-ninja: build warnings 6, configure warnings 0
+  2x projects/compass.bench/src/ops/campaign_stage.cpp:192:13: warning: enumeration value 'no_subject' not handled in switch [-Wswitch]
+  2x projects/compass.codegen/tests/ops_physical_space_tests.cpp:286:46: warning: declaration shadows a variable in namespace '(anonymous)' [-Wshadow]
+4654142 linux-clang-release-ninja: build warnings 6, configure warnings 0
+  2x projects/compass.bench/src/ops/campaign_stage.cpp:192:13: warning: enumeration value 'no_subject' not handled in switch [-Wswitch]
+  2x projects/compass.codegen/tests/ops_physical_space_tests.cpp:286:46: warning: declaration shadows a variable in namespace '(anonymous)' [-Wshadow]
+4655631 macos-clang-release-ninja: build warnings 4, configure warnings 0
+  2x projects/compass.bench/src/ops/campaign_stage.cpp:192:13: warning: enumeration value 'no_subject' not handled in switch [-Wswitch]
+4655611 macos-clang-debug-ninja: build warnings 4, configure warnings 0
+  2x projects/compass.bench/src/ops/campaign_stage.cpp:192:13: warning: enumeration value 'no_subject' not handled in switch [-Wswitch]
+4655850 windows-clang-release-ninja: build warnings 8, configure warnings 1
+  2x projects/compass.bench/src/ops/campaign_stage.cpp:192:13: warning: enumeration value 'no_subject' not handled in switch [-Wswitch]
+  2x projects/compass.codegen/tests/ops_physical_space_tests.cpp:286:46: warning: declaration shadows a variable in namespace '(anonymous)' [-Wshadow]
+  2x projects/compass.testing/src/database/scoped_cluster.cpp:59:23: warning: unused variable 'longest_socket_directory' [-Wunused-const-variable]
+  configure: 1x CMake Warning at scripts/cmake/vcpkg_buildpath_length_warning.cmake:4 (message): boost-system's buildsystem uses very long paths and may fail on your
+4655915 windows-msvc-release-ninja: build warnings 4, configure warnings 1
+  2x projects\compass.codegen\tests\ops_physical_space_tests.cpp(286): warning C4459: declaration of 'nodes' hides global declaration
+  2x projects\compass.serve\src\app\service.cpp(101): warning C4267: 'initializing': conversion from 'size_t' to 'unsigned int', possible loss of data
+  configure: 1x CMake Warning at scripts/cmake/vcpkg_buildpath_length_warning.cmake:4 (message): boost-system's buildsystem uses very long paths and may fail on your

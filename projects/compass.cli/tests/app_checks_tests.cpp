@@ -551,10 +551,10 @@ TEST_CASE("the check inventory states the committed configuration, "
     "whatever --set or --codec a run gives", "[app][checks]") {
     scoped_git_repo repo;
     constexpr std::string_view off = "| document_index | no |";
-    std::string configuration(inventory_configuration);
-    configuration.replace(configuration.find(off), off.size(),
+    std::string indexed(inventory_configuration);
+    indexed.replace(indexed.find(off), off.size(),
         "| document_index | yes |");
-    repo.write(".compass.org", configuration);
+    repo.write(".compass.org", indexed);
     repo.write("compass/checks/portable_cpp.org",
         with_id("11111111-2222-3333-4444-555555555555", check_document()));
     repo.write("src/core/a.cpp", "int a;\n");
