@@ -389,11 +389,18 @@ public:
     }
 
     /// The root value.
-    [[nodiscard]] json_value root() const {
+    [[nodiscard]] json_value root() const& {
         if (doc_ == nullptr)
             return json_value{};
         return json_value{doc_, yyjson_mut_doc_get_root(doc_)};
     }
+
+    /**
+     * @brief Refused: a value points into its document, so the root of a
+     * temporary document dangles. MSVC does not extend a temporary's life
+     * through a range-for, so a loop over its elements reads freed memory.
+     */
+    json_value root() const&& = delete;
 
     /// The document as text.
     [[nodiscard]] std::string write() const {
