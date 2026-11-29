@@ -5,19 +5,26 @@ Reads go to the live service compass runs for itself (by default
 127.0.0.1:8433) and are compared with the org files of a checkout it
 serves. Sync, writes and every destructive step go to a scratch clone of
 the repository synced into the database compass_proof, served by the
-compass under test on its own loopback port. With --record, the scenario
-"Use compass on compass" is played against the live service and its run
-recorded there, as a tester would.
+compass under test on its own loopback port.
+
+The live service is read only by default: no request that could write is
+sent to it, and nothing syncs its environment, so the reads compare what
+was last synced. --write-live allows writes to the live database: R00 syncs
+the environment first, and --record plays the scenario "Use compass on
+compass" against the live service and records its run there, as a tester
+would.
 
 Each check prints one line: PASS or FAIL, its id, what it proves and what
 it measured. The exit status is 1 when any check fails.
 
 Usage:
   prove_compass_on_compass.py --compass <bin> --checkout <worktree>
-      --environment <its environment> --scratch <dir> [--record]
+      --environment <its environment> --scratch <dir>
+      [--write-live [--record]] [--built-from <commit>]
 """
 import argparse
 import base64
+import hashlib
 import http.client
 import json
 import os
@@ -30,11 +37,11 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import uuid
 import zlib
 
 STORY_ID = "C1DC377F-4A1B-4131-B734-FE28DB63CF03"
 SCENARIO_ID = "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66"
-TASK_ID = "696C9726-FB3A-4644-9FA0-5C1C24345D78"
 STORY_DIR = "doc/agile/versions/v0/sprint_01/serve_the_documents"
 SCENARIO_PATH = STORY_DIR + "/scenario_use_compass_on_compass.org"
 TASK_PATH = STORY_DIR + "/task_prove_compass_on_compass.org"
@@ -87,16 +94,39 @@ class Response:
         return f"{self.status} {self.text[:200]}"
 
 
-class Http:
-    """One service's HTTP door; every call on a new connection, as curl."""
+def writes(method, path, body):
+    """Whether a request could change the service's data. M01 proves that every tool
+    the service has is in READ_TOOLS or WRITE_TOOLS."""
+    if method in ("GET", "HEAD"):
+        return False
+    if path.split("?")[0] != "/mcp":
+        return True
+    if method == "DELETE":
+        return False
+    try:
+        message = json.loads(body) if body else {}
+    except ValueError:
+        return False
+    return (message.get("method") == "tools/call" and
+            message.get("params", {}).get("name") in WRITE_TOOLS)
 
-    def __init__(self, address):
+
+class Http:
+    """One service's HTTP door; every call on a new connection, as curl.
+
+    A read-only door refuses to send any request that could write."""
+
+    def __init__(self, address, read_only=False):
         self.host, port = address.rsplit(":", 1)
         self.port = int(port)
         self.address = address
+        self.read_only = read_only
         self.called = set()
 
     def request(self, method, path, body=None, headers=None, tool=None):
+        raw = body if body is None or isinstance(body, (bytes, str)) else json.dumps(body)
+        if self.read_only and writes(method, path, raw):
+            raise Failed(f"read only: refused to send {method} {path} to {self.address}")
         h = list(headers.items()) if isinstance(headers, dict) else list(headers or [])
         if body is not None and not isinstance(body, (bytes, str)):
             body = json.dumps(body)
@@ -210,6 +240,24 @@ def org_page(path):
     return page
 
 
+def checkout_pages(checkout):
+    """Every org file git sees in the checkout, tracked or not, by path."""
+    files = run(["git", "-C", checkout, "ls-files", "-co", "--exclude-standard", "*.org"]
+                ).stdout.split()
+    return {f: org_page(os.path.join(checkout, f)) for f in files}
+
+
+def current_sprint(pages):
+    """The STARTED sprint the files describe: its :ID:, title and directory."""
+    started = sorted((pg["keywords"].get("start_date", ""), f) for f, pg in pages.items()
+                     if pg["keywords"].get("type") == "sprint"
+                     and pg["status"].get("State") == "STARTED")
+    expect(started, "no sprint page is STARTED")
+    path = started[-1][1]
+    return {"id": pages[path]["id"], "title": pages[path]["keywords"]["title"],
+            "dir": os.path.dirname(path) + "/"}
+
+
 def run(args, cwd=None, stdin=None, check=True):
     r = subprocess.run(args, cwd=cwd, input=stdin, capture_output=True, text=True)
     if check and r.returncode != 0:
@@ -256,12 +304,17 @@ def bar_chart(values, width=160, height=48):
 
 def prove_reads(p, live, env, checkout, compass):
     base = f"/v1/{env}"
-    files = run(["git", "-C", checkout, "ls-files", "-co", "--exclude-standard", "*.org"]
-                ).stdout.split()
-    pages = {f: org_page(os.path.join(checkout, f)) for f in files}
+    pages = checkout_pages(checkout)
+    files = list(pages)
     by_id = {pg["id"]: f for f, pg in pages.items() if pg["id"]}
+    current = current_sprint(pages)
 
     def sync_first():
+        if live.read_only:
+            r = live.get(f"{base}/search", q="sync", limit=1)
+            expect(r.status == 200, r)
+            return f"read only: not synced; the reads compare what was synced at " \
+                   f"{r.json['synced_at']}"
         r = live.request("POST", f"{base}/sync", {}, tool="sync_environment")
         if r.status == 200:
             expect(not r.json["errors"], r)
@@ -270,7 +323,8 @@ def prove_reads(p, live, env, checkout, compass):
         expect(r.status == 409 and "compass sync" in r.json["message"], r)
         out = run([compass, "-C", checkout, "sync"]).stdout.strip()
         return f"the route refuses a worktree the server does not serve from, 409; {out}"
-    p.check("R00", "sync the environment before comparing it with its files", sync_first)
+    p.check("R00", "sync the environment before comparing it with its files, unless read only",
+            sync_first)
 
     def catalogue():
         r = live.get("/v1/catalogue", tool="get_catalogue")
@@ -412,7 +466,7 @@ def prove_reads(p, live, env, checkout, compass):
     def sprint():
         r = live.get(f"{base}/sprint", tool="get_sprint_state")
         expect(r.status == 200, r)
-        expect(r.json["sprint"]["title"] == "Sprint 1" and
+        expect(r.json["sprint"]["title"] == current["title"] and
                r.json["sprint"]["state"] == "STARTED", r.json["sprint"])
         wrong = []
         tasks = 0
@@ -426,11 +480,12 @@ def prove_reads(p, live, env, checkout, compass):
                     wrong.append(f"{t['path']}: {t['state']}")
         stories_on_disk = {f for f, pg in pages.items()
                            if pg["keywords"].get("type") == "story"
-                           and f.startswith("doc/agile/versions/v0/sprint_01/")}
+                           and f.startswith(current["dir"])}
         listed = {s["story"]["path"] for s in r.json["stories"]}
         expect(listed == stories_on_disk, f"stories differ: {listed ^ stories_on_disk}")
         expect(not wrong, "; ".join(wrong[:5]))
-        return f"Sprint 1 STARTED, {len(listed)} stories and {tasks} tasks, every state as filed"
+        return (f"{current['title']} STARTED, as its page says; {len(listed)} stories and "
+                f"{tasks} tasks, every state as filed")
     p.check("R12", "sprint state matches the story and task pages", sprint)
 
     def testing():
@@ -487,6 +542,8 @@ def prove_reads(p, live, env, checkout, compass):
             ("POST", "/mcp", "{}", {"Origin": "https://evil.example",
                                    "Content-Type": "application/json"}, 403, None),
         ]
+        skipped = [c for c in cases if live.read_only and writes(c[0], c[1], c[2])]
+        cases = [c for c in cases if c not in skipped]
         out = []
         for method, path, body, headers, status, code in cases:
             r = live.request(method, path, body, headers)
@@ -495,7 +552,9 @@ def prove_reads(p, live, env, checkout, compass):
                 expect(r.json and r.json.get("code") == code and r.json.get("message"),
                        f"{method} {path}: {r.text[:200]}")
             out.append(str(r.status))
-        return f"{len(cases)} refusals with the documented status and code: " + " ".join(out)
+        return (f"{len(cases)} refusals with the documented status and code: " + " ".join(out)
+                + (f"; {len(skipped)} write refusals left to the proof server, read only"
+                   if skipped else ""))
     p.check("R15", "errors and cross-site refusals have their status and shape", errors)
 
     def synced_at():
@@ -524,13 +583,21 @@ def prove_reads(p, live, env, checkout, compass):
     p.check("R17", "a link outside the caller's view renders as plain text", link_outside_view)
 
     def metadata_filters():
-        owned = live.get(f"{base}/documents", keyword=["owner:marco"], type="task", limit=100)
         want = {f for f, pg in pages.items() if pg["keywords"].get("owner") == "marco"
                 and pg["keywords"].get("type") == "task"}
-        expect(owned.status == 200, owned)
-        got = {d["path"] for d in owned.json["documents"]}
-        expect(len(want) <= 100 and got == want or len(got) == 100,
-               f"owner:marco extra {got - want}, missing {want - got}")
+        got, offset = set(), 0
+        while True:
+            owned = live.get(f"{base}/documents", keyword=["owner:marco"], type="task",
+                             limit=100, offset=offset)
+            expect(owned.status == 200, owned)
+            page = {d["path"] for d in owned.json["documents"]}
+            expect(not page & got, f"offset {offset} repeats {sorted(page & got)[:3]}")
+            got |= page
+            if len(page) < 100:
+                break
+            offset += 100
+        expect(got == want, f"owner:marco extra {sorted(got - want)[:5]}, missing "
+                            f"{sorted(want - got)[:5]}")
         done = live.get(f"{base}/documents", type="task", state="DONE",
                         tag=["serve_the_documents"], limit=100)
         want_done = {f for f, pg in pages.items() if pg["status"].get("State") == "DONE"
@@ -539,25 +606,23 @@ def prove_reads(p, live, env, checkout, compass):
         got_done = {d["path"] for d in done.json["documents"]}
         expect(got_done == want_done, f"DONE extra {got_done - want_done}, missing "
                                       f"{want_done - got_done}")
-        sprint = live.get(f"{base}/search", q="sync", sprint="Sprint 1", limit=100)
+        sprint = live.get(f"{base}/search", q="sync", sprint=current["title"], limit=100)
         expect(sprint.status == 200 and sprint.json["total"] > 0, sprint)
-        expect(all(h["path"].startswith("doc/agile/versions/v0/sprint_01/")
-                   for h in sprint.json["hits"]),
+        expect(all(h["path"].startswith(current["dir"]) for h in sprint.json["hits"]),
                [h["path"] for h in sprint.json["hits"]
-                if not h["path"].startswith("doc/agile/versions/v0/sprint_01/")][:3])
+                if not h["path"].startswith(current["dir"])][:3])
         return (f"keyword owner:marco {len(got)} tasks, state DONE {len(got_done)} of the "
                 f"story's tasks, sprint filter {sprint.json['total']} sections, all as filed")
     p.check("R18", "keyword, state and sprint filters match the files", metadata_filters)
 
     def sprint_names():
-        answers = [live.get(f"{base}/sprint", sprint=name)
-                   for name in ("850C1BC8-FE02-4EE0-A5D6-6085DC34CE27", "Sprint 1",
-                                "sprint_01")]
-        expect(all(a.status == 200 and a.json["sprint"]["title"] == "Sprint 1"
+        names = (current["id"], current["title"], os.path.basename(current["dir"].rstrip("/")))
+        answers = [live.get(f"{base}/sprint", sprint=name) for name in names]
+        expect(all(a.status == 200 and a.json["sprint"]["title"] == current["title"]
                    for a in answers), answers)
         missing = live.get(f"{base}/sprint", sprint="Sprint 99")
         expect(missing.status == 404, missing)
-        return "by :ID:, title and directory; an unknown sprint 404 " \
+        return f"by :ID:, title and directory {names}; an unknown sprint 404 " \
                f"{missing.json['code']}"
     p.check("R19", "a sprint is named by its :ID:, title or directory", sprint_names)
     return ranks
@@ -565,6 +630,57 @@ def prove_reads(p, live, env, checkout, compass):
 
 # ---------------------------------------------------------------------------
 # MCP on the live service, compared with the HTTP door.
+
+
+def invalid_calls(env):
+    """One invalid call of every tool."""
+    return [
+        ("search_documents", {"environment": env}),
+        ("search_documents", {"environment": env, "q": "x", "limit": 101}),
+        ("search_documents", {"environment": env, "q": "x", "bogus": 1}),
+        ("list_facets", {"environment": "nope"}),
+        ("list_documents", {"environment": env, "limit": "ten"}),
+        ("get_document", {"environment": env, "id": "NOPE"}),
+        ("get_document", {"environment": env, "id": STORY_ID, "format": "pdf"}),
+        ("list_backlinks", {"environment": env, "id": "NOPE"}),
+        ("list_environments", {"extra": 1}),
+        ("get_version", {"extra": 1}),
+        ("get_sprint_state", {"environment": env, "sprint": "Sprint 99"}),
+        ("list_scenarios_to_test", {"environment": "nope"}),
+        ("get_run", {"environment": env, "run": 999999999}),
+        ("list_notes", {"environment": env, "campaign": 999999999}),
+        ("get_catalogue", {"extra": 1}),
+        ("start_run", {"environment": env, "scenario_id": "NOPE"}),
+        ("record_step_result", {"environment": env, "run": 999999999, "step_ord": 1,
+                                "outcome": "maybe"}),
+        ("finish_run", {"environment": env, "run": 999999999}),
+        ("attach_screenshot", {"environment": env, "run": 999999999,
+                               "media_type": "text/plain", "bytes": "aGk="}),
+        ("add_note", {"environment": env, "campaign": 999999999, "kind": "nonsense",
+                      "text": "x"}),
+        ("address_note", {"environment": env, "note": 999999999}),
+        ("sync_environment", {"environment": "nope"}),
+    ]
+
+
+def refuse_each(mcp, calls):
+    kinds = {}
+    for tool, args in calls:
+        content, is_error, _ = mcp.call(tool, args)
+        expect(is_error, f"{tool}({args}) was not refused: {content}")
+        code = content.get("code") or content.get("rpc_error", {}).get("code")
+        kinds[str(code)] = kinds.get(str(code), 0) + 1
+    return kinds
+
+
+def prove_mcp_write_refusals(p, door, env):
+    def refusals():
+        mcp = Mcp(door)
+        calls = [c for c in invalid_calls(env) if c[0] in WRITE_TOOLS]
+        kinds = refuse_each(mcp, calls)
+        mcp.close()
+        return f"{len(calls)} invalid write calls refused on {door.address}: {kinds}"
+    p.check("M05", "each write tool refuses invalid input, on the proof server", refusals)
 
 
 def prove_mcp_reads(p, live, env):
@@ -617,41 +733,17 @@ def prove_mcp_reads(p, live, env):
         return f"{len(same_as_http)} read tools answer as their routes do"
     p.check("M02", "each read tool answers as its HTTP route", same_answers)
 
-    invalid = [
-        ("search_documents", {"environment": env}),
-        ("search_documents", {"environment": env, "q": "x", "limit": 101}),
-        ("search_documents", {"environment": env, "q": "x", "bogus": 1}),
-        ("list_facets", {"environment": "nope"}),
-        ("list_documents", {"environment": env, "limit": "ten"}),
-        ("get_document", {"environment": env, "id": "NOPE"}),
-        ("get_document", {"environment": env, "id": STORY_ID, "format": "pdf"}),
-        ("list_backlinks", {"environment": env, "id": "NOPE"}),
-        ("list_environments", {"extra": 1}),
-        ("get_version", {"extra": 1}),
-        ("get_sprint_state", {"environment": env, "sprint": "Sprint 99"}),
-        ("list_scenarios_to_test", {"environment": "nope"}),
-        ("get_run", {"environment": env, "run": 999999999}),
-        ("list_notes", {"environment": env, "campaign": 999999999}),
-        ("get_catalogue", {"extra": 1}),
-        ("start_run", {"environment": env, "scenario_id": "NOPE"}),
-        ("record_step_result", {"environment": env, "run": 999999999, "step_ord": 1,
-                                "outcome": "maybe"}),
-        ("finish_run", {"environment": env, "run": 999999999}),
-        ("attach_screenshot", {"environment": env, "run": 999999999,
-                               "media_type": "text/plain", "bytes": "aGk="}),
-        ("add_note", {"environment": env, "campaign": 999999999, "kind": "nonsense",
-                      "text": "x"}),
-        ("address_note", {"environment": env, "note": 999999999}),
-        ("sync_environment", {"environment": "nope"}),
-    ]
+
+    invalid = invalid_calls(env)
 
     def refusals():
-        kinds = {}
-        for tool, args in invalid:
-            content, is_error, _ = mcp.call(tool, args)
-            expect(is_error, f"{tool}({args}) was not refused: {content}")
-            code = content.get("code") or content.get("rpc_error", {}).get("code")
-            kinds[str(code)] = kinds.get(str(code), 0) + 1
+        sent = [(tool, args) for tool, args in invalid
+                if not (live.read_only and tool in WRITE_TOOLS)]
+        kinds = refuse_each(mcp, sent)
+        if len(sent) < len(invalid):
+            return (f"{len(sent)} refused, every read tool at least once: {kinds}; read "
+                    f"only, so the {len(invalid) - len(sent)} write tools are refused on the "
+                    "proof server, M05")
         return f"{len(invalid)} refused, every tool at least once: {kinds}"
     p.check("M03", "each tool refuses invalid input as an error result", refusals)
 
@@ -713,16 +805,28 @@ class ProofRepo:
         for path in (self.repo, self.scratch / "proofwt"):
             if path.exists():
                 shutil.rmtree(path)
-        branch = run(["git", "-C", self.source, "branch", "--show-current"]).stdout.strip()
-        run(["git", "clone", "-q", "--depth", "1", "--branch", branch,
-             "file://" + self.source_repo(), str(self.repo)])
-        self.git("branch", "-m", "main")
+        head = run(["git", "-C", self.source, "rev-parse", "HEAD"]).stdout.strip()
+        run(["git", "init", "-q", "-b", "main", str(self.repo)])
+        self.git("fetch", "-q", "--depth", "1", "file://" + self.source_repo(), head)
+        self.git("checkout", "-q", "-B", "main", "FETCH_HEAD")
         for rel in (SCENARIO_PATH, TASK_PATH):
             shutil.copy(os.path.join(self.source, rel), self.repo / rel)
         self.git("add", SCENARIO_PATH, TASK_PATH)
-        self.git("commit", "-q", "--allow-empty", "-m", "the scenario under proof")
+        committed = [str(x.relative_to(self.repo))
+                     for x in (self.repo / STORY_DIR).glob("test_campaign_*")]
+        if committed:
+            self.git("rm", "-r", "-q", *committed)
+        self.git("commit", "-q", "--allow-empty", "-m",
+                 "the scenario under proof, without the committed campaign pages")
+        self.ensure_database()
         self.sql("DROP SCHEMA IF EXISTS corpus, test, activity, compass CASCADE")
         self.cli("db", "init", "--database", self.conninfo)
+
+    def ensure_database(self):
+        exists = psql("postgres", "SELECT 1 FROM pg_database WHERE datname = 'compass_proof'",
+                      self.socket_dir, self.pg_port)
+        if not exists:
+            run(["createdb", "-h", self.socket_dir, "-p", str(self.pg_port), "compass_proof"])
 
     def source_repo(self):
         common = run(["git", "-C", self.source, "rev-parse", "--path-format=absolute",
@@ -730,20 +834,35 @@ class ProofRepo:
         return str(pathlib.Path(common).parent)
 
     def serve(self):
+        try:
+            taken = self.door.get("/v1/version")
+        except OSError:
+            taken = None
+        if taken is not None:
+            raise SystemExit(f"abort: {self.door.address} already answers ({taken.status}); "
+                             "choose a free --proof-port")
         log = open(self.scratch / "serve-proof.log", "w")
         self.server = subprocess.Popen(
             [self.compass, "-C", str(self.repo), "serve", "--listen", self.door.address],
             stdout=log, stderr=subprocess.STDOUT)
         for _ in range(100):
+            if self.server.poll() is not None:
+                break
             try:
-                if self.door.get("/v1/version").status == 200:
-                    return
+                r = self.door.get("/v1/environments")
             except OSError:
                 time.sleep(0.1)
-        raise Failed("the proof server did not start")
+                continue
+            names = [e["name"] for e in r.json["environments"]] if r.status == 200 else []
+            if self.server.poll() is None and names == [self.env]:
+                return
+            break
+        self.stop()
+        raise SystemExit(f"abort: the proof server on {self.door.address} is not the one "
+                         f"this run started over compass_proof; see {log.name}")
 
     def stop(self):
-        if self.server:
+        if self.server and self.server.poll() is None:
             self.server.terminate()
             self.server.wait(10)
 
@@ -1129,7 +1248,11 @@ def prove_writes(p, pr, timings):
         text = pages[0].read_text()
         pngs = sorted((pr.repo / STORY_DIR / pages[0].stem).glob("*.png"))
         expect(len(pngs) == 2, pngs)
-        expect("Proof Tester" in text and "* TODO" in text or "** TODO" in text, text[:400])
+        expect("| Proof Tester " in text, "the tester is not on the page")
+        todo = re.findall(r"^\*\*\* TODO Note ", text, re.M)
+        done = re.findall(r"^\*\*\* DONE Note ", text, re.M)
+        expect((len(todo), len(done)) == (1, 2),
+               f"{len(todo)} open and {len(done)} addressed note headings, wanted 1 and 2")
         expect("\\vert{}" in text, "the | of a step's notes was not escaped")
         expect(",* not a heading" in text, "a note's heading-shaped line was not escaped")
         before = pages[0].stat().st_mtime_ns
@@ -1171,8 +1294,10 @@ def prove_latency(p, live, env, timings):
         timings["search_p95_ms"] = percentile(samples, 95)
         timings["search_max_ms"] = max(samples)
         return (f"{len(samples)} searches: p50 {timings['search_p50_ms']:.1f} ms, "
-                f"p95 {timings['search_p95_ms']:.1f} ms, max {timings['search_max_ms']:.1f} ms")
-    p.check("P01", "search latency over the question set", search_latency)
+                f"p95 {timings['search_p95_ms']:.1f} ms, max {timings['search_max_ms']:.1f} ms; "
+                f"{load()}")
+    p.check("P01", "search latency over the question set, measured under the load it "
+            "prints, not a claim", search_latency)
 
     def mcp_latency():
         mcp = Mcp(live)
@@ -1184,8 +1309,9 @@ def prove_latency(p, live, env, timings):
             timings[f"mcp_{tool}_p95_ms"] = percentile(samples, 95)
         mcp.close()
         return ", ".join(f"{k} {v:.1f}" for k, v in timings.items() if k.startswith("mcp_")
-                         and "run_of" not in k)
-    p.check("P02", "MCP call latency", mcp_latency)
+                         and k.endswith(("p50_ms", "p95_ms")) and "write" not in k) + \
+            f"; {load()}"
+    p.check("P02", "MCP call latency, measured under the load it prints", mcp_latency)
 
     def http_reads():
         out = []
@@ -1198,8 +1324,9 @@ def prove_latency(p, live, env, timings):
             timings[f"http_{name}_p50_ms"] = statistics.median(samples)
             out.append(f"{name} p50 {statistics.median(samples):.1f} ms "
                        f"p95 {percentile(samples, 95):.1f}")
-        return "; ".join(out)
-    p.check("P03", "HTTP read latency per route", http_reads)
+        return "; ".join(out) + f"; {load()}"
+    p.check("P03", "HTTP read latency per route, measured under the load it prints",
+            http_reads)
 
 
 # ---------------------------------------------------------------------------
@@ -1211,6 +1338,8 @@ def record_scenario(p, live, env, checkout, compass, timings):
         ["git", "-C", checkout, "config", "user.name"]).stdout.strip(),
         "Compass-Actor": "claude-code:prove_compass_on_compass"}
     base = f"/v1/{env}"
+    pages = checkout_pages(checkout)
+    current = current_sprint(pages)
     started = live.request("POST", f"{base}/runs", {"scenario_id": SCENARIO_ID}, who)
     expect(started.status == 200, started)
     run_id, campaign = started.json["run"], started.json["campaign"]
@@ -1237,19 +1366,23 @@ def record_scenario(p, live, env, checkout, compass, timings):
     def read():
         body = live.get(f"{base}/documents/{STORY_ID}").json["body"]
         expect('id="tasks"' in body, "no tasks anchor")
-        expect(f'href="/docs/{TASK_ID}' in body, "the task link is not through /docs/")
-        return "anchors on the headings; task links through /docs/{id}"
+        story = pages[STORY_DIR + "/story.org"]["text"]
+        task_ids = re.findall(r"^\| \[\[id:([0-9A-F-]+)\]", story.split("* Tasks", 1)[1], re.M)
+        unlinked = [x for x in task_ids if f'href="/docs/{x}' not in body]
+        expect(task_ids and not unlinked, f"tasks not linked through /docs/: {unlinked}")
+        return f"anchors on the headings; the {len(task_ids)} task links through /docs/{{id}}"
     step("Read the story as HTML", read)
 
     def sprint():
         r = live.get(f"{base}/sprint").json
-        expect(r["sprint"]["title"] == "Sprint 1" and r["sprint"]["state"] == "STARTED",
+        expect(r["sprint"]["title"] == current["title"] and r["sprint"]["state"] == "STARTED",
                r["sprint"])
         story = [s for s in r["stories"] if s["story"]["org_id"] == STORY_ID][0]
         for t in story["tasks"]:
             on_disk = org_page(os.path.join(checkout, t["path"]))["status"].get("State")
             expect(on_disk == t["state"], f"{t['title']}: {t['state']}, the page {on_disk}")
-        return f"Sprint 1 STARTED; {len(story['tasks'])} tasks of the story, states as filed"
+        return (f"{current['title']} STARTED; {len(story['tasks'])} tasks of the story, "
+                "states as filed")
     step("Ask where the sprint stands", sprint)
 
     def testing():
@@ -1260,20 +1393,24 @@ def record_scenario(p, live, env, checkout, compass, timings):
     step("Find this scenario to test", testing)
 
     def edit():
-        target = os.path.join(checkout, "doc/knowledge/documentation/zettelkasten.org")
         word = f"dogfoodword{int(time.time())}"
-        original = pathlib.Path(target).read_text()
+        relative = f"doc/dogfood_{word}.org"
+        target = pathlib.Path(checkout) / relative
+        expect(not target.exists(), f"{relative} exists")
         try:
-            pathlib.Path(target).write_text(original + f"\n{word}\n")
+            target.write_text(f":PROPERTIES:\n:ID: {str(uuid.uuid4()).upper()}\n:END:\n"
+                              f"#+title: Dogfood probe\n#+type: knowledge\n\nThe word {word} "
+                              "is on this untracked page only.\n", encoding="utf-8")
             run([compass, "-C", checkout, "sync"])
             hits = [h["path"] for h in live.get(f"{base}/search", q=word).json["hits"]]
-            expect(hits == ["doc/knowledge/documentation/zettelkasten.org"], hits)
+            expect(hits == [relative], hits)
         finally:
-            pathlib.Path(target).write_text(original)
+            target.unlink(missing_ok=True)
             run([compass, "-C", checkout, "sync"])
         hits = live.get(f"{base}/search", q=word).json["hits"]
         expect(hits == [], hits)
-        return f"{word} found on the edited page after compass sync, gone after the revert"
+        return (f"{word} found on the new untracked page {relative} after compass sync, "
+                "gone after the page was removed")
     step("See an edit after a sync", edit)
 
     values = [timings.get(k, 0) for k in ("search_p50_ms", "search_p95_ms",
@@ -1295,6 +1432,27 @@ def record_scenario(p, live, env, checkout, compass, timings):
     return run_id, campaign, finished.json["outcome"]
 
 
+def load():
+    return (f"load average {' '.join(f'{x:.1f}' for x in os.getloadavg())} on "
+            f"{os.cpu_count()} cores")
+
+
+def build_identity(o):
+    """The compass under test: its version's commit, or the commit it was built from,
+    and the bytes of the binary."""
+    version = run([o.compass, "--version"]).stdout
+    fields = dict(re.findall(r"^(\w+): (.*)$", version, re.M))
+    commit = fields.get("commit", "unknown")
+    if commit.startswith("unknown"):
+        commit = f"{o.built_from} (from --built-from)" if o.built_from else \
+            "unknown, and no --built-from"
+    binary = pathlib.Path(o.compass).read_bytes()
+    mtime = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(os.path.getmtime(o.compass)))
+    return (f"# compass under test: {o.compass} {version.split()[1]}, commit {commit}, "
+            f"built {fields.get('built', '?')}; sha256 {hashlib.sha256(binary).hexdigest()}, "
+            f"mtime {mtime}")
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("--compass", required=True, help="the compass binary under test")
@@ -1308,17 +1466,30 @@ def main():
         "~/.local/share/compass/postgres/18"))
     a.add_argument("--pg-port", type=int, default=5433)
     a.add_argument("--only", default="reads,mcp,sync,writes,latency")
+    a.add_argument("--write-live", action="store_true",
+                   help="allow writes to the live service's database: sync its environment "
+                        "first, and --record")
     a.add_argument("--record", action="store_true",
-                   help="play the scenario on the live service and record the run there")
+                   help="play the scenario on the live service and record the run there; "
+                        "needs --write-live")
+    a.add_argument("--built-from", help="the commit the compass under test was built from, "
+                                        "when its --version does not say")
     o = a.parse_args()
+    if o.record and not o.write_live:
+        a.error("--record writes to the live database; pass --write-live as well")
     o.compass = os.path.abspath(o.compass)
+    if o.live != "proof" and o.live.rsplit(":", 1)[-1] == str(o.proof_port):
+        a.error("--proof-port is the live service's port")
     parts = set(o.only.split(","))
     p = Proof()
     timings = {}
-    print(f"# compass under test: {run([o.compass, '--version']).stdout.split()[1]}; "
-          f"live {o.live}, environment {o.environment}; load average "
-          f"{' '.join(f'{x:.1f}' for x in os.getloadavg())} on {os.cpu_count()} cores",
-          flush=True)
+    print(build_identity(o), flush=True)
+    mode = ("every check on the proof server over compass_proof" if o.live == "proof" else
+            "writes to the live database allowed" if o.write_live else "live read only")
+    print(f"# checkout {o.checkout} at "
+          f"{run(['git', '-C', o.checkout, 'rev-parse', 'HEAD']).stdout.strip()}; "
+          f"live {o.live}, environment {o.environment}, "
+          f"{mode}; {load()}", flush=True)
     pr = ProofRepo(o.compass, o.scratch, o.checkout, o.socket_dir, o.pg_port, o.proof_port)
     proof_first = o.live == "proof"
     if proof_first:
@@ -1326,7 +1497,8 @@ def main():
         start_proof(p, pr, timings)
         live, env, checkout = pr.door, pr.env, str(pr.repo)
     else:
-        live, env, checkout = Http(o.live), o.environment, o.checkout
+        live = Http(o.live, read_only=not o.write_live)
+        env, checkout = o.environment, o.checkout
     if "reads" in parts:
         prove_reads(p, live, env, checkout, o.compass)
     if "mcp" in parts:
@@ -1341,6 +1513,8 @@ def main():
             prove_sync(p, pr, timings)
             if "writes" in parts:
                 prove_writes(p, pr, timings)
+                if live.read_only:
+                    prove_mcp_write_refusals(p, pr.door, pr.env)
             if parts >= {"reads", "sync", "writes"}:
                 p.check("C01", "every route is exercised over HTTP or MCP", lambda: (
                     expect(set(READ_TOOLS + WRITE_TOOLS) <= live.called | pr.door.called,
@@ -1354,7 +1528,8 @@ def main():
         p.check("D01", "the scenario played and recorded on the live service",
                 lambda: "run {} of campaign {}: {}".format(
                     *record_scenario(p, live, o.environment, o.checkout, o.compass, timings)))
-    print("# timings " + json.dumps({k: round(v, 1) for k, v in timings.items()}))
+    print("# timings, measured under the load above, not claims: "
+          + json.dumps({k: round(v, 1) for k, v in timings.items()}))
     failed = [r[0] for r in p.rows if not r[1]]
     print(f"# {len(p.rows) - len(failed)} of {len(p.rows)} checks pass"
           + (f"; failed: {' '.join(failed)}" if failed else ""))
