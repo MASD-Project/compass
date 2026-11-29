@@ -18,7 +18,7 @@ memories no rule cites are the candidates for the next checks.
 
 * Detail
 
-221 rules, 44 of which cite a memory or a document that states them. Of the 61 memories of this repository, 58 are cited by no rule.
+221 rules, 44 of which cite a memory or a document that states them. Of the 62 memories of this repository, 59 are cited by no rule.
 
 ** Rules
 
@@ -267,6 +267,7 @@ memories no rule cites are the candidates for the next checks.
 - [[id:ED58A89D-8F1C-4C6F-96A5-AB31851EC3DD][Do not override the subagent model]]
 - [[id:F9B796DF-2C06-42EF-AACF-D69E53621FF9][Do not re-export ORES_* env vars in Bash tool calls]]
 - [[id:5410FAC0-02D1-4BEE-8600-819AA42818A0][Document the target state, not the history]]
+- [[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]]
 - [[id:C3B499F6-2E41-4E1C-A724-7524EAC24B8E][gh CLI requires dangerouslyDisableSandbox under Claude Code]]
 - [[id:ABF849AE-7E40-4557-B58B-1C3F273603DE][ores.iam repository tests poison the shared test DB across rat runs]]
 - [[id:E8C3B46F-D375-4CFA-853F-D6C36804E4E6][Include order is owned by clang-format]]

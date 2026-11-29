@@ -18,9 +18,11 @@
  *
  */
 #include <filesystem>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/io_context.hpp>
@@ -28,10 +30,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include "compass.cli/app/application.hpp"
+#include "compass.cli/app/database.hpp"
 #include "compass.cli/app/serve.hpp"
 #include "compass.cli/config/local_settings.hpp"
 #include "compass.db/io/connection.hpp"
 #include "compass.db/ops/migrations.hpp"
+#include "compass.platform/process/environment.hpp"
+#include "compass.platform/process/executable.hpp"
+#include "compass.platform/process/run_program.hpp"
 #include "compass.serve/ops/views.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
 #include "scoped_git_repo.hpp"
@@ -41,6 +47,8 @@ namespace {
 using namespace compass::cli;
 using tests::scoped_git_repo;
 using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::EndsWith;
+using Catch::Matchers::StartsWith;
 
 struct outcome {
     int status = -1;
@@ -318,4 +326,163 @@ TEST_CASE("db hooks install writes the git hooks and leaves another's alone",
     const auto again = run({"db", "hooks", "install", "-C",
         repo.checkout().generic_string()});
     CHECK_THAT(again.out, ContainsSubstring("post-checkout already current"));
+}
+
+#ifdef _WIN32
+constexpr char path_list_separator = ';';
+constexpr std::string_view compass_ng_file = "compass-ng.exe";
+#else
+constexpr char path_list_separator = ':';
+constexpr std::string_view compass_ng_file = "compass-ng";
+#endif
+
+/// Puts a directory first on PATH for as long as it lives.
+class path_first final {
+public:
+    explicit path_first(const std::filesystem::path& dir)
+        : old_(compass::platform::process::environment_variable("PATH")
+                   .value_or("")) {
+        compass::platform::process::set_environment_variable("PATH",
+            dir.string() + path_list_separator + old_);
+    }
+    ~path_first() {
+        compass::platform::process::set_environment_variable("PATH", old_);
+    }
+    path_first(const path_first&) = delete;
+    path_first& operator=(const path_first&) = delete;
+
+private:
+    std::string old_;
+};
+
+std::string post_checkout_after_install(const scoped_git_repo& repo) {
+    const auto r = run({"db", "hooks", "install", "-C",
+        repo.checkout().generic_string()});
+    REQUIRE(r.status == 0);
+    return scoped_git_repo::read_file(
+        repo.checkout() / ".git" / "hooks" / "post-checkout");
+}
+
+/// Requires that PATH names @p file as compass-ng, so a test cannot pass
+/// because the lookup found nothing.
+void require_found(const std::filesystem::path& file) {
+    const auto found = compass::platform::process::find_program("compass-ng");
+    REQUIRE(found);
+    REQUIRE(std::filesystem::equivalent(*found, file));
+}
+
+TEST_CASE("db hooks install runs this compass, not another compass-ng on "
+    "PATH", "[app][sync]") {
+    const scoped_git_repo repo;
+    const auto bin = repo.checkout().parent_path() / "bin";
+    const auto other = bin / compass_ng_file;
+    scoped_git_repo::write_file(other, "#!/bin/sh\nexit 0\n");
+    std::filesystem::permissions(other, std::filesystem::perms::owner_all);
+    const path_first on_path(bin);
+    require_found(other);
+    const auto hook = post_checkout_after_install(repo);
+    CHECK_THAT(hook, ContainsSubstring("'" + compass::platform::process::
+        executable_path().generic_string() + "' sync -C \"$PWD\""));
+    CHECK_THAT(hook, !ContainsSubstring("'compass-ng'"));
+    CHECK_THAT(hook, ContainsSubstring(
+        "/compass-sync-post-checkout.log\""));
+}
+
+TEST_CASE("db hooks install runs compass-ng when PATH's is this compass",
+    "[app][sync]") {
+    const scoped_git_repo repo;
+    const auto bin = repo.checkout().parent_path() / "bin";
+    std::filesystem::create_directories(bin);
+    const auto self = compass::platform::process::executable_path();
+    const auto link = bin / compass_ng_file;
+    std::error_code ec;
+    std::filesystem::create_symlink(self, link, ec);
+#ifdef _WIN32
+    if (ec) {
+        ec.clear();
+        std::filesystem::create_hard_link(self, link, ec);
+    }
+    if (ec)
+        SKIP("this Windows account may not make a symbolic link, and the "
+            "test binary's volume is not the temporary directory's, so no "
+            "hard link either: " + ec.message());
+#endif
+    REQUIRE_FALSE(ec);
+    const path_first on_path(bin);
+    require_found(link);
+    const auto hook = post_checkout_after_install(repo);
+    CHECK_THAT(hook, ContainsSubstring("'compass-ng' sync -C \"$PWD\""));
+    CHECK_THAT(hook, ContainsSubstring("runs\n# whatever compass-ng PATH "
+        "names then"));
+}
+
+TEST_CASE("a hook runs compass-ng when the system cannot name this compass",
+    "[app][sync]") {
+    CHECK(app::hook_program({}, std::filesystem::path("/bin/compass-ng")) ==
+        "compass-ng");
+}
+
+TEST_CASE("a hook refuses to be written with no compass it could run",
+    "[app][sync]") {
+    CHECK_THROWS_WITH(app::hook_program({}, std::nullopt),
+        ContainsSubstring("no compass-ng is on PATH") &&
+        ContainsSubstring("fix: install compass"));
+}
+
+/**
+ * @brief Runs the lines of the post-checkout hook for @p program in the
+ * checkout of @p repo with sh, after @p before, and waits for the sync
+ * they start in the background.
+ */
+void run_hook_lines(const scoped_git_repo& repo, const std::string& program,
+    const std::string& before) {
+    if (!compass::platform::process::find_program("sh"))
+        SKIP("no POSIX sh on PATH to run the hook with");
+    compass::platform::process::program_call call;
+    call.arguments = {"sh", "-c",
+        before + app::hook_lines(program, "post-checkout") + "wait\n"};
+    call.directory = repo.checkout();
+    call.errors = compass::platform::process::error_stream::merge;
+    const auto r = compass::platform::process::run_program(call);
+    REQUIRE(r.exit_code == 0);
+}
+
+/**
+ * @brief A program in a directory whose name holds what sh would expand or
+ * end a quote at, which writes its arguments beside itself and says so
+ * on standard output.
+ */
+std::filesystem::path awkward_program(const scoped_git_repo& repo) {
+#ifdef _WIN32
+    const std::string name = "a dir $HOME `x` it's";
+#else
+    const std::string name = "a dir $HOME `x` it's \\ \"q\"";
+#endif
+    const auto program = repo.checkout().parent_path() / name / "prog";
+    scoped_git_repo::write_file(program, "#!/bin/sh\n"
+        "printf '%s\\n' \"$@\" >\"$(dirname \"$0\")/ran\"\n"
+        "echo prog wrote this\n");
+    std::filesystem::permissions(program, std::filesystem::perms::owner_all);
+    return program;
+}
+
+TEST_CASE("a hook runs a program whose path sh would otherwise expand",
+    "[app][sync]") {
+    const scoped_git_repo repo;
+    const auto program = awkward_program(repo);
+    run_hook_lines(repo, program.generic_string(), "");
+    const auto ran = scoped_git_repo::read_file(program.parent_path() / "ran");
+    CHECK_THAT(ran, StartsWith("sync\n-C\n") && EndsWith("/checkout\n"));
+    CHECK(scoped_git_repo::read_file(repo.checkout() / ".git" /
+        "compass-sync-post-checkout.log") == "prog wrote this\n");
+}
+
+TEST_CASE("a hook still syncs when git cannot name the git directory",
+    "[app][sync]") {
+    const scoped_git_repo repo;
+    const auto program = awkward_program(repo);
+    run_hook_lines(repo, program.generic_string(),
+        "GIT_DIR=/nonexistent; export GIT_DIR\n");
+    CHECK(std::filesystem::exists(program.parent_path() / "ran"));
+    CHECK_FALSE(std::filesystem::exists("/compass-sync-post-checkout.log"));
 }

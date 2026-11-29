@@ -59,7 +59,8 @@ ORE Studio's.
   none is open; =check= keeps its summary line last.
 - The git hooks list them once per merge, rebase or branch checkout, never
   on an amend or a file checkout, and leave what =blames= says on stderr
-  in =compass-sync.log= of the git directory, beside the sync's output.
+  in the hook's =compass-sync-<hook>.log= in the git directory, beside
+  the sync's output.
 - On a snapshot of ORE Studio main at 511f238a53 with the data patch, the
   checkout =ores_dev_eager_maxwell= marks the two reports of
   =eager_maxwell= and =ores_dev_solid_dirac= the three of =solid_dirac=.

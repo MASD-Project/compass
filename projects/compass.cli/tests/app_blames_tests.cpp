@@ -351,13 +351,13 @@ struct hooked_repo {
             std::filesystem::perms::owner_all);
         REQUIRE(run({"db", "hooks", "install", "-C",
             repo.checkout().generic_string()}).status == app::exit_success);
-        static const std::regex program(R"re("[^"]+" (blames|sync) -C)re");
+        static const std::regex program(R"re('[^']+' (blames|sync) -C)re");
         for (const auto* name : {"post-checkout", "post-merge",
                  "post-rewrite"}) {
             const auto hook = repo.checkout() / ".git" / "hooks" / name;
             scoped_git_repo::write_file(hook, std::regex_replace(
                 scoped_git_repo::read_file(hook), program,
-                "\"" + stub.generic_string() + "\" $1 -C"));
+                "'" + stub.generic_string() + "' $1 -C"));
             std::filesystem::permissions(hook,
                 std::filesystem::perms::owner_all);
         }
@@ -409,7 +409,8 @@ TEST_CASE("the git hooks list the open reports once per branch checkout, "
     h.commit("doc/c.org");
     CHECK(h.listings("merge -q --no-edit topic") == 1);
     CHECK_THAT(scoped_git_repo::read_file(h.repo.checkout() / ".git" /
-        "compass-sync.log"), ContainsSubstring("stderr of blames\n"));
+        "compass-sync-post-merge.log"), ContainsSubstring(
+        "stderr of blames\n"));
     h.git("checkout -q topic");
     h.commit("doc/e.org");
     CHECK(h.listings("rebase -q trunk") == 1);

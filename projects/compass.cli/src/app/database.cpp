@@ -95,16 +95,6 @@ void write_sync(std::ostream& to, const sync_report& r, bool steps) {
 }
 
 /**
- * @brief The compass a git hook runs: compass-ng from PATH when it is
- * there, as an install puts it, else this binary.
- */
-std::string hook_program() {
-    if (platform::process::find_program("compass-ng"))
-        return "compass-ng";
-    return platform::process::executable_path().generic_string();
-}
-
-/**
  * @brief The directory git runs the hooks of @p checkout from, as git
  * rev-parse --git-path hooks names it, so core.hooksPath and linked
  * worktrees are followed.
@@ -126,47 +116,44 @@ fs::path hooks_dir(const fs::path& checkout) {
 }
 
 /**
- * @brief When the git hook @p name lists the open reports: after a merge,
+ * @brief When the git hook @p hook lists the open reports: after a merge,
  * a rebase or a checkout of a branch, but not after an amend, a checkout
  * of files, or the checkout a rebase starts with, so a rebase lists them
  * once, from post-rewrite. That checkout is told by HEAD's reflog, as
  * git apply's rebase has no state directory yet when it runs.
  */
-std::string_view hook_condition(std::string_view name) {
-    if (name == "post-checkout")
+std::string_view hook_condition(std::string_view hook) {
+    if (hook == "post-checkout")
         return "[ \"$3\" = 1 ] && ! git reflog -1 --format=%gs HEAD "
             "2>/dev/null |\n"
             "    grep -q 'rebase (start)'";
-    if (name == "post-rewrite")
+    if (hook == "post-rewrite")
         return "[ \"$1\" != amend ]";
     return "true";
-}
-
-/**
- * @brief The lines the git hook @p name runs: list the open reports this
- * environment owns, when hook_condition holds, then sync in the
- * background, each with @p program, leaving what they say on stderr and
- * what the sync prints in compass-sync.log of the git directory, where a
- * failure can be read.
- */
-std::string hook_lines(std::string_view name, std::string_view program) {
-    return std::format(
-        "log=\"$(git rev-parse --git-dir)/compass-sync.log\"\n"
-        ": >\"$log\"\n"
-        "if {1}; then\n"
-        "    \"{0}\" blames -C \"$PWD\" --brief 2>>\"$log\"\n"
-        "fi\n"
-        "\"{0}\" sync -C \"$PWD\" >>\"$log\" 2>&1 &\n",
-        program, hook_condition(name));
 }
 
 int install_hooks(const fs::path& checkout, std::ostream& out,
     std::ostream& err) {
     const auto dir = hooks_dir(checkout);
-    const auto program = hook_program();
+    const auto program = hook_program(platform::process::executable_path(),
+        platform::process::find_program("compass-ng"));
+    const std::string_view follows = program == "compass-ng"
+        ? "# compass-ng is looked up on PATH each time the hook runs, so the "
+          "hook runs\n# whatever compass-ng PATH names then.\n"
+        : "";
     int status = exit_success;
     for (const auto name : hook_names) {
         const auto path = dir / name;
+        const auto lines = hook_lines(program, name);
+        const auto text = std::format(
+            "#!/bin/sh\n"
+            "{}; after a checkout of a\n"
+            "# branch, a merge or a rewrite it lists the open reports this\n"
+            "# environment owns, then syncs compass's database in the "
+            "background.\n"
+            "# Keep this line to let a later install rewrite the file.\n"
+            "{}{}",
+            hook_marker, follows, lines);
         std::error_code ec;
         if (fs::exists(path, ec)) {
             std::ifstream is(path, std::ios::binary);
@@ -175,21 +162,11 @@ int install_hooks(const fs::path& checkout, std::ostream& out,
                 err << "compass: " << path.generic_string() << " exists and "
                     "is not compass's, so it was left as it is; to list the "
                     "open reports and sync there too, add these lines to "
-                    "it:\n" << hook_lines(name, program);
+                    "it:\n" << lines;
                 status = exit_findings;
                 continue;
             }
         }
-        const auto text = std::format(
-            "#!/bin/sh\n"
-            "{}; after a checkout of a\n"
-            "# branch, a merge or a rewrite it lists the open reports this\n"
-            "# environment owns, then syncs compass's database in the "
-            "background,\n"
-            "# both writing to compass-sync.log in the git directory. Keep "
-            "this\n"
-            "# line to let a later install rewrite the file.\n"
-            "{}", hook_marker, hook_lines(name, program));
         const bool changed = platform::filesystem::update_file(path, text);
         fs::permissions(path, fs::perms::owner_all | fs::perms::group_read |
             fs::perms::group_exec | fs::perms::others_read |
@@ -292,6 +269,41 @@ int prune(const types::invocation& i, std::ostream& out) {
     return exit_success;
 }
 
+}
+
+std::string hook_program(const fs::path& self,
+    const std::optional<fs::path>& on_path) {
+    std::error_code ec;
+    if (on_path && (self.empty() || fs::equivalent(*on_path, self, ec)))
+        return "compass-ng";
+    if (self.empty())
+        throw std::runtime_error("the system cannot name this compass's "
+            "executable and no compass-ng is on PATH, so a git hook would "
+            "have no compass to run; fix: install compass with "
+            "build/scripts/install_compass.sh so compass-ng is on PATH, then "
+            "run compass db hooks install again");
+    return self.generic_string();
+}
+
+std::string hook_lines(std::string_view program, std::string_view hook) {
+    std::string quoted = "'";
+    for (const char c : program) {
+        if (c == '\'')
+            quoted += "'\\''";
+        else
+            quoted += c;
+    }
+    quoted += '\'';
+    return std::format(
+        "compass_log=\"$(git rev-parse --git-dir 2>/dev/null)/"
+        "compass-sync-{0}.log\" ||\n"
+        "    compass_log=/dev/null\n"
+        ": >\"$compass_log\"\n"
+        "if {2}; then\n"
+        "    {1} blames -C \"$PWD\" --brief 2>>\"$compass_log\"\n"
+        "fi\n"
+        "{1} sync -C \"$PWD\" >>\"$compass_log\" 2>&1 &\n", hook, quoted,
+        hook_condition(hook));
 }
 
 int run_db(const types::invocation& i, std::ostream& out,
