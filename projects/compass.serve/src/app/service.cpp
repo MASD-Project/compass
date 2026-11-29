@@ -58,6 +58,7 @@ refusal refusal_of(const query::rejected_write& e) {
     switch (e.why()) {
     case not_found: return refusal::not_found(e.what());
     case conflict: return {http_status::conflict, "conflict", e.what()};
+    case no_subject: return {http_status::unauthorized, "no_subject", e.what()};
     case invalid: break;
     }
     return refusal::invalid(e.what());
@@ -234,11 +235,17 @@ std::optional<domain::http_response> service::admit(domain::http_request& reques
         !same_secret(request.get_header("Compass-Secret"), settings_.gateway_secret))
         return domain::http_response::api_error(http_status::forbidden, "forbidden",
                                                 "The request does not carry the gateway's secret.");
-    if (settings_.gateway_secret.empty() && !names_loopback(request.get_header("Host")))
-        return domain::http_response::api_error(
-            http_status::forbidden, "forbidden",
-            "A service with no gateway answers only a Host of localhost or a loopback "
-            "address.");
+    if (settings_.gateway_secret.empty()) {
+        if (!names_loopback(request.get_header("Host")))
+            return domain::http_response::api_error(
+                http_status::forbidden, "forbidden",
+                "A service with no gateway answers only a Host of localhost or a loopback "
+                "address.");
+        if (const auto why = from_another_site(request))
+            return domain::http_response::api_error(
+                http_status::forbidden, "forbidden",
+                "A service with no gateway answers no page of another site: " + *why + ".");
+    }
     if (settings_.local_view && request.get_header("Compass-View").empty()) {
         request.headers["compass-view"] = *settings_.local_view;
         if (request.get_header("Compass-Subject").empty())
@@ -382,43 +389,67 @@ void service::add_write_routes(net::router& r) {
     namespace m = messages;
     routes::add_start_run(r, [this](const domain::caller& c, const m::start_run_request& q) {
         return refusing([&] {
-            const auto lease = pool_.acquire();
-            return query::start_run(*lease, view_of(c), c, q);
+            return pool_.write([&](db::io::connection& conn) {
+                return query::start_run(conn, view_of(c), c, q);
+            });
         });
     });
     routes::add_record_step_result(
         r, [this](const domain::caller& c, const m::step_result_request& q) {
             refusing([&] {
-                const auto lease = pool_.acquire();
-                query::record_step_result(*lease, view_of(c), c, q);
+                pool_.write([&](db::io::connection& conn) {
+                    query::record_step_result(conn, view_of(c), c, q);
+                });
             });
         });
     routes::add_finish_run(r, [this](const domain::caller& c, const m::finish_run_request& q) {
         return refusing([&] {
-            const auto lease = pool_.acquire();
-            return query::finish_run(*lease, view_of(c), c, q);
+            return pool_.write([&](db::io::connection& conn) {
+                return query::finish_run(conn, view_of(c), c, q);
+            });
         });
     });
     routes::add_attach_screenshot(r, [this](const domain::caller& c,
                                             const m::attach_request& q) {
         return refusing([&] {
-            const auto lease = pool_.acquire();
-            return query::attach_screenshot(*lease, view_of(c), c, q);
+            return pool_.write([&](db::io::connection& conn) {
+                return query::attach_screenshot(conn, view_of(c), c, q);
+            });
         });
     });
     routes::add_add_note(r, [this](const domain::caller& c, const m::add_note_request& q) {
         return refusing([&] {
-            const auto lease = pool_.acquire();
-            return query::add_note(*lease, view_of(c), c, settings_.note_kinds, q);
+            return pool_.write([&](db::io::connection& conn) {
+                return query::add_note(conn, view_of(c), c, settings_.note_kinds, q);
+            });
         });
     });
     routes::add_address_note(r, [this](const domain::caller& c,
                                        const m::address_note_request& q) {
         refusing([&] {
-            const auto lease = pool_.acquire();
-            query::address_note(*lease, view_of(c), c, q);
+            pool_.write([&](db::io::connection& conn) {
+                query::address_note(conn, view_of(c), c, q);
+            });
         });
     });
+}
+
+std::optional<std::string> from_another_site(const domain::http_request& request) {
+    if (const auto site = request.get_header("Sec-Fetch-Site");
+        site == "cross-site" || site == "same-site")
+        return "Sec-Fetch-Site is " + site;
+    const auto origin = request.get_header("Origin");
+    if (origin.empty())
+        return std::nullopt;
+    const auto lower = [](std::string s) {
+        std::ranges::transform(s, s.begin(),
+                               [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return s;
+    };
+    if (lower(origin) != "http://" + lower(request.get_header("Host")))
+        return "the Origin " + origin + " is not this service, http://" +
+            request.get_header("Host");
+    return std::nullopt;
 }
 
 std::string catalogue_json(const net::router& r) {

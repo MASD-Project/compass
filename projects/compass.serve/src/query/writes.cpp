@@ -49,6 +49,24 @@ constexpr std::string_view utc_time = "'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'";
 constexpr std::array<std::string_view, 4> image_types{"image/png", "image/jpeg", "image/gif",
                                                       "image/webp"};
 
+/**
+ * @brief Whether @p bytes begin as an image of @p media_type does: the
+ * format's signature, so a page stored as an image is refused.
+ */
+bool shows_as(std::string_view media_type, std::string_view bytes) {
+    using namespace std::string_view_literals;
+    if (media_type == "image/png")
+        return bytes.starts_with("\x89PNG\r\n\x1a\n"sv);
+    if (media_type == "image/jpeg")
+        return bytes.starts_with("\xff\xd8\xff"sv);
+    if (media_type == "image/gif")
+        return bytes.starts_with("GIF87a"sv) || bytes.starts_with("GIF89a"sv);
+    if (media_type == "image/webp")
+        return bytes.size() >= 12 && bytes.starts_with("RIFF"sv) &&
+            bytes.substr(8, 4) == "WEBP"sv;
+    return false;
+}
+
 [[noreturn]] void reject(reason why, const std::string& what) {
     throw rejected_write(why, what);
 }
@@ -59,8 +77,7 @@ bool blank(std::string_view s) {
 
 void require_subject(const domain::caller& who) {
     if (blank(who.subject))
-        reject(reason::invalid, "a write names its subject; fix: send the person's name "
-                                "in Compass-Subject");
+        reject(reason::no_subject, "The request names no subject in Compass-Subject.");
 }
 
 std::string number(std::int64_t v) {
@@ -209,6 +226,7 @@ messages::start_run_response start_run(io::connection& c, const db::types::view_
         "JOIN corpus.placement p ON p.hash = sc.hash AND p.environment = $1::bigint\n"
         "JOIN corpus.document d ON d.hash = sc.hash\n"
         "WHERE sc.org_id = $2 AND (" + v.condition + ")\n"
+        "  AND (sc.story_id IS NULL OR " + sees_document(v, "$1", "sc.story_id") + ")\n"
         "ORDER BY p.path LIMIT 1",
         {s.id, r.scenario_id});
     if (found.rows() == 0)
@@ -309,6 +327,9 @@ messages::attach_response attach_screenshot(io::connection& c, const db::types::
                                     r.media_type + "'");
     if (r.bytes.bytes.empty())
         reject(reason::invalid, "the screenshot is empty");
+    if (!shows_as(r.media_type, r.bytes.bytes))
+        reject(reason::invalid, "the screenshot's bytes are not " + r.media_type +
+                                    "; fix: send the media type of the image's format");
 
     io::transaction tx(c);
     const auto s = scope_of(c, v, r.environment);

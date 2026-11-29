@@ -19,10 +19,14 @@
  */
 #include "compass.serve/query/writes.hpp"
 
+#include <algorithm>
+#include <chrono>
+#include <cstddef>
 #include <deque>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 #include <boost/asio/co_spawn.hpp>
@@ -74,7 +78,8 @@ std::string scenario(std::string_view id, std::string_view story, std::string_vi
 /*
  * Sprint SPRINT-1 holds STORY-1, with scenarios SC-1 and SC-2, and STORY-2,
  * with SC-3. STORY-PUB and its scenario SC-PUB are the public view's, which
- * sees nothing else. SC-LOOSE names no story.
+ * sees nothing else but SC-UNDER-TEAM, a scenario of STORY-2. SC-LOOSE names
+ * no story.
  */
 void place(db::io::connection& c, const std::string& environment,
            std::string_view step_three = "Close the widget.") {
@@ -98,6 +103,7 @@ void place(db::io::connection& c, const std::string& environment,
     add(scenario("SC-3", "STORY-2"));
     add(scenario("SC-PUB", "STORY-PUB", "user"));
     add(page("SC-LOOSE", "test_scenario", "", "* Steps\n\n** One\n\n- Do it."));
+    add(scenario("SC-UNDER-TEAM", "STORY-2", "user"));
     std::vector<db::types::placement> placed;
     for (std::size_t i = 0; i < documents.size(); ++i)
         placed.push_back({"p" + std::to_string(10 + i) + ".org", documents[i].hash});
@@ -168,27 +174,69 @@ struct campaign final {
         return out;
     }
 
-    domain::http_response call(http_method method, const std::string& target,
-                               const std::string& body = "", const who& by = ana) {
+    static domain::http_request request(http_method method, const std::string& target,
+                                        const std::string& body, const who& by) {
         domain::http_request req;
         req.method = method;
         req.target = target;
         req.body = body;
         req.body_bytes = body.size();
         req.headers["host"] = "localhost";
+        if (!body.empty())
+            req.headers["content-type"] = "application/json";
         if (!by.view.empty())
             req.headers["compass-view"] = by.view;
         if (!by.subject.empty())
             req.headers["compass-subject"] = by.subject;
         if (by.actor)
             req.headers["compass-actor"] = *by.actor;
+        return req;
+    }
+
+    /// Answers @p req as the server does once admitted; safe on any thread.
+    domain::http_response answer(domain::http_request req) const {
         const auto route = router.match(req.method, req.target, req.path_params);
-        REQUIRE(route);
-        REQUIRE_FALSE(s.admit(req));
+        if (!route)
+            return domain::http_response::api_error(http_status::not_found, "not_found", "");
         boost::asio::io_context io;
         auto done = boost::asio::co_spawn(io, route->handler(req), boost::asio::use_future);
         io.run();
         return done.get();
+    }
+
+    domain::http_response call(http_method method, const std::string& target,
+                               const std::string& body = "", const who& by = ana) {
+        auto req = request(method, target, body, by);
+        REQUIRE(router.match(req.method, req.target, req.path_params));
+        REQUIRE_FALSE(s.admit(req));
+        return answer(std::move(req));
+    }
+
+    /**
+     * @brief The statuses of @p n calls of @p target made at once, each on
+     * its own thread, while @p blocker holds the row they lock.
+     */
+    std::vector<int> at_once(std::size_t n, http_method method, const std::string& target,
+                             const std::string& body, db::io::connection& blocker) {
+        std::vector<int> statuses(n);
+        std::vector<std::thread> threads;
+        for (std::size_t i = 0; i < n; ++i)
+            threads.emplace_back([&, i] {
+                auto req = request(method, target, body, ana);
+                static_cast<void>(s.admit(req));
+                statuses[i] = static_cast<int>(answer(std::move(req)).status);
+            });
+        for (int tries = 0; tries < 600; ++tries) {
+            if (std::stoul(scalar("SELECT count(*) FROM pg_stat_activity WHERE "
+                                  "wait_event_type = 'Lock' AND datname = current_database()")) >= n)
+                break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        blocker.exec("COMMIT");
+        for (auto& t : threads)
+            t.join();
+        std::ranges::sort(statuses);
+        return statuses;
     }
 
     template <typename Response>
@@ -226,7 +274,8 @@ struct campaign final {
                     by);
     }
 
-    domain::http_response attach(const shot& a, const who& by = ana) {
+    domain::http_response attach(const shot& a, const who& by = ana,
+                                 const std::string& environment = "main") {
         auto b = json_document::make_object();
         auto root = b.root();
         if (a.run)
@@ -240,11 +289,11 @@ struct campaign final {
                               {a.bytes}));
         if (a.caption)
             root.set("caption", *a.caption);
-        return call(http_method::post, "/v1/main/attachments", b.write(), by);
+        return call(http_method::post, "/v1/" + environment + "/attachments", b.write(), by);
     }
 
     domain::http_response note(std::int64_t campaign_id, const note_body& n = {},
-                               const who& by = ana) {
+                               const who& by = ana, const std::string& environment = "main") {
         auto b = json_document::make_object();
         auto root = b.root();
         if (n.scenario_id)
@@ -254,16 +303,17 @@ struct campaign final {
         root.set("kind", n.kind);
         root.set("text", n.text);
         return call(http_method::post,
-                    "/v1/main/campaigns/" + std::to_string(campaign_id) + "/notes", b.write(), by);
+                    "/v1/" + environment + "/campaigns/" + std::to_string(campaign_id) + "/notes",
+                    b.write(), by);
     }
 
     domain::http_response address(std::int64_t note_id, std::optional<std::string> reply = {},
-                                  const who& by = ana) {
+                                  const who& by = ana, const std::string& environment = "main") {
         auto b = json_document::make_object();
         if (reply)
             b.root().set("reply", *reply);
-        return call(http_method::patch, "/v1/main/notes/" + std::to_string(note_id), b.write(),
-                    by);
+        return call(http_method::patch,
+                    "/v1/" + environment + "/notes/" + std::to_string(note_id), b.write(), by);
     }
 
     std::string scalar(const std::string& sql) {
@@ -348,7 +398,7 @@ TEST_CASE("a write without a subject is refused before it writes anything",
     campaign w;
     const who nobody{"team", "", std::nullopt};
     CHECK(refusal_of(w.start_call("SC-1", nobody)) == "401 no_subject");
-    CHECK(refusal_of(w.start_call("SC-1", {"team", " \t", std::nullopt})) == "400 invalid");
+    CHECK(refusal_of(w.start_call("SC-1", {"team", " \t", std::nullopt})) == "401 no_subject");
     const auto run = w.start("SC-1");
     CHECK(refusal_of(w.step(run.run, 0, "pass", nobody)) == "401 no_subject");
     CHECK(refusal_of(w.attach({.run = run.run}, nobody)) == "401 no_subject");
@@ -537,8 +587,92 @@ TEST_CASE("a write sees only its environment's rows inside the caller's view",
     CHECK(refusal_of(w.note(elsewhere.campaign)) == "404 not_found");
     const auto team_note = w.ok<messages::add_note_response>(w.note(team.campaign));
     CHECK(refusal_of(w.address(team_note.note, {}, reader)) == "404 not_found");
+    const auto far_note =
+        w.ok<messages::add_note_response>(w.note(elsewhere.campaign, {}, ana, "release"));
+    CHECK(refusal_of(w.address(far_note.note)) == "404 not_found");
+    CHECK(refusal_of(w.attach({.note = far_note.note})) == "404 not_found");
+    CHECK(w.address(far_note.note, {}, ana, "release").status == http_status::no_content);
     CHECK(w.scalar("SELECT count(*) FROM activity.step_result") == "1");
-    CHECK(w.scalar("SELECT state FROM activity.note") == "open");
+    CHECK(w.scalar("SELECT count(*) FROM activity.attached") == "0");
+    CHECK(w.scalar("SELECT string_agg(state, ' ' ORDER BY id) FROM activity.note") ==
+          "open addressed");
+}
+
+TEST_CASE("start_run refuses a scenario whose story the caller's view does not see",
+          "[serve][writes]") {
+    campaign w;
+    const who reader{"public", "ana", std::nullopt};
+    CHECK(refusal_of(w.start_call("SC-UNDER-TEAM", reader)) == "404 not_found");
+    CHECK(w.scalar("SELECT count(*) FROM activity.campaign") == "0");
+    CHECK(w.start("SC-UNDER-TEAM").campaign > 0);
+}
+
+TEST_CASE("concurrent writes to one run or one note land once", "[serve][writes]") {
+    constexpr std::size_t n = 4;
+    campaign w;
+    const auto run = w.start("SC-1");
+    for (std::int32_t i = 0; i < 3; ++i)
+        w.step(run.run, i, "pass");
+    const auto note = w.ok<messages::add_note_response>(w.note(run.campaign));
+
+    db::io::connection blocker(w.conninfo);
+    blocker.exec("BEGIN");
+    blocker.exec("SELECT 1 FROM activity.run WHERE id = $1::bigint FOR UPDATE",
+                 {std::to_string(run.run)});
+    CHECK(w.at_once(n, http_method::post, "/v1/main/runs/" + std::to_string(run.run) + "/finish",
+                    "", blocker) == std::vector<int>{200, 409, 409, 409});
+    CHECK(w.scalar("SELECT count(*) FROM activity.action WHERE operation = 'finish_run'") ==
+          "1");
+
+    blocker.exec("BEGIN");
+    blocker.exec("SELECT 1 FROM activity.note WHERE id = $1::bigint FOR UPDATE",
+                 {std::to_string(note.note)});
+    CHECK(w.at_once(n, http_method::patch, "/v1/main/notes/" + std::to_string(note.note),
+                    "{\"reply\":\"done\"}", blocker) == std::vector<int>{204, 409, 409, 409});
+    CHECK(w.scalar("SELECT count(*) FROM activity.action WHERE operation = 'address_note'") ==
+          "1");
+}
+
+TEST_CASE("a write whose action row cannot be recorded leaves nothing behind",
+          "[serve][writes]") {
+    campaign w;
+    const auto run = w.start("SC-1");
+    for (std::int32_t i = 0; i < 3; ++i)
+        w.step(run.run, i, "pass");
+    w.c.run_script(R"sql(
+CREATE FUNCTION pg_temp.refuse() RETURNS trigger LANGUAGE plpgsql AS
+    $$BEGIN RAISE EXCEPTION 'activity.action refuses the row'; END$$;
+CREATE TRIGGER refuse BEFORE INSERT ON activity.action
+    FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse();
+)sql");
+    CHECK(w.start_call("SC-2").status == http_status::internal_server_error);
+    CHECK(w.note(run.campaign).status == http_status::internal_server_error);
+    CHECK(w.finish(run.run).status == http_status::internal_server_error);
+    CHECK(w.scalar("SELECT count(*) FROM activity.run") == "1");
+    CHECK(w.scalar("SELECT count(*) FROM activity.note") == "0");
+    CHECK(w.scalar("SELECT count(*) FROM activity.run WHERE finished_at IS NOT NULL") == "0");
+}
+
+TEST_CASE("a screenshot's bytes are the image format its media type names",
+          "[serve][writes]") {
+    campaign w;
+    const auto run = w.start("SC-1");
+    const std::string page = "<html><script>alert(1)</script></html>";
+    CHECK(refusal_of(w.attach({.run = run.run, .bytes = page})) == "400 invalid");
+    CHECK(refusal_of(w.attach({.run = run.run, .media_type = "image/jpeg"})) == "400 invalid");
+    CHECK(refusal_of(w.attach({.run = run.run, .media_type = "image/webp",
+                               .bytes = std::string("RIFF\0\0\0\0WEBX", 12)})) ==
+          "400 invalid");
+    const std::string jpeg("\xff\xd8\xff\xe0", 4);
+    const std::string gif("GIF89a\x01\x00", 8);
+    const std::string webp("RIFF\x04\0\0\0WEBPVP8 ", 16);
+    CHECK(w.attach({.run = run.run, .media_type = "image/jpeg", .bytes = jpeg}).status ==
+          http_status::ok);
+    CHECK(w.attach({.run = run.run, .media_type = "image/gif", .bytes = gif}).status ==
+          http_status::ok);
+    CHECK(w.attach({.run = run.run, .media_type = "image/webp", .bytes = webp}).status ==
+          http_status::ok);
+    CHECK(w.scalar("SELECT count(*) FROM activity.attachment") == "3");
 }
 
 TEST_CASE("the router's start-up gates accept every write route", "[serve][writes]") {

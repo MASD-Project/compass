@@ -65,6 +65,7 @@ struct stub {
     net::router router;
     std::atomic<int> admitted = 0;
     std::atomic<bool> refuse_all = false;
+    std::atomic<int> posted = 0;
     std::mutex log_mutex;
     std::vector<std::string> log;
 
@@ -88,6 +89,18 @@ struct stub {
                     "{\"body\":" + std::to_string(q.body.size()) + "}"));
             },
             4 * 1024 * 1024));
+        router.add_route(router.post("/json")
+                             .summary("post_json")
+                             .description("post_json")
+                             .catalogue("post_json", "documents", "service", true)
+                             .caller(domain::caller_need::view)
+                             .json_body()
+                             .handler([this](const domain::http_request& q) {
+                                 ++posted;
+                                 return net::ready(domain::http_response::json(
+                                     "{\"body\":" + std::to_string(q.body.size()) + "}"));
+                             })
+                             .build());
         router.add_route(route_of(router, "/broken", "get_broken",
                                   [](const domain::http_request&)
                                       -> asio::awaitable<domain::http_response> {
@@ -361,4 +374,27 @@ TEST_CASE("stopping waits out an idle keep-alive connection for the grace period
     const auto took = server.stop();
     CHECK(took >= 4500ms);
     CHECK(took < 7000ms);
+}
+
+TEST_CASE("the server answers 415 to a body of a JSON route that is not application/json, "
+          "before the route runs", "[serve][http]") {
+    stub s;
+    running server(s);
+    const auto post = [&](const std::string& headers, const std::string& body) {
+        client c(server.port());
+        c.send("POST /json HTTP/1.1\r\nHost: localhost\r\n" + headers +
+               "Content-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body);
+        const auto r = c.read();
+        REQUIRE(r);
+        return r->result_int();
+    };
+    CHECK(post("Content-Type: text/plain;charset=UTF-8\r\n", "{}") == 415);
+    CHECK(post("Content-Type: application/x-www-form-urlencoded\r\n", "a=b") == 415);
+    CHECK(post("", "{}") == 415);
+    CHECK(post("Content-Type: text/plain\r\n", "") == 415);
+    CHECK(s.posted == 0);
+    CHECK(post("Content-Type: application/json\r\n", "{}") == 200);
+    CHECK(post("Content-Type: Application/JSON; charset=utf-8\r\n", "{}") == 200);
+    CHECK(post("", "") == 200);
+    CHECK(s.posted == 3);
 }

@@ -51,7 +51,8 @@ domain::caller caller_of(const domain::http_request& request, domain::caller_nee
         throw domain::refusal(domain::http_status::unauthorized, "no_view",
                               "The request names no view in Compass-View.");
     c.subject = request.get_header("Compass-Subject");
-    if (need == domain::caller_need::subject && c.subject.empty())
+    if (need == domain::caller_need::subject &&
+        c.subject.find_first_not_of(" \t\r\n") == std::string::npos)
         throw domain::refusal(domain::http_status::unauthorized, "no_subject",
                               "The request names no subject in Compass-Subject.");
     if (auto actor = request.get_header("Compass-Actor"); !actor.empty())

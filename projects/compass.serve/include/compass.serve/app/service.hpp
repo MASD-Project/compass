@@ -92,6 +92,34 @@ public:
         return r(*l);
     }
 
+    /**
+     * @brief Runs @p w, a write that opens its transaction first, on a
+     * connection. When the connection turns out broken, drops every idle
+     * connection, so the next call does not take another of them; when it
+     * broke at the write's BEGIN, which sent nothing that could land, runs
+     * @p w once more on a new one.
+     * @throws db::io::error when the write fails, or the second run does.
+     */
+    template <typename Write>
+    auto write(Write&& w) {
+        {
+            const auto l = acquire();
+            try {
+                return w(*l);
+            } catch (const db::io::begin_failed&) {
+                if (!(*l).broken())
+                    throw;
+            } catch (const db::io::error&) {
+                if ((*l).broken())
+                    discard_idle();
+                throw;
+            }
+        }
+        discard_idle();
+        const auto l = acquire();
+        return w(*l);
+    }
+
 private:
     void discard_idle();
 
@@ -126,8 +154,10 @@ public:
     /**
      * @brief What a request must pass before any route sees it, as the
      * gateway position needs: its secret when one is set, and a view this
-     * service serves. A request without the gateway's headers takes the local
-     * caller when one is set.
+     * service serves. With no secret the caller is a local program, so a
+     * request must name a loopback Host and must not come from a page of
+     * another site, as from_another_site() tells. A request without the
+     * gateway's headers takes the local caller when one is set.
      * @returns the refusal to answer, or nothing when the request may go on.
      */
     [[nodiscard]] std::optional<domain::http_response>
@@ -141,6 +171,17 @@ private:
     std::map<std::string, db::types::view_filter, std::less<>> views_;
     connection_pool& pool_;
 };
+
+/**
+ * @brief Why @p request comes from a page of another site, or nothing when
+ * it does not: a Sec-Fetch-Site of cross-site or same-site, or an Origin
+ * other than http:// and the request's Host, the address and port the
+ * caller dialled, null among them. A request with neither header comes from
+ * a program, not a page. A service with no gateway refuses what this names,
+ * so a page the developer opens, on another site or on another port of this
+ * machine, cannot call it as the developer.
+ */
+[[nodiscard]] std::optional<std::string> from_another_site(const domain::http_request& request);
 
 /**
  * @brief The catalogue of @p r's routes, in the shape of ORE Studio's

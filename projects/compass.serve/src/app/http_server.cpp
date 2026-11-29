@@ -113,6 +113,23 @@ domain::http_response refused(domain::http_status status, std::string_view code,
     return domain::http_response::api_error(status, std::string(code), std::string(message));
 }
 
+/**
+ * @brief The refusal of @p request's body when @p r reads a JSON body and
+ * the body is not application/json, or nothing. Every such route meets it
+ * here, whether it binds its body or reads it itself.
+ */
+std::optional<domain::http_response> unlike_its_body(const domain::route& r,
+                                                     const domain::http_request& request) {
+    if (!r.body_schema || r.body_schema->content_type != "application/json")
+        return std::nullopt;
+    try {
+        net::require_json(request);
+    } catch (const domain::refusal& e) {
+        return refused(e.status(), e.code(), e.what());
+    }
+    return std::nullopt;
+}
+
 /// Counts a connection open for as long as it lives.
 class open_connection final {
 public:
@@ -242,7 +259,10 @@ asio::awaitable<void> session(http_server::state& s, tcp::socket socket) {
                     request.body_bytes = request.body.size();
                     for (auto& [name, value] : net::query_parameters(request.target))
                         request.query_params.try_emplace(name, value);
-                    response = co_await handle(s, *route, request);
+                    if (auto unsupported = unlike_its_body(*route, request))
+                        response = std::move(*unsupported);
+                    else
+                        response = co_await handle(s, *route, request);
                 }
             }
         }

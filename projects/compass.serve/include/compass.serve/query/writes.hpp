@@ -45,7 +45,7 @@ namespace compass::serve::query {
  */
 class rejected_write : public std::runtime_error {
 public:
-    enum class reason { invalid, not_found, conflict };
+    enum class reason { invalid, not_found, conflict, no_subject };
 
     rejected_write(reason why, const std::string& what)
         : std::runtime_error(what)
@@ -60,7 +60,7 @@ private:
 };
 
 /*
- * Every write throws rejected_write invalid when @p who has a blank subject,
+ * Every write throws rejected_write no_subject when @p who has a blank subject,
  * db::query::unknown_environment when the request's environment does not
  * exist, and db::io::error when a statement fails.
  */
@@ -68,6 +68,8 @@ private:
 /**
  * @brief Starts a run of the scenario as @p r's environment holds it, by
  * @p who, opening the campaign of its parent story there on the first run.
+ * The view must see the scenario and its story, so a run is never started
+ * in a campaign the caller could not then write a note to.
  */
 [[nodiscard]] messages::start_run_response start_run(db::io::connection& c,
                                                      const db::types::view_filter& v,
@@ -84,7 +86,8 @@ void record_step_result(db::io::connection& c, const db::types::view_filter& v,
  * @brief Attaches a screenshot to a run, at one of its steps or to the
  * run as a whole, or to a note, storing its bytes once by their blob ID.
  * Attaching the same bytes to the same place again changes only the
- * caption, when one is given.
+ * caption, when one is given. The bytes must begin with the signature of
+ * the declared media type's format.
  */
 [[nodiscard]] messages::attach_response attach_screenshot(db::io::connection& c,
                                                           const db::types::view_filter& v,
