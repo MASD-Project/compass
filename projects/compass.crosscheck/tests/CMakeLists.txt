@@ -33,6 +33,7 @@ add_executable(${tests_target_name}
     codecs_model_columns_tests.cpp
     codecs_model_rules_tests.cpp
     codecs_ore_renderings_tables_tests.cpp
+    codecs_paste_block_symbols_tests.cpp
     codecs_protocol_twins_tests.cpp
     codecs_refusals_tests.cpp
     codecs_registry_gates_tests.cpp

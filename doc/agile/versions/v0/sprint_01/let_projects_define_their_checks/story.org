@@ -25,7 +25,7 @@ the same speed, caching and exception handling as its built-in codecs.
 |---------------+----------------------------------------|
 | State         | STARTED |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Render the check inventory from the committed configuration is in review. Every other task is merged except Move the data ORE Studio's tools share, still in the backlog. The forbid and limit engines, check documents for the codecs' data, pages targeted by ID and the ratchet pinned to HEAD's rules are released as far as v0.0.13. |
+| Now           | Every task is merged except Move the data ORE Studio's tools share, still in the backlog. The forbid and limit engines, check documents for the codecs' data, pages targeted by ID and the ratchet pinned to HEAD's rules are released as far as v0.0.13. |
 | Waiting on    | The product owner's calls on the open questions of the design; they do not block the forbid engine. |
 | Next          | Move the data ORE Studio's tools share; then show a second project defining a check of its own without changing compass. |
 | Last touched  | 2026-11-29 |
@@ -59,7 +59,7 @@ the same speed, caching and exception handling as its built-in codecs.
 | [[id:30ACBA0B-589E-4BBA-90F0-2BBBEDAFFB41][Pin the ratchet to the rules of HEAD]] | DONE | 2026-11-22 | 2026-11-22 | Prove and pin with tests that check --ratchet judges the merge base by HEAD's configuration, check documents and exceptions, so adopting a check fails nothing already there. |
 | [[id:1CC3C917-9434-48F3-B90B-D1BA225E1BBB][Ratchet the scripts a generated header names]] | DONE | 2026-11-22 | 2026-11-22 | Report names_missing_file at the merge base too, so a ratchet excuses a missing script the base already named and fails only on one the change names or deletes. |
 | [[id:B2EBA1E7-F3AE-4A2A-B287-01526918A51E][Take the value set names from the models]] | DONE | 2026-11-22 | 2026-11-22 | ore_value_sets, parameter_value_sets and curve_sections_wiring take ORE Studio's value set tables, functions, seed paths and writer stamp from the entity models a check document names, not from strings built into compass. |
-| [[id:47EA0E97-85C6-46BC-B67C-4209F9DFA352][Render the check inventory from the committed configuration]] | STARTED | 2026-11-29 | | check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page. |
+| [[id:47EA0E97-85C6-46BC-B67C-4209F9DFA352][Render the check inventory from the committed configuration]] | DONE | 2026-11-29 | 2026-11-29 | check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page. |
 
 * Documents
 
