@@ -454,7 +454,8 @@ void service::add_openapi_routes(net::router& r) const {
     r.add_route(r.get("/swagger/{file}")
                     .summary("Read a file of Swagger UI")
                     .description("The script and the style GET /swagger loads, as compass "
-                                 "ships them.")
+                                 "ships them, and Swagger UI's LICENSE, NOTICE and "
+                                 "swagger-ui-bundle.js.LICENSE.txt.")
                     .catalogue("get_swagger_file", "documents", "service", false)
                     .no_tool()
                     .caller(domain::caller_need::view)

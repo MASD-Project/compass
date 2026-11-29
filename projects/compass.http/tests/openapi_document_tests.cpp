@@ -529,6 +529,20 @@ TEST_CASE("compass serves its OpenAPI document and Swagger UI with no network",
     CHECK_THAT(style.content_type, ContainsSubstring("text/css"));
     CHECK(style.body.size() > 100000);
 
+    CHECK_THAT(script.body,
+               ContainsSubstring("For license information please see "
+                                 "swagger-ui-bundle.js.LICENSE.txt"));
+    for (const auto* name : {"swagger-ui-bundle.js.LICENSE.txt", "LICENSE", "NOTICE"}) {
+        INFO(name);
+        std::ifstream in(std::string(COMPASS_HTTP_SWAGGER_UI) + "/" + name, std::ios::binary);
+        REQUIRE(in);
+        std::ostringstream vendored;
+        vendored << in.rdbuf();
+        const auto served = get(s, std::string("/swagger/") + name);
+        CHECK(served.status == domain::http_status::ok);
+        CHECK(served.body == vendored.str());
+    }
+
     for (const auto* missing : {"/swagger/index.html", "/swagger/../openapi.json"}) {
         INFO(missing);
         CHECK(get(s, missing).status == domain::http_status::not_found);

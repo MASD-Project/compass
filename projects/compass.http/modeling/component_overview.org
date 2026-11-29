@@ -248,7 +248,10 @@ vendored OpenAPI 3.0 schema and fails when a route is missing from it.
 
 The files ship inside =compass.http.lib=: the build compiles each one the
 page loads into the library (=cmake/embed_bytes.cmake=), so the page reads
-nothing from the network or from disk.
+nothing from the network or from disk. Swagger UI's =LICENSE=, =NOTICE=
+and =swagger-ui-bundle.js.LICENSE.txt= are compiled in beside them and
+served under =/swagger/=, so a copy of the binary carries the notices
+Apache-2.0 asks for, and the link the bundle's first line names resolves.
 
 | Directory | What | Version | Source | Licence |
 |-----------+------+---------+--------+---------|

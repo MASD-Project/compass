@@ -20,10 +20,12 @@ set(lib_target_name ${name}.lib)
 
 # Swagger UI ships inside the library: each vendored file the page loads is
 # compiled in as an array, so /swagger reads nothing from the network or disk.
+# Its licence and notices ride with it, as Apache-2.0 asks of a copy in object
+# form.
 set(swagger_ui_dir ${CMAKE_SOURCE_DIR}/projects/compass.http/vendor/swagger_ui)
 set(embedded_dir ${CMAKE_CURRENT_BINARY_DIR}/embedded)
 set(embedded_files)
-foreach(file swagger-ui-bundle.js swagger-ui.css)
+foreach(file swagger-ui-bundle.js swagger-ui.css swagger-ui-bundle.js.LICENSE.txt LICENSE NOTICE)
     add_custom_command(
         OUTPUT ${embedded_dir}/${file}.inc
         COMMAND "${CMAKE_COMMAND}"

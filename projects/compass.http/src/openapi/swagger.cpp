@@ -36,6 +36,18 @@ constexpr unsigned char ui_css[] = {
 #include "swagger-ui.css.inc"
 };
 
+constexpr unsigned char bundle_notices[] = {
+#include "swagger-ui-bundle.js.LICENSE.txt.inc"
+};
+
+constexpr unsigned char licence[] = {
+#include "LICENSE.inc"
+};
+
+constexpr unsigned char notice[] = {
+#include "NOTICE.inc"
+};
+
 std::string_view text_of(std::span<const unsigned char> bytes) {
     return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
 }
@@ -47,6 +59,12 @@ std::optional<swagger_file> swagger_asset(std::string_view name) {
         return swagger_file{"text/javascript; charset=utf-8", text_of(bundle_js)};
     if (name == "swagger-ui.css")
         return swagger_file{"text/css; charset=utf-8", text_of(ui_css)};
+    if (name == "swagger-ui-bundle.js.LICENSE.txt")
+        return swagger_file{"text/plain; charset=utf-8", text_of(bundle_notices)};
+    if (name == "LICENSE")
+        return swagger_file{"text/plain; charset=utf-8", text_of(licence)};
+    if (name == "NOTICE")
+        return swagger_file{"text/plain; charset=utf-8", text_of(notice)};
     return std::nullopt;
 }
 
