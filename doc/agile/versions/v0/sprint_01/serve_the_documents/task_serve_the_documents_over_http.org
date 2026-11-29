@@ -352,6 +352,7 @@ via its "Verifies task" field.
 | [[https://github.com/MASD-Project/compass/pull/202][#202]] | [serve] Serve the documents' read routes over HTTP |
 | [[https://github.com/MASD-Project/compass/pull/205][#205]] | [serve] Serve the campaign writes over HTTP |
 | [[https://github.com/MASD-Project/compass/pull/208][#208]] | [serve] Serve the sync route and its MCP tool; stop calling ignored outputs stale |
+| [[https://github.com/MASD-Project/compass/pull/210][#210]] | [serve] Hide unreadable sync paths from narrow views; close out Serve the documents |
 
 * Review
 
