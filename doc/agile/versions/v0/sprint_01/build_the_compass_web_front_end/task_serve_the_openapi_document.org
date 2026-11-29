@@ -34,11 +34,11 @@ reads it to forward compass's routes and list them.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE                                   |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | In review as #230. The document, the Swagger page and their tests are built, and a running compass serve answered both routes; the evidence page records it. |
-| Waiting on   | Review of #230.                        |
-| Next         | Merge #230. The orchestrator sets DONE after the merge, here and in the story's task row. |
+| Now          | Merged in #230 (c8037626) after an independent review fixed three defects and one false comment (the Review table). The product owner browsed /swagger on 2026-11-29 and signed it off. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing; Inventory ORE Studio's documentation screens follows in the story. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -129,9 +129,11 @@ task and name that file in the Command column.
   fail the same validation. compass restates them in =document_json=
   rather than changing the codec, whose schemas MCP's =inputSchema= reads
   in 2020-12.
-- *Swagger UI calls validator.swagger.io by default.* The bundle fetches a
-  validity badge from it unless =validatorUrl= is =null=. The page sets it,
-  and the browser check shows no request beyond the server.
+- *Swagger UI fetches nothing from another host.* The vendored bundle draws
+  no validator badge, since only the standalone preset's layout does and
+  compass does not ship it; the page still sets =validatorUrl: null= as a
+  guard. A browser at a non-loopback host made only requests to the server
+  (Review row 4).
 - *Tags.* The operation models state no tags (the component overview: "tags
   is not used"), so the document tags each route with its catalogue area:
   =documents=, =agile=, =qa=, and =mcp= for MCP's transport, which states
@@ -191,3 +193,8 @@ via its "Verifies task" field.
 | 9 | Cost of embedding, and where the vendored files came from. | =cmake/embed_bytes.cmake=, =vendor/= | No change | =swagger.cpp.o= holds 1,676,256 bytes of text: the bundle (1,510,168), the stylesheet (155,212) and the page. Embedding the bundle takes 1.6 s and compiling =swagger.cpp= takes 5.4 s, against 20 s for =http_server.cpp=. Every vendored file is byte-identical to =swagger-ui-dist@5.29.1= on unpkg and to the schema at =spec.openapis.org/oas/3.0/schema/2021-09-28=, and the OpenAPI =LICENSE= matches the specification repository's. |
 
 * Result
+
+compass.http answers =GET /openapi.json= with an OpenAPI 3.0.3 document of
+every route, built from the generated route declarations, and =GET /swagger=
+with Swagger UI 5.29.1 compiled into compass, under the same admission as
+every route. The product owner signed off the Swagger page on 2026-11-29.
