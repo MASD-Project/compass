@@ -1,0 +1,250 @@
+diff --git a/.compass.org b/.compass.org
+index f827b7cba..8150f3b62 100644
+--- a/.compass.org
++++ b/.compass.org
+@@ -63,6 +63,7 @@ rule_table stay off, because ORE Studio has its own index and contract checks.
+ | generated_column_refs | yes | |
+ | marketdata_identity_columns | yes | context_columns=series_id,tenant_id,party_id,provider_code,identity_kind,asset_class,instrument_type,quote_type |
+ | open_reads | yes | |
++| paste_block_symbols | yes | |
+ | ore_renderings_tables | yes | |
+ | ore_value_sets | yes | |
+ | parameter_value_sets | yes | |
+diff --git a/compass/checks/domain_includes.org b/compass/checks/domain_includes.org
+new file mode 100644
+index 000000000..07e38c598
+--- /dev/null
++++ b/compass/checks/domain_includes.org
+@@ -0,0 +1,118 @@
++:PROPERTIES:
++:ID: 58F30B23-A1F0-42E3-AF13-83B93CEC5F35
++:END:
++#+title: Check: generated domain header includes
++#+description: A generated domain header includes <optional> only when it names std::optional, and <chrono> whenever it names std::chrono.
++#+type: check
++#+level: cross
++#+filetags: :compass:check:cpp:codegen:
++#+created: 2026-11-29
++#+updated: 2026-11-29
++#+options: prop:t
++
++This page defines a =check= that compass runs over ORE Studio. Its =* Definition=
++is what compass runs; the rest says why.
++
++* Rule
++
++A generated domain header, one under an =include= directory's =domain/= with
++=AUTO-GENERATED FILE= in its first 1,500 bytes, declares the standard headers it
++uses and no more:
++
++- a header of the domain class template, =cpp_domain_type_class.hpp.mustache=,
++  includes =<optional>= only when it names =std::optional=;
++- any generated domain header includes =<chrono>= whenever it names
++  =std::chrono::=.
++
++The header's includes come from its model's =* Domain includes= block, so the
++fix is in the model: add or remove the line there, and regenerate.
++
++* Why
++
++The domain class template emits whatever the model's =Domain includes= block
++names, and nothing checks the list. A model that declares =<optional>= for an
++entity whose members are all concrete leaves an unused include that
++clang-format keeps, because it sorts includes rather than reading them. The
++template emits =std::chrono::system_clock::time_point recorded_at= for every
++entity with audit columns whatever the model says, so a model that forgets
++=<chrono>= gives a header that compiles only where something else included it
++first.
++
++=test_domain_includes.py= checked both until the Python code generator was
++decommissioned on 2026-11-22. Between 2026-09-19 and 2026-11-18 it failed 93
++CI runs. Example run [[https://github.com/OreStudio/OreStudio/actions/runs/37811487307][37811487307]], head =9aff426f08=: =structure.hpp=
++declared =<optional>= and used no =std::optional=.
++
++The =<optional>= rule reads only the domain class template's headers, whose
++includes are the model's; the test read the headers of the entities that still
++have a model, the same files. Each rule reads the file's bytes, as the test did: a lookahead over the whole
++file finds whether the type is named anywhere, and the finding is on the
++include or the first use.
++
++* Definition
++:PROPERTIES:
++:ENGINE: forbid
++:FILES: projects/**/include/**/domain/*.hpp
++:END:
++
++** unused_optional
++:PROPERTIES:
++:TEXT: (?s)\A(?=.{0,1500}Template: cpp_domain_type_class\.hpp\.mustache)(?!.*std::optional).*?\K#include <optional>
++:MESSAGE: the generated header includes <optional> but names no std::optional
++:FIX: remove #include <optional> from the model's Domain includes block and regenerate
++:END:
++
++** undeclared_chrono
++:PROPERTIES:
++:TEXT: (?s)\A(?=.{0,1500}AUTO-GENERATED FILE)(?!.*#include <chrono>).*?\Kstd::chrono::
++:MESSAGE: the generated header names std::chrono but does not include <chrono>
++:FIX: add #include <chrono> to the model's Domain includes block and regenerate
++:END:
++
++* Examples
++
++compass runs the check over each block as if it were the file =:path= names,
++and reports =domain_includes/example= when a =fires= block raises no finding of
++its rule or a =quiet= block raises any.
++
++#+begin_src cpp :compass fires=unused_optional :path projects/ores.trading/api/include/ores.trading.api/domain/structure.hpp
++// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
++// Template: cpp_domain_type_class.hpp.mustache
++#include <optional>
++#include <string>
++struct structure { std::string code; };
++#+end_src
++
++#+begin_src cpp :compass quiet :path projects/ores.trading/api/include/ores.trading.api/domain/structure.hpp
++// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
++// Template: cpp_domain_type_class.hpp.mustache
++#include <optional>
++struct structure { std::optional<int> version; };
++#+end_src
++
++#+begin_src cpp :compass quiet :path projects/ores.trading/api/include/ores.trading.api/domain/instrument_identity.hpp
++// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
++// Template: cpp_field_group.hpp.mustache
++#include <optional>
++struct instrument_identity { int version; };
++#+end_src
++
++#+begin_src cpp :compass fires=undeclared_chrono :path projects/ores.trading/api/include/ores.trading.api/domain/structure.hpp
++// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
++#include <string>
++struct structure { std::chrono::system_clock::time_point recorded_at; };
++#+end_src
++
++#+begin_src cpp :compass quiet :path projects/ores.platform/include/ores.platform/domain/clock.hpp
++#include <optional>
++struct clock { std::chrono::system_clock::time_point now; };
++#+end_src
++
++* Exceptions
++
++| path | line | rule | expires | approver | reason |
++|------+------+------+---------+----------+--------|
++
++* See also
++
++- [[id:A1D08435-9DCB-4B63-A33F-2E1A87DA62A2][Check inventory]]: every check compass runs here, with this one among them.
+diff --git a/doc/knowledge/compass/check_inventory.org b/doc/knowledge/compass/check_inventory.org
+index f2fb90f0d..5dea48df3 100644
+--- a/doc/knowledge/compass/check_inventory.org
++++ b/doc/knowledge/compass/check_inventory.org
+@@ -9,7 +9,7 @@
+ #+created: 2026-11-21
+ #+updated: 2026-11-21
+ 
+-This page lists every check and generator compass runs on this repository, and the ones it could run: 78 of the 83 it knows here are enabled. Each entry says what the codec or check is for, the rules it reports under, and where it is defined: a check document of this repository, linked, or compass itself. The page is generated by compass's check_inventory codec from the codecs, the check documents and the configuration of every run. Edit those and run compass generate, never the page; compass check reports the page when it no longer says what runs.
++This page lists every check and generator compass runs on this repository, and the ones it could run: 80 of the 85 it knows here are enabled. Each entry says what the codec or check is for, the rules it reports under, and where it is defined: a check document of this repository, linked, or compass itself. The page is generated by compass's check_inventory codec from the codecs, the check documents and the configuration of every run. Edit those and run compass generate, never the page; compass check reports the page when it no longer says what runs.
+ 
+ * Detail
+ 
+@@ -29,6 +29,7 @@ This page lists every check and generator compass runs on this repository, and t
+ | =core_link_edges= | yes | check | error | Reports each component core that links another component's core or service library. | built into compass |
+ | =curve_parameter_paths= | yes | check | error | Reports each curve parameter path the ORE curve schema does not declare, and each exemption no path needs. | built into compass |
+ | =curve_sections_wiring= | yes | generator | error | Writes the curve screen's column wiring and the curve part validators from the curve configuration projection. | [[id:D8B98C0D-6E28-4D36-96CE-1D9F69529D35][compass/checks/value_sets.org]] |
++| =domain_includes= | yes | check | error | A generated domain header includes <optional> only when it names std::optional, and <chrono> whenever it names std::chrono. | [[id:58F30B23-A1F0-42E3-AF13-83B93CEC5F35][compass/checks/domain_includes.org]] |
+ | =entity_binary_types= | yes | check | error | Reports each column a model's generated row binds in a binary format its create script's type does not define. | built into compass |
+ | =entity_writes= | yes | check | error | Reports each SQL function and hand-written C++ file that writes an entity table outside its repository. | built into compass |
+ | =env_format= | yes | check | error | Reports each variable of the project's environment file that no new version declares, each version that declares nothing, and each variable whose rows could write it twice. | [[id:BFE330BD-2AF8-43A4-BE8C-D066BD3FB1FD][compass/checks/env_format.org]] |
+@@ -53,8 +54,9 @@ This page lists every check and generator compass runs on this repository, and t
+ | =ore_renderings_tables= | yes | generator | error | Writes the reader's code tables from ore_renderings.json. | built into compass |
+ | =ore_value_sets= | yes | generator | error | Writes the parameter value set seed, the ORE element map and its columns from one resolution of the value set curation. | [[id:D8B98C0D-6E28-4D36-96CE-1D9F69529D35][compass/checks/value_sets.org]] |
+ | =ores_logger= | yes | check | error | No C++ source outside the logger backend calls a Boost.Log macro or includes the Boost.Log headers those macros need; it calls the ORES_ macro that ores.logging/logger.hpp gives instead. | [[id:33F85962-30D5-4B40-8904-602A4AE9C27E][compass/checks/ores_logger.org]] |
+-| =org_links= | yes | check | error | Reports each link whose raw target begins with a colon. | built into compass |
++| =org_links= | yes | check | error | Reports each link whose raw target begins with a colon, and each link org export cannot resolve within its document. | built into compass |
+ | =parameter_value_sets= | yes | check | error | Reports every rule the parameter value sets break, from the same resolution the seed is written from. | [[id:D8B98C0D-6E28-4D36-96CE-1D9F69529D35][compass/checks/value_sets.org]] |
++| =paste_block_symbols= | yes | check | error | Reports each name rooted at ores that a model's pasted C++ block spells and no header declares. | built into compass |
+ | =pending_models= | yes | generator | error | Writes the pending-change model of every gated model. | built into compass |
+ | =physical_inventory= | yes | generator | error | Writes the child tables of the physical-space documents. | built into compass |
+ | =populate_refs= | yes | check | error | Reports each populate call that looks up a name no populate script that runs before it defines. | built into compass |
+@@ -281,6 +283,20 @@ Writes the curve screen's column wiring and the curve part validators from the c
+ | =drift= | Every file a codec generates holds what the codec generates from its inputs; nobody edits it by hand. |
+ | =names_missing_file= | The header of every file a codec generates names only scripts the checkout holds. |
+ 
++*** domain_includes
++
++A generated domain header includes <optional> only when it names std::optional, and <chrono> whenever it names std::chrono.
++
++- Kind: check.
++- Severity: error.
++- Defined in: [[id:58F30B23-A1F0-42E3-AF13-83B93CEC5F35][compass/checks/domain_includes.org]].
++
++| Rule | Statement |
++|------+-----------|
++| =unused_optional= | the generated header includes <optional> but names no std::optional |
++| =undeclared_chrono= | the generated header names std::chrono but does not include <chrono> |
++| =example= | Each example of the check fires or stays quiet as its block says. |
++
+ *** entity_binary_types
+ 
+ Reports each column a model's generated row binds in a binary format its create script's type does not define.
+@@ -633,7 +649,7 @@ No C++ source outside the logger backend calls a Boost.Log macro or includes the
+ 
+ *** org_links
+ 
+-Reports each link whose raw target begins with a colon.
++Reports each link whose raw target begins with a colon, and each link org export cannot resolve within its document.
+ 
+ - Kind: check.
+ - Severity: error.
+@@ -642,6 +658,7 @@ Reports each link whose raw target begins with a colon.
+ | Rule | Statement |
+ |------+-----------|
+ | =colon_link= | No link's raw target begins with a colon, which no link type does. |
++| =unresolved_link= | Every fuzzy and custom-id link resolves within its document, and no file link searches for a line number, as org export resolves them. |
+ 
+ *** parameter_value_sets
+ 
+@@ -665,6 +682,19 @@ Reports every rule the parameter value sets break, from the same resolution the
+ | =missing_file= | Every file the override rules guard exists. |
+ | =unreadable= | Every table the value sets are resolved with is there and reads, and every entity it names has one model. |
+ 
++*** paste_block_symbols
++
++Reports each name rooted at ores that a model's pasted C++ block spells and no header declares.
++
++- Kind: check.
++- Severity: error.
++- Defined in: built into compass.
++
++| Rule | Statement |
++|------+-----------|
++| =unresolved_name= | Every name rooted at ores that a model's pasted C++ block spells is declared by a header of the tree. |
++| =nothing_to_check= | The tree has a header, and its models a pasted block that spells a name rooted at ores. |
++
+ *** pending_models
+ 
+ Writes the pending-change model of every gated model.
+diff --git a/projects/ores.trading/api/include/ores.trading.api/domain/script_input_code.hpp b/projects/ores.trading/api/include/ores.trading.api/domain/script_input_code.hpp
+index 7d290174e..2ae9032d0 100644
+--- a/projects/ores.trading/api/include/ores.trading.api/domain/script_input_code.hpp
++++ b/projects/ores.trading/api/include/ores.trading.api/domain/script_input_code.hpp
+@@ -28,7 +28,6 @@
+ #include "ores.utility/digest/canonical_form.hpp"
+ #include "ores.utility/uuid/tenant_id.hpp"
+ #include <chrono>
+-#include <optional>
+ #include <string>
+ #include <string_view>
+ 
+diff --git a/projects/ores.trading/modeling/ores.trading.script_input_code.org b/projects/ores.trading/modeling/ores.trading.script_input_code.org
+index 9b314a620..96434660b 100644
+--- a/projects/ores.trading/modeling/ores.trading.script_input_code.org
++++ b/projects/ores.trading/modeling/ores.trading.script_input_code.org
+@@ -204,7 +204,6 @@ The script the row belongs to.
+ ** Domain includes
+ 
+ #+begin_src cpp :name includes
+-#include <optional>
+ #include <string>
+ #+end_src
+ 

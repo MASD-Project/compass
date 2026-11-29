@@ -18,7 +18,7 @@ memories no rule cites are the candidates for the next checks.
 
 * Detail
 
-215 rules, 44 of which cite a memory or a document that states them. Of the 61 memories of this repository, 58 are cited by no rule.
+218 rules, 44 of which cite a memory or a document that states them. Of the 61 memories of this repository, 58 are cited by no rule.
 
 ** Rules
 
@@ -131,6 +131,7 @@ memories no rule cites are the candidates for the next checks.
 | =ore_renderings_tables= | refused | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |  |
 | =ore_value_sets= | refused | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |  |
 | =org_links= | colon_link | No link's raw target begins with a colon, which no link type does. |  |
+| =org_links= | unresolved_link | Every fuzzy and custom-id link resolves within its document, and no file link searches for a line number, as org export resolves them. |  |
 | =parameter_value_sets= | unresolved | The value set curation resolves: every file reads, and no generator stops on it. |  |
 | =parameter_value_sets= | unlinked_parameter | Every parameter a screen draws names a value set, by a curated link. |  |
 | =parameter_value_sets= | clash | A convention, curve or engine run settings set or link does not restate one another source holds, and names a set that exists. |  |
@@ -142,6 +143,8 @@ memories no rule cites are the candidates for the next checks.
 | =parameter_value_sets= | value_check | No engine settings part states a value as a column check. |  |
 | =parameter_value_sets= | missing_file | Every file the override rules guard exists. |  |
 | =parameter_value_sets= | unreadable | Every table the value sets are resolved with is there and reads, and every entity it names has one model. |  |
+| =paste_block_symbols= | unresolved_name | Every name rooted at ores that a model's pasted C++ block spells is declared by a header of the tree. |  |
+| =paste_block_symbols= | nothing_to_check | The tree has a header, and its models a pasted block that spells a name rooted at ores. |  |
 | =pending_models= | refused | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |  |
 | =populate_refs= | unresolved_reference | Every name a populate script looks up is one a populate script that runs before it defines. | =7B477025-132E-4B20-80B4-D8C9420880B8= |
 | =populate_refs= | unbalanced_parentheses | Every call and definition the check reads closes its parentheses. |  |
