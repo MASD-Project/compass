@@ -30,9 +30,9 @@ add_library(${lib_target_name}
     codecs/marketdata_identity_columns.cpp
     codecs/model_rules.cpp
     codecs/open_reads.cpp
-    codecs/paste_block_symbols.cpp
     codecs/ore_output_catalogue.cpp
     codecs/ore_renderings_tables.cpp
+    codecs/paste_block_symbols.cpp
     codecs/protocol_twins.cpp
     codecs/registry_gates.cpp
     codecs/route_inventory.cpp

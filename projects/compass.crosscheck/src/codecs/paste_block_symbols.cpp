@@ -41,10 +41,12 @@ namespace ct = compass::codec::types;
 namespace co = compass::cpp::ops;
 namespace pt = compass::platform::text;
 
-constexpr std::array<ct::rule, 1> rules{{
+constexpr std::array<ct::rule, 2> rules{{
     {"unresolved_name", "Every name rooted at ores that a model's pasted "
         "C++ block spells is declared by a header of the tree.",
-        {}, ct::blame_method::line}}};
+        {}, ct::blame_method::line},
+    {"nothing_to_check", "The tree has a header, and its models a pasted "
+        "block that spells a name rooted at ores."}}};
 
 constexpr std::string_view header_tag = "h";
 constexpr std::string_view model_tag = "m";
@@ -251,8 +253,9 @@ private:
 
 /**
  * @brief The fact of a header, tagged h: each qualified name it declares.
- * The fact of a model, tagged m: each name rooted at ores its pasted
- * blocks spell, once per block, with the offset of its first use there.
+ * The fact of a model, tagged m: the number of its pasted blocks, then
+ * each name rooted at ores they spell, once per block, with the offset of
+ * its first use there.
  */
 void map(std::string_view path, std::string_view bytes,
     const ct::option_values&, ct::file_scan& out) {
@@ -265,14 +268,18 @@ void map(std::string_view path, std::string_view bytes,
         return;
     }
     fact.text(model_tag);
-    if (bytes.find(":implements") == std::string_view::npos)
+    if (bytes.find(":implements") == std::string_view::npos) {
+        fact.number(0);
         return;
+    }
     static const pt::regex block(
         R"(^#\+begin_src\s+cpp[^\n]*:implements[^\n]*\n(?P<body>.*?)^#\+end_src)",
         {.dotall = true, .multiline = true});
     static const pt::regex qualified(
         R"(\bores(?:[_a-z0-9]*)?(?:::[A-Za-z_]\w*)+)");
-    for (const auto& b : block.find_all(bytes)) {
+    const auto blocks = block.find_all(bytes);
+    fact.number(static_cast<std::uint32_t>(blocks.size()));
+    for (const auto& b : blocks) {
         const auto body = b.group("body");
         const auto base = static_cast<std::uint32_t>(b.start("body"));
         std::set<std::string_view> seen;
@@ -284,22 +291,56 @@ void map(std::string_view path, std::string_view bytes,
     }
 }
 
+/**
+ * @brief Why the scan has nothing to check, or empty when it has: a
+ * check over no block, no header or no name passes whatever the tree
+ * holds, as check_paste_block_symbols.py refused to.
+ */
+std::string vacuity(std::size_t headers, std::uint64_t blocks,
+    std::uint64_t names) {
+    if (blocks == 0)
+        return "no :implements block is found under any modeling directory";
+    if (headers == 0)
+        return "no header is found under an include directory of projects/";
+    if (names == 0)
+        return "no name rooted at ores is spelled by any of the " +
+            std::to_string(blocks) + " :implements blocks";
+    return {};
+}
+
 void reduce(std::span<const ct::scanned_file> files, const ct::corpus_view&,
     ct::diagnostic_table& out) {
     std::unordered_set<std::string_view> declared;
+    std::size_t headers = 0;
+    std::uint64_t blocks = 0;
+    std::uint64_t names = 0;
     for (const auto& [path, f] : files) {
         ct::fact_reader fact(f);
-        if (fact.text() != header_tag)
+        if (fact.text() == header_tag) {
+            ++headers;
+            while (!fact.done())
+                declared.insert(fact.text());
             continue;
-        while (!fact.done())
-            declared.insert(fact.text());
+        }
+        blocks += fact.number();
+        while (!fact.done()) {
+            fact.text();
+            fact.number();
+            ++names;
+        }
     }
-    if (declared.empty())
+    if (const auto why = vacuity(headers, blocks, names); !why.empty()) {
+        co::report(out, "projects", 0, 1, why,
+            "Check that the models and headers are where the rule looks, "
+            "or disable paste_block_symbols in a tree with no pasted "
+            "blocks.");
         return;
+    }
     for (const auto& [path, f] : files) {
         ct::fact_reader fact(f);
         if (fact.text() != model_tag)
             continue;
+        fact.number();
         while (!fact.done()) {
             const auto name = fact.text();
             const auto offset = fact.number();

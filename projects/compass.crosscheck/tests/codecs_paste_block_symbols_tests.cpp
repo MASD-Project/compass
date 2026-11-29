@@ -107,3 +107,38 @@ TEST_CASE("renaming the symbol a block names reports the block after the "
         with(headers, model_path, model), with(renamed, model_path, model));
     CHECK(messages(r).size() == 1);
 }
+
+TEST_CASE("a namespace a chain opens resolves as a name of its parent, as "
+    "ORE Studio's 8997f77aed made its gate count it",
+    "[codecs][paste_block_symbols]") {
+    const files t{
+        {"projects/ores.database/include/ores.database/query/builder.hpp",
+         "namespace ores::database::query_builder {\nvoid select();\n}\n"},
+        {model_path,
+         "#+begin_src cpp :implements 2D4EA0F9\n"
+         "namespace qb = ores::database::query_builder;\n"
+         "#+end_src\n"}};
+    CHECK(messages(tests::run(codecs::paste_block_symbols, t)).empty());
+}
+
+TEST_CASE("a tree with nothing to check is reported, not passed",
+    "[codecs][paste_block_symbols]") {
+    const std::string plain_model = "* Pasted\n#+begin_src cpp\n"
+        "auto x = ores::database::query_builder(ctx);\n#+end_src\n";
+    const std::string unrooted_model =
+        "#+begin_src cpp :implements 2D4EA0F9\nauto x = run(ctx);\n"
+        "#+end_src\n";
+    CHECK(messages(tests::run(codecs::paste_block_symbols,
+        with(headers, model_path, plain_model))) == std::vector<std::string>{
+            "projects:0: no :implements block is found under any modeling "
+            "directory"});
+    CHECK(messages(tests::run(codecs::paste_block_symbols,
+        files{{model_path, model}})) == std::vector<std::string>{
+            "projects:0: no header is found under an include directory of "
+            "projects/"});
+    CHECK(messages(tests::run(codecs::paste_block_symbols,
+        with(headers, model_path, unrooted_model))) ==
+        std::vector<std::string>{
+            "projects:0: no name rooted at ores is spelled by any of the 1 "
+            ":implements blocks"});
+}

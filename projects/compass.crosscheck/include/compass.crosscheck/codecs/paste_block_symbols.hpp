@@ -36,7 +36,10 @@ namespace compass::crosscheck::codecs {
  * a header declares (scope, identifier) for each identifier inside the
  * namespace, class, struct, union or enum braces of scope. A use counts as
  * a declaration, which errs towards resolving: it is a lint for a rename,
- * not a compiler. Ported from check_paste_block_symbols.py.
+ * not a compiler. Rule nothing_to_check: the tree has no :implements
+ * block, no header or no name rooted at ores in its blocks, so the check
+ * would pass whatever the tree holds. Ported from
+ * check_paste_block_symbols.py, which refused on the same three.
  */
 extern const compass::codec::types::descriptor paste_block_symbols;
 
