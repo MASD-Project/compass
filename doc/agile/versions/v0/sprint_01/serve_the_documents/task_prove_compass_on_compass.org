@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: 696C9726-FB3A-4644-9FA0-5C1C24345D78
+:END:
+#+title: Task: Prove compass on compass
+#+description: Prove every promise of the Serve the documents story against compass's own documents, through the live service compass runs for itself, with a rerunnable script, and fix what it finds.
+#+type: task
+#+level: s1
+#+filetags: :serve_the_documents:sprint_01:v0:
+#+owner: marco
+#+branch: feature/prove-compass-on-compass
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+compass serves compass. Before the next release, every promise of
+[[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] is shown to hold on compass's own documents, through
+the service compass runs for itself: its own cluster on port 5433, the dev
+install of main, =compass serve= on 127.0.0.1:8433 and the MCP server
+=compass= that Claude Code uses. One script proves it, so the proof can be
+run again before each release; each defect it finds is fixed at its root in
+a pull request of its own.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
+| Now          | The proof script passes on the fixes; two defects found and fixed in their own pull requests. |
+| Waiting on   | Review of the pull requests.           |
+| Next         | Rerun the script against the live service once the fixes are merged and installed. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- =evidence/prove_compass_on_compass.py= drives the live service over HTTP
+  and MCP and asserts each result against the org files of the checkout it
+  serves; it prints one line per check and exits 1 when any fails.
+- Every route of =GET /v1/catalogue= and every MCP tool is called, with
+  valid and invalid input, and each MCP read answers as its route does.
+- Search is scored on questions whose answering page is known, with the
+  rank of that page recorded.
+- Every sync path is shown to make an edit visible: =compass sync=, the
+  sync route and MCP tool, the edit hook, =compass check=, git's
+  post-checkout and post-merge hooks, a release by =--commit=; so are a
+  rename, a deletion, a second worktree sharing rows and =db prune=.
+- The test campaign writes run on a scratch clone in =compass_proof=:
+  green, failed, retest and changed; screenshots; notes added and
+  addressed; refusals that write nothing; each write in =activity.action=
+  with its subject and actor; =compass test export= and =compass check=.
+- The scenario [[id:DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66][Use compass on compass]] is played on the live service and its
+  run exported to git beside this page.
+- Sync time, search, HTTP and MCP latency are measured.
+- Each defect has a failing test, a root-cause fix and its own pull request.
+- The memory [[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]] says how the setup is run.
+
+* Plan
+
+1. Add the scenario [[id:DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66][Use compass on compass]] and the memory.
+2. Write the proof script: reads against the live service, MCP against
+   the same, sync and writes against a scratch clone in =compass_proof=
+   served on its own port by the compass under test.
+3. Run it with main's compass; fix each failure at its root, on its own
+   branch from main.
+4. Run it with the fixes, then play the scenario on the live service and
+   export the campaign.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
