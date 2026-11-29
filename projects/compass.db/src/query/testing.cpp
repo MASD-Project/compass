@@ -70,18 +70,9 @@ FROM corpus.environment WHERE name = $1
     out.environment_id = e.value(0, 0);
     out.synced_at = e.value(0, 1);
 
-    const auto s = c.exec(R"sql(
-SELECT d.org_id, coalesce(d.title, ''), coalesce(d.state, '')
-FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash
-WHERE p.environment = $1::bigint AND d.type = 'sprint'
-  AND d.org_id IS NOT NULL
-  AND ()sql" + v.condition + R"sql()
-  AND CASE WHEN $2::text IS NULL THEN d.state = 'STARTED'
-      ELSE )sql" + sprint_named("d", "p", "$2") + R"sql( END
-ORDER BY d.org_id = $2 DESC NULLS LAST, d.title = $2 DESC NULLS LAST,
-         d.created DESC NULLS LAST, d.title DESC, p.path
-LIMIT 1
-)sql", {out.environment_id, r.sprint});
+    const auto s = c.exec(select_sprint(v, "$1::bigint", "$2::text",
+        "d.org_id, coalesce(d.title, ''), coalesce(d.state, '')"),
+        {out.environment_id, r.sprint});
     if (s.rows() == 0)
         throw unknown_sprint(r.sprint
             ? "no sprint named " + *r.sprint + " in " + r.environment

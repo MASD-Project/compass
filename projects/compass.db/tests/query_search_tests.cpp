@@ -28,6 +28,7 @@
 #include "compass.db/io/corpus.hpp"
 #include "compass.db/io/schema.hpp"
 #include "compass.db/ops/extract.hpp"
+#include "compass.db/query/testing.hpp"
 #include "compass.ingest/org/parser.hpp"
 #include "compass.store/ops/blob_hash.hpp"
 #include "database.hpp"
@@ -345,6 +346,60 @@ TEST_CASE("the view hides documents before any filter",
     fr.environment = "main";
     const auto counts = query::facets(c, knowledge, fr);
     CHECK(counts.documents == 2);
+}
+
+namespace {
+
+/**
+ * @brief The org_id of the sprint sprint_state picks for @p name, and the
+ * documents the search's sprint filter keeps for it, which must agree.
+ */
+struct sprint_pick {
+    std::string state;
+    std::vector<std::string> search;
+};
+
+sprint_pick pick_sprint(io::connection& c, const std::string& name) {
+    types::sprint_request r;
+    r.environment = "main";
+    r.sprint = name;
+    types::document_filter f;
+    f.sprint = name;
+    return {query::sprint_state(c, everything, r).sprint.org_id,
+        found(c, f)};
+}
+
+}
+
+TEST_CASE("the sprint filter skips a sprint page with no ID, as "
+    "sprint_state does", "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    auto corpus = work_corpus(docs);
+    corpus.insert(corpus.begin(), docs.add("#+title: Sprint 1\n"
+        "#+type: sprint\n\nAn old widget sprint page with no ID.\n"));
+    place(c, "main", corpus);
+    const auto p = pick_sprint(c, "Sprint 1");
+    CHECK(p.state == "SPRINT-1");
+    CHECK(p.search == std::vector<std::string>{"SPRINT-1", "STORY-1",
+        "TASK-1"});
+}
+
+TEST_CASE("the sprint filter breaks a tie of titles as sprint_state does",
+    "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    auto corpus = work_corpus(docs);
+    corpus.push_back(docs.add(":PROPERTIES:\n:ID: SPRINT-NEW\n:END:\n"
+        "#+title: Sprint 1\n#+type: sprint\n#+created: 2026-06-01\n\n"
+        "A newer widget sprint.\n"));
+    corpus.push_back(docs.add(":PROPERTIES:\n:ID: STORY-NEW\n:END:\n"
+        "#+title: Story: Sell the widget\n#+type: story\n\n"
+        "This page documents a story in [[id:SPRINT-NEW][Sprint 1]].\n"));
+    place(c, "main", corpus);
+    const auto p = pick_sprint(c, "Sprint 1");
+    CHECK(p.state == "SPRINT-NEW");
+    CHECK(p.search == std::vector<std::string>{"SPRINT-NEW", "STORY-NEW"});
 }
 
 TEST_CASE("each environment sees its own placements", "[query][search]") {

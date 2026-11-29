@@ -43,11 +43,20 @@ FROM corpus.environment e WHERE e.name = $1
         std::string(r.value(0, 2))};
 }
 
-std::string sprint_named(std::string_view document,
-    std::string_view placement, std::string_view name) {
-    return std::format("({0}.org_id = {2} OR {0}.title = {2} OR "
-        "regexp_replace({1}.path, '^(.*/)?([^/]+)/[^/]+$', '\\2') = {2})",
-        document, placement, name);
+std::string select_sprint(const types::view_filter& v,
+    std::string_view environment, std::string_view name,
+    std::string_view columns) {
+    return std::format(R"sql(SELECT {2}
+FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash
+WHERE p.environment = {0} AND d.type = 'sprint'
+  AND d.org_id IS NOT NULL
+  AND ({3})
+  AND CASE WHEN {1} IS NULL THEN d.state = 'STARTED'
+      ELSE d.org_id = {1} OR d.title = {1}
+        OR regexp_replace(p.path, '^(.*/)?([^/]+)/[^/]+$', '\2') = {1} END
+ORDER BY d.org_id = {1} DESC NULLS LAST, d.title = {1} DESC NULLS LAST,
+         d.created DESC NULLS LAST, d.title DESC, p.path
+LIMIT 1)sql", environment, name, columns, v.condition);
 }
 
 void where_documents(statement& s, const std::string& environment_id,
@@ -66,16 +75,10 @@ void where_documents(statement& s, const std::string& environment_id,
     equal("audience", f.audience);
     for (const auto& tag : f.tags)
         s.sql += "  AND d.tags @> ARRAY[" + s.bind(tag) + "::text]\n";
-    if (f.sprint) {
-        const auto name = s.bind(*f.sprint) + "::text";
+    if (f.sprint)
         s.sql += "  AND d.hash IN (SELECT corpus.sprint_members(" + env +
-            ", (SELECT sd.org_id FROM corpus.placement sp\n"
-            "    JOIN corpus.document sd ON sd.hash = sp.hash\n"
-            "    WHERE sp.environment = " + env + " AND sd.type = 'sprint'\n"
-            "      AND " + sprint_named("sd", "sp", name) + "\n"
-            "    ORDER BY sd.org_id = " + name + " DESC, sd.title = " + name +
-            " DESC, sp.path LIMIT 1)))\n";
-    }
+            ", (" + select_sprint(v, env, s.bind(*f.sprint) + "::text",
+                "d.org_id") + ")))\n";
     for (const auto& k : f.keywords) {
         const auto name = s.bind(k.name);
         s.sql += std::format("  AND d.keywords @> jsonb_build_object("
