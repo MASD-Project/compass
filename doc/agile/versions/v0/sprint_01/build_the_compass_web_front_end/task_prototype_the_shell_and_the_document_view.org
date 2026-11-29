@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/prototype-shell-and-document-view
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -42,11 +42,11 @@ section. Search the documents in the browser then builds it.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Work in flight to settle; product owner direction: start once it has. |
-| Next         | Plan the task once its wait clears. |
+| Now          | Building the prototype, its snapshots and the browser check on feature/prototype-shell-and-document-view. |
+| Waiting on   | Nothing.                               |
+| Next         | Prove it in headless Chromium and open the pull request. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -60,9 +60,33 @@ section. Search the documents in the browser then builds it.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Read ORE Studio's prototype rules, its testing group, ores.web's
+   =styles.css= and =@ores/org= at ORE Studio's main, commit
+   =14be52e7ab4d30914fbcd7af424c7af57a478d88=, from a clone's
+   remote-tracking ref.
+2. Name the data first: the document response decision 2 proposes (=body=,
+   =anchors=, =links=, =images=), and the search answer as compass.http gives
+   it.
+3. Write =snapshots/snapshot.py= beside the prototype. It sends only GETs to
+   the live compass on =127.0.0.1:8433=, environment =compass=, and
+   assembles the response from today's routes: the org answer for =body=,
+   the HTML answer's heading ids for =anchors=, the view's document list and
+   the HTML answer's links for =links=, and the checkout for the image
+   bytes. The queries sit in =snapshots/queries.tsv=: the 15 questions of
+   Prove compass on compass and three of this story's.
+4. Build uniorg into one browser file in a scratch directory with esbuild, at
+   the versions =@ores/org= pins, and commit the file, its licence notice and
+   its build files.
+5. Write the prototype as ORE Studio does: =index.html=, =prototype.css= with
+   ores.web's tokens, =prototype.js= with the shell, search, the document
+   view and the org renderer after =@ores/org=; states by query parameter.
+6. Write the design note, the group page =doc/prototypes/web/index.org= and
+   the top page =doc/prototypes/index.org=, and turn compass's =prototypes=
+   check on in =.compass.org= so it runs here.
+7. Prove it in headless Chromium with a script in =evidence/=: the shell, a
+   ranked search opening its document at the heading, every document kind,
+   a link outside the view as text, an export block as text, and no request
+   off the page's origin. Save the screenshots in =evidence/=.
 
 * Measurements
 
