@@ -41,7 +41,9 @@ inline constexpr std::string_view inventory_option = "inventory";
  * table Codecs, a row per built-in codec of @p built_in and per check of
  * @p checks, with whether @p settings enable it, its kind, severity and
  * summary, and the path and ID of the document that defines it or gives
- * it data; and the table Rules, a row per rule.
+ * it data; and the table Rules, a row per rule. @p settings are the
+ * committed configuration's, without the command line, so the page
+ * written from the tables is the same on every run.
  */
 [[nodiscard]] std::string inventory_of(
     std::span<const codec::types::descriptor> built_in,

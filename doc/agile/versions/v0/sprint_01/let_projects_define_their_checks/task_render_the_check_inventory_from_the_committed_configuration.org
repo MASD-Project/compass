@@ -1,0 +1,113 @@
+:PROPERTIES:
+:ID: 47EA0E97-85C6-46BC-B67C-4209F9DFA352
+:END:
+#+title: Task: Render the check inventory from the committed configuration
+#+description: check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page.
+#+type: task
+#+level: s1
+#+filetags: :let_projects_define_their_checks:sprint_01:v0:
+#+owner: marco
+#+branch: feature/render-check-inventory-from-checked-in-config
+#+pr: https://github.com/MASD-Project/compass/pull/216
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The check inventory page is committed, and =compass check= reports it as
+drift when it no longer matches what compass would write. Until now
+compass wrote the page's enabled column from the settings of the run,
+after =--set= and =--codec=. CI's pull request check runs
+=compass check --set document_index.enabled=false --ratchet HEAD^1=, so CI
+expected "7 of the 80 codecs enabled, document_index off" while a local
+=compass check= expected "8 of the 80". Every pull request that added a
+codec either failed CI or drifted locally (#214 and #215).
+
+The page states what the repository commits: =.compass.org= and the check
+documents. Options given on the command line change what a run does, not
+what the page says.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED |
+| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |
+| Now          | Fix and test in review in #216. |
+| Waiting on   | Review of the pull request. |
+| Next         | Merge; then #214 and #215 regenerate the page with compass generate. |
+| Last touched | 2026-11-29 |
+
+* Acceptance
+
+- A check with =--set document_index.enabled=false=, or with
+  =--codec check_inventory=, reports no drift on a page generated without
+  them.
+- =compass generate --set ...= writes the same page bytes as
+  =compass generate=.
+- The test that states both fails when the inventory is built from the
+  run's settings.
+- On this repository, a local =compass check= and CI's command both report
+  no drift on the committed page.
+
+* Plan
+
+CI's override stays. Its comment in =continuous-linux.yml= gives the
+reason: document_index writes under =build/output=, which git ignores, so a
+fresh checkout never has its output and the check would always report it
+missing. Removing the override would break CI; the page was what was
+wrong.
+
+=options_of= (=app/application.cpp=) builds the inventory from a second
+resolution of the configuration: the defaults and the configuration file
+layer, with an empty command line layer. =--codec= is applied after, to
+the run's settings only. The run itself still uses every override.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| CI's check on #215, compass of that branch | 1 new diagnostic, =check_inventory/drift= on =check_inventory.org= | =compass check --no-blame --set document_index.enabled=false --ratchet HEAD^1= | #215 at 29a584f7, run 46257772378 |
+| CI's command, inventory built from the run's settings | exit 1, 1 new diagnostic, =check_inventory/drift= | same | c8872620 with the mutant |
+| CI's command, inventory built from the committed configuration | exit 0, 0 new diagnostics, 70 excused | same | c8872620 |
+| Local check, before and after | 0 =drift= diagnostics; the 70 diagnostics main already holds | =compass check --no-blame= | c8872620, with and without the mutant |
+| CI's override without the ratchet, before | 1 =check_inventory/drift= | =compass check --no-blame --set document_index.enabled=false= | c8872620 with the mutant |
+| CI's override without the ratchet, after | 0 =drift= diagnostics | same | c8872620 |
+| The new test, inventory built from the run's settings | 5 of its 13 assertions fail | =compass.cli.tests "the check inventory states the committed*"= | c8872620 with the mutant |
+
+The mutant passes the run's =settings= to =inventory_of= instead of the
+committed ones, which is the code before this task.
+
+* Notes
+
+- =rule_table= reads no enabled state, so the command line never changes
+  it; only check_inventory needed the fix.
+- Other options of check_inventory (=path=, =id=, =title=, and the rest)
+  still take =--set=; they say where and how the page is written, and a run
+  that sets them means to write a different page.
+
+* Test Scenarios
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+| =the check inventory states the committed configuration, whatever --set or --codec a run gives= | passes | Fails 5 assertions against the mutant: drift under --set, drift under --codec, and different page bytes from generate --set. |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/MASD-Project/compass/pull/216][#216]] | [cli] Render the check inventory from the committed configuration |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
