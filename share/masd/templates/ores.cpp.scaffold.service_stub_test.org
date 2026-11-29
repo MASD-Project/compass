@@ -1,0 +1,58 @@
+:PROPERTIES:
+:ID: FD8A5EA4-4525-42F8-B1DE-422144D694B6
+:END:
+#+title: ores.cpp.scaffold.service_stub_test
+#+description: Placeholder Catch2 test keeping the tests target linking. =component-service= profile.
+#+type: archetype
+#+output: projects/{component_dir}/tests/stub_tests.cpp
+#+facet: ores.cpp.scaffold
+#+component_kind: service
+#+level: cross
+#+filetags: :codegen:templates:literate:archetype:
+#+created: 2026-06-08
+#+updated: 2026-06-08
+
+Placeholder Catch2 test keeping the tests target linking. =component-service= profile.
+
+See the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Template variable reference]] for the complete list of available
+variables and their semantics.
+
+* Template
+
+The full template source. compass's =tangle= codec writes it to
+=cpp_service_stub_test.cpp.mustache= beside this page.
+
+#+begin_src mustache :tangle cpp_service_stub_test.cpp.mustache
+{{! GENERATED FILE — tangled from share/masd/templates/ores.cpp.scaffold.service_stub_test.org. Edit the org source. }}
+{{{cpp_license}}}
+{{#component}}
+#include "{{full_name}}/config/parser.hpp"
+
+#include <sstream>
+#include <vector>
+#include <string>
+#include <catch2/catch_test_macros.hpp>
+#include "{{full_name}}/config/parser_exception.hpp"
+
+using namespace {{namespace}}::config;
+
+TEST_CASE("parse_help_does_not_throw", "[config]") {
+    std::ostringstream out, err;
+    parser p;
+    const auto r(p.parse({"--help"}, out, err));
+    REQUIRE(!r);
+}
+
+TEST_CASE("parse_version_does_not_throw", "[config]") {
+    std::ostringstream out, err;
+    parser p;
+    const auto r(p.parse({"--version"}, out, err));
+    REQUIRE(!r);
+}
+{{/component}}
+#+end_src
+
+* See also
+
+- Parent facet: [[id:4D5A5C43-B0AE-49E0-920F-2513335E0570][ores.cpp.scaffold]]
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Template variable reference]]

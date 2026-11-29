@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID: 71124286-50D3-4E3F-A948-43A67690FFB3
+:END:
+#+title: ores.cpp.enum
+#+description: C++ enum types.
+#+type: facet
+#+model_types: enum
+#+level: cross
+#+facet_group: ores.cpp
+#+filetags: :codegen:physical-space:cpp:
+#+created: 2026-06-27
+#+updated: 2026-07-16
+
+This page is the node for the =ores.cpp.enum= facet of the codegen
+template library, part of the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp]] [[id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44][technical space]]. Each archetype
+below is documented, and holds its =mustache= source, in its own
+linked page — this page is the facet-level summary and the routing
+table to them.
+
+* Summary
+
+One template: the enum class with string conversion, rendered from its
+own enum org-model rather than from an entity. =enum= profile.
+
+* The ores.cpp.enum facet
+
+A standalone model format: an enum org-model is a first-class codegen
+input that produces exactly one header. Unlike the entity facets there
+is no layered projection — one model, one artefact. Sibling to
+[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp.field-group]].
+
+* Archetypes
+
+| Archetype | Description |
+|-----------+-------------|
+| [[id:4B962D30-2682-467C-A8A9-202FEC80BB82][ores.cpp.enum.enum_header]] | Enum class with string conversion from the enum model. =enum= profile. |
+
+* See also
+
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp]] — the parent technical space's generated facet/archetype catalogue and shared Mustache conventions.
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][C++ Technical Space]] — the domain-concept overview of this technical space.
+- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Codegen template library]] — the groups overview.

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :own_the_masd_meta_model:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/copy-the-masd-pages-and-templates
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -28,11 +28,11 @@ the same release, so a page of the meta model lives in one repository.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing. |
-| Next         | Begin implementation.                  |
+| Now          | The pages and families the investigation classes MASD are copied into compass: 23 modeling pages and 24 template files. ORE Studio is not changed. |
+| Waiting on   | The product owner's sign-off of compass, before ORE Studio's copies are deleted. |
+| Next         | Split the mixed pages and families. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
 | Last touched | 2026-11-29 |
 
 * Acceptance
@@ -43,9 +43,48 @@ the same release, so a page of the meta model lives in one repository.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The product owner's direction, verbatim: "you can copy it from a ORE
+environment, but let's not delete the source until we sign off compass."
+The work is therefore in two steps. This branch is the first.
+
+1. *Copy.* Copy every page and template family the investigation classes
+   MASD into compass, from an archive of ORE Studio's =main=, by
+   [[file:evidence/masd_pages_copy.py][evidence/masd_pages_copy.py]].
+   Nothing in ORE Studio is changed.
+2. *Delete, after the sign-off.* Delete ORE Studio's copies in the one
+   change that sets its library to =@compass,projects/ores.codegen/library=.
+   It cannot be two changes. While ORE Studio's library is its own, it
+   never reads compass's copies. Once it layers =@compass=, a node in both
+   libraries stops the run.
+
+The copy follows these rules:
+
+- *Where a copy goes.* A modeling page goes to the same path in compass,
+  =projects/modeling/=, where compass's own profiles already are and
+  where the profile readers look. A template family goes to
+  =share/masd/templates/=, the library compass ships as
+  =share/compass/masd=.
+- *Names and IDs.* Every page keeps its ORE Studio =:ID:= and its file
+  name, so an =id:= link from ORE Studio resolves once the page lives only
+  here. A family keeps its =ores.*= address. compass's codegen loads only
+  the =<product>.*= and =masd.*= nodes of a library, so with
+  =product=compass= it never reads them. ORE Studio, with =product=ores=,
+  reads them in place of its own after step 2. Renaming them to a product
+  parameter is the split work that remains.
+- *Links.* A link to a page compass does not have points at the 404 page,
+  as the import of the methodology documents did, and keeps its text. A
+  compass link to the 404 page whose text names a copied page would point
+  at it. None does.
+- *Tangle.* Each archetype page names its compass path in the header it
+  tangles, and says compass's =tangle= codec writes the template. A
+  mustache comment renders nothing, so ORE Studio's output does not change.
+- *No duplicates.* What compass already holds is not copied again: the
+  theory pages of =doc/knowledge/masd/=, imported at the bootstrap with
+  their IDs; the document scaffolds of =ores.doc.agile=,
+  =ores.doc.knowledge=, =ores.doc.template= and the three templates with no
+  literate source, which =projects/compass.legacy/library/templates/=
+  holds as compass's own versions; and =data/modeline.org=, which compass
+  has as =masd.modelines=.
 
 * Measurements
 
@@ -62,6 +101,54 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+** What is copied
+
+From ORE Studio =main= at =7ecea3088c=:
+
+| Kind | Pages and files | Count |
+|------+-----------------+-------|
+| Facet pages | =assets_facet=, =documentation_facet=, =type_definition_facet= | 3 |
+| Feature pages | =variability_feature_= =append_insert=, =cmake_license=, =cpp_license=, =sql_license=, =current_state=, =extra_checks=, =extra_delete_sets=, =fk_copy_validations=, =text_code_validations=, =has_pagination=, =has_parent_id=, =has_parent_scoped_list=, =parent_key_field=, =parent_key_param=, =has_uuid_primary_key=, =read_only= | 16 |
+| Profile pages | =variability_= =read_model=, =read_only_current_state=, =table_less_record=, =sql_only_store= | 4 |
+| Technical-space nodes | =ores.doc=, =ores.cmake=, =ores.plantuml= | 3 |
+| Template families | =ores.cpp.component= (facet and 4 archetypes), =ores.cpp.scaffold= (facet and 4 archetypes), =ores.cpp.enum= (facet and 1 archetype), each archetype with its tangled =.mustache= | 21 |
+
+That is 23 pages under =projects/modeling/= and 24 files under
+=share/masd/templates/=, 47 in all. Their links to 33 pages compass does
+not have, 120 links in all, point at the 404 page. Most of them are to
+=ORE Studio Variability Model= (20), the =Template variable reference=
+(17) and the =Variability Profiles= index (19, as "profile" and by name),
+all of them Split pages.
+
+** What stays in ORE Studio, and why
+
+- *Everything, for now.* Nothing is deleted until the product owner signs
+  off compass.
+- *The Split pages and families.* =applied_masd=, =build_facet=,
+  =component_architecture=, =cpp_custom_types=, =entity_lifecycle=,
+  =service_facet=, =sql_facet=, =technical_spaces= and its three
+  per-space pages, =variability_model=, the two variability indexes, the
+  Split profiles, the root =ores.org=, the =ores.cpp=, =ores.sql= and
+  =ores.ts= space nodes, the C++, SQL, TypeScript and PlantUML families
+  the investigation marks Split, =overview.org= and
+  =template_variables.org=. Each one mixes MASD with ORE Studio's
+  instance. A verbatim copy would put ORE Studio's text in compass, and
+  splitting them means writing the generic half anew, around an address
+  root that is still the literal =ores=. That is the next step of this
+  task, not part of the copy.
+- *The pages and families classed ORE.* They are ORE Studio's: tenancy,
+  parties, RLS, NATS, the Qt presentation bundle, the system model and
+  finance.
+
+** Deleting ORE Studio's copies
+
+A follow-up, after the product owner signs off compass, and not done here.
+One ORE Studio change deletes the 47 files above from its tree and sets
+its library to =@compass,projects/ores.codegen/library=.
+[[file:evidence/masd_pages_copy_diff.sh][evidence/masd_pages_copy_diff.sh]]
+rehearses that change on a scratch copy and shows the output it gives is
+ORE Studio's own (see Measurements).
 
 * Test Scenarios
 

@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID: CA666722-1F34-4591-BC54-BC161BE45EB2
+:END:
+#+title: ores.cmake
+#+description: The CMake technical space: per-component build files (root, src, tests, modeling).
+#+type: technical_space
+#+level: cross
+#+filetags: :codegen:physical-space:cmake:
+#+created: 2026-06-28
+#+updated: 2026-07-16
+
+This page is the node for the =ores.cmake= technical space in the codegen
+physical-space address graph. Its title is its MASD address; it gathers the
+facets generated for this technical space. Each facet is its own document,
+linked from the table below. Codegen traverses this graph (root → technical
+space → facet → archetype) to resolve which archetypes an entity generates.
+
+* Summary
+
+The build system of a component: the root =CMakeLists.txt=, the
+flavour-specific =src/= file, the Catch2 test wiring, and the PlantUML
+modeling target. Driven by the /component/ model element (not
+entities), following the api/core/service split of the
+[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][component architecture]].
+
+* Shared conventions
+
+- ={{{cmake_license}}}= triple-stache injects the licence header
+  verbatim from the generator's standard data; it is not part of the
+  component model.
+- Everything renders inside a ={{#component}}= section providing
+  =full_name=, =full_name_upper= and, for split components,
+  =api_full_name= / =core_full_name=.
+- CMake's =${var}= syntax passes through Mustache untouched — braces
+  are only magic when doubled.
+
+* Facets
+
+Facets in this technical space — each links to its own node doc. Generated;
+do not edit by hand.
+
+| Facet | Archetypes | Description |
+|-------+------------+-------------|
+| [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cmake.component]] | 9 | Per-component CMake build files: root, src (kind-keyed), tests, modeling. |
+| [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cmake.service]] | 1 | Service-component src CMakeLists variant. |
+
+* See also
+
+- Parent: the =ores= physical-space root.
