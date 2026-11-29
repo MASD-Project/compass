@@ -25,15 +25,20 @@
 namespace compass::docs::codecs {
 
 /**
- * @brief ORE Studio's org-links gate: no link's raw target begins with a
- * colon.
+ * @brief ORE Studio's org-links gate: every bracket link resolves the way
+ * the site's org export resolves it.
  *
  * Reads every document whose path holds no .packages, vcpkg, build or tmp
  * directory and no .claude/worktrees, from its parsed links. Rule
  * colon_link: a bracket link whose text after the brackets begins with a
  * colon, the shape a verbatim span closed early leaves, as in
- * [[:space:]]. The script parses only files that hold "[[:"; the parse is
- * in the corpus already, so every document is read.
+ * [[:space:]]. Rule unresolved_link: a fuzzy link that names no heading
+ * title, <<target>>, radio target or #+name: of its own document, words
+ * compared with their spaces collapsed, or none but a heading when it
+ * begins with *; a custom-id link that names no CUSTOM_ID; and a file
+ * link whose search option is a line number, which export searches for as
+ * text. These are the links org export refuses, as [[nodiscard]] written
+ * in prose is.
  */
 extern const compass::codec::types::descriptor org_links;
 

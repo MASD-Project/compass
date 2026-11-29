@@ -51,3 +51,31 @@ TEST_CASE("a link whose raw target begins with a colon is reported on its "
     CHECK(tests::places(r) == places{{"doc/a.org", 4}, {"doc/a.org", 9}});
     CHECK(tests::messages(r).front() == "link org cannot resolve: [[:alpha:]]");
 }
+
+TEST_CASE("a fuzzy or custom-id link its document does not resolve is "
+    "reported on its line", "[codecs][org_links]") {
+    const files t{
+        {"doc/a.org",
+         "* TODO Clean the platform :tag:\n"
+         ":PROPERTIES:\n:CUSTOM_ID: platform\n:END:\n"
+         "See [[Clean the platform]], [[*Clean   the\nplatform]] and "
+         "[[#platform]].\n"
+         "#+name: results\n| a |\n"
+         "A <<anchor point>> and <<<radio>>>, then [[results]], "
+         "[[anchor point]] and [[radio]].\n"
+         "Mark it `[[nodiscard]]` in C++.\n"
+         "Quoted ~[[nodiscard]]~ is no link.\n"
+         "Run [[1]], [[#nowhere]] and [[*anchor point]].\n"
+         "Typed [[id:ABC]], [[file:x.org]] and [[https://x.org][x]].\n"
+         "Lines [[file:a.py::943][a.py:943]], [[file:a.py::main]].\n"},
+        {"build/b.org", "[[nodiscard]]\n"}};
+    const auto r = tests::run(codecs::org_links, t);
+    CHECK(tests::places(r) == places{{"doc/a.org", 10}, {"doc/a.org", 12},
+        {"doc/a.org", 12}, {"doc/a.org", 12}, {"doc/a.org", 14}});
+    CHECK(tests::messages(r) == std::vector<std::string>{
+        "link org export cannot resolve: [[nodiscard]]",
+        "link org export cannot resolve: [[1]]",
+        "link org export cannot resolve: [[#nowhere]]",
+        "link org export cannot resolve: [[*anchor point]]",
+        "link org export cannot resolve: [[file:a.py::943]]"});
+}
