@@ -93,11 +93,12 @@ TEST_CASE("a unit fails at the first binding of a long chain once it has "
     "[codecs][msvc_template_limits]") {
     const auto fails = tests::run(codecs::msvc_template_limits,
         target({then(repeat(100, 10), 26)}));
-    CHECK(tests::places(fails.findings) == places{{inc + "e100.hpp", 29}});
+    CHECK(tests::places(fails.findings) == places{{inc + "e100.hpp", 27}});
     REQUIRE(fails.findings.size() == 1);
     CHECK(std::get<2>(fails.findings[0]).starts_with(
-        "unity unit 0 of projects/ores.x/core/src (s0 to s0) applies its "
-        "1026th column binding here, the 26th of this chain"));
+        "MSVC stops with C1202 here in unity unit 0 of "
+        "projects/ores.x/core/src (s0 to s0), on the unit's 1026th column "
+        "binding, the 26th of this chain"));
 
     const auto compiles = tests::run(codecs::msvc_template_limits,
         target({then(repeat(100, 10), 25)}));
@@ -110,7 +111,7 @@ TEST_CASE("a chain shorter than the length never fails, however late, as "
         target({then(repeat(110, 10), 17)})).findings.empty());
     const auto fails = tests::run(codecs::msvc_template_limits,
         target({then(repeat(110, 10), 18)}));
-    CHECK(tests::places(fails.findings) == places{{inc + "e110.hpp", 21}});
+    CHECK(tests::places(fails.findings) == places{{inc + "e110.hpp", 19}});
 }
 
 TEST_CASE("column lists built in one call do not count",
@@ -119,7 +120,7 @@ TEST_CASE("column lists built in one call do not count",
         target({repeat(60, 20)}, true)).findings.empty());
     CHECK(tests::places(tests::run(codecs::msvc_template_limits,
         target({repeat(60, 20)})).findings) ==
-        places{{inc + "e51.hpp", 21}});
+        places{{inc + "e51.hpp", 19}});
 }
 
 TEST_CASE("the budget is per unity unit of 16 sources, and a source the "
@@ -129,19 +130,19 @@ TEST_CASE("the budget is per unity unit of 16 sources, and a source the "
     auto t = target(sources);
     const auto r = tests::run(codecs::msvc_template_limits, t);
     CHECK(tests::places(r.findings) == places{
-        {inc + "e51.hpp", 21}, {inc + "e115.hpp", 21}});
+        {inc + "e51.hpp", 19}, {inc + "e115.hpp", 19}});
     REQUIRE(r.findings.size() == 2);
-    CHECK(std::get<2>(r.findings[1]).starts_with(
-        "unity unit 1 of projects/ores.x/core/src (s16 to s16)"));
+    CHECK(std::get<2>(r.findings[1]).contains(
+        " in unity unit 1 of projects/ores.x/core/src (s16 to s16), "));
 
     t["cmake/unity_exclusions.cmake"] = "set_source_files_properties(\n"
         "    \"${CMAKE_SOURCE_DIR}/" + src + "s12.cpp\"\n"
         "    PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)\n";
     const auto excluded = tests::run(codecs::msvc_template_limits, t);
-    CHECK(tests::places(excluded.findings) == places{{inc + "e55.hpp", 21}});
+    CHECK(tests::places(excluded.findings) == places{{inc + "e55.hpp", 19}});
     REQUIRE(excluded.findings.size() == 1);
-    CHECK(std::get<2>(excluded.findings[0]).starts_with(
-        "unity unit 0 of projects/ores.x/core/src (s0 to s16)"));
+    CHECK(std::get<2>(excluded.findings[0]).contains(
+        " in unity unit 0 of projects/ores.x/core/src (s0 to s16), "));
 }
 
 TEST_CASE("a header two sources include counts once, where the first "
@@ -152,20 +153,23 @@ TEST_CASE("a header two sources include counts once, where the first "
     CHECK(tests::run(codecs::msvc_template_limits, t).findings.empty());
 }
 
-TEST_CASE("a chain that alone reaches the budget is the struct's, reported "
-    "once whichever units include it", "[codecs][msvc_template_limits]") {
+TEST_CASE("a chain longer than the widest MSVC compiled alone is the "
+    "struct's, reported once whichever units include it",
+    "[codecs][msvc_template_limits]") {
     auto t = target({{1026}, {}});
     t[src + "s1.cpp"] = "#include \"ores.x.core/e0.hpp\"\n";
     t["cmake/unity_exclusions.cmake"] =
         "\"${CMAKE_SOURCE_DIR}/" + src + "s1.cpp\"\n";
     const auto r = tests::run(codecs::msvc_template_limits, t);
-    CHECK(tests::places(r.findings) == places{{inc + "e0.hpp", 1029}});
+    CHECK(tests::places(r.findings) == places{{inc + "e0.hpp", 604}});
     REQUIRE(r.findings.size() == 1);
     CHECK(std::get<2>(r.findings[0]).starts_with(
-        "this column list chains 1026 bindings; MSVC stops with C1202 at "
-        "its 1026th"));
+        "this column list chains 1026 bindings, past the 600 MSVC was "
+        "measured to compile alone"));
     CHECK(tests::run(codecs::msvc_template_limits,
-        target({{1025}})).findings.empty());
+        target({{600}})).findings.empty());
+    CHECK(tests::places(tests::run(codecs::msvc_template_limits,
+        target({{601}})).findings) == places{{inc + "e0.hpp", 604}});
 }
 
 TEST_CASE("bindings in a comment or an excluded branch do not count",

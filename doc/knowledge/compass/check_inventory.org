@@ -53,7 +53,7 @@ This page lists every check and generator compass runs on this repository, and t
 | =list_request_table= | no | generator | error | Writes the wire protocol's table of list requests from the C++ protocol headers. | built into compass |
 | =marketdata_identity_columns= | no | check | error | Reports each way the series identity projection disagrees with the codec schema and the index grammar. | built into compass |
 | =model_rules= | no | check | error | Reports each codegen model that breaks a rule ORE Studio's gates state about one model. | built into compass |
-| =msvc_template_limits= | no | check | error | Reports, by the rule measured on MSVC, a translation unit whose operator\vert{} column lists exhaust MSVC's instantiation context, and a column list that alone does. | built into compass |
+| =msvc_template_limits= | no | check | error | Reports, by the rule measured on MSVC, a translation unit whose operator\vert{} column lists exhaust MSVC's instantiation context, and a column list longer than MSVC compiles alone. | built into compass |
 | =no_pr_triggers= | no | check | error | Reports each workflow line that triggers on a pull request. | built into compass |
 | =open_reads= | no | check | error | Reports each generated read with no permission check that Authorised reads does not allow-list. | built into compass |
 | =ore_output_catalogue= | no | generator | error | Writes the ORE output catalogue data and the output formats page from the output samples ORE ships. | built into compass |
@@ -623,7 +623,7 @@ Reports each codegen model that breaks a rule ORE Studio's gates state about one
 
 *** msvc_template_limits
 
-Reports, by the rule measured on MSVC, a translation unit whose operator| column lists exhaust MSVC's instantiation context, and a column list that alone does.
+Reports, by the rule measured on MSVC, a translation unit whose operator| column lists exhaust MSVC's instantiation context, and a column list longer than MSVC compiles alone.
 
 - Kind: check.
 - Severity: error.
@@ -632,8 +632,8 @@ Reports, by the rule measured on MSVC, a translation unit whose operator| column
 | Rule | Statement |
 |------+-----------|
 | =unit_over_budget= | No translation unit applies a column binding that is at least the budget-th of the unit and the length-th of its operator\vert{} chain: MSVC stops there with C1202. |
-| =struct_over_budget= | No operator\vert{} column list is so long that it alone reaches the budget: MSVC stops on it in any unit. |
-| =bad_option= | budget, length and batch are whole numbers. |
+| =struct_over_budget= | No operator\vert{} column list is longer than the widest one MSVC was measured to compile alone. |
+| =bad_option= | budget, length, widest and batch are whole numbers. |
 
 *** no_pr_triggers
 

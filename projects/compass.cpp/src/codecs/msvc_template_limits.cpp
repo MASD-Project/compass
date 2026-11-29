@@ -48,16 +48,18 @@ constexpr std::array<ct::rule, 3> rules{{
     {"unit_over_budget", "No translation unit applies a column binding that "
         "is at least the budget-th of the unit and the length-th of its "
         "operator| chain: MSVC stops there with C1202."},
-    {"struct_over_budget", "No operator| column list is so long that it "
-        "alone reaches the budget: MSVC stops on it in any unit."},
-    {"bad_option", "budget, length and batch are whole numbers.",
+    {"struct_over_budget", "No operator| column list is longer than the "
+        "widest one MSVC was measured to compile alone."},
+    {"bad_option", "budget, length, widest and batch are whole numbers.",
         {}, ct::blame_method::line}}};
 
-constexpr std::array<ct::option, 5> options{{
+constexpr std::array<ct::option, 6> options{{
     {"budget", "1026", "The binding of a unit from which MSVC can fail, "
         "measured by the MSVC probes."},
     {"length", "18", "The shortest chain MSVC fails on, measured by the "
         "MSVC probes."},
+    {"widest", "600", "The longest chain MSVC compiled alone; it ran out "
+        "of heap on 1,000 and 1,025 and stopped with C1202 on 1,026."},
     {"batch", "16", "The sources of a unity unit, ORE Studio's "
         "ORES_UNITY_BUILD_BATCH_SIZE; 0 compiles each source alone."},
     {"lists", "component_files.cmake", "The name of a target's source "
@@ -200,14 +202,14 @@ std::vector<std::string> order_of(const unit& u, includes& graph) {
 void run(const ct::corpus_view& v, ct::diagnostic_table& out) {
     const auto budget = number(v.option("budget"));
     const auto length = number(v.option("length"));
+    const auto widest = number(v.option("widest"));
     const auto batch = number(v.option("batch"));
-    if (!budget || !length || !batch || *budget == 0) {
+    if (!budget || !length || !widest || !batch) {
         ops::report(out, ".compass.org", 0, 2, "msvc_template_limits takes "
-            "a budget above 0, and a length and a batch, as whole numbers",
-            "set budget, length and batch to whole numbers");
+            "its budget, length, widest and batch as whole numbers",
+            "set budget, length, widest and batch to whole numbers");
         return;
     }
-    const auto alone = std::max(*budget, *length);
     includes graph(v);
     std::set<std::string, std::less<>> reported;
     for (const auto& u : units_of(v, *batch)) {
@@ -215,28 +217,30 @@ void run(const ct::corpus_view& v, ct::diagnostic_table& out) {
         bool failed = false;
         for (const auto& path : order_of(u, graph)) {
             for (const auto& chain : graph.of(path).chains) {
-                if (chain.size() >= alone && reported.insert(path).second)
-                    ops::report(out, path, chain[alone - 1], 1,
+                if (chain.size() > *widest && reported.insert(path).second)
+                    ops::report(out, path, chain[*widest], 1,
                         "this column list chains " +
-                        std::to_string(chain.size()) + " bindings; MSVC "
-                        "stops with C1202 at its " + std::to_string(alone) +
-                        "th, in any unit", "build the list in one call, "
-                        "with make_columns, or split the table");
+                        std::to_string(chain.size()) + " bindings, past the " +
+                        std::to_string(*widest) + " MSVC was measured to "
+                        "compile alone; it fails alone at 1,000", "build the "
+                        "list in one call, with make_columns, or split the "
+                        "table");
                 for (std::size_t i = 0; i < chain.size() && !failed; ++i) {
                     ++applied;
                     if (applied < *budget || i + 1 < *length)
                         continue;
                     failed = true;
-                    if (chain.size() < alone)
-                        ops::report(out, path, chain[i], 0, u.name +
-                            " applies its " + std::to_string(applied) +
-                            "th column binding here, the " +
-                            std::to_string(i + 1) + "th of this chain; "
-                            "MSVC stops with C1202 at the first binding "
-                            "that is the " + std::to_string(*budget) +
-                            "th of its unit or later and the " +
-                            std::to_string(*length) + "th of its chain or "
-                            "later",
+                    // MSVC names the line of the binding two before the
+                    // one whose operator| it stops on, in every probe.
+                    if (chain.size() <= *widest)
+                        ops::report(out, path, chain[i < 2 ? 0 : i - 2], 0,
+                            "MSVC stops with C1202 here in " + u.name +
+                            ", on the unit's " + std::to_string(applied) +
+                            "th column binding, the " + std::to_string(i + 1) +
+                            "th of this chain: the first that is the " +
+                            std::to_string(*budget) + "th of its unit or "
+                            "later and the " + std::to_string(*length) +
+                            "th of its chain or later",
                             "build the column lists in one call, with "
                             "make_columns, or move sources out of the "
                             "unit");
@@ -253,7 +257,7 @@ const ct::descriptor msvc_template_limits{
     .version = 1,
     .summary = "Reports, by the rule measured on MSVC, a translation unit "
         "whose operator| column lists exhaust MSVC's instantiation context, "
-        "and a column list that alone does.",
+        "and a column list longer than MSVC compiles alone.",
     .reads = ct::inputs::of_types({}),
     .options = options,
     .rules = rules,

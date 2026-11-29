@@ -39,9 +39,10 @@ namespace compass::cpp::codecs {
  * includes. Counting every binding of every operator| chain in that order,
  * MSVC fails at the first that is the budget-th of the unit or later and
  * the length-th of its chain or later. Rule unit_over_budget: a unit
- * reaches that binding. Rule struct_over_budget: one chain alone is that
- * long, so no unit can compile its header; it is reported once, on the
- * chain, whichever unit reaches it first.
+ * reaches that binding, reported on the line MSVC names, two bindings
+ * before it. Rule struct_over_budget: one chain is longer than the widest
+ * MSVC compiled alone, 600; it ran out of heap on 1,000. It is reported
+ * once, on the chain, and a unit that stops in it is not reported again.
  */
 extern const compass::codec::types::descriptor msvc_template_limits;
 
