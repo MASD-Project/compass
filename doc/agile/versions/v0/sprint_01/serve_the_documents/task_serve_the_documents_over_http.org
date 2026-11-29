@@ -197,6 +197,8 @@ task and name that file in the Command column.
 | Writes after =pg_ctl restart=, with 16 idle pooled connections | 20 of 20 =start_run= calls 200; the review measured 8 of 20 answering 500 at =6342163a= | the same | =197aa9c7= |
 | Concurrency, media type and size, live | 16 parallel =finish_run=: one 200, fifteen 409, one action row; 16 parallel =address_note=: one 204, fifteen 409; an HTML page declared =image/png= 400 =invalid=; a 17 MiB body 413 | the same | =197aa9c7= |
 | The review's three surviving mutations of =writes.cpp= | 3 of 3 now caught by =[writes]=: a note of another environment seen, no =FOR UPDATE= on the run or the note, the action row written after the commit | =evidence/serve_writes_review_mutations.sh=, the review's =mutate.sh=, output in =evidence/serve_writes_review_mutations.txt= | =197aa9c7= |
+| The full test suite, with the review fixes and =origin/main= merged | 1939 of 1939 pass | =ctest -j2= in =build/output/linux-clang-release-ninja= | =a7df452e= |
+| =compass check --ratchet --no-blame=, against the branch's upstream and against =origin/main= | 0 new diagnostics each, 70 excused at the merge base | the command | =a7df452e= |
 
 * Notes
 
