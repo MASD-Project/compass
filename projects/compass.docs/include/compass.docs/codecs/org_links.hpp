@@ -32,13 +32,19 @@ namespace compass::docs::codecs {
  * directory and no .claude/worktrees, from its parsed links. Rule
  * colon_link: a bracket link whose text after the brackets begins with a
  * colon, the shape a verbatim span closed early leaves, as in
- * [[:space:]]. Rule unresolved_link: a fuzzy link that names no heading
- * title, <<target>>, radio target or #+name: of its own document, words
- * compared with their spaces collapsed, or none but a heading when it
- * begins with *; a custom-id link that names no CUSTOM_ID; and a file
- * link whose search option is a line number, which export searches for as
- * text. These are the links org export refuses, as [[nodiscard]] written
- * in prose is.
+ * [[:space:]]. Rule unresolved_link, as org-export-resolve-fuzzy-link
+ * resolves: a fuzzy link that names no heading title, <<target>>,
+ * #+name: or #+results: of its own document, or none but a heading when
+ * it begins with *; a custom-id link that names no heading's CUSTOM_ID;
+ * and a file link whose search option is a line number, which export
+ * searches for as text. Words compare with their spaces collapsed;
+ * headings and targets compare in any case and a heading without its
+ * statistics cookies; a name compares as written or with the link in
+ * upper case. A radio target is no destination. Links and destinations
+ * inside a COMMENT or noexport subtree are left out, as export prunes
+ * them first, and a document with #+include: is not held to resolve its
+ * fuzzy and custom-id links, as the included text may. These are the
+ * links org export refuses, as [[nodiscard]] written in prose is.
  */
 extern const compass::codec::types::descriptor org_links;
 
