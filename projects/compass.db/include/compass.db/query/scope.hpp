@@ -21,6 +21,7 @@
 #define COMPASS_DB_QUERY_SCOPE_HPP
 
 #include <string>
+#include <string_view>
 #include <vector>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/types/search.hpp"
@@ -59,6 +60,19 @@ struct environment_row {
  */
 [[nodiscard]] environment_row find_environment(io::connection& c,
     const std::string& name);
+
+/**
+ * @brief A SELECT of @p columns of the one sprint page, as placement p and
+ * document d, of the environment @p environment inside @p v that the text
+ * @p name names: by its :ID:, else its title, else the name of its
+ * directory; ties go to the latest created, then the last title, then the
+ * first path. When @p name is NULL, the latest created STARTED sprint. A
+ * page with no :ID: is never chosen. @p environment and @p name are SQL
+ * expressions, such as typed parameters; @p name appears more than once.
+ */
+[[nodiscard]] std::string select_sprint(const types::view_filter& v,
+    std::string_view environment, std::string_view name,
+    std::string_view columns);
 
 /**
  * @brief Appends the WHERE clause of the placements p of the environment

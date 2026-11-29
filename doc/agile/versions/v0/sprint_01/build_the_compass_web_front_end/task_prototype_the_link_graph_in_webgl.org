@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: 948F6046-EDB2-4ADF-8CCF-396306A817A1
+:END:
+#+title: Task: Prototype the link graph in WebGL
+#+description: Prototype the ID-link graph in WebGL with sigma.js and graphology on compass's and ORE Studio's real link graphs, measuring it against the budget with cosmos.gl as the fallback, for the product owner to sign off the interactions and the numbers.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A static prototype at =doc/prototypes/web/link-graph/= draws the real
+ID-link graph of compass's documents and of ORE Studio's (about 11,000
+documents) in WebGL with sigma.js and graphology, the library the product
+owner accepted on 2026-11-29 (decision 3 of the story). It shows the
+interactions of Obsidian's Graph Insight that matter here: colour by document
+type, size by inbound links, search highlight, a local graph of N hops around
+one document, and orphans and dead ends as an overlay. cosmos.gl stays the
+measured escape hatch: the prototype tries it only if sigma.js misses the
+budget on ORE Studio's graph.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Work in flight to settle; product owner direction: start once it has. |
+| Next         | Plan the task once its wait clears. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- Built exactly as ORE Studio's =doc/prototypes/index.org= at =main= says (decision 7), as Prototype the shell and the document view lists it: plain files with no framework, no build step and no backend, a design note at =doc/prototypes/web/link-graph.org= and a row in =doc/prototypes/web/index.org=. sigma.js and graphology ship beside it as pre-built browser files, with versions and licences in the design note; nothing loads from a CDN.
+- The link graph is exported once from compass's parsed tables to a JSON file of nodes (=:ID:=, title, type, tags, state) and edges, by a script kept beside the prototype, so it can be regenerated.
+- On ORE Studio's graph, the time to first frame, the frame rate while panning and zooming, and the time for the layout to settle are measured on the product owner's machine and recorded in Measurements with the command and commit. If they miss the budget set at sign-off, cosmos.gl is measured the same way.
+- Clicking a node opens its document; a search box highlights matching nodes; a slider shows a 1 to 4 hop neighbourhood of a chosen document.
+- *Sign-off:* the product owner approves the interactions and the numbers; a switch to cosmos.gl, if the numbers force one, goes into the story's Decisions.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

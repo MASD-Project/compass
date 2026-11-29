@@ -64,7 +64,8 @@ void write_diff(std::ostream& out, std::ostream& err,
 /**
  * @brief Writes each finding to @p out as
  * path:line:column: rule: message (fix: fix), what blaming them found, as
- * write_blame writes it, then their count; the problems go to @p err.
+ * write_blame writes it, the open reports as write_open_reports_brief
+ * writes them, then their count; the problems go to @p err.
  */
 void write_check(std::ostream& out, std::ostream& err,
     const types::check_result& r);
@@ -91,6 +92,25 @@ void write_provenance(std::ostream& out, const types::provenance_result& r);
  */
 void write_blame(std::ostream& out, const types::blame_report& r,
     bool all = false);
+
+/**
+ * @brief Writes every open report of @p r to @p out, one line each, those
+ * of the current environment first and marked with *, as
+ * "<mark> <state> <owners> <age> <path>: <title>", between a line that
+ * counts them and a line that says what to do next. Says in one line why
+ * there is nothing to list when the project names no kind of report or
+ * none is open.
+ */
+void write_open_reports(std::ostream& out, const types::open_reports& r);
+
+/**
+ * @brief Writes the open reports of the kinds of @p r that surface, as
+ * check and the git hooks show them: each one the current environment
+ * owns, at most ten, and one line that counts the rest. Nothing when none
+ * of those kinds is open.
+ */
+void write_open_reports_brief(std::ostream& out,
+    const types::open_reports& r);
 
 /**
  * @brief Writes each new finding of @p r to @p out as write_check does,

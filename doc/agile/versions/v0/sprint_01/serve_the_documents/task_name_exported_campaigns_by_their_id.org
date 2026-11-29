@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: 9D9815F6-D0C6-42DA-9622-BA01932410A0
+:END:
+#+title: Task: Name exported test campaigns by their stable id
+#+description: Name an exported test campaign's page and screenshot folder by the campaign's stable :ID:, not its database row number, so an export from another database or environment cannot overwrite a committed page or leave stale screenshots.
+#+type: task
+#+level: s1
+#+filetags: :serve_the_documents:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An exported test campaign keeps its page when a campaign of another
+database or environment is exported into the same checkout. Today
+=compass test export= names the page =test_campaign_<id>.org= and its
+screenshot folder =test_campaign_<id>/=, where =<id>= is the row number of
+=activity.campaign=. That number is unique only within one database. The
+page's =:ID:= is already stable: =campaign_page.cpp= derives it from the
+environment, the story and the row. The file name is not.
+
+Found by [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]]. The branch committed
+=test_campaign_1.org=, exported from the live =compass= database. The proof
+then exported campaign 1 of =compass_proof= into a clone of that branch.
+The export rewrote the committed page's =:ID:= and environment line, and
+left the committed PNG beside the two new ones.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- An exported page and its screenshot folder are named by the campaign's
+  stable =:ID:=, or by another name that two databases cannot give to
+  different campaigns.
+- Exporting a campaign of another database or environment into a checkout
+  that holds a committed campaign page leaves that page and its PNGs
+  unchanged. A test proves it with two databases.
+- A campaign's folder holds only the screenshots the campaign holds; a PNG
+  that no longer belongs to it is removed by the export.
+- Existing =test_campaign_<n>.org= pages are renamed once, or the export
+  says how to rename them.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- *Proposed fix.* Name the page =test_campaign_<uuid>.org=, the uuid being
+  the page's derived =:ID:=, and the folder the same. A page whose =:ID:=
+  differs from the campaign's is then never a write target. Remove the
+  PNGs in the folder that the campaign does not hold, as the export
+  already compares bytes to stay idempotent.
+- *Workaround in the proof.* =prove_compass_on_compass.py= removes the
+  committed campaign pages from its scratch clone before it exports, so
+  its export target holds only the proof's own campaign.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

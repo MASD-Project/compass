@@ -1,0 +1,94 @@
+:PROPERTIES:
+:ID: 62A4D200-9C15-4D37-A47C-CB593BD51D64
+:END:
+#+title: Task: Analyse the blame reports during the sprint
+#+description: Read the blame folder at points during the sprint, class the breaks it records, and find the proactive checks that would have caught them before they reached main.
+#+type: task
+#+level: s1
+#+filetags: :blame:agile:gates:surface_the_open_blame_reports:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The product owner asked to "do analysis of the blame folder at points during
+the sprint and see if there is a way to do some proactive checks to avoid
+those breaks". Each blame report records a break on main: what failed, the
+commit and pull request, the evidence and the proposed fixes. Read at points in
+the sprint, not only at its end, the folder says which kinds of break recur
+and what would have caught each before the merge: a compass check, a test the
+pull request should have run, or a gate that ran too late. The task reads the
+reports compass lists, classes the breaks, and proposes the checks, each with
+the past breaks it would have caught and the clean changes it would leave
+alone.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+-
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

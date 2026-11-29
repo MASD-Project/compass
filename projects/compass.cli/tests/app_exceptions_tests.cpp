@@ -343,5 +343,5 @@ TEST_CASE("The --today option takes a date and applies to check only",
         "--today", "2026-11-16"};
     CHECK(app::run(generate, "/", in, out, err) == 2);
     CHECK_THAT(err.str(), ContainsSubstring("--today applies to check, hook, "
-        "blame and env version new only"));
+        "blame, blames and env version new only"));
 }
