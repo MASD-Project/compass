@@ -243,22 +243,31 @@ files library_with_registry() {
 }
 
 /**
- * @brief A directory with an executable named fake-format in bin/.
+ * @brief A directory with a program that bin/fake-format names: a script of
+ * that name, or on Windows fake-format.cmd, which PATHEXT finds.
  */
 class scoped_bin final {
     compass::testing::filesystem::scoped_directory dir_{"compass.codegen.bin"};
+#if defined(_WIN32)
+    std::filesystem::path program_ = dir_.path() / "bin/fake-format.cmd";
+#else
+    std::filesystem::path program_ = dir_.path() / "bin/fake-format";
+#endif
 
 public:
     scoped_bin() {
         std::filesystem::create_directories(dir_.path() / "bin");
-        const auto program = dir_.path() / "bin/fake-format";
-        std::ofstream(program) << "#!/bin/sh\n";
-        std::filesystem::permissions(program,
+        std::ofstream(program_) << "#!/bin/sh\n";
+        std::filesystem::permissions(program_,
             std::filesystem::perms::owner_all);
     }
 
     [[nodiscard]] const std::filesystem::path& root() const {
         return dir_.path();
+    }
+
+    [[nodiscard]] const std::filesystem::path& program() const {
+        return program_;
     }
 };
 
@@ -528,7 +537,7 @@ TEST_CASE("the formatters are ores.codegen's, with the programs and styles "
         bin.root());
     REQUIRE(both.size() == 2);
     CHECK(both[0].name == "clang-format");
-    CHECK(both[0].program == bin.root() / "bin/fake-format");
+    CHECK(std::filesystem::equivalent(both[0].program, bin.program()));
     CHECK(both[0].passes == 2);
     CHECK(both[0].style == bin.root() / ".clang-format");
     CHECK(both[1].name == "prettier");

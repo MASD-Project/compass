@@ -59,7 +59,8 @@ TEST_CASE("find_program finds the command a shell starts, not the script npm "
         std::filesystem::perm_options::add);
 #endif
     const auto found = find_program(bare.string());
-    REQUIRE(found == expected);
+    REQUIRE(found);
+    CHECK(std::filesystem::equivalent(*found, expected));
 
     compass::platform::process::program_call call;
     call.arguments = {found->string()};
