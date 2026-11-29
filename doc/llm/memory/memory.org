@@ -142,6 +142,9 @@ of these exclusions, push back: the right home is somewhere else.
 - [[id:E6D88535-E249-4730-8F6C-D50B182AD2B1][Stuck vcpkg lock: sccache daemon holds it]] — =sccache --stop-server=
   frees it; pre-start the server to prevent; scan =/proc/*/fd= when
   =lsof= shows nothing.
+- [[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]] — compass's own cluster on port 5433,
+  the dev install, =compass serve= on 127.0.0.1:8433 as the MCP server
+  =compass=, the sync hooks, and how to restart each.
 
 * See also
 

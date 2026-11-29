@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID: 313CA4BD-D325-436C-85D7-BAA8A155B036
+:END:
+#+title: Dogfood compass on compass
+#+description: compass serves its own documents: its own Postgres cluster on 5433, a dev install of main, compass serve on 127.0.0.1:8433 registered in Claude Code as the MCP server compass, and git hooks that sync
+#+type: memory
+#+memory_subtype: reference
+#+level: cross
+#+filetags: :memory:reference:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+compass serves this repository's documents to itself, on this machine:
+
+| Part | Where |
+|------+-------|
+| Cluster | PostgreSQL 18, data in =~/.local/share/compass/postgres/18/data=, socket directory =~/.local/share/compass/postgres/18=, port 5433, peer authentication as =marco=. Log =~/.local/share/compass/postgres/18/postgres.log= |
+| Databases | =compass= holds the repository: the main checkout is environment =compass=, each worktree an environment named by its directory. =compass_proof= takes throwaway writes and destructive tests |
+| Connection | =#+database: host=/home/marco/.local/share/compass/postgres/18 port=5433 dbname=compass= in =.git/compass/local.org=, shared by every worktree |
+| compass | main's build installed at =~/.local/opt/compass-dev/bin/compass=. =compass-ng= on PATH is the release install, =~/.local/opt/compass=, which may lack =sync= and =serve= |
+| Service | =compass serve --listen 127.0.0.1:8433= from the main checkout, local mode: loopback, no secret, the =team= view, the git user as subject. Log =~/.local/share/compass/serve-compass.log= |
+| MCP | =http://127.0.0.1:8433/mcp=, registered in Claude Code as =compass= (=claude mcp list=) |
+| Hooks | =.git/hooks/post-checkout=, =post-merge= and =post-rewrite= run the dev compass's =sync= in the background |
+| Proof | =doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/prove_compass_on_compass.py= drives the service and records each result |
+
+*Why:* compass proves its service on its own documents before a release:
+every route, MCP tool, sync path and test campaign write is used on this
+repository first. The cluster on port 5432 is ORE Studio's; never touch it.
+
+*How to apply:*
+
+- Start the cluster:
+  =/usr/lib/postgresql/18/bin/pg_ctl -D ~/.local/share/compass/postgres/18/data -l ~/.local/share/compass/postgres/18/postgres.log start=.
+- Restart the service from the main checkout, after installing a new dev
+  build: stop the =compass serve --listen 127.0.0.1:8433= process, then
+  =nohup ~/.local/opt/compass-dev/bin/compass serve --listen 127.0.0.1:8433 >> ~/.local/share/compass/serve-compass.log 2>&1 &=.
+- Reinstall the hooks with the dev compass:
+  =~/.local/opt/compass-dev/bin/compass db hooks install=. A hook's last sync
+  output is in the git directory's =compass-sync.log=.
+- Test against a second service on another loopback port, such as 8434,
+  over =compass_proof=; never restart the one on 8433 for a test.
+- After removing a worktree, =compass db prune= drops its environment.
