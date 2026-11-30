@@ -35,11 +35,11 @@ again.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and checked in Chrome: [[file:../../../../../prototypes/web/sprint-and-testing/][the prototype]] draws the board, the four sprint charts, the backlog, the story and task views, what needs testing, and a scenario's report and runner with pasted screenshots, from snapshots of compass.http; 13 of 13 browser checks pass. [[id:DDA0DC67-50D3-423E-9F14-2497E035975D][The design note]] lists every difference from ores.web and the routes still missing. |
-| Waiting on   | The product owner's sign-off of #239. |
-| Next         | The product owner opens the prototype and signs off the views, or names what to change. |
+| Now          | Signed off by the product owner on 2026-11-30 and merged in #239. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Show the sprint board, its stories and its tasks, Draw the sprint charts and Run test scenarios with screenshots in the browser build from it. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -139,3 +139,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The product owner signed off on 2026-11-30: /signed off, merge it and start
+task 8/. An independent review recomputed every chart series from the org
+files and matched them, crawled 80 pages at desktop and phone width with no
+errors or off-origin requests, and found one defect: long document paths
+scrolled the page sideways at phone width. It was fixed in 29f70baf. Building
+the charts found six DONE tasks in this story with no dates in its task
+table; the dates were filled from their PRs at sign-off.
