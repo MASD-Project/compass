@@ -256,7 +256,7 @@ route vocabulary; the alignment design lists each route's declaration:
 |-----------------+---------|
 | =GET /v1/{env}/search?q=...= | Hits, best first |
 | =GET /v1/{env}/documents?...= | A filtered, paged list |
-| =GET /v1/{env}/documents/{id}= | Metadata, and the body as HTML or org |
+| =GET /v1/{env}/documents/{id}= | Metadata, the org source, its heading anchors, and its links and images resolved |
 | =GET /v1/{env}/documents/{id}/backlinks= | Documents linking to it |
 | =GET /v1/{env}/facets?...= | Filter values and counts |
 | =GET /v1/{env}/sprint= | The present sprint, its stories and tasks and their states |

@@ -70,8 +70,9 @@ QUESTIONS = [
 ]
 
 READ_TOOLS = ["search_documents", "list_facets", "list_documents", "get_document",
-              "list_backlinks", "list_environments", "get_version", "get_sprint_state",
-              "list_scenarios_to_test", "get_run", "list_notes", "get_catalogue"]
+              "get_document_image", "list_backlinks", "list_environments", "get_version",
+              "get_sprint_state", "list_scenarios_to_test", "get_run", "list_notes",
+              "get_catalogue"]
 WRITE_TOOLS = ["start_run", "record_step_result", "finish_run", "attach_screenshot",
                "add_note", "address_note", "sync_environment"]
 
@@ -333,16 +334,18 @@ def prove_reads(p, live, env, checkout, compass):
         r = live.get("/v1/catalogue", tool="get_catalogue")
         expect(r.status == 200, r)
         routes = r.json["routes"]
-        tools = [x["tool"] for x in routes]
         mcp = [x for x in routes if x["transport"]]
         plain = [x for x in routes if x["answers_no_tool"]]
-        expect(len(routes) == 25 and len(mcp) == 3 and len(plain) == 3,
-               f"{len(routes)} routes, {len(mcp)} for /mcp, {len(plain)} with no tool")
-        expect(set(READ_TOOLS + WRITE_TOOLS) <= set(tools),
-               f"missing {set(READ_TOOLS + WRITE_TOOLS) - set(tools)}")
+        tools = [x["tool"] for x in routes if not x["transport"] and not x["answers_no_tool"]]
+        expect(sorted(tools) == sorted(READ_TOOLS + WRITE_TOOLS),
+               f"tools differ: {set(tools) ^ set(READ_TOOLS + WRITE_TOOLS)}")
+        expect(len(mcp) == 3, f"{len(mcp)} routes for /mcp")
         expect(not any(x["writes"] for x in plain), plain)
-        return f"{len(routes)} routes: 12 reads, 7 writes, 3 for /mcp, " \
-               f"3 with no tool ({', '.join(x['path'] for x in plain)})"
+        writes = sorted(x["tool"] for x in routes if x["writes"])
+        expect(writes == sorted(WRITE_TOOLS), f"writes: {writes}")
+        return f"{len(routes)} routes: {len(READ_TOOLS)} reads, {len(WRITE_TOOLS)} writes, " \
+               f"{len(mcp)} for /mcp, {len(plain)} with no tool " \
+               f"({', '.join(x['path'] for x in plain)})"
     p.check("R01", "GET /v1/catalogue lists every route", catalogue)
 
     def version():
@@ -584,15 +587,20 @@ def prove_reads(p, live, env, checkout, compass):
                        if types.get(t) not in (None, "knowledge", "manual")]
             if not outside:
                 continue
-            team = live.get(f"{base}/documents/{pg['id']}").json["body"]
-            knowledge = live.get(f"{base}/documents/{pg['id']}",
-                                 headers={"Compass-View": "knowledge"}).json["body"]
-            expect(f'href="/docs/{outside[0]}' in team, f"{f}: team sees no link")
-            expect(f"/docs/{outside[0]}" not in knowledge, f"{f}: knowledge sees the link")
-            return f"{f} links {types[outside[0]]} {outside[0]}: a link for team, text " \
-                   "for knowledge"
+            def target(headers):
+                r = live.get(f"{base}/documents/{pg['id']}", headers=headers)
+                expect(r.status == 200, r)
+                entry = [x for x in r.json["links"] if x["written"] == f"id:{outside[0]}"]
+                expect(len(entry) == 1, f"{f}: {len(entry)} links to id:{outside[0]}")
+                return entry[0]["target"]
+            team = target({})
+            expect(team and team["org_id"] == outside[0], f"{f}: team gets {team}")
+            knowledge = target({"Compass-View": "knowledge"})
+            expect(knowledge is None, f"{f}: knowledge gets {knowledge}")
+            return f"{f} links {types[outside[0]]} {outside[0]}: a target for team, " \
+                   "none for knowledge"
         raise Failed("no knowledge page links outside the view")
-    p.check("R17", "a link outside the caller's view renders as plain text", link_outside_view)
+    p.check("R17", "a link outside the caller's view has no target", link_outside_view)
 
     def metadata_filters():
         want = {f for f, pg in pages.items() if pg["keywords"].get("owner") == "marco"
@@ -676,6 +684,7 @@ def invalid_calls(env):
         ("list_documents", {"environment": env, "limit": "ten"}),
         ("get_document", {"environment": env, "id": "NOPE"}),
         ("get_document", {"environment": env, "id": STORY_ID, "format": "html"}),
+        ("get_document_image", {"environment": env, "id": STORY_ID, "link": "nope.png"}),
         ("list_backlinks", {"environment": env, "id": "NOPE"}),
         ("list_environments", {"extra": 1}),
         ("get_version", {"extra": 1}),
@@ -723,13 +732,14 @@ def prove_mcp_reads(p, live, env):
     def tools_list():
         r = mcp.rpc("tools/list")
         tools = {t["name"]: t for t in r.json["result"]["tools"]}
-        expect(len(tools) == 19, f"{len(tools)} tools")
-        expect(set(tools) == set(READ_TOOLS + WRITE_TOOLS), set(tools) ^ set(READ_TOOLS))
+        expect(set(tools) == set(READ_TOOLS + WRITE_TOOLS),
+               set(tools) ^ set(READ_TOOLS + WRITE_TOOLS))
         for name in WRITE_TOOLS:
             expect(tools[name]["annotations"].get("readOnlyHint") is False,
                    f"{name} is not marked as a write")
-        return "19 tools, one per route; the seven writes are not read-only"
-    p.check("M01", "tools/list gives the 19 tools", tools_list)
+        return f"{len(tools)} tools, one per route; the {len(WRITE_TOOLS)} writes are " \
+               "not read-only"
+    p.check("M01", "tools/list gives one tool per read and write route", tools_list)
 
     same_as_http = [
         ("search_documents", {"environment": env, "q": "serve the documents", "limit": 5},
@@ -1305,11 +1315,15 @@ def prove_writes(p, pr, timings):
         org_id = org_page(page)["id"]
         r = d.get(f"/v1/{env}/documents/{org_id}")
         expect(r.status == 200 and r.json["document"]["type"] == "test_campaign", r)
-        images = re.findall(r'<img src="([^"]+)"', r.json["body"])
-        want = f"/files/{STORY_DIR}/{page.stem}/{state['attachment']}.png"
-        expect(want in images, f"{want} not among {images}")
-        return f"the synced campaign page renders its screenshots as {want}"
-    p.check("W11", "the exported page is served, its screenshots through the image template",
+        want = f"{page.stem}/{state['attachment']}.png"
+        image = [x for x in r.json["images"] if x["written"].endswith(want)]
+        expect(len(image) == 1 and image[0]["address"], f"{want} not among {r.json['images']}")
+        png = d.get(image[0]["address"], tool="get_document_image")
+        expect(png.status == 200 and png.json["media_type"] == "image/png"
+               and base64.b64decode(png.json["bytes"]).startswith(b"\x89PNG"), png)
+        return f"the synced campaign page names its screenshot {image[0]['written']}, " \
+               f"read at {image[0]['address']}"
+    p.check("W11", "the exported page is served, its screenshots through the image route",
             exported_page_served)
 
 
@@ -1555,7 +1569,7 @@ def main():
                 p.check("C01", "every route is exercised over HTTP or MCP", lambda: (
                     expect(set(READ_TOOLS + WRITE_TOOLS) <= live.called | pr.door.called,
                            set(READ_TOOLS + WRITE_TOOLS) - live.called - pr.door.called)
-                    or "all 19"))
+                    or f"all {len(READ_TOOLS + WRITE_TOOLS)}"))
         finally:
             pr.stop()
     elif proof_first:

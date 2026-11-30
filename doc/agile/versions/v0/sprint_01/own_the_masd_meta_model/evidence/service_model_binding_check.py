@@ -19,7 +19,7 @@ RESERVED_FIRST_SEGMENTS = {"environments", "version", "catalogue"}
 SCALARS = {"std::string", "std::uint32_t", "std::uint64_t", "std::int64_t",
            "std::int32_t", "double", "bool"}
 ENUMS = {"scenario_state", "step_outcome", "run_outcome",
-         "environment_kind", "error_code", "hit_kind"}
+         "environment_kind", "error_code", "hit_kind", "disagreement_kind"}
 ROUTE_PROPS = ("tool", "area", "entity", "writes", "summary", "http_method",
                "http_path", "caller")
 ERROR_CODES = ["invalid", "no_view", "no_subject", "forbidden", "not_found",

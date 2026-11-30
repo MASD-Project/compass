@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/draw-the-sprint-charts
-#+pr:
+#+pr: 247
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -126,9 +126,66 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Sprint 1's charts on this repository | velocity 16 stories done; burn-up 147 done by 2026-11-30 of a scope of 192; 35 days from 2026-10-27; by state BACKLOG 38, STARTED 11, DONE 140, ABANDONED 3 | =curl /v1/sprint-charts/sprint/charts= on compass serve over a throwaway database; [[file:evidence/sprint_charts_browser_check.org][the browser check]] | =99ab0ae8= |
+| Tasks the two sources disagree on | 10, every one a row with no task page; 0 pages without a row, 0 DONE rows without an End date, 0 states that differ | the same | =99ab0ae8= |
+| The route's latency | 81 to 92 ms over 5 calls | =curl -w '%{time_total}'=, the same serve | =99ab0ae8= |
+| The charts in Chrome | 7 of 7 checks: four charts dark and light, a tooltip, the disagreements, a table, 375 px with no sideways scroll, 0 requests off the origin | [[file:evidence/sprint_charts_browser_check.org][sprint_charts_browser_check.org]] | =99ab0ae8= |
+| compass.db's chart tests | 3 test cases, 51 assertions, passing | =publish/bin/compass.db.tests "[charts]"= | =99ab0ae8= |
+| The test that an org file's change reaches the route after a sync | 1 test case, 26 assertions, passing | =publish/bin/compass.cli.tests "[charts]"= | =99ab0ae8= |
+| ctest entries of the touched components | 658 of 658 pass: compass.db 128, compass.http 260, compass.cli 266, compass.web 4; the shell entry runs 18 Playwright tests, =charts.spec.ts= among them | =ctest -L= of each label, with =COMPASS_WEB_CHROME=/opt/google/chrome/chrome=, in the build tree | =206a7163= |
+| compass.web's unit tests | 75 in =@compass/pages=, passing | =npx vitest run --root packages/pages= in =projects/compass.web= | =99ab0ae8= |
+| The operation models against compass.db's structs | every new message matches its struct; =sprint_charts_request= is =sprint_request= | =python3 -I .../own_the_masd_meta_model/evidence/service_model_struct_check.py .= | =99ab0ae8= |
+| Legacy tests after retiring =compass sprint charts= | 47 passed | =python3 -m pytest projects/compass.legacy/tests= | =47c875bd= |
 
 * Notes
+
+** The chart library
+
+ores.web has none: its =web/package.json= at =9211336f= lists React,
+TanStack Query, react-router, zod and Tailwind, and its Charts tab draws by
+hand in =web/development/charts.ts= and =ChartsTab.tsx=. The prototype the
+product owner signed off drew the same way. So compass.web draws the four
+charts as hand-written SVG too: =charts.ts= holds the geometry and
+=SprintCharts.tsx= the cards, about 500 lines in all, nothing added to the
+bundle's dependencies and nothing loaded from the network. A library
+(Recharts, visx, uPlot) would add a dependency ores.web does not carry for
+four simple forms, and would not match the signed-off look without being
+styled back to it.
+
+** Decisions taken while building
+
+- *Where ORE Studio and the prototype differ, the prototype wins*, because
+  the product owner signed it off: the days run to today while a sprint has
+  no end date, with no cap of 31 (C1), and velocity covers every sprint,
+  labelled by title (C2). Everything else is =agile-charts.ts=: the burn-up
+  counts DONE rows of the story tables on or after the sprint's start, the
+  scope and the states count task pages, =UNKNOWN= is any other state.
+- *The disagreements are one list with a kind*, not four lists, so the SQL
+  is one query and the page groups them.
+- *A task's row is found by the link in its first cell*, matched to the
+  page's =:ID:= ignoring case, as the sprint board's dates are. A row with
+  no link is a row with no task page.
+- *A date that is not a day* (=2026-02-30=, =2026-13-01=) counts as none
+  rather than failing the request: PostgreSQL raises on such a cast, so the
+  query checks it first.
+- *The retired images stay readable in the release record.* The four PNGs
+  left main; the release notes of v0.0.1 now point at the copies the tag
+  =v0.0.1= holds.
+
+** Open questions for the product owner
+
+- *Ten rows of this repository's story tables have no task page* (five in
+  Make a service whole, the rest in the levels and commit stories). The
+  burn-up counts them, as ORE Studio does, so it says 147 done where the
+  pages say 140. Should those rows get task pages, or should the burn-up
+  count only rows that link one? The charts follow ORE Studio until you
+  say otherwise.
+- *The published GitHub release v0.0.1* shows the four chart images from
+  =main=, which no longer holds them. Its body can point at the tag, as
+  =release_notes.md= now does; nothing here edits a published release.
+- *Release notes no longer carry a charts section.* A later release could
+  link the Charts view instead, once compass.web has a stable address
+  (Publish the developer link).
 
 * Test Scenarios
 
@@ -139,13 +196,13 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+| none | | The Playwright test =charts.spec.ts= and the browser check stand in; the product owner signs off on the Charts view itself. |
 
 * PRs
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/247][#247]] | Draw the sprint charts |
 
 * Review
 
