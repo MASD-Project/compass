@@ -41,11 +41,20 @@ std::vector<messages::named_facet> named(const std::vector<db::types::named_face
 }
 
 messages::sprint_summary sprint(const db::types::sprint_summary& s) {
-    return {s.org_id, s.title, s.state};
+    return {s.org_id, s.title, s.state, s.start_date, s.end_date};
 }
 
 messages::work_item item(const db::types::work_item& w) {
-    return {w.org_id, w.title, w.state, w.path};
+    return {w.org_id,     w.title,      w.state,      w.path,    w.branch,
+            w.pr,         w.blocked_on, w.start_date, w.end_date};
+}
+
+messages::story_state story_of(const db::types::story_state& s) {
+    messages::story_state out;
+    out.story = item(s.story);
+    for (const auto& t : s.tasks)
+        out.tasks.push_back(item(t));
+    return out;
 }
 
 }
@@ -81,6 +90,14 @@ db::types::sprint_request to_db(const messages::what_needs_testing_request& r) {
     return {r.environment, r.sprint};
 }
 
+db::types::work_item_request to_db(const messages::work_item_request& r) {
+    return {r.environment, r.id};
+}
+
+db::types::backlog_request to_db(const messages::backlog_request& r) {
+    return {r.environment};
+}
+
 messages::search_response to_message(const db::types::search_response& r) {
     messages::search_response out;
     out.total = r.total;
@@ -112,12 +129,30 @@ messages::sprint_state_response to_message(const db::types::sprint_state_respons
     messages::sprint_state_response out;
     out.sprint = sprint(r.sprint);
     out.synced_at = r.synced_at;
-    for (const auto& s : r.stories) {
-        messages::story_state story;
-        story.story = item(s.story);
-        for (const auto& t : s.tasks)
-            story.tasks.push_back(item(t));
-        out.stories.push_back(std::move(story));
+    for (const auto& s : r.stories)
+        out.stories.push_back(story_of(s));
+    return out;
+}
+
+messages::work_item_response to_message(const db::types::work_item_response& r) {
+    messages::work_item_response out;
+    if (r.sprint)
+        out.sprint = sprint(*r.sprint);
+    out.story = story_of(r.story);
+    out.synced_at = r.synced_at;
+    return out;
+}
+
+messages::backlog_response to_message(const db::types::backlog_response& r) {
+    messages::backlog_response out;
+    out.synced_at = r.synced_at;
+    for (const auto& b : r.buckets) {
+        messages::backlog_bucket bucket;
+        bucket.name = b.name;
+        for (const auto& i : b.items)
+            bucket.items.push_back(
+                {i.org_id, i.title, i.type, i.description, i.path, i.updated, i.tasks});
+        out.buckets.push_back(std::move(bucket));
     }
     return out;
 }

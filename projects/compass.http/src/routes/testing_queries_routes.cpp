@@ -96,6 +96,67 @@ void add_list_scenarios_to_test(net::router& r, list_scenarios_to_test_handler h
 
 namespace {
 
+compass::http::messages::work_item_request bind_get_work_item(const domain::http_request& req) {
+    net::binding b(req);
+    compass::http::messages::work_item_request r;
+    b.path("environment", r.environment);
+    b.path("id", r.id);
+    b.finish();
+    return r;
+}
+
+}
+
+void add_get_work_item(net::router& r, get_work_item_handler h) {
+    r.add_route(r.get("/v1/{environment}/work_items/{id}")
+        .summary("Show a story or a task")
+        .description("A story or a task with the sprint its story belongs to and its story's tasks, with their states, so a page that shows one work item need not know its sprint.")
+        .catalogue("get_work_item", "agile", "work_item", false)
+        .caller(domain::caller_need::view)
+        .input<compass::http::messages::work_item_request>()
+        .response<compass::http::messages::work_item_response>()
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::http::messages::work_item_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
+            return net::ready(net::answer(req, domain::caller_need::view,
+                [&](const domain::caller& c) { return h(c, bind_get_work_item(req)); }));
+        })
+        .build());
+}
+
+namespace {
+
+compass::http::messages::backlog_request bind_list_backlog(const domain::http_request& req) {
+    net::binding b(req);
+    compass::http::messages::backlog_request r;
+    b.path("environment", r.environment);
+    b.finish();
+    return r;
+}
+
+}
+
+void add_list_backlog(net::router& r, list_backlog_handler h) {
+    r.add_route(r.get("/v1/{environment}/backlog")
+        .summary("Show the product backlog")
+        .description("The product backlog of doc/agile/product_backlog/ by bucket: each capture directly in a bucket's directory and the story.org of each directory in it, as the backlog indexes list them.")
+        .catalogue("list_backlog", "agile", "backlog", false)
+        .caller(domain::caller_need::view)
+        .input<compass::http::messages::backlog_request>()
+        .response<compass::http::messages::backlog_response>()
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::http::messages::backlog_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
+            return net::ready(net::answer(req, domain::caller_need::view,
+                [&](const domain::caller& c) { return h(c, bind_list_backlog(req)); }));
+        })
+        .build());
+}
+
+namespace {
+
 compass::http::messages::get_run_request bind_get_run(const domain::http_request& req) {
     net::binding b(req);
     compass::http::messages::get_run_request r;

@@ -75,7 +75,12 @@ CHANGED = {
 }
 
 # A request whose query function answers a type its :response: wraps.
-RESPONSE_WRAPS = {}
+# query::work_item answers nothing for an item the view does not hold, which
+# the route answers as 404.
+RESPONSE_WRAPS = {
+    "work_item_request": ("std::optional<work_item_response>",
+                          "work_item_response"),
+}
 
 
 def strip_comments(text):

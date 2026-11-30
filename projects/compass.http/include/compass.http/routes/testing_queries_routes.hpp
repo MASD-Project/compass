@@ -57,6 +57,30 @@ using list_scenarios_to_test_handler = std::function<compass::http::messages::te
 void add_list_scenarios_to_test(net::router& r, list_scenarios_to_test_handler h);
 
 /**
+ * @brief What answers get_work_item: Show a story or a task.
+ */
+using get_work_item_handler = std::function<compass::http::messages::work_item_response(
+    const domain::caller&, const compass::http::messages::work_item_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/work_items/{id}, the tool get_work_item, to @p r, answered by
+ * @p h.
+ */
+void add_get_work_item(net::router& r, get_work_item_handler h);
+
+/**
+ * @brief What answers list_backlog: Show the product backlog.
+ */
+using list_backlog_handler = std::function<compass::http::messages::backlog_response(
+    const domain::caller&, const compass::http::messages::backlog_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/backlog, the tool list_backlog, to @p r, answered by
+ * @p h.
+ */
+void add_list_backlog(net::router& r, list_backlog_handler h);
+
+/**
  * @brief What answers get_run: Read a test run.
  */
 using get_run_handler = std::function<compass::http::messages::get_run_response(
