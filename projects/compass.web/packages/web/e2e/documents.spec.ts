@@ -71,6 +71,30 @@ test('a document draws its image, shows raw HTML as text and opens at an anchor'
     expect(await page.evaluate(() => 'rawHtmlRan' in window)).toBe(false);
 });
 
+test('a described image downloads only when the reader asks, from the keyboard too', async ({
+    page,
+}) => {
+    const images: string[] = [];
+    page.on('request', (request) => {
+        if (request.url().includes('/images/')) images.push(request.url());
+    });
+    await page.goto(`/docs/${HELLO}`);
+    const body = page.getByTestId('document-body');
+    await expect(body.getByRole('img', { name: 'file:lamp.png' })).toBeVisible();
+    expect(images).toHaveLength(1);
+
+    const chart = body.getByRole('button', { name: 'the chart' });
+    await chart.focus();
+    await expect(chart).toBeFocused();
+    const download = page.waitForEvent('download');
+    await page.keyboard.press('Enter');
+    const saved = await download;
+    expect(saved.suggestedFilename()).toBe('chart.svg');
+    expect(images).toHaveLength(2);
+    expect(page.context().pages()).toHaveLength(1);
+    expect(await page.evaluate(() => 'chartRan' in window)).toBe(false);
+});
+
 test("an anchor that is also the page's own id lands on the document's heading", async ({
     page,
 }) => {

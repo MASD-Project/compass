@@ -27,15 +27,16 @@ import {
     useEffect,
     useMemo,
     useRef,
+    useState,
     type ComponentProps,
     type ReactNode,
 } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { Link, useLocation } from 'react-router';
-import { retryable, type Backlink, type DocumentResponse } from './client.js';
+import { retryable, type Backlink, type DocumentResponse, type ImageResponse } from './client.js';
 import { useCompass } from './context.js';
 import { useTranslation } from './i18n/Provider.js';
-import { ORG_CLASSES, renderOrg, type OrgHeading } from './org.js';
+import { downloadName, ORG_CLASSES, renderOrg, type OrgHeading } from './org.js';
 
 /** The anchor an address's fragment names, decoded, or empty. */
 export function anchorOf(hash: string): string {
@@ -61,6 +62,21 @@ function useImage(address: string) {
     });
 }
 
+/**
+ * Hands the browser @p image as a file to save, never to open: an SVG opened
+ * here would run its script with the page's origin.
+ */
+function saveImage(image: ImageResponse, name: string): void {
+    const bytes = Uint8Array.from(atob(image.bytes), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: image.media_type }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 40_000);
+}
+
+/** A described image link, which reads the image only when the reader asks for it. */
 function ImageDownloadLink({
     address,
     path,
@@ -73,29 +89,33 @@ function ImageDownloadLink({
     readonly children: ReactNode;
 }): ReactNode {
     const { t } = useTranslation();
-    const image = useImage(address);
-    if (image.isError) {
+    const { client } = useCompass();
+    const [failed, setFailed] = useState<string>();
+    if (failed !== undefined) {
         return (
             <span
                 className={ORG_CLASSES.unresolved}
-                title={t('document.imageFailed', { path, reason: image.error.message })}
+                title={t('document.imageFailed', { path, reason: failed })}
             >
                 {children}
             </span>
         );
     }
     return (
-        <a
+        <button
+            type="button"
+            className={ORG_CLASSES.imageLink}
             title={title}
-            {...(image.data === undefined
-                ? {}
-                : {
-                      href: `data:${image.data.media_type};base64,${image.data.bytes}`,
-                      download: path.slice(path.lastIndexOf('/') + 1).replace(/^[a-z]+:/, ''),
-                  })}
+            onClick={() => {
+                client.image(address).then(
+                    (image) => saveImage(image, downloadName(path)),
+                    (error: unknown) =>
+                        setFailed(error instanceof Error ? error.message : String(error)),
+                );
+            }}
         >
             {children}
-        </a>
+        </button>
     );
 }
 

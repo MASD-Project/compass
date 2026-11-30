@@ -25,6 +25,7 @@ import { describe, expect, it } from 'vitest';
 import type { Backlink, CompassInputs, DocumentResponse, Environment } from './client.js';
 import { CompassPagesProvider } from './context.js';
 import { environmentsKey } from './environments.js';
+import { downloadName } from './org.js';
 import { compassRoutes } from './pages.js';
 
 const inputs: CompassInputs = {
@@ -267,6 +268,7 @@ const notes: DocumentResponse = {
         ':END:',
         '',
         'See [[*Archive][the archive]], [[#bee][the bee by its custom id]] and a note[fn:1].',
+        '[[#nope][no such place]].',
         '',
         'Read [[file:a b.org][the spaced page]] and [[file:é.org][the accented page]].',
         '',
@@ -313,7 +315,6 @@ const loose: Backlink[] = [
 const notesHtml = draw(`/compass/docs/${NOTES}`, notes, loose, {
     '/v1/compass/documents/NOTES-1/images/4': 'c3BhY2U=',
     '/v1/compass/documents/NOTES-1/images/5': 'YWNjZW50',
-    '/v1/compass/documents/NOTES-1/images/6': 'cGlj',
 });
 
 describe('a document whose headings and links uniorg writes its own way', () => {
@@ -335,6 +336,18 @@ describe('a document whose headings and links uniorg writes its own way', () => 
         expect(notesHtml).not.toMatch(/org-unresolved"[^>]*>(?:1|the bee)/);
     });
 
+    it('draws a link to an id the page does not hold as plain text', () => {
+        expect(notesHtml).toContain(
+            '<span class="org-unresolved" title="#nope is not a document this view holds.">no such place</span>',
+        );
+    });
+
+    it('indents a heading deeper than the page draws as deep as the page draws it', () => {
+        expect(notesHtml).toContain(
+            '<li style="padding-left:3rem"><a class="block truncate text-ink-muted hover:text-ink" href="#archive-deep-seven">Deep seven</a>',
+        );
+    });
+
     it('finds a link or an image whose path has a space or an accent', () => {
         expect(notesHtml).toMatch(/title="Spaced" href="\/compass\/docs\/SPACED"/);
         expect(notesHtml).toMatch(/title="Accented" href="\/compass\/docs\/ACCENT"/);
@@ -342,9 +355,9 @@ describe('a document whose headings and links uniorg writes its own way', () => 
         expect(notesHtml).toContain('src="data:image/png;base64,YWNjZW50" alt="file:é.png"');
     });
 
-    it('links a described image to its bytes, and names a described image with no file', () => {
+    it('offers a described image as a button that reads it on a click, and names one with no file', () => {
         expect(notesHtml).toContain(
-            '<a title="Downloads the image file:pic.png" href="data:image/png;base64,cGlj" download="pic.png">the described image</a>',
+            '<button type="button" class="org-image-link" title="Downloads the image file:pic.png">the described image</button>',
         );
         expect(notesHtml).toMatch(
             /<span class="org-unresolved" title="No image at file:gone.png">the gone image<\/span>/,
@@ -356,5 +369,48 @@ describe('a document whose headings and links uniorg writes its own way', () => 
         expect(notesHtml).toMatch(/<span[^>]*title="a">Loose A<\/span>/);
         expect(notesHtml).toMatch(/<span[^>]*title="b">Loose B<\/span>/);
         expect(notesHtml).not.toContain('href="/compass/docs/"');
+    });
+});
+
+const KEYWORDS = 'KEYWORDS-1';
+
+const keywords: DocumentResponse = {
+    document: { ...story.document, org_id: KEYWORDS, title: 'Keywords', path: 'doc/keywords.org' },
+    format: 'org',
+    body: [
+        '#+title: Keywords',
+        '#+todo: STARTED(s) WAIT+ | DONE(d!)',
+        '',
+        '* STARTED Work',
+        '* WAIT+ Held',
+        '* Alpha \\alpha by <2026-01-01 Thu>',
+        '',
+        'Back to [[*Work][the work]].',
+    ].join('\n'),
+    anchors: ['work', 'held', 'alpha-by'],
+    links: [],
+    images: [],
+    synced_at: '2026-11-30T09:00:00Z',
+};
+
+describe('a document with keywords and markup of its own', () => {
+    const keywordsHtml = draw(`/compass/docs/${KEYWORDS}`, keywords, []);
+    const outline = keywordsHtml.slice(keywordsHtml.indexOf('id="document-outline"'));
+
+    it("reads the TODO keywords the document's #+todo: declares", () => {
+        expect(keywordsHtml).toContain('href="#work">the work</a>');
+        expect(outline).toMatch(/href="#work">Work<\/a>/);
+        expect(outline).toMatch(/href="#held">Held<\/a>/);
+    });
+
+    it('keeps an entity and a timestamp in the outline', () => {
+        expect(outline).toMatch(/href="#alpha-by">Alpha α by &lt;2026-01-01 Thu&gt;<\/a>/);
+    });
+});
+
+describe('the name a described image downloads under', () => {
+    it("is the file's name, without the link's type or search option", () => {
+        expect(downloadName('file:doc/pic.png::search')).toBe('pic.png');
+        expect(downloadName('proj:assets/a b.svg')).toBe('a b.svg');
     });
 });
