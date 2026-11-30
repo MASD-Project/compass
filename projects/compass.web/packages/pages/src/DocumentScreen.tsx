@@ -35,6 +35,7 @@ import { Link, useLocation } from 'react-router';
 import { retryable, type Backlink, type DocumentResponse } from './client.js';
 import { useCompass } from './context.js';
 import { useTranslation } from './i18n/Provider.js';
+import { LocalGraph } from './LocalGraph.js';
 import { ORG_CLASSES, renderOrg, type OrgHeading } from './org.js';
 import { WORK_ITEM_TYPES } from './sprint.js';
 import { WorkItemPanel } from './WorkItemPanel.js';
@@ -422,6 +423,7 @@ function Reader({
             <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 text-[13px] lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-auto">
                 {headings.length === 0 ? null : <Outline headings={headings} />}
                 <Backlinks environment={environment} id={d.org_id} />
+                <LocalGraph environment={environment} id={d.org_id} />
             </aside>
         </div>
     );

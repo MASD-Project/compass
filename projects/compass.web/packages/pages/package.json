@@ -19,8 +19,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "graphology": "0.26.0",
+    "graphology-types": "0.24.8",
     "hast-util-to-jsx-runtime": "2.3.6",
     "rehype-sanitize": "^6.0.0",
+    "sigma": "3.0.3",
     "unified": "^11.0.5",
     "uniorg-parse": "^3.2.2",
     "uniorg-rehype": "^2.2.0",
