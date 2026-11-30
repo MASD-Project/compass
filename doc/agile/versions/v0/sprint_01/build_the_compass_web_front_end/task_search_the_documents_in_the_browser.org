@@ -32,7 +32,7 @@ or any keyword with the facets the service returns.
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
 | Now          | Built: the search screen with facets, paging and the language menu and theme toggle; search ranked by the kind of page, a work item's state and the section's substance (decision 10, proposed: top-1 21 to 27 of 32 probes). Proven in Chrome on compass serve at 127.0.0.1:8462. |
 | Waiting on   | The product owner's sign-off of the screen and of decision 10's ranking. |
-| Next         | Address the review of the pull request, then close the task at sign-off. |
+| Next         | The product owner's sign-off; the review's findings are fixed (see Review). Migrate the shared database (migration 4) only once its every compass is upgraded, since a compass before it refuses the database. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -131,6 +131,15 @@ task and name that file in the Command column.
 | compass.web's ctest entries | 4 of 4 pass; the shell entry runs 6 Playwright tests, 3 of them the search's | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= in the build tree | =f4ea0ae3= |
 | The search page in Chrome on compass serve at 8462 | 8 checks pass: typed search, result opened at its section, light theme, Portuguese, both kept on reload, a filter in the address, 375 px wide with no sideways scroll | [[file:evidence/search_the_documents_browser_check.org][search_the_documents_browser_check.org]] | =f4ea0ae3= |
 | compass.web's script, as built | 470 kB, 143 kB gzipped | =npm run build= (Vite's report) | =f4ea0ae3= |
+| Search latency, fastest of 5, pages of 20, in ms: main, this branch before and after the review's fixes | task 34, 458, 45; document 26, 486, 32; search 7, 162, 10; compass 32, 643, 44; the story of the sprint 10, 148, 13; status 11, 149, 15. After is 1.2 to 1.4 times main; same totals on each. Three runs agree within a few ms on a machine at load 28 to 40 on 8 cores | =evidence/search_latency_measure.py= on main's compass (unmigrated throwaway copy of the database), this branch's at =4bb0c858= (the shared database) and at the fixes (migrated throwaway copy); the copies are one =pg_dump= of the shared database, C.UTF-8 as it is | =1f8d598f= |
+| The search query alone, q=compass, fastest of 5, in ms, same migrated copy | words split per query 655; words stored 71; and the index test by =split_part= 48; main's query 34 | =psql \timing= on the query compass serve logged, its parameters inlined | =12fe9c3f=, =1f8d598f= |
+| Search over 32 probes, weighted, after the review's fixes | top-1 27/32, top-3 30/32, MRR 0.895; every probe's row as at =4bb0c858= | =search_ranking_measure.py= on compass serve over the migrated copy | =1f8d598f= |
+| Every hit of 8 queries, before and after the review's fixes | identical path, anchor, rank and snippet, all pages (task 2848 sections, compass 2576, document 1824, status 705, the story of the sprint 459, see also 390, index 386, search 340) | every page of each query asked of =4bb0c858='s serve and of the fixes', compared | =1f8d598f= |
+| Paging after the review's fixes | status 705, search 340, done 391: every section once over the pages, ranks never rising | the review's =paging.py= on compass serve over the migrated copy | =1f8d598f= |
+| compass.db's search tests | 17 test cases, 119 assertions, passing | =publish/bin/compass.db.tests "[search]"= | =1f8d598f= |
+| compass.db's and compass.http's ctest entries | 341 of 341 pass (122 and 219) | =ctest -L '^compass\.db$'= and =ctest -L '^compass\.http$'= in the build tree | =1f8d598f= |
+| compass.web's unit tests | 41 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =cddf79b9= |
+| compass.web's ctest entries | 4 of 4 pass; the shell entry runs 8 Playwright tests, 5 of them the search's; the 2 new ones fail on =4bb0c858='s search screen | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= in the build tree | =cddf79b9= |
 
 * Notes
 
@@ -168,10 +177,23 @@ database's connection.
   the browser will draw; it names the document, its path and the section
   it was opened at, so the Playwright test proves the right document
   opens.
-- *Search as you type* waits 200 ms after the last key and replaces the
-  address, so Back leaves the search rather than each letter; pressing
-  Enter, a filter or a page adds a history entry. A query the box wrote is
-  never written back into the box, so typing is never undone.
+- *Search as you type* waits 200 ms after the last key. The history rule:
+  Enter, a filter and a page push an entry. The first pause in typing
+  pushes an entry and the next pauses replace it, so Back leaves the query
+  being typed rather than each letter, and returns to the page or filter
+  typing started from. An address the page did not write, by Back or a
+  link, is never replaced by typing. A page past the last, as an old link
+  names, is replaced by the last page. A query the box wrote is never
+  written back into the box, so typing is never undone.
+- *A superseded search is aborted.* The search and facets requests carry
+  react-query's signal to =fetch=, so a keystroke's request that a newer one
+  supersedes is cancelled; in Chrome the slow one ends =net::ERR_ABORTED=.
+- *A section's word count is stored.* =corpus.section.words= is a stored
+  generated column that migration 4 adds; the query reads it rather than
+  splitting every matched section's text. A compass before migration 4
+  refuses a database at version 4 (checked on a throwaway copy: =db
+  status=, =serve= and =sync= of main's compass all refuse it), so the
+  shared database is migrated only once its every compass is upgraded.
 - *The pages own the language; the application owns the theme.* The
   catalogues and the translation context are in =@compass/pages=; the
   language menu, the theme toggle and the theme store are in =@compass/web=,
@@ -204,6 +226,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Search is 15 to 20 times slower than main: the substance weight splits every matched section's text with =to_tsvector= on each query. | =projects/compass.db/src/query/search.cpp= | Fixed in =12fe9c3f= and =1f8d598f=; requests aborted in =cddf79b9= | Migration 4 stores =words=; the index-page test uses =split_part= in place of a backreference regex. q=compass 643 ms to 44 ms, main 32 ms; ranking and every hit unchanged (Measurements). Search and facets pass react-query's signal to =fetch=. |
+| 2 | =?page=999= shows "showing 19961 to 19960", "Page 999 of 36" and an enabled Previous. | =SearchScreen.tsx= | Fixed in =cddf79b9= | Clamped: once the total is known the address is replaced by the last page; nothing is drawn for the missing page meanwhile. Unit test and Playwright test; =?q=status&page=999= opens Page 36 of 36. |
+| 3 | Typing replaces the address, so typing from =?q=status&page=2= overwrites that entry. | =SearchScreen.tsx= | Fixed in =cddf79b9= | The first pause in typing pushes, the next replace; Enter, a filter and a page push. The rule is in Notes; a Playwright test goes Back through it. |
+| 4a | No test pins the /n/ / 20 share of a short section, nor a work-history page with no state. | =query_search_tests.cpp= | Fixed in =12fe9c3f= | Each new test fails when its rule is broken (words from =tsv=; a missing state weighted 0.7). |
+| 4b | ThemeToggle's button has no focus-visible outline, unlike ores.web's. | =ThemeToggle.tsx= | Declined | It has one: =styles.css= draws every =:focus-visible= with a 2 px accent outline, where ores.web writes it on each button. Tabbing to it in Chrome gives =outline: solid 2px rgb(11, 98, 196)=, offset 2 px. |
 
 * Result
