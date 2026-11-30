@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/read-a-document-in-the-browser
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,12 +31,12 @@ view, and compass.web renders it in TypeScript with uniorg.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Stand up compass.web on the ores.web stack. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Built and proved; the pull request is open for review. |
+| Waiting on   | The product owner's sign-off. |
+| Next         | Sign-off, then Retire the HTML document route. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -49,9 +49,45 @@ view, and compass.web renders it in TypeScript with uniorg.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: the shell prototype's document view and its design
+note ([[id:261253DD-7963-4C8C-AEF0-24B67B554027][Shell and reader prototype]]), the search task's document stub,
+=compass.http='s =get_document= and its HTML path (=read_document=,
+=render_html=, compass.html's =render.cpp= and =anchors.cpp=), and at ORE
+Studio's main =d11f6850= =@ores/org='s =render.ts= and =package.json=.
+
+** The data
+
+=get_document= gains what the design note signed off, from the rows sync
+already stores, so the answer outlives Retire the HTML document route:
+
+| Field | From |
+|-------+------|
+| =anchors= | =corpus.heading.anchor= by =ord=: compass.html's =heading_anchors= at sync |
+| =links= | =corpus.link= rows of type =id=, =file= and =proj=, once per =type:path=. An =id:= target is the holder =read_document= already finds for the HTML path, now with its title and the heading's anchor; a =file:= or =proj:= target is the document placed at the resolved path, one query for all of them. =null= outside the view |
+| =images= | =file:= and =proj:= links to an image; the address names the link's =ord=, and is =null= when the checkout lacks the file inside its root |
+
+=GET /v1/{environment}/documents/{id}/images/{link}= (=get_document_image=)
+answers =media_type= and the bytes as base64, as =attach_screenshot= takes
+them; an operation model has no form for a file answer.
+
+** The page
+
+- =org.ts=: uniorg parses, links and images take the response's targets,
+  raw HTML becomes text, rehype-sanitize as =@ores/org=, then the n-th
+  heading drawn takes the n-th stored anchor. =hast-util-to-jsx-runtime=
+  turns the tree into React, so a link opens through the router.
+- =DocumentScreen.tsx=: metadata, the body, the outline and the backlinks;
+  the address's fragment is the heading landed on.
+- The address is =/{environment}/docs/{id}#{anchor}=; =/docs/{id}= opens
+  the same in the default environment. Search results move to it.
+
+** Steps
+
+1. The operation model and its generated code; the reads; C++ tests.
+2. The client, =org.ts=, the view, the unit tests and the Playwright tests.
+3. Prove it: the touched suites, =ctest -L '^compass\.web$'=, every
+   document of this repository rendered by a script, and Chrome against a
+   throwaway database.
 
 * Measurements
 
@@ -65,9 +101,89 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Documents whose org has as many headings as compass stored anchors | 760 of 760 | =read_a_document_measure.mjs= on compass serve over a throwaway database; [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]] | =6741f0aa= |
+| Headings drawn whose anchor fits the heading | 5,872 of 5,872; 279 of 5,872 with the anchors shifted by one | the same | =6741f0aa= |
+| Documents with fewer headings drawn than anchors, before left-out headings were skipped | 74, every skill with a =:noexport:= heading | the same, at the first build | =6741f0aa= |
+| id:, file: and proj: links uniorg finds that the answer lists under the page's key | 4,927 of 4,987; 49 of the rest are images with a description, 11 are links inside verbatim text | the same | =6741f0aa= |
+| Links resolved through the team view | 4,600 | the same | =6741f0aa= |
+| Images listed, addressed, and read | 28, 5, 5; the other 23 files are not in the checkout | the same | =6741f0aa= |
+| Render time per document | median 7.9 ms, p95 39 ms, max 1.9 s on a 637 kB page, 2,056 ms of it uniorg-parse | the same; a profile of the slowest page | =6741f0aa= |
+| Checks in Chrome | 11 of 11 pass | =read_a_document_browser_check.mjs=; [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]] | =6741f0aa= |
+| Requests to a host other than the page's | 0 | the same | =6741f0aa= |
+| compass.http's ctest entries | 231 of 231 pass | =ctest -L '^compass\.http$'= in the build tree | =6741f0aa= |
+| compass.http's read tests | 10 test cases, 218 assertions; the symlink test fails with the root check removed | =publish/bin/compass.http.tests "[query]"= | =6741f0aa= |
+| compass.web's unit tests | 54 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =6741f0aa= |
+| compass.web's ctest entries | 4 of 4 pass; the shell entry runs 12 Playwright tests, 4 of them the document view's | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= | =6741f0aa= |
 
 * Notes
+
+** How to run it
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8451
+#+end_src
+
+Open =http://127.0.0.1:8451/docs/D8019709-7EF9-43E0-AC64-85DB34A078BE=,
+this story. To check every document, run
+=evidence/read_a_document_measure.mjs projects/compass.web --base … --environment …=.
+
+** Decisions taken while building
+
+- *Resolved from the stored rows.* Anchors come from =corpus.heading= and
+  links from =corpus.link=, both written at sync, so the org answer needs
+  no parse and keeps working once Retire the HTML document route removes
+  the renderer from the service. The =id:= holders are the HTML path's own
+  query, now carrying the title and the heading's anchor.
+- *=written= is =type:path=.* uniorg's address for a link is the link as
+  written; compass's row has its type and path. A bare path such as
+  =./other.org= is a =file:= link in both, so the page looks a link up as
+  =file:./other.org=.
+- *=proj:= links resolve from the environment's root*, as the signed-off
+  response names them; compass.html's renderer never handled them.
+- *An image is read as JSON*, =media_type= and base64 bytes, addressed by
+  the link's =ord= in the document, and drawn from a =data:= address. An
+  operation model has no file answer, and inside ORE Studio an =<img>=
+  could not carry the gateway's headers. The file is read from the
+  environment's checkout only when its real path is inside the real root,
+  is a regular file and is at most 16 MiB; a symbolic link out of the
+  checkout answers 404.
+- *Headings uniorg leaves out keep their anchors.* uniorg draws no
+  commented or =:noexport:= heading nor any heading under it, while
+  compass stores an anchor for each; the page skips those anchors, so the
+  headings after them keep theirs. Found by the measure: 74 skills had a
+  =:noexport:= heading.
+- *No subscripts.* uniorg parses =A_B= as a subscript by default, which
+  turned the rule table's =missing_overview= into one. compass's documents
+  set =^:nil= (53 of them in =#+options=) and compass's own HTML draws no
+  subscript, so the page parses none.
+- *The page renders to React*, not to an HTML string, so a link the view
+  holds is a router link and opens inside compass.web without a reload.
+- *A Documents screen.* The menu's Documents opened a placeholder naming
+  this task; it now lists an environment's documents by path, 50 a page
+  with the server's total, filtered by type, each opening by its =:ID:=.
+- *The org's look* is in =packages/web/src/styles.css=, as the prototype
+  drew it. ores.web mounting the pages needs those rules too; Open
+  compass.web from ores.web carries that.
+
+** Known limits
+
+- uniorg-parse takes about 2 s on the largest document, a 637 kB evidence
+  page of tables; parse is 2,056 ms of it, sanitise 25 ms. The median
+  document renders in under 8 ms.
+- 11 =id:= links uniorg finds inside verbatim text, which compass's parser
+  does not read as links, have no entry and show as plain text.
+
+** Open questions for the product owner
+
+- *The address.* The acceptance names =/docs/{id}#{anchor}=; compass.web
+  names the environment in every address, so a document is
+  =/{environment}/docs/{id}#{anchor}=, and =/docs/{id}#{anchor}= opens it
+  in the environment chosen last, else synced last. compass.html's
+  =link_template= already writes =/docs/{id}#{anchor}=, so such links land.
+  An environment named =docs= would be shadowed.
+- *Images as base64 JSON.* Following =attach_screenshot=; a file answer in
+  the operation model would let the browser cache an image by its address.
 
 * Test Scenarios
 
