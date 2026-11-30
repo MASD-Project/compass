@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -44,6 +44,7 @@ opens the document at its heading. The model runs locally on llama.cpp.
 - The model is Qwen2.5-7B-Instruct at Q4_K_M, as signed off.
 - When the search returns no passages, the model is still asked, with a prompt telling it to tell the user that no document matched; a test asks a question that matches nothing and checks the answer says so and cites nothing.
 - A citation to a passage number that was not given is dropped from the answer's sources and shown as such.
+- Each passage reaches the model labelled as work history (a document under =doc/agile/=) or knowledge (any other document), and the prompt tells the model what each means: knowledge answers how things are, work history answers what was done, decided or is in progress and why. A question about how something works is answered from knowledge first; a test asks one whose only matches are in =doc/agile/= and checks the answer says it comes from the work history.
 
 * Plan
 
@@ -66,6 +67,20 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+** The product owner's request, 2026-11-30
+
+/ah also, one to keep in mind: we need to evaluate differently the matches
+that are inside of agile versus the matches outside like in doc. in agile we
+get the history and the work we are doing. in doc we get the true knowledge
+base for projects. so we need to make sure the model understands that. add a
+note on this./
+
+The prototype's loop handed every passage to the model alike, with only its
+title and heading path, so a task page's plan and a recipe's answer looked
+equally authoritative. The acceptance above asks for the labels and the
+prompt. Whether search should also rank the two kinds apart joins the open
+call on search ranking, where empty sections already outrank real content.
 
 * Test Scenarios
 
