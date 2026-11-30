@@ -24,6 +24,8 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/types/search.hpp"
 #include "compass.http/messages/document_queries_protocol.hpp"
@@ -48,18 +50,38 @@ namespace compass::http::query {
     const messages::list_documents_request& r);
 
 /**
- * @brief A document of an environment as the renderer needs it: its
- * metadata, its source, and for each :ID: its links name, the :ID: of the
- * document placed in the environment that holds it and whether the view
- * sees that document.
+ * @brief The document placed in an environment that holds an :ID: a link
+ * names, as its own or a heading's: its :ID:, its title, the anchor of the
+ * heading (empty for the document's own), and whether the view sees it.
+ */
+struct link_holder {
+    std::string org_id;
+    std::string title;
+    std::string anchor;
+    bool visible = false;
+};
+
+/**
+ * @brief A document of an environment as a reader needs it: its metadata,
+ * its source, its hash, and the holder of each :ID: its links name.
  */
 struct document_source {
     messages::document_summary summary;
     std::string source;
+    std::string hash;
     std::string synced_at;
     std::string environment_id;
-    std::unordered_map<std::string, std::string> document_of;
-    std::unordered_map<std::string, bool> visible;
+    std::unordered_map<std::string, link_holder> holders;
+};
+
+/**
+ * @brief What a reader that renders a document's org needs from the
+ * server, as get_document answers it.
+ */
+struct document_references {
+    std::vector<std::string> anchors;
+    std::vector<messages::document_link> links;
+    std::vector<messages::document_image> images;
 };
 
 /**
@@ -70,6 +92,27 @@ struct document_source {
 [[nodiscard]] std::optional<document_source> read_document(
     db::io::connection& c, const db::types::view_filter& v,
     const messages::get_document_request& r);
+
+/**
+ * @brief The stored anchor of each heading of @p d, each id:, file: and
+ * proj: link of it resolved inside @p v, and the address of each image it
+ * shows, under the environment @p environment.
+ */
+[[nodiscard]] document_references references(db::io::connection& c,
+                                             const db::types::view_filter& v,
+                                             const std::string& environment,
+                                             const document_source& d);
+
+/**
+ * @brief The image the link @p r.link of the document @p r.id shows, read
+ * from the environment's checkout; nothing when the document is not
+ * inside @p v, the link is not a file: or proj: link to an image, or the
+ * checkout has no such file inside it.
+ * @throws db::query::unknown_environment when the environment does not exist.
+ */
+[[nodiscard]] std::optional<messages::get_image_response> read_image(
+    db::io::connection& c, const db::types::view_filter& v,
+    const messages::get_image_request& r);
 
 /**
  * @brief The :ID: of the document at @p path in the environment

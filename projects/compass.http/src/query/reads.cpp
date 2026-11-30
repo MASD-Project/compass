@@ -19,9 +19,14 @@
  */
 #include "compass.http/query/reads.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string_view>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 #include "compass.db/query/scope.hpp"
@@ -77,6 +82,151 @@ std::optional<std::string> optional_text(const result& r, std::size_t row, std::
     if (r.is_null(row, col))
         return std::nullopt;
     return std::string(r.value(row, col));
+}
+
+constexpr std::uintmax_t max_image_bytes = 16U * 1024U * 1024U;
+
+/// The directory of the document at @p path, empty at the root.
+std::string parent_directory(std::string_view path) {
+    const auto slash = path.rfind('/');
+    return slash == std::string_view::npos ? std::string() : std::string(path.substr(0, slash));
+}
+
+/**
+ * @brief The path from the root of the environment that a file: link
+ * written in a document in @p directory, or a proj: link, names; empty when
+ * it is absolute or leaves the root. A search option after :: is not part
+ * of it.
+ */
+std::string environment_path(std::string_view type, std::string_view directory,
+                             std::string_view path) {
+    path = path.substr(0, path.find("::"));
+    if (path.starts_with('/') || path.starts_with('~') || path.empty())
+        return {};
+    std::vector<std::string_view> parts;
+    const auto push = [&](std::string_view from) {
+        while (!from.empty()) {
+            const auto slash = from.find('/');
+            const auto part = from.substr(0, slash);
+            from = slash == std::string_view::npos ? std::string_view{} : from.substr(slash + 1);
+            if (part.empty() || part == ".")
+                continue;
+            if (part == "..") {
+                if (parts.empty())
+                    return false;
+                parts.pop_back();
+            } else {
+                parts.push_back(part);
+            }
+        }
+        return true;
+    };
+    if ((type == "file" && !push(directory)) || !push(path))
+        return {};
+    std::string out;
+    for (const auto part : parts) {
+        if (!out.empty())
+            out += '/';
+        out += part;
+    }
+    return out;
+}
+
+std::string lower_extension(std::string_view path) {
+    const auto dot = path.rfind('.');
+    if (dot == std::string_view::npos || path.find('/', dot) != std::string_view::npos)
+        return {};
+    std::string out(path.substr(dot + 1));
+    std::ranges::transform(out, out.begin(), [](unsigned char c) {
+        return static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+    });
+    return out;
+}
+
+/// The media type of an image at @p path by its extension, empty when it is not one.
+std::string media_type(std::string_view path) {
+    const auto ext = lower_extension(path);
+    if (ext == "png" || ext == "gif" || ext == "webp")
+        return "image/" + ext;
+    if (ext == "jpg" || ext == "jpeg")
+        return "image/jpeg";
+    if (ext == "svg")
+        return "image/svg+xml";
+    return {};
+}
+
+bool is_image(std::string_view path) {
+    return !media_type(path).empty();
+}
+
+std::optional<std::filesystem::path> checkout_root(db::io::connection& c,
+                                                   const std::string& environment_id) {
+    const auto r = c.exec("SELECT root FROM corpus.environment WHERE id = $1::bigint",
+                          {environment_id});
+    if (r.rows() == 0 || r.is_null(0, 0) || r.value(0, 0).empty())
+        return std::nullopt;
+    return std::filesystem::path(std::string(r.value(0, 0)));
+}
+
+/**
+ * @brief The file at @p path from @p root, when it is a regular file no
+ * larger than max_image_bytes whose real path is inside the real @p root,
+ * so a symbolic link cannot lead out of the checkout.
+ */
+std::optional<std::filesystem::path> image_file(const std::filesystem::path& root,
+                                                const std::string& path) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const auto base = fs::canonical(root, ec);
+    if (ec)
+        return std::nullopt;
+    const auto file = fs::canonical(base / path, ec);
+    if (ec)
+        return std::nullopt;
+    if (std::ranges::mismatch(base, file).in1 != base.end())
+        return std::nullopt;
+    if (!fs::is_regular_file(file, ec) || ec)
+        return std::nullopt;
+    const auto size = fs::file_size(file, ec);
+    if (ec || size > max_image_bytes)
+        return std::nullopt;
+    return file;
+}
+
+/**
+ * @brief The holder of each :ID: the links of the document @p hash name:
+ * the first document by path in the environment @p environment_id that has
+ * it as its own :ID: or a heading's, found by the :ID: indexes.
+ */
+std::unordered_map<std::string, link_holder> link_holders(db::io::connection& c,
+                                                          const db::types::view_filter& v,
+                                                          const std::string& hash,
+                                                          const std::string& environment_id) {
+    std::unordered_map<std::string, link_holder> out;
+    const auto holders = c.exec(R"sql(
+WITH target AS (
+    SELECT DISTINCT l.target_id FROM corpus.link l
+    WHERE l.hash = decode($1, 'hex') AND l.target_id IS NOT NULL),
+holder AS (
+    SELECT t.target_id, d.hash, '' AS anchor FROM target t
+    JOIN corpus.document d ON d.org_id = t.target_id
+    UNION
+    SELECT t.target_id, h.hash, h.anchor FROM target t
+    JOIN corpus.heading h ON h.org_id = t.target_id)
+SELECT DISTINCT ON (ho.target_id) ho.target_id, d.org_id, coalesce(d.title, ''), ho.anchor,
+       ()sql" + v.condition + R"sql()
+FROM holder ho
+JOIN corpus.document d ON d.hash = ho.hash AND d.org_id IS NOT NULL
+JOIN corpus.placement p ON p.hash = d.hash AND p.environment = $2::bigint
+ORDER BY ho.target_id, p.path, ho.anchor
+)sql", {hash, environment_id});
+    for (std::size_t row = 0; row < holders.rows(); ++row)
+        out.emplace(holders.value(row, 0),
+                    link_holder{std::string(holders.value(row, 1)),
+                                std::string(holders.value(row, 2)),
+                                std::string(holders.value(row, 3)),
+                                holders.value(row, 4) == "t"});
+    return out;
 }
 
 std::string utc(std::string_view column) {
@@ -136,36 +286,120 @@ std::optional<document_source> read_document(db::io::connection& c,
     document_source out;
     out.summary = summary_at(found, 0, 0);
     out.source = found.value(0, 7);
+    out.hash = found.value(0, 8);
     out.synced_at = e.synced_at;
     out.environment_id = e.id;
-    const std::string hash(found.value(0, 8));
 
-    // The documents the links of this one name, each once, with whether the
-    // view sees the document that holds the :ID:: the first by path that
-    // has it as its own :ID: or a heading's. The holders are found by the
-    // :ID: indexes, not by walking the environment's placements per link.
-    const auto targets = c.exec(R"sql(
-WITH target AS (
-    SELECT DISTINCT l.target_id FROM corpus.link l
-    WHERE l.hash = decode($1, 'hex') AND l.target_id IS NOT NULL),
-holder AS (
-    SELECT t.target_id, d.hash FROM target t
-    JOIN corpus.document d ON d.org_id = t.target_id
-    UNION
-    SELECT t.target_id, h.hash FROM target t
-    JOIN corpus.heading h ON h.org_id = t.target_id)
-SELECT DISTINCT ON (ho.target_id) ho.target_id, d.org_id, ()sql" + v.condition + R"sql()
-FROM holder ho
-JOIN corpus.document d ON d.hash = ho.hash AND d.org_id IS NOT NULL
-JOIN corpus.placement p ON p.hash = d.hash AND p.environment = $2::bigint
-ORDER BY ho.target_id, p.path
-)sql", {hash, e.id});
-    for (std::size_t row = 0; row < targets.rows(); ++row) {
-        const std::string document(targets.value(row, 1));
-        out.document_of.emplace(targets.value(row, 0), document);
-        out.visible.emplace(document, targets.value(row, 2) == "t");
+    out.holders = link_holders(c, v, out.hash, e.id);
+    return out;
+}
+
+document_references references(db::io::connection& c, const db::types::view_filter& v,
+                               const std::string& environment, const document_source& d) {
+    document_references out;
+    const auto headings = c.exec(
+        "SELECT anchor FROM corpus.heading WHERE hash = decode($1, 'hex') ORDER BY ord",
+        {d.hash});
+    for (std::size_t row = 0; row < headings.rows(); ++row)
+        out.anchors.emplace_back(headings.value(row, 0));
+
+    const auto root = checkout_root(c, d.environment_id);
+    const auto directory = parent_directory(d.summary.path);
+    const auto rows = c.exec("SELECT ord, type, path, coalesce(target_id, path) FROM corpus.link\n"
+        "WHERE hash = decode($1, 'hex') AND type IN ('id', 'file', 'proj') ORDER BY ord",
+        {d.hash});
+    std::unordered_set<std::string> written;
+    std::vector<std::pair<std::size_t, std::string>> by_path;
+    for (std::size_t row = 0; row < rows.rows(); ++row) {
+        const std::string type(rows.value(row, 1));
+        const std::string path(rows.value(row, 2));
+        auto w = type + ":" + path;
+        if (!written.insert(w).second)
+            continue;
+        if (type == "id") {
+            messages::document_link l;
+            l.written = std::move(w);
+            const auto it = d.holders.find(std::string(rows.value(row, 3)));
+            if (it != d.holders.end() && it->second.visible)
+                l.target = messages::link_target{it->second.org_id, it->second.anchor,
+                                                 it->second.title};
+            out.links.push_back(std::move(l));
+            continue;
+        }
+        const auto resolved = environment_path(type, directory, path);
+        if (is_image(path.substr(0, path.find("::")))) {
+            messages::document_image i;
+            i.written = std::move(w);
+            if (root && image_file(*root, resolved))
+                i.address = "/v1/" + environment + "/documents/" + d.summary.org_id +
+                    "/images/" + std::string(rows.value(row, 0));
+            out.images.push_back(std::move(i));
+            continue;
+        }
+        messages::document_link l;
+        l.written = std::move(w);
+        out.links.push_back(std::move(l));
+        if (!resolved.empty())
+            by_path.emplace_back(out.links.size() - 1, resolved);
     }
-    out.visible.emplace(out.summary.org_id, true);
+    if (by_path.empty())
+        return out;
+
+    std::string paths;
+    for (const auto& [_, path] : by_path) {
+        if (!paths.empty())
+            paths += '\x1f';
+        paths += path;
+    }
+    const auto placed = c.exec("SELECT p.path, d.org_id, coalesce(d.title, ''), (" +
+        v.condition + ")\n"
+        "FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash\n"
+        "WHERE p.environment = $1::bigint AND d.org_id IS NOT NULL\n"
+        "  AND p.path = ANY(string_to_array($2, E'\\x1f'))",
+        {d.environment_id, paths});
+    std::unordered_map<std::string, messages::link_target> visible;
+    for (std::size_t row = 0; row < placed.rows(); ++row)
+        if (placed.value(row, 3) == "t")
+            visible.emplace(placed.value(row, 0),
+                            messages::link_target{std::string(placed.value(row, 1)), "",
+                                                  std::string(placed.value(row, 2))});
+    for (const auto& [at, path] : by_path)
+        if (const auto it = visible.find(path); it != visible.end())
+            out.links[at].target = it->second;
+    return out;
+}
+
+std::optional<messages::get_image_response> read_image(db::io::connection& c,
+                                                       const db::types::view_filter& v,
+                                                       const messages::get_image_request& r) {
+    const auto e = db::query::find_environment(c, r.environment);
+    statement s;
+    s.sql = "SELECT p.path, l.type, l.path\n"
+        "FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash\n"
+        "JOIN corpus.link l ON l.hash = d.hash AND l.ord = " +
+        s.bind(std::to_string(r.link)) + "::integer\n";
+    db::query::where_documents(s, e.id, v, {});
+    s.sql += "  AND d.org_id = " + s.bind(r.id) + "\nORDER BY p.path LIMIT 1";
+    const auto found = c.exec(s.sql, s.parameters);
+    if (found.rows() == 0)
+        return std::nullopt;
+    const std::string type(found.value(0, 1));
+    if (type != "file" && type != "proj")
+        return std::nullopt;
+    const auto resolved = environment_path(type, parent_directory(found.value(0, 0)),
+                                           found.value(0, 2));
+    const auto root = checkout_root(c, e.id);
+    if (!is_image(resolved) || !root)
+        return std::nullopt;
+    const auto file = image_file(*root, resolved);
+    if (!file)
+        return std::nullopt;
+    std::ifstream in(*file, std::ios::binary);
+    messages::get_image_response out;
+    out.media_type = media_type(resolved);
+    out.bytes.bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    if (!in.good() && !in.eof())
+        return std::nullopt;
     return out;
 }
 

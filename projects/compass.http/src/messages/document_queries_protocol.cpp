@@ -133,12 +133,52 @@ compass::http::messages::get_document_request wire_traits<compass::http::message
     return object::read_json<compass::http::messages::get_document_request>(text);
 }
 
+std::string wire_traits<compass::http::messages::link_target>::write_json(const compass::http::messages::link_target& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::link_target wire_traits<compass::http::messages::link_target>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::link_target>(text);
+}
+
+std::string wire_traits<compass::http::messages::document_link>::write_json(const compass::http::messages::document_link& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::document_link wire_traits<compass::http::messages::document_link>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::document_link>(text);
+}
+
+std::string wire_traits<compass::http::messages::document_image>::write_json(const compass::http::messages::document_image& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::document_image wire_traits<compass::http::messages::document_image>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::document_image>(text);
+}
+
 std::string wire_traits<compass::http::messages::get_document_response>::write_json(const compass::http::messages::get_document_response& v) {
     return object::write_json(v);
 }
 
 compass::http::messages::get_document_response wire_traits<compass::http::messages::get_document_response>::read_json(std::string_view text) {
     return object::read_json<compass::http::messages::get_document_response>(text);
+}
+
+std::string wire_traits<compass::http::messages::get_image_request>::write_json(const compass::http::messages::get_image_request& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::get_image_request wire_traits<compass::http::messages::get_image_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::get_image_request>(text);
+}
+
+std::string wire_traits<compass::http::messages::get_image_response>::write_json(const compass::http::messages::get_image_response& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::get_image_response wire_traits<compass::http::messages::get_image_response>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::get_image_response>(text);
 }
 
 std::string wire_traits<compass::http::messages::backlinks_request>::write_json(const compass::http::messages::backlinks_request& v) {

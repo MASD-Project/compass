@@ -577,10 +577,10 @@ Absent while the note is open.
   from the same rows; =step_result= and =campaign_note= are close to
   =exported_step= and =exported_note= but carry what a tester and a
   developer need, a step's body and no screenshots.
-- Reading an attachment's bytes back, and serving the images a rendered
-  page shows, are not modelled: they answer a file, not JSON, and the
-  operation model has no form for that yet. They belong to
-  [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]].
+- Reading an attachment's bytes back is not modelled. The images a
+  document shows are =get_document_image= of the document queries, which
+  answers the bytes as base64 in JSON, the form an attachment's read can
+  take too.
 
 * See also
 

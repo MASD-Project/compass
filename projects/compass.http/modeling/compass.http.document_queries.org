@@ -2,7 +2,7 @@
 :ID: 4152E925-E32D-40C3-AFF1-24F2AB244C5F
 :END:
 #+title: compass.http.document_queries
-#+description: Codegen operation model for the document service's reads of the corpus: search, facets, the document list, one document, its backlinks, the environments and the version, and the sync tool.
+#+description: Codegen operation model for the document service's reads of the corpus: search, facets, the document list, one document, its images, its backlinks, the environments and the version, and the sync tool.
 #+type: masd.codegen.operation
 #+component: http
 #+namespace: compass::http::messages
@@ -10,7 +10,7 @@
 #+brief: The document service's reads of the corpus.
 #+filetags: :model:operation:http:
 #+created: 2026-11-23
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 
 The questions an agent, a page or a gateway asks of an environment's
 documents, over HTTP and MCP. Each request message states its route, its
@@ -569,8 +569,11 @@ How many documents match in all.
 :END:
 
 One document of an environment: its metadata and its body, as HTML or as its
-org source. The HTML is compass.html's rendering, with links to documents
-outside the caller's view as plain text.
+org source, with what only the server knows for a reader that renders the
+org: each heading's stored anchor, each =id:=, =file:= and =proj:= link
+resolved inside the caller's view, and the address of each image. The HTML
+is compass.html's rendering, with links to documents outside the caller's
+view as plain text.
 
 *** environment
 :PROPERTIES:
@@ -620,10 +623,160 @@ The body's form.
 
 The HTML body without its title, or the org source.
 
+*** anchors
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+The anchor compass stores for each heading, in document order: the n-th
+heading of the org is the n-th anchor. These are the anchors search hits,
+backlinks and citations name.
+
+*** links
+:PROPERTIES:
+:cpp_type: std::vector<document_link>
+:END:
+
+Each =id:=, =file:= and =proj:= link of the document once, in the order it
+is first written.
+
+*** images
+:PROPERTIES:
+:cpp_type: std::vector<document_image>
+:END:
+
+Each =file:= and =proj:= link to an image once, in the order it is first
+written.
+
 *** synced_at
 :PROPERTIES:
 :cpp_type: std::string
 :END:
+
+** link_target
+
+The document a link opens, inside the caller's view.
+
+*** org_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The =:ID:= of the document that holds the target.
+
+*** anchor
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The anchor of the heading the link names, empty for the top of the
+document.
+
+*** title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The document's title.
+
+** document_link
+
+*** written
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The link's type and path as =type:path=, as the org writes them: =id:= and
+an =:ID:=, =proj:= and a path from the root of the environment, or =file:=
+and a path from the document's directory, which is also how a link written
+as a bare path such as =./other.org= reads.
+
+*** target
+:PROPERTIES:
+:cpp_type: std::optional<link_target>
+:END:
+
+Where the link opens; null when the caller's view does not hold a document
+there, the same whether the document is outside the view or does not
+exist.
+
+** document_image
+
+*** written
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The image link's type and path, as =document_link= writes them.
+
+*** address
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+The route that reads the image, =/v1/{environment}/documents/{id}/images/{link}=;
+null when the environment holds no such file.
+
+** get_image_request
+:PROPERTIES:
+:tool:        get_document_image
+:area:        documents
+:entity:      document
+:writes:      false
+:summary:     Read an image of a document
+:response:    get_image_response
+:http_method: get
+:http_path:   /v1/{environment}/documents/{id}/images/{link}
+:caller:      view
+:END:
+
+An image a document shows, inside the caller's view. It is addressed
+through the document, by the link that shows it, never by a path: the link
+must be a =file:= or =proj:= link to an image inside the environment's
+checkout.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment to read from.
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The =:ID:= of the document that shows the image.
+
+*** link
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:http_in:  path
+:END:
+
+The link's position among the document's links, as its =images= address
+names it.
+
+** get_image_response
+
+*** media_type
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The image's media type, by its extension: =image/png=, =image/jpeg=,
+=image/gif=, =image/svg+xml= or =image/webp=.
+
+*** bytes
+:PROPERTIES:
+:cpp_type: std::string
+:encoding: base64
+:END:
+
+The file's bytes, as base64, as =attach_screenshot= takes them.
 
 ** backlinks_request
 :PROPERTIES:
@@ -889,7 +1042,8 @@ is inside it; such a caller sees only how many there were, in unreadable.
   that lists =:values:= names its enumeration. =#+namespace:= names where the
   generated ones live, apart from those.
   The others are new: =document_summary=, =list_documents_*=,
-  =get_document_*=, =backlink=, =backlinks_*=, =list_environments_*=,
+  =get_document_*=, =link_target=, =document_link=, =document_image=,
+  =get_image_*=, =backlink=, =backlinks_*=, =list_environments_*=,
   =version_*= and =sync_*=.
 - =view_filter= and =ranking= of =types/search.hpp= are not messages: the
   view comes from the gateway's =Compass-View= header, and the ranking is
@@ -907,6 +1061,11 @@ is inside it; such a caller sees only how many there were, in unreadable.
 - =document_filter= binds from the query string by the overview's rules: one
   parameter per member, a vector as a repeated parameter, and =keyword= and
   =property= split at the first colon.
+- =get_document_image= answers JSON with the bytes as base64, as
+  =attach_screenshot= takes them, because an operation model has no form
+  for a response that is a file. A reader turns the bytes into an image
+  itself; inside ORE Studio a plain image request could not carry the
+  gateway's headers either.
 - =GET /v1/catalogue= (=get_catalogue=) is not modelled here as a route. Its
   answer is the copied =route_catalogue= of every route, which the copied
   route family writes with its own codec. Its input, =catalogue_request=, is
