@@ -69,21 +69,47 @@ test("this repository's board of Sprint 1 opens a story, its task and the board 
     expect(sent).toEqual([]);
 });
 
-test('the board filters its stories, and the backlog lists its buckets', async ({ page }) => {
-    await page.goto(`/${ENVIRONMENT}/sprint?sprint=${SPRINT_1}`);
-    await page.getByRole('searchbox', { name: 'Search the board' }).fill('compass web front');
+/** The fixture repository's environment, the one the shell opens first. */
+async function fixture(page: Page): Promise<string> {
+    await page.goto('/');
+    await expect(page.getByTestId('search-home')).toBeVisible();
+    return new URL(page.url()).pathname.split('/')[1] ?? '';
+}
+
+test("the menu opens the present sprint, whose card opens its story's task rows", async ({
+    page,
+}) => {
+    const environment = await fixture(page);
+    await page.goto(`/${environment}/sprint`);
+    await expect(page.getByTestId('sprint-title')).toHaveText('Sprint 1');
+    await expect(page.getByRole('combobox', { name: 'Sprint' })).toContainText('Sprint 1');
+    await expect(page.getByTestId('screen-environment')).toHaveText(`Environment ${environment}`);
+
+    const card = page.getByTestId('story-card');
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText('Keep the light');
+    await expect(card).toContainText('1 task, 0 done');
+    await card.click();
+    const tasks = page.getByTestId('work-item-tasks');
+    await expect(tasks.getByRole('link', { name: 'Light the lamp' })).toBeVisible();
+    await expect(tasks).toContainText('2026-11-02');
+});
+
+test('the board filters its stories by their tasks, and the backlog lists its buckets', async ({
+    page,
+}) => {
+    const environment = await fixture(page);
+    await page.goto(`/${environment}/sprint`);
+    const search = page.getByRole('searchbox', { name: 'Search the board' });
+    await search.fill('lamp');
     await expect(page.getByTestId('story-card')).toHaveCount(1);
-    await expect(page.getByTestId('board-shown')).toContainText('1 of');
+    await expect(page.getByTestId('board-shown')).toHaveText('1 of 1 stories');
+    await search.fill('kraken');
+    await expect(page.getByTestId('story-card')).toHaveCount(0);
+    await expect(page.getByTestId('board-shown')).toHaveText('0 of 1 stories');
 
     await page.getByRole('link', { name: 'Backlog' }).click();
     await expect(page).toHaveURL(/view=backlog/);
     await expect(page.getByTestId('backlog-bucket')).toHaveCount(4);
     await expect(page.getByRole('heading', { name: /Inbox/ })).toBeVisible();
-});
-
-test('the menu opens the present sprint of the environment it names', async ({ page }) => {
-    await page.goto(`/${ENVIRONMENT}/sprint`);
-    await expect(page.getByTestId('sprint-title')).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Sprint' })).toContainText('Sprint 1');
-    await expect(page.getByTestId('screen-environment')).toHaveText(`Environment ${ENVIRONMENT}`);
 });
