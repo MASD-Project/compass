@@ -38,7 +38,7 @@ import { createClient } from './client.js';
 import { CompassPagesProvider } from './context.js';
 import { environmentsKey } from './environments.js';
 import { compassRoutes } from './pages.js';
-import { burnupOf, columnsOf, niceMax } from './charts.js';
+import { burnupOf, columnsOf, ellipsized, niceMax, ticks } from './charts.js';
 import { boardColumns, shortTitle, sprintDay } from './sprint.js';
 
 const inputs: CompassInputs = {
@@ -210,6 +210,7 @@ const charts: SprintChartsResponse = {
         { date: '2026-11-04', day: 4, done: 0, future: true },
         { date: '2026-11-05', day: 5, done: 0, future: true },
     ],
+    per_day_truncated: false,
     by_state: [
         { state: 'STARTED', count: 3 },
         { state: 'DONE', count: 3 },
@@ -343,13 +344,44 @@ describe('the sprint charts', () => {
         expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>Charts<\/a>/);
         for (const id of ['velocity', 'burnup', 'per-day', 'by-state'])
             expect(html).toContain(`data-chart="${id}"`);
-        expect(card('velocity')).toContain('<title>Sprint 0: 4 stories done</title>');
-        expect(card('velocity')).toContain('<title>Sprint 1: 1 story done</title>');
-        expect(card('burnup')).toContain('<title>2026-11-03: 3 of 6 tasks done</title>');
+        expect(card('velocity')).toContain('data-tip="Sprint 0: 4 stories done"');
+        expect(card('velocity')).toContain('data-tip="Sprint 1: 1 story done"');
+        expect(card('burnup')).toContain('data-tip="2026-11-03: 3 of 6 tasks done"');
         expect(card('burnup')).toContain('Scope 6');
-        expect(card('per-day')).toContain('<title>Day 4, 2026-11-04: 0 done (after today)</title>');
-        expect(card('by-state')).toContain('<title>Done: 3 tasks</title>');
+        expect(card('per-day')).toContain('data-tip="Day 4, 2026-11-04: 0 done (after today)"');
+        expect(card('by-state')).toContain('data-tip="Done: 3 tasks"');
         expect(html).not.toContain('data-testid="story-card"');
+    });
+
+    it('names each chart by its card title, and switches to a table by a button that says which', () => {
+        for (const id of ['velocity', 'burnup', 'per-day', 'by-state']) {
+            expect(card(id)).toMatch(new RegExp(`<span id="chart-${id}">[^<]+</span>`));
+            expect(card(id)).toContain(`role="img" aria-labelledby="chart-${id}"`);
+        }
+        expect(card('velocity')).toMatch(/<button[^>]*>Table<\/button>/);
+        expect(html).not.toContain('aria-pressed');
+        expect(html).not.toContain('<title>');
+    });
+
+    it('says when the days stop short of the sprint, and names a task done before its start', () => {
+        const cut = draw('/compass/sprint?view=charts', (queries) =>
+            queries.setQueryData(['compass', '/', 'charts', 'compass', 'SPRINT-1'], {
+                ...charts,
+                per_day_truncated: true,
+                disagreements: [
+                    {
+                        ...charts.disagreements[0],
+                        kind: 'done_before_start',
+                        row_state: 'DONE',
+                        document_state: 'DONE',
+                    },
+                ],
+            }),
+        );
+        expect(cut).toContain('The sprint runs on past its first 5 days');
+        expect(cut).toContain(
+            'Done before the sprint&#x27;s start, so the burn-up leaves it out (1):',
+        );
     });
 
     it('draws a day after today as a dashed outline and a day before it as a filled column', () => {
@@ -388,12 +420,50 @@ describe("the charts' geometry", () => {
         expect(columns[1]?.y).toBe(16);
     });
 
-    it('steps the burn-up over every day of the sprint, holding the total between finishes', () => {
+    it('marks the axis in whole tasks', () => {
+        for (const max of [1, 5, 10, 20, 50, 200])
+            expect(ticks(max).every((t) => Number.isInteger(t.value))).toBe(true);
+    });
+
+    it('cuts a label to the room its column has', () => {
+        expect(ellipsized('Sprint 1', 257)).toBe('Sprint 1');
+        expect(ellipsized('Sprint 12: Build the front end', 64)).toBe('Sprin…');
+    });
+
+    it('steps the burn-up from the sprint start, holding each total to the next finish', () => {
         const b = burnupOf(charts);
         expect(b?.first).toBe('2026-11-01');
         expect(b?.last).toBe('2026-11-05');
-        expect(b?.steps.map((s) => s.done)).toEqual([0, 2, 3, 3, 3]);
+        expect(b?.steps.map((s) => [s.date, s.done])).toEqual([
+            ['2026-11-01', 0],
+            ['2026-11-02', 2],
+            ['2026-11-03', 3],
+        ]);
+        const end = b?.steps[2];
+        expect((end?.x ?? 0) + (end?.width ?? 0)).toBeCloseTo(548);
         expect(burnupOf({ ...charts, burnup: [] })).toBeUndefined();
+    });
+
+    it('runs the burn-up on to a task finished after the last day', () => {
+        const late = burnupOf({
+            ...charts,
+            burnup: [...charts.burnup, { date: '2026-11-09', done: 4 }],
+        });
+        expect(late?.last).toBe('2026-11-09');
+        expect(late?.steps.at(-1)?.done).toBe(4);
+    });
+
+    it('draws a burn-up whose start is not a date, or centuries early, with finite marks and no more of them', () => {
+        const typed = burnupOf({ ...charts, sprint: { ...charts.sprint, start_date: 'soon' } });
+        expect(typed?.first).toBe('2026-11-02');
+        expect(typed?.line).not.toContain('NaN');
+        const early = burnupOf({
+            ...charts,
+            sprint: { ...charts.sprint, start_date: '1026-11-01' },
+            per_day: [{ date: '1027-11-01', day: 366, done: 0, future: false }],
+        });
+        expect(early?.steps).toHaveLength(3);
+        expect(early?.line).not.toContain('NaN');
     });
 });
 
