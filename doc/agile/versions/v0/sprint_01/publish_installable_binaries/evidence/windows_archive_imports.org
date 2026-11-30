@@ -131,7 +131,8 @@ only system libraries.
 
 Link compass's libraries statically on Windows too, so the archive is one
 binary as on the other platforms, and run the packaged binary in the nightly
-with only Windows' directories on =PATH=. The task records the outcome.
+with only Windows' directories on =PATH=. The task records the outcome
+and its measurements.
 
 * See also
 

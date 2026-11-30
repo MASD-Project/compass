@@ -8,7 +8,7 @@
 #+filetags: :publish_installable_binaries:sprint_01:v0:
 #+owner: marco
 #+branch: feature/ship-the-windows-dlls
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/245
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -33,9 +33,9 @@ report is the source of this task.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
-| Now          | The reproduction is recorded and the nightly has a step that runs the packaged binary; the fix follows it. |
-| Waiting on   | Nothing.                               |
-| Next         | Link the libraries statically on Windows and see the step pass. |
+| Now          | #245 is open. The nightly step failed on =main='s packaging and passes with the static build on both compilers. |
+| Waiting on   | The product owner's sign-off, and a release to carry the fix: v0.0.13's asset is unchanged. |
+| Next         | Merge #245. After the next release, tell ORE Studio it can drop its workaround. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -71,9 +71,56 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| DLLs v0.0.13's =compass.exe= imports that neither Windows nor the archive provides | 2: =libpq.dll=, =libz.dll= | =objdump -p= and =unzip -l= on the published asset, =evidence/windows_archive_imports.org= | =v0.0.13= =8259d8b= |
+| The nightly step on =main='s packaging, clang and MSVC | both fail: exit -1073741515 (0xC0000135, DLL not found); 2024 of 2024 tests had passed | Nightly Windows, run 46469047816 | =feature/ship-the-windows-dlls= =6a72c87= |
+| Files in =bin/= of that clang package | 8: =compass.exe=, its manifest, =libexpat=, =pcre2-8=, =yyjson= and three Boost DLLs | the same run, the step's listing | =6a72c87= |
+| The nightly step with static libraries and static runtimes, clang and MSVC | both pass and print =compass 0.0.13=; 2024 of 2024 tests pass on each | Nightly Windows, run 46469122595 | =2a52131=, the same tree as =ef892c5= |
+| DLLs that build's =compass.exe= imports, clang and MSVC | 8, all of Windows: =KERNEL32=, =ADVAPI32=, =WS2_32=, =MSWSOCK=, =Secur32=, =SHELL32=, =bcrypt=, =api-ms-win-core-synch-l1-2-0= | =objdump -p= on the =.zip= of each job's artifact | =2a52131= |
+| Files in =bin/= of that clang package | 2: =compass.exe= and its manifest | the same run, the step's listing | =2a52131= |
+| The nightly step with static libraries and the shared runtime | passes on both compilers; =compass.exe= still imports =MSVCP140=, =MSVCP140_ATOMIC_WAIT=, =VCRUNTIME140= and =VCRUNTIME140_1= | Nightly Windows, run 46469139341, and =objdump -p= on its clang artifact | =x64-windows-static-md= on =6a72c87= |
+| Size of =compass.exe=, clang | 15,360,000 bytes shared; 16,845,312 bytes static | the step's listings of runs 46469047816 and 46469122595 | =6a72c87=, =2a52131= |
+| Duration of the clang and MSVC jobs with a cold vcpkg cache for the new triplet | 30 and 56 minutes, against 28 and 30 | job times of runs 46469122595 and 46469047816 | =2a52131=, =6a72c87= |
 
 * Notes
+
+- The cause is the install rule, not the build. The package carried
+  =$<TARGET_RUNTIME_DLLS:compass>=, which lists the DLLs of =SHARED IMPORTED=
+  targets. CMake's =FindPostgreSQL= and =FindZLIB= modules create
+  =UNKNOWN IMPORTED= targets, so =libpq.dll= and =libz.dll= were linked and
+  never listed. =evidence/windows_archive_imports.org= has the import table
+  and the archive's listing.
+- The tests could not see it. vcpkg copies every DLL beside the programs in
+  the build tree, so all 2024 tests pass on a build whose package cannot
+  start.
+- The fix is to have no DLLs. The Windows presets set vcpkg's
+  =x64-windows-static= triplet and the static C and C++ runtimes, which is
+  what the default triplets do on Linux and macOS. The install rule is
+  deleted. The other candidate, reading the binary's imports at install time
+  with =file(GET_RUNTIME_DEPENDENCIES)=, keeps a second mechanism that only
+  Windows has and still leaves the Visual C++ runtime outside the archive.
+- The static runtime is what makes "nothing else installed" true. With the
+  shared runtime the binary imports four Visual C++ DLLs that a Windows
+  machine has only once something installed the redistributable. GitHub's
+  runners have it in =System32=, so the nightly step passes either way and
+  cannot tell the two apart; the import table can, and it is in
+  Measurements.
+- The step cuts =PATH= to =System32= and the Windows directory. The runner
+  has a PostgreSQL installation and many other tools, and a DLL in any
+  directory on a full =PATH= would stand in for one the archive forgot.
+- The MSVC package carried eight Visual C++ runtime DLLs through
+  =InstallRequiredSystemLibraries=. Nothing imports them now, so the include
+  is gone.
+- The vcpkg cache key now covers =CMakePresets.json=, where the triplet is
+  set. The old key matched exactly, and a cache that is hit exactly is not
+  saved, so the static packages would have been rebuilt every night.
+- v0.0.13 stays as published. Its Windows asset still needs =libpq.dll= and
+  =libz.dll=; the fix reaches users with the next release.
+- Once a release carries the fix, ORE Studio can drop its whole workaround:
+  the search for PostgreSQL's =bin= that it adds to =PATH=, and the copy of
+  =zlib1.dll= under the name =libz.dll=. The archive then also holds no
+  =libexpat.dll= or =pcre2-8.dll=, so nothing should expect DLLs in =bin/=.
+- Open question for the product owner: whether to cut a release now for
+  ORE Studio's Windows nightlies, or let the fix ride with the next one.
 
 * Test Scenarios
 
@@ -90,7 +137,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/245][#245]] | [build] Ship a Windows archive that runs on its own |
 
 * Review
 
