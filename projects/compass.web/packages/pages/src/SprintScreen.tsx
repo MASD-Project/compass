@@ -33,10 +33,6 @@ import { useCompass } from './context.js';
 import { useTranslation } from './i18n/Provider.js';
 import { boardColumns, percent, progress, shortTitle, sprintDay, type Progress } from './sprint.js';
 
-/**
- * The colour of each state compass's pages write, and of each scenario state.
- * A state not here is drawn plain.
- */
 const STATE_TONES: Readonly<Record<string, string>> = {
     DISCOVERED: 'border-roadmap-line text-roadmap',
     BACKLOG: 'border-line text-ink-muted',
@@ -54,7 +50,6 @@ export function StateTag({ state }: { readonly state: string }): ReactNode {
     return (
         <span
             className={`inline-block shrink-0 rounded-full border px-2 text-micro font-semibold uppercase tracking-label ${STATE_TONES[state] ?? 'border-line text-ink-muted'}`}
-            data-state={state}
         >
             {state === '' ? '?' : state}
         </span>

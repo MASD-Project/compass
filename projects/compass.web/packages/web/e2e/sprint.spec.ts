@@ -20,13 +20,11 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-/** The environment shell_test.sh syncs from this repository's own documents. */
-const ENVIRONMENT = 'compass';
+const ENVIRONMENT = process.env['COMPASS_WEB_REPOSITORY'] ?? 'compass';
 const SPRINT_1 = '850C1BC8-FE02-4EE0-A5D6-6085DC34CE27';
 const STORY = 'D8019709-7EF9-43E0-AC64-85DB34A078BE';
 const TASK = '2733BFA3-FD64-49F9-838F-47F85A4125CA';
 
-/** Every request the page makes that is not a read. */
 function writes(page: Page): string[] {
     const out: string[] = [];
     page.on('request', (r) => {

@@ -169,9 +169,6 @@ git -C "$repo" init -q && git -C "$repo" add -A && git -C "$repo" commit -q -m f
     fail "git failed"
 git -C "$repo" worktree add -q "$root/shell-test-other" || fail "git worktree add failed"
 
-# A third worktree, named compass, holds this repository's own documents at
-# its HEAD, so the sprint test opens this repository's board. It syncs first,
-# so the fixture stays the environment synced last, the one / opens.
 git -C "$repo" worktree add -q "$root/compass" || fail "git worktree add of compass failed"
 rm -rf "$root/compass/doc"
 git -C "$workspace/../.." archive HEAD doc | tar -x -C "$root/compass" ||
@@ -200,4 +197,5 @@ for _ in $(seq 300); do
 done
 [ -n "$url" ] || { cat "$root/serve.log"; fail "compass serve did not start with compass.web"; }
 
-(cd "$workspace/packages/web" && COMPASS_WEB_URL="$url" "$playwright" test)
+(cd "$workspace/packages/web" &&
+    COMPASS_WEB_URL="$url" COMPASS_WEB_REPOSITORY=compass "$playwright" test)

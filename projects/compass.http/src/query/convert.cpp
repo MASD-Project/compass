@@ -45,8 +45,8 @@ messages::sprint_summary sprint(const db::types::sprint_summary& s) {
 }
 
 messages::work_item item(const db::types::work_item& w) {
-    return {w.org_id,     w.title,      w.state,      w.path,    w.branch,
-            w.pr,         w.blocked_on, w.start_date, w.end_date};
+    return {w.org_id, w.title, w.state, w.path, w.branch, w.pr, w.blocked_on, w.start_date,
+            w.end_date};
 }
 
 messages::story_state story_of(const db::types::story_state& s) {

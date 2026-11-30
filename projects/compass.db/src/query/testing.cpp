@@ -57,10 +57,6 @@ constexpr std::string_view sprint_columns =
     "coalesce(d.keywords->'start_date'->>0, ''), "
     "coalesce(d.keywords->'end_date'->>0, '')";
 
-/**
- * @brief The sprint of the @p row of @p r, whose columns are
- * sprint_columns.
- */
 types::sprint_summary sprint_of(const io::result& r, std::size_t row) {
     return {std::string(r.value(row, 0)), std::string(r.value(row, 1)),
         std::string(r.value(row, 2)), std::string(r.value(row, 3)),
@@ -72,10 +68,6 @@ struct environment_scope {
     std::string synced_at;
 };
 
-/**
- * @brief The id of the environment @p name and when it was last synced.
- * @throws unknown_environment when there is none.
- */
 environment_scope environment_of(io::connection& c,
     const std::string& name) {
     const auto e = c.exec(std::string(R"sql(
@@ -135,21 +127,20 @@ story AS (
 }
 
 /**
- * @brief The cell @p n, counting from 1, of the row of the table in the
- * org @p source whose first cell links to @p id, trimmed; empty when there
- * is no such row. Stories and tasks are listed in their parent's table as
- * | link | State | Start | End | ...
+ * @brief A work item's row in its parent's table reads
+ * | link | State | Start | End | ...; each date is the split_part of the
+ * row at '|' that holds it.
  */
-std::string row_cell(std::string_view source, std::string_view id, int n) {
+enum class row_date { start = 4, end = 5 };
+
+std::string row_cell(std::string_view source, std::string_view id,
+    row_date date) {
     return std::format(R"sql(coalesce(btrim(split_part((regexp_match({0},
         '^[ \t]*\|[ \t]*\[\[id:' || regexp_replace({1}, '(\W)', '\\\1', 'g')
-        || '\].*$', 'in'))[1], '|', {2})), ''))sql", source, id, n + 1);
+        || '\].*$', 'in'))[1], '|', {2})), ''))sql", source, id,
+        std::to_underlying(date));
 }
 
-/**
- * @brief The work_item columns of the document d placed at p, its dates
- * read from its row in the org @p parent_source.
- */
 std::string item_columns(std::string_view parent_source) {
     return std::format(R"sql(d.org_id, coalesce(d.title, '') AS title,
            coalesce(d.state, '') AS state, p.path,
@@ -157,17 +148,12 @@ std::string item_columns(std::string_view parent_source) {
            coalesce(d.keywords->'pr'->>0, '') AS pr,
            coalesce(d.keywords->'blocked_on'->>0, '') AS blocked_on,
            {0} AS start_date, {1} AS end_date)sql",
-        row_cell(parent_source, "d.org_id", 3),
-        row_cell(parent_source, "d.org_id", 4));
+        row_cell(parent_source, "d.org_id", row_date::start),
+        row_cell(parent_source, "d.org_id", row_date::end));
 }
 
 constexpr std::size_t item_width = 9;
 
-/**
- * @brief The stories of the environment $1 inside the view that
- * @p which selects, each with its row in the sprint $2's page, as a WITH
- * clause named story, then their tasks, as one named task.
- */
 std::string stories_and_tasks(const types::view_filter& v,
     std::string_view which) {
     const std::string sprint_source = R"sql((SELECT sd.source
@@ -195,10 +181,6 @@ task AS (
         item_columns("st.source"));
 }
 
-/**
- * @brief Each story of @p rows, which hold a story's work_item columns
- * and then a task's, with its tasks.
- */
 std::vector<types::story_state> read_stories(const io::result& rows) {
     const auto item = [&](std::size_t row, std::size_t at) {
         types::work_item w;
@@ -415,10 +397,6 @@ LIMIT 1
 
 namespace {
 
-/**
- * @brief The product backlog's buckets in the order a page shows them,
- * under the root compass.docs's backlog indexes write.
- */
 constexpr std::array<std::string_view, 4> backlog_buckets{
     "inbox", "next", "deferred", "discarded"};
 

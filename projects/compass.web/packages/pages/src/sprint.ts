@@ -20,11 +20,6 @@
 
 import type { StoryState, SprintSummary, WorkItem } from './client.js';
 
-/**
- * The board's columns, in ORE Studio's order of compass's states. A
- * DISCOVERED story sits in the BACKLOG column, as on ores.web; a story in a
- * state outside these gets a column of its own after them.
- */
 export const BOARD_COLUMNS = ['BACKLOG', 'STARTED', 'BLOCKED', 'DONE', 'ABANDONED'] as const;
 
 const COLUMN_OF: Readonly<Record<string, string>> = { DISCOVERED: 'BACKLOG' };

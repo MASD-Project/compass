@@ -459,10 +459,6 @@ TEST_CASE("sprint state lists each story's tasks and their states",
 
 namespace {
 
-/**
- * @brief Places each page of @p pages at the path paired with it in the
- * environment @p environment.
- */
 void place_at(io::connection& c, const std::string& environment,
     const std::vector<std::pair<std::string, types::corpus_document>>& pages) {
     std::vector<types::corpus_document> docs;
@@ -474,11 +470,6 @@ void place_at(io::connection& c, const std::string& environment,
     io::write_environment(c, worktree(environment), docs, placed);
 }
 
-/*
- * Sprint 3 runs 2026-11-01 to 2026-11-14 and lists STORY-3 in its
- * Stories table. STORY-3 lists TASK-3, by a lower-case :ID:, in its Tasks
- * table; TASK-4 has no row. TASK-3 names its branch and pull request.
- */
 std::vector<types::corpus_document> dated_corpus(documents& docs) {
     return {
         docs.add(":PROPERTIES:\n:ID: SPRINT-3\n:END:\n#+title: Sprint 3\n"
