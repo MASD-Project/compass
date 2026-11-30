@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/run-test-scenarios-in-the-browser
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -29,12 +29,12 @@ later exports the campaign to git with =compass test export=.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Show the sprint board, its stories and its tasks. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Building on Draw the sprint charts' branch: the scenario, attachment and clear routes, the Testing screen and the scenario page. |
+| Waiting on   | Nothing. |
+| Next         | Prove it in Chrome and in Playwright, then open the pull request. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -45,9 +45,63 @@ later exports the campaign to git with =compass test export=.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: the signed-off sprint and testing views prototype, its
+design note (=doc/prototypes/web/sprint-and-testing.org=: the Testing,
+Scenario, Report and Steps screens, the differences T1 to T3 and R1 to R8,
+and /Missing routes/), the campaign writes and testing queries models,
+=query::get_run= and =query::attach_screenshot= of compass.http, the
+activity schema, and compass.web's sprint screen, work item panel and
+document view.
+
+** The routes
+
+The design note's missing routes for these pages, each in an operation model
+and generated:
+
+| Route | Tool | Answers |
+|-------+------+---------|
+| =GET /v1/{environment}/scenarios/{id}= | =get_scenario= | A scenario as the environment holds it: its story, task and target, the steps of its current definition, its campaign and every run of it in the environment, newest first. It is how a page finds earlier runs and an unfinished one to resume. |
+| =attachments= on =GET .../runs/{run}= | =get_run= | Each screenshot attached to the run, with its step, caption, media type and address. |
+| =GET /v1/{environment}/attachments/{attached}= | =get_attachment= | An attached screenshot's bytes as base64, as =get_document_image= answers an image, inside the caller's view. |
+| =DELETE /v1/{environment}/runs/{run}/steps/{step_ord}= | =clear_step_result= | Clears a step's mark on an unfinished run, the runner's Clear; recorded in =activity.action= as =clear_step_result=, which migration 5 adds to the operations the table allows. |
+
+A scenario's target and its step count are on the scenario's read, not on
+=scenario_status=: the signed-off queue shows neither (T3), and the scenario
+page shows both.
+
+** The pages
+
+- *Testing*, =/{environment}/testing[?sprint=]=: what needs testing in a
+  sprint, with the sprint picker, the four tiles and a table of scenarios per
+  story, as the prototype draws it. The sprint screen's headline, tiles and
+  the work item panel's scenario table are reused, not drawn again.
+- *A scenario*, =/{environment}/scenarios/{id}?tab=&run==: Steps, Report,
+  Story and Task. Story and Task are the document view with task 12's work
+  item panel. Steps is the runner: it starts a run, walks the steps with
+  Pass, Fail, Blocked, Skip and Clear (Pass and Skip move on), sends each
+  mark and note as it is made, attaches pasted or dropped screenshots to the
+  step, and finishes the run. A finished run opens read-only, with Retest.
+  Report shows a run step by step with its screenshots, and the campaign's
+  notes, with every earlier run to pick from.
+- *Writes.* The client gains =POST=, =PUT=, =DELETE= with a JSON body;
+  compass.http's =admit= takes them as the same-origin requests they are,
+  and local mode writes as the git user.
+- *Unsaved marks.* A mark or a note is unsaved from the moment it is made
+  until compass.http has acknowledged it, and a note typed on a step with
+  no mark cannot be sent (a step's note travels with its mark). While any is
+  unsaved, leaving the page asks first.
+
+** Steps
+
+1. Record this plan and the task's STARTED state.
+2. =compass.db=: migration 5, the operation's value in the action model.
+3. =compass.http=: the models, regenerated; the queries and their tests.
+4. =compass.web=: the client's reads and writes, the Testing screen, the
+   scenario page, the runner and the report, unit tests and the Playwright
+   test that runs a scenario with a screenshot and exports it.
+5. A test scenario of this task that a tester runs in compass.web.
+6. Prove it: build at =-j2=, the touched suites, =ctest -L '^compass\.web$'=,
+   and the pages in Chrome on compass serve over a throwaway database.
 
 * Measurements
 
