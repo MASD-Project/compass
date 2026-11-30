@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/retire-the-html-document-route
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/244
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -181,7 +181,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/244][#244]] | [http] Retire the HTML document route |
 
 * Review
 
