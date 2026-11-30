@@ -639,12 +639,16 @@ TEST_CASE("a meta page and an index page rank below a recipe",
         {"doc/recipes/lanterns/lanterns.org", page("INDEX", "knowledge")},
         {"doc/recipes/lanterns/how_do_i_light_one.org",
             page("RECIPE", "recipe")},
+        {"doc/recipes/index.org", page("INDEX-ORG", "knowledge")},
+        {"doc/recipes/old_lanterns/lanterns.org", page("NOT-INDEX", "recipe")},
     });
     const auto r = query::search(c, everything, request("light lantern"));
-    REQUIRE(r.hits.size() == 3);
-    CHECK(r.hits[0].org_id == "RECIPE");
-    CHECK(r.hits[1].rank == Catch::Approx(r.hits[0].rank * 0.5));
-    CHECK(r.hits[2].rank == Catch::Approx(r.hits[0].rank * 0.5));
+    REQUIRE(r.hits.size() == 5);
+    CHECK(sorted({r.hits[0].org_id, r.hits[1].org_id}) ==
+        std::vector<std::string>{"NOT-INDEX", "RECIPE"});
+    CHECK(r.hits[1].rank == Catch::Approx(r.hits[0].rank));
+    for (std::size_t i = 2; i < r.hits.size(); ++i)
+        CHECK(r.hits[i].rank == Catch::Approx(r.hits[0].rank * 0.5));
 }
 
 TEST_CASE("an empty table and a See also list rank below the content",

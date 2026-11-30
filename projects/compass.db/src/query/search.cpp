@@ -131,8 +131,8 @@ types::search_response search(io::connection& c, const types::view_filter& v,
         "       * CASE WHEN history THEN " +
         s.bind(std::to_string(how.work_history_weight)) + "::float8 * " +
         weight_of(s, "state", how.state_weights) + "\n"
-        "              WHEN path ~ '(^|/)([^/]+)/\\2\\.org$' "
-        "OR path ~ '(^|/)index\\.org$' THEN " +
+        "              WHEN split_part(path, '/', -1) IN "
+        "(split_part(path, '/', -2) || '.org', 'index.org') THEN " +
         s.bind(std::to_string(how.index_weight)) + "::float8\n"
         "              ELSE " + weight_of(s, "type", how.type_weights) +
         " END\n"
