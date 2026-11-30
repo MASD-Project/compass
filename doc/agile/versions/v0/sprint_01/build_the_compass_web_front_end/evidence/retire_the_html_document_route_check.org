@@ -134,6 +134,30 @@ ok   at 375px wide the document is 375px wide, with no sideways scroll
 ok   no request left the page's origin
 #+end_example
 
+** The proof of Use compass on compass
+
+=prove_compass_on_compass.py --live proof= at =bfeb2af1=: a scratch clone of
+the worktree synced into =compass_proof= on a throwaway cluster, every part
+(reads, MCP, latency, sync, writes) run against its own =compass serve=.
+R17 reads a link's target and W11 a screenshot's image address from the org
+answer; R01, M01 and C01 count from the script's tool lists.
+
+#+begin_example
+PASS S01 PASS R00 PASS R01 PASS R02 PASS R03 PASS R04 PASS R05 PASS R06 
+PASS R07 PASS R08 PASS R09 PASS R10 PASS R11 PASS R12 PASS R13 PASS R14 
+PASS R15 PASS R16 PASS R17 PASS R18 PASS R19 PASS R20 PASS M01 PASS M02 
+PASS M03 PASS M04 PASS P01 PASS P02 PASS P03 PASS S02 PASS S03 PASS S04 
+PASS S05 PASS S06 PASS S07 PASS S08 PASS S09 PASS S10 PASS S11 PASS S12 
+PASS S13 PASS W01 PASS W02 PASS W03 PASS W04 PASS W05 PASS W06 PASS W07 
+PASS W08 PASS W09 PASS W10 PASS W11 PASS C01
+R01  28 routes: 13 reads, 7 writes, 3 for /mcp, 5 with no tool
+R17  doc/agile/agile.org links meta 4D3C2B1A-...: a target for team, none for knowledge
+M01  20 tools, one per route; the 7 writes are not read-only
+W11  the synced campaign page names its screenshot file:test_campaign_1/<sha>.png,
+     read at /v1/proofrepo/documents/<id>/images/5
+# 53 of 53 checks pass
+#+end_example
+
 * Conclusions
 
 - Every document of the repository reads as its org source, byte for byte,
@@ -143,3 +167,5 @@ ok   no request left the page's origin
   describes the parameter any more.
 - compass.web's document view passes the same 11 checks it passed on Read a
   document in the browser, now on a service that makes no HTML.
+- The proof of Use compass on compass passes all 53 checks on the org
+  answer, reading links and images where it once read HTML.
