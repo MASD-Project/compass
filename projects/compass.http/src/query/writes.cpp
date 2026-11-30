@@ -355,7 +355,7 @@ messages::attach_response attach_screenshot(io::connection& c, const db::types::
     io::transaction tx(c);
     const auto s = scope_of(c, v, r.environment);
     if (r.run) {
-        const auto run = lock_run(c, s, *r.run);
+        const auto run = lock_unfinished_run(c, s, *r.run);
         if (r.step_ord)
             require_step(c, run.scenario_hash, *r.step_ord);
     } else {

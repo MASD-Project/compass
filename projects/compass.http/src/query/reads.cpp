@@ -566,8 +566,9 @@ LEFT JOIN activity.note n ON n.id = at.note
 JOIN activity.campaign ca ON ca.id = coalesce(ru.campaign, n.campaign)
 WHERE at.id = $1::bigint AND ca.environment = $2
   AND CASE WHEN ru.id IS NOT NULL THEN )sql" + sees_document(v, "$3", "ru.scenario_id") +
-        "\n      ELSE " + sees_document(v, "$3", "coalesce(n.scenario_id, ca.story_id)") +
-        " END", {std::to_string(r.attached), r.environment, e.id});
+        "\n      ELSE " + sees_document(v, "$3", "ca.story_id") +
+        " AND (n.scenario_id IS NULL OR " + sees_document(v, "$3", "n.scenario_id") +
+        ") END", {std::to_string(r.attached), r.environment, e.id});
     if (found.rows() == 0)
         return std::nullopt;
     messages::get_attachment_response out;
@@ -622,11 +623,16 @@ FROM activity.campaign ca WHERE ca.environment = $1 AND ca.story_id = $2
     }
 
     const auto runs = c.exec("SELECT r.id, r.tester, " + utc("r.started_at") + ", " +
-        utc("r.finished_at") + ", r.outcome, encode(r.definition, 'hex') = $3\n"
-        "FROM activity.run r JOIN activity.campaign ca ON ca.id = r.campaign\n"
-        "WHERE ca.environment = $1 AND r.scenario_id = $2\n"
-        "ORDER BY r.started_at DESC, r.id DESC", {r.environment, out.org_id, definition});
-    const messages::scenario_run* latest = nullptr;
+        utc("r.finished_at") + R"sql(, r.outcome, encode(r.definition, 'hex') = $3,
+       r.id = (SELECT l.id FROM activity.run l
+               JOIN activity.campaign lc ON lc.id = l.campaign
+               WHERE lc.environment = $1 AND l.scenario_id = $2 AND l.outcome IS NOT NULL
+               ORDER BY l.finished_at DESC, l.id DESC LIMIT 1)
+FROM activity.run r JOIN activity.campaign ca ON ca.id = r.campaign
+WHERE ca.environment = $1 AND r.scenario_id = $2
+ORDER BY r.started_at DESC, r.id DESC
+)sql", {r.environment, out.org_id, definition});
+    std::optional<std::size_t> latest;
     for (std::size_t row = 0; row < runs.rows(); ++row) {
         messages::scenario_run run;
         run.id = to_number<std::int64_t>(runs.value(row, 0));
@@ -639,21 +645,18 @@ FROM activity.campaign ca WHERE ca.environment = $1 AND ca.story_id = $2
             run.finished = std::move(f);
         }
         run.current_definition = runs.value(row, 5) == "t";
+        if (runs.value(row, 6) == "t")
+            latest = out.runs.size();
         out.runs.push_back(std::move(run));
     }
-    for (const auto& run : out.runs) {
-        if (run.finished &&
-            (latest == nullptr ||
-             std::pair(run.finished->at, run.id) > std::pair(latest->finished->at, latest->id)))
-            latest = &run;
-    }
     using enum messages::scenario_state;
-    if (latest == nullptr)
+    if (!latest)
         out.state = untested;
-    else if (latest->finished->outcome != messages::run_outcome::passed)
+    else if (const auto& run = out.runs[*latest];
+             run.finished->outcome != messages::run_outcome::passed)
         out.state = failed;
     else
-        out.state = latest->current_definition ? passed : changed;
+        out.state = run.current_definition ? passed : changed;
     return out;
 }
 
