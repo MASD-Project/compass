@@ -31,9 +31,9 @@ later exports the campaign to git with =compass test export=.
 |--------------+----------------------------------------|
 | State        | STARTED |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Building on Draw the sprint charts' branch: the scenario, attachment and clear routes, the Testing screen and the scenario page. |
-| Waiting on   | Nothing. |
-| Next         | Prove it in Chrome and in Playwright, then open the pull request. |
+| Now          | Built and proved on Draw the sprint charts' branch: the scenario, attachment and clear routes, the Testing screen and the scenario page. |
+| Waiting on   | The product owner's sign-off. |
+| Next         | Sign-off; then the root merges it after Draw the sprint charts. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -115,9 +115,76 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| compass.db's, compass.http's and compass.web's ctest entries | 412 of 412 pass (131, 277 and 4); the shell entry runs 19 Playwright tests, 1 of them this task's | =ctest -L '^compass\.db$'=, =ctest -L '^compass\.http$'= and, with =COMPASS_WEB_CHROME=/opt/google/chrome/chrome=, =ctest -L '^compass\.web$'= in the build tree | =e80e564b= |
+| compass.http's tests of this task's routes | 3 test cases, among the =[writes]= tag's, passing: a step cleared and refused once finished, a run's screenshots and their bytes inside the view, a scenario's runs and state | =publish/bin/compass.http.tests "[writes]"= | =e80e564b= |
+| compass.web's unit tests | 90 in =@compass/pages= and 6 in =@compass/web=, passing; =testing.test.tsx= holds 15 | =npm test= in =projects/compass.web= | =e80e564b= |
+| The service models against compass.db's structs | every message matched or pinned new | =python3 -I .../own_the_masd_meta_model/evidence/service_model_struct_check.py .= | =e80e564b= |
+| =compass generate= on this checkout | nothing to write but the untracked document index | =compass diff -C .= | =e80e564b= |
+| The pages in Chrome on compass serve at 8485 over a throwaway database | 17 checks pass: a run recorded with a pasted and a dropped screenshot, the leave guard, a cleared step, finished and reopened read-only, its screenshot's bytes read back, only the run routes sent, the story and task tabs, 375 px with no sideways scroll | [[file:evidence/run_test_scenarios_browser_check.org][run_test_scenarios_browser_check.org]] | =e80e564b= |
+| A run exported to git | =test_campaign_1.org= in the story's directory with the run's steps, note and screenshot, on the throwaway database; not committed | the Playwright test with =COMPASS_WEB_COMPASS= and =COMPASS_WEB_CHECKOUT= set, then =compass test export= | =c778a911= |
 
 * Notes
+
+** How to run it
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8485
+#+end_src
+
+Open =http://127.0.0.1:8485/<environment>/testing=. The runner writes: point
+it at a database whose runs may change. =compass test export --environment
+<environment>= then writes each campaign into its story's directory.
+
+** Decisions taken while building
+
+- *A scenario's own read, not more fields on the queue.* =get_scenario=
+  answers a scenario with its story, task, target, step count, state and
+  every run of it in the environment. The Goal's /earlier runs/ and a run to
+  resume both need the runs, which =scenario_status= does not carry; the
+  target and the step count the design note asked of =scenario_status= sit
+  here, because the signed-off queue shows neither (T3).
+- *An attachment is read by its place.* =GET .../attachments/{attached}=
+  takes the id =attach_screenshot= answers. The place names the run or the
+  note, so the route checks the environment and the view; the blob ID could
+  be attached in several places. The bytes travel as base64 in JSON, as
+  =get_document_image='s do.
+- *Clear is a route of its own*, =DELETE .../runs/{run}/steps/{step_ord}=,
+  recorded as =clear_step_result= in =activity.action=, so the action log
+  names every write by its tool. Allowing that value is migration 5. A clear
+  of a step with no outcome records nothing.
+- *A step's note travels with its mark.* =record_step_result= takes both,
+  so a note typed on a step with no outcome cannot be sent yet; the runner
+  says so under the note, and it is sent with the step's mark.
+- *Unsaved marks.* Each mark and note is sent as it is made (R3), so what is
+  unsaved is what compass.http has not acknowledged: a write in flight or
+  refused, a screenshot uploading, or a note on an unmarked step. Leaving
+  while any is unsaved asks first: a link inside compass.web through the
+  router's blocker, a reload or a closed tab through the browser's
+  =beforeunload=. Writes go one after another, so a later mark never lands
+  before an earlier one.
+- *The scenario has its own address*, =/{environment}/scenarios/{id}?tab=&run==,
+  on the Testing screen. Its Story and Task tabs are the document view with
+  the work item panel of [[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]], not a
+  second drawing; the work item panel's scenario table, reused by the
+  Testing screen, now opens a scenario's page rather than its document.
+- *Notes for developers* are the campaign's =add_note=, offered under each
+  step with the project's note kinds, which =list_notes= now answers.
+- *A test scenario of this task*, [[id:93E7F7AC-FAD4-43E2-9974-01E55A26C471][Run a scenario in the browser]], is the
+  scenario the Playwright test runs, on the shell test's copy of this
+  repository, before it exports the campaign with =compass test export=.
+
+** Open questions for the product owner
+
+- *Migration 5.* On merge, the dev install and the shared database move to
+  migration 5, as they moved to 4 for search; the release install already
+  refuses migration 4.
+- *Every sprint's scenarios.* The design note lists =sprint=all= on
+  =GET .../testing= as missing; the signed-off Testing screen is one sprint
+  with a picker (T1), so it is not built.
+- *Steps with no run named* shows the scenario's unfinished runs to resume
+  and a button to start one, rather than opening the latest unfinished run
+  on its own, so a tester never adds marks to another tester's run unawares.
 
 * Test Scenarios
 
@@ -128,7 +195,7 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+| [[id:93E7F7AC-FAD4-43E2-9974-01E55A26C471][Run a scenario in the browser]] | PENDING | A tester runs it in compass.web; the Playwright test runs it on its own copy of the repository and exports it. |
 
 * PRs
 
