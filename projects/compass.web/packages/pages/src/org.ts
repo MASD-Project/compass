@@ -40,7 +40,7 @@ export interface RenderedOrg {
 
 export interface OrgHeading {
     readonly anchor: string;
-    /** 1 for a top-level heading. */
+    /** 1 for a top-level heading, and no deeper than the page draws one. */
     readonly level: number;
     readonly text: string;
 }
@@ -59,6 +59,7 @@ export const ORG_CLASSES = {
     missingImage: 'org-missing-image',
     rawHtml: 'org-raw-html',
     headingAnchor: 'org-heading-anchor',
+    imageLink: 'org-image-link',
 } as const;
 
 /**
@@ -100,6 +101,29 @@ export function stripHeader(source: string): string {
     }
     const head = lines.slice(0, at).filter((line) => !HEADER_KEYWORD.test(line));
     return [...head, ...lines.slice(at)].join('\n');
+}
+
+const TODO_SETTING = /^[ \t]*#\+(?:todo|seq_todo|typ_todo):(.*)$/gim;
+
+/**
+ * The TODO keywords @p source declares in its #+todo: lines, without their
+ * fast-access keys, or org's own TODO and DONE when it declares none.
+ * uniorg-parse joins them into one regular expression, so each is escaped.
+ */
+function todoKeywords(source: string): string[] {
+    const words = [...source.matchAll(TODO_SETTING)]
+        .flatMap((m) => (m[1] ?? '').split(/\s+/))
+        .filter((w) => w !== '' && w !== '|')
+        .map((w) => w.replace(/\(.*\)$/, ''));
+    return (words.length === 0 ? ['TODO', 'DONE'] : words).map((w) =>
+        w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    );
+}
+
+/** The name a described image link downloads under: its file's, without a search option. */
+export function downloadName(written: string): string {
+    const path = written.replace(/^[a-z]+:/i, '').replace(/::.*$/, '');
+    return path.slice(path.lastIndexOf('/') + 1);
 }
 
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
@@ -157,6 +181,7 @@ function isRaw(node: unknown): node is { readonly type: 'raw'; readonly value: s
 }
 
 const HEADING = /^h([1-9][0-9]*)$/;
+const DEEPEST_DRAWN = 6;
 const BLOCK_PARENTS = new Set(['section', 'div', 'blockquote', 'li']);
 
 interface WrittenHeading {
@@ -176,6 +201,7 @@ interface Resolver {
     readonly headings: readonly WrittenHeading[];
     readonly anchorByTitle: ReadonlyMap<string, string>;
     readonly anchorByCustomId: ReadonlyMap<string, string>;
+    readonly ids: ReadonlySet<string>;
 }
 
 function linkTo(target: LinkTarget, r: Resolver): string {
@@ -191,7 +217,10 @@ function unresolved(children: ElementContent[], title: string): Element {
 function inPageLink(a: Element, href: string, r: Resolver): Element {
     const name = href.slice(1);
     const anchor = r.anchorByCustomId.get(name);
-    const to = anchor === undefined ? `${CLOBBER_PREFIX}${name}` : anchor;
+    if (anchor === undefined && !r.ids.has(name)) {
+        return unresolved(a.children, r.labels.unresolved(href));
+    }
+    const to = anchor ?? `${CLOBBER_PREFIX}${name}`;
     return { ...a, properties: { ...a.properties, href: `#${encodeURIComponent(to)}` } };
 }
 
@@ -274,7 +303,7 @@ function resolve(parent: Root | Element, r: Resolver): void {
         const drawn = HEADING.exec(next.tagName)?.[1];
         if (drawn !== undefined) {
             const level = writtenHeading(next, r)?.level ?? Number(drawn);
-            next = { ...next, tagName: `h${Math.min(level + 1, 6)}` };
+            next = { ...next, tagName: `h${Math.min(level + 1, DEEPEST_DRAWN)}` };
         } else if (next.tagName === 'a') {
             next = resolveLink(next, r);
         } else if (next.tagName === 'img') {
@@ -312,7 +341,11 @@ function placeAnchors(
         delete heading.properties['dataHeading'];
         if (written?.anchor === undefined) continue;
         const anchor = written.anchor;
-        out.push({ anchor, level: written.level, text: written.outlineText });
+        out.push({
+            anchor,
+            level: Math.min(written.level, DEEPEST_DRAWN - 1),
+            text: written.outlineText,
+        });
         heading.properties['id'] = anchor;
         heading.children.push(
             element(
@@ -336,6 +369,7 @@ interface OrgNode {
     readonly rawValue?: string;
     readonly value?: string;
     readonly rawLink?: string;
+    readonly utf8?: string;
     readonly key?: string;
     data?: { hProperties?: Record<string, string> };
 }
@@ -344,6 +378,8 @@ function orgText(node: OrgNode): string {
     if (node.children !== undefined && node.children.length > 0) {
         return node.children.map(orgText).join('');
     }
+    if (node.type === 'entity') return node.utf8 ?? '';
+    if (node.type === 'timestamp') return node.rawValue ?? '';
     return node.value ?? node.rawLink ?? '';
 }
 
@@ -387,7 +423,12 @@ export function renderOrg(
     href: (target: LinkTarget) => string,
     labels: RenderLabels,
 ): RenderedOrg {
-    const processor = unified().use(uniorgParse, { useSubSuperscripts: false }).use(uniorg2rehype);
+    const processor = unified()
+        .use(uniorgParse, {
+            useSubSuperscripts: false,
+            todoKeywords: todoKeywords(response.body),
+        })
+        .use(uniorg2rehype);
     const org = processor.parse(stripHeader(response.body));
     const headings = tagHeadings(org as OrgNode, response.anchors);
     const tree = processor.runSync(org) as Root;
@@ -402,6 +443,11 @@ export function renderOrg(
             anchorByCustomId.set(h.customId, h.anchor);
         }
     }
+    const ids = new Set(
+        elements(tree, (e) => typeof e.properties['id'] === 'string').map((e) =>
+            String(e.properties['id']),
+        ),
+    );
     resolve(tree, {
         self: response.document.org_id,
         links: new Map(response.links.map((l) => [l.written, l.target])),
@@ -411,6 +457,7 @@ export function renderOrg(
         headings,
         anchorByTitle,
         anchorByCustomId,
+        ids,
     });
     const clean = unified().use(rehypeSanitize, SCHEMA).runSync(tree) as Root;
     return { tree: clean, headings: placeAnchors(clean, headings, labels.headingLink) };

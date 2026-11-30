@@ -156,11 +156,15 @@
     border-radius: var(--radius-chip);
   }
 
-  .compass-org a[href] {
+  .compass-org :is(a[href], .org-image-link) {
     color: var(--color-accent);
   }
 
-  .compass-org a[href]:hover {
+  .compass-org .org-image-link {
+    cursor: pointer;
+  }
+
+  .compass-org :is(a[href], .org-image-link):hover {
     text-decoration: underline;
   }
 

@@ -184,9 +184,10 @@ The page's =#+blocked_on=; empty when it has none.
 :cpp_type: std::string
 :END:
 
-The Start cell of the item's row in its parent's table: a task's
-in its story's =* Tasks=, a story's in its sprint's =* Stories=. Empty
-when the row has none.
+The Start cell of the item's first row in its parent's table: a task's
+in its story's =* Tasks=, a story's in its sprint's =* Stories=, read up
+to the next heading. Empty when the row has none or the cell is not a day
+on the calendar.
 
 *** end_date
 :PROPERTIES:
@@ -508,13 +509,15 @@ disagree, so a chart that reads one leaves it out of the other's count.
 :PROPERTIES:
 :cpp_type: disagreement_kind
 :default:  disagreement_kind::row_without_document
-:values:   row_without_document document_without_row done_without_end_date row_state_differs
+:values:   row_without_document document_without_row done_without_end_date done_before_start row_state_differs
 :END:
 
-=row_without_document= when a row names no task page of the story,
+=row_without_document= when a row names no task page of the sprint,
 =document_without_row= when a task page has no row, =done_without_end_date=
-when a =DONE= row has no End date, so the burn-up cannot place it, and
-=row_state_differs= when the row's State is not the page's.
+when a =DONE= row has no End date, so the burn-up cannot place it,
+=done_before_start= when a =DONE= row's End date is before the sprint's
+start, so the burn-up leaves it out, and =row_state_differs= when the row's
+State is not the page's.
 
 *** story_id
 :PROPERTIES:
@@ -584,7 +587,8 @@ Every sprint of the environment, the oldest created first.
 
 The running total of tasks finished, one point for each day a task was
 finished, read from the End dates of the =DONE= rows of the sprint's story
-tables, on or after the sprint's start.
+tables, on or after the sprint's start. A task with rows in two stories
+counts once, on its earliest End date.
 
 *** scope
 :PROPERTIES:
@@ -601,7 +605,16 @@ against.
 :END:
 
 Each day from the sprint's start to its end, or to today while it has no
-end; empty when the sprint has no start date.
+end, at most 366 days; empty when the sprint has no start date.
+
+*** per_day_truncated
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+Whether the sprint runs on past the 366 days =per_day= holds, as a start
+date typed centuries early does.
 
 *** by_state
 :PROPERTIES:

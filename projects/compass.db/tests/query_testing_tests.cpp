@@ -19,6 +19,7 @@
  */
 #include "compass.db/query/testing.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <deque>
 #include <format>
@@ -850,6 +851,7 @@ TEST_CASE("the charts read the End dates of the story tables' DONE rows, "
         "document_without_row T7 Task: Seven /WAITING",
         "done_without_end_date T4 Task: Four DONE/DONE",
         "done_without_end_date T8 Task: Eight DONE/DONE",
+        "done_before_start T3 Task: Three DONE/DONE",
         "row_state_differs T5 Task: Five STARTED/BLOCKED"});
     CHECK(r.disagreements.front().story_id == "STORY-A");
     CHECK(r.disagreements.front().story == "Story: STORY-A");
@@ -882,6 +884,9 @@ TEST_CASE("a day after today is future, and a sprint with no end date runs "
     REQUIRE(to_today.per_day.size() == 2);
     CHECK(to_today.per_day[1].date == to_today.today);
 
+    CHECK_FALSE(ends.per_day_truncated);
+    CHECK_FALSE(to_today.per_day_truncated);
+
     auto none = present();
     none.sprint = "NONE";
     CHECK(query::sprint_charts(c, everything, none).per_day.empty());
@@ -891,11 +896,149 @@ TEST_CASE("a day after today is future, and a sprint with no end date runs "
         query::unknown_sprint);
 }
 
+TEST_CASE("the days stop 366 days after a start typed centuries early, "
+    "and the answer says they stop", "[query][testing][charts]") {
+    auto c = fresh();
+    documents docs;
+    place(c, "main", {
+        docs.add(dated_sprint("TYPO", "Typo", "STARTED", "2026-11-01",
+            "1026-11-01", "")),
+        docs.add(story_with_tasks("STORY-T", "TYPO", "STARTED",
+            "| [[id:T1][One]] | DONE | 2026-11-02 | 2026-11-02 | |\n")),
+        docs.add(work_page("T1", "task", "Task: One", "STORY-T", "DONE")),
+    });
+    const auto r = query::sprint_charts(c, everything, present());
+    REQUIRE(r.per_day.size() == 366);
+    CHECK(r.per_day.front().date == "1026-11-01");
+    CHECK(r.per_day.back().date == "1027-11-01");
+    CHECK(r.per_day.back().day == 366);
+    CHECK(r.per_day_truncated);
+    REQUIRE(r.burnup.size() == 1);
+    CHECK(r.burnup[0].date == "2026-11-02");
+}
+
+TEST_CASE("each table of a story's Tasks section drops its own header, a "
+    "table under a sub-heading is not the section's, and a task with rows "
+    "in two stories is counted once", "[query][testing][charts]") {
+    auto c = fresh();
+    documents docs;
+    const std::string story_page = ":PROPERTIES:\n:ID: STORY-A\n:END:\n"
+        "#+title: Story: STORY-A\n#+type: story\n\nThis page documents a "
+        "story in [[id:NOW][its sprint]].\n\n* Tasks\n\n"
+        "| Task | State | Start | End | Description |\n"
+        "|------+-------+-------+-----+-------------|\n"
+        "| [[id:T1][One]] | DONE | 2026-11-01 | 2026-11-02 | |\n"
+        "| [[id:T1][One again]] | DONE | 2026-11-01 | 2026-11-01 | |\n\n"
+        "| Task | State | Start | End | Description |\n"
+        "|------+-------+-------+-----+-------------|\n\n"
+        "Later work:\n\n"
+        "| Task | STATE | Start | End | Description |\n"
+        "|------+-------+-------+-----+-------------|\n"
+        "| [[id:T2][Two]] | DONE | 2026-11-01 | 2026-11-03 | |\n"
+        "|------+-------+-------+-----+-------------|\n"
+        "| [[id:T3][Three]] | DONE | 2026-11-01 | 2026-11-03 | |\n\n"
+        "** Follow-ups\n\n"
+        "| [[id:T4][Four]] | DONE | 2026-11-01 | 2026-11-04 | |\n";
+    place(c, "main", {
+        docs.add(dated_sprint("NOW", "Sprint 2", "STARTED", "2026-11-01",
+            "2026-11-01", "2026-11-05")),
+        docs.add(story_page),
+        docs.add(story_with_tasks("STORY-B", "NOW", "STARTED",
+            "| [[id:T2][Two]] | DONE | 2026-11-01 | 2026-11-04 | |\n")),
+        docs.add(work_page("T1", "task", "Task: One", "STORY-A", "DONE")),
+        docs.add(work_page("T2", "task", "Task: Two", "STORY-A", "DONE")),
+        docs.add(work_page("T3", "task", "Task: Three", "STORY-A", "DONE")),
+        docs.add(work_page("T4", "task", "Task: Four", "STORY-A", "DONE")),
+    });
+    const auto r = query::sprint_charts(c, everything, present());
+    std::vector<std::string> named;
+    for (const auto& d : r.disagreements)
+        named.push_back(std::string(types::to_string(d.kind)) + " " +
+            d.task_id + " " + d.row_state + "/" + d.document_state);
+    CHECK(named == std::vector<std::string>{
+        "document_without_row T4 /DONE"});
+
+    REQUIRE(r.burnup.size() == 2);
+    CHECK(r.burnup[0].date == "2026-11-02");
+    CHECK(r.burnup[0].done == 1);
+    CHECK(r.burnup[1].date == "2026-11-03");
+    CHECK(r.burnup[1].done == 3);
+
+    const auto board = query::sprint_state(c, everything, present());
+    const auto story = std::ranges::find_if(board.stories,
+        [](const auto& s) { return s.story.org_id == "STORY-A"; });
+    REQUIRE(story != board.stories.end());
+    const auto four = std::ranges::find_if(story->tasks,
+        [](const auto& t) { return t.org_id == "T4"; });
+    REQUIRE(four != story->tasks.end());
+    CHECK(four->end_date.empty());
+    const auto one = std::ranges::find_if(story->tasks,
+        [](const auto& t) { return t.org_id == "T1"; });
+    REQUIRE(one != story->tasks.end());
+    CHECK(one->end_date == "2026-11-02");
+}
+
+TEST_CASE("the board and the charts read a Tasks heading with a TODO "
+    "keyword, tags or another case, and CRLF line ends, and take only "
+    "calendar days as dates", "[query][testing][charts]") {
+    auto c = fresh();
+    documents docs;
+    const auto story = [](std::string_view id, std::string_view heading,
+                           std::string_view task, std::string_view end,
+                           bool crlf) {
+        std::string out = ":PROPERTIES:\n:ID: " + std::string(id) +
+            "\n:END:\n#+title: Story: " + std::string(id) +
+            "\n#+type: story\n\nThis page documents a story in "
+            "[[id:NOW][its sprint]].\n\n" + std::string(heading) + "\n\n"
+            "| Task | State | Start | End | Description |\n"
+            "|------+-------+-------+-----+-------------|\n"
+            "| [[id:" + std::string(task) + "][" + std::string(task) +
+            "]] | DONE | 2026-11-01 | " + std::string(end) + " | |\n";
+        if (!crlf)
+            return out;
+        std::string crlf_out;
+        for (const char ch : out)
+            crlf_out += ch == '\n' ? std::string("\r\n") : std::string(1, ch);
+        return crlf_out;
+    };
+    place(c, "main", {
+        docs.add(dated_sprint("NOW", "Sprint 2", "STARTED", "2026-11-01",
+            "2026-11-01", "2026-11-05")),
+        docs.add(story("S-TAG", "* Tasks :work:", "T1", "2026-11-02", false)),
+        docs.add(story("S-TODO", "* TODO Tasks", "T2", "2026-11-02", false)),
+        docs.add(story("S-CASE", "* tasks", "T3", "2026-11-02", false)),
+        docs.add(story("S-CRLF", "* Tasks", "T4", "2026-11-02", true)),
+        docs.add(story("S-BAD", "* Tasks", "T5", "2026-02-30", false)),
+        docs.add(work_page("T1", "task", "Task: T1", "S-TAG", "DONE")),
+        docs.add(work_page("T2", "task", "Task: T2", "S-TODO", "DONE")),
+        docs.add(work_page("T3", "task", "Task: T3", "S-CASE", "DONE")),
+        docs.add(work_page("T4", "task", "Task: T4", "S-CRLF", "DONE")),
+        docs.add(work_page("T5", "task", "Task: T5", "S-BAD", "DONE")),
+    });
+    const auto board = query::sprint_state(c, everything, present());
+    std::vector<std::string> ends;
+    for (const auto& st : board.stories)
+        for (const auto& t : st.tasks)
+            ends.push_back(t.org_id + " " + t.end_date);
+    std::ranges::sort(ends);
+    CHECK(ends == std::vector<std::string>{"T1 2026-11-02", "T2 2026-11-02",
+        "T3 2026-11-02", "T4 2026-11-02", "T5 "});
+
+    const auto r = query::sprint_charts(c, everything, present());
+    REQUIRE(r.burnup.size() == 1);
+    CHECK(r.burnup[0].done == 4);
+    REQUIRE(r.disagreements.size() == 1);
+    CHECK(r.disagreements[0].kind ==
+        types::disagreement_kind::done_without_end_date);
+    CHECK(r.disagreements[0].task_id == "T5");
+}
+
 TEST_CASE("each disagreement has its name", "[query][testing][charts]") {
     using enum types::disagreement_kind;
     CHECK(types::to_string(row_without_document) == "row_without_document");
     CHECK(types::to_string(document_without_row) == "document_without_row");
     CHECK(types::to_string(done_without_end_date) ==
         "done_without_end_date");
+    CHECK(types::to_string(done_before_start) == "done_before_start");
     CHECK(types::to_string(row_state_differs) == "row_state_differs");
 }

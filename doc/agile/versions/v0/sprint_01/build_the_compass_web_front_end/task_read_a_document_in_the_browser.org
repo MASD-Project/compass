@@ -33,7 +33,7 @@ view, and compass.web renders it in TypeScript with uniorg.
 |--------------+----------------------------------------|
 | State        | STARTED |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Review of #243 answered: 12 findings fixed, each with a test. |
+| Now          | Second review of #243 answered: 7 findings fixed, each with a test; 1 recorded. |
 | Waiting on   | The product owner's sign-off. |
 | Next         | Sign-off, then Retire the HTML document route. |
 | Last touched | 2026-11-30                               |
@@ -111,9 +111,9 @@ task and name that file in the Command column.
 | Checks in Chrome | 11 of 11 pass | =read_a_document_browser_check.mjs=; [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]] | =42744320= |
 | Requests to a host other than the page's | 0 | the same | =42744320= |
 | compass.http's ctest entries | 232 of 232 pass | =ctest -L '^compass\.http$'= in the build tree | =42744320= |
-| compass.http's read tests | 11 test cases, 247 assertions; each new image test fails with its rule removed (type from the link's name, the =.git= check, the limit doubled or made strict, the =:ID:= unencoded) | =publish/bin/compass.http.tests "[query]"= | =42744320= |
-| compass.web's unit tests | 60 in =@compass/pages= and 4 in =@compass/web=, passing; 5 of the 6 new document tests fail on =6741f0aa='s =org.ts= | =npm test= in =projects/compass.web= | =42744320= |
-| compass.web's ctest entries | 4 of 4 pass; the shell entry runs 14 Playwright tests, 6 of them the document view's; the anchor and the scroll tests each fail with their fix reverted | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= | =42744320= |
+| compass.http's read tests | 11 test cases, 252 assertions; each image rule fails a test when removed (the type from the link's name, since review row 13; the =.git= check; the limit doubled or made strict; the =:ID:= unencoded) | =publish/bin/compass.http.tests "[query]"= | =a6ca9bae= |
+| compass.web's unit tests | 65 in =@compass/pages= and 4 in =@compass/web=, passing; each change of review rows 14 and 16 to 19 fails a test when removed | =npm test= in =projects/compass.web= | =7acccbd4= |
+| compass.web's ctest entries | 4 of 4 pass; the shell entry runs 15 Playwright tests, 7 of them the document view's; the anchor and the scroll tests each fail with their fix reverted, and the download test fails when the image is read at render or opened in a tab | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= | =7acccbd4= |
 
 * Notes
 
@@ -210,6 +210,14 @@ this story. To check every document, run
   row holds, but the bytes come from the checkout at read time, so the
   route can answer a file git does not track or a version newer than the
   last sync. Recorded as a known property for the product owner.
+- An inline footnote after a numbered one shows the wrong body:
+  =a[fn:1] b[fn:: inline one]= gives both footnotes =fn:1='s text.
+  uniorg-rehype 2.2.0 files an inline footnote under its position, the
+  number 1 here, and the definition =[fn:1]= under its label, the string
+  ="1"=, in one object, so the definition overwrites it
+  (=org-to-hast.js=, =footnote-reference= and =footnote-definition=).
+  Named footnotes and inline ones in a document with no numbered labels
+  are drawn right.
 
 ** Open questions for the product owner
 
@@ -245,7 +253,7 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | 1 | A heading past level six is drawn as bare text but counted, so every later heading takes the wrong anchor (=* A= / =******* deep seven= / =* B= gives B =a-deep-seven=). | =org.ts= | Fixed in =42744320= | Each headline is tagged with its position before uniorg-rehype and the drawn heading reads it back; the second positional walk is gone. A deep heading is drawn as =h6= with its anchor. Unit test fails on the old code. |
 | 2 | uniorg percent-encodes a =file:= href (=a%20b.org=, =%C3%A9.org=), so the lookup on the written link misses. | =org.ts= | Fixed in =42744320= | =decodeURI= for a =file:= link or bare path, the raw href if it throws. Unit test with a space and an accent, as links and as images; it fails with the decode removed. |
-| 3 | The image route checks the link's name, not the file: an in-checkout symlink =x.png -> ../.git/compass/local.org= is served as =image/png=. | =reads.cpp= | Fixed in =8adbb394= | The real file must be inside the root, outside =.git=, and its own name an image's, which also gives the media type. Tests for a symlink to =.git/compass/local.org= and to a real PNG under =.git=; each fails with its rule removed. |
+| 3 | The image route checks the link's name, not the file: an in-checkout symlink =x.png -> ../.git/compass/local.org= is served as =image/png=. | =reads.cpp= | Fixed in =8adbb394= | The real file must be inside the root, outside =.git=, and its own name an image's, which also gives the media type. Tests for a symlink to =.git/compass/local.org= and to a real PNG under =.git=; each fails with the =.git= rule removed. The name rule had no test of its own until 13. |
 | 4 | A linker with no =:ID:= gives a dead =/{env}/docs/= link, and ID-less linkers collapse into one row. | =DocumentScreen.tsx= | Fixed in =42744320= | Deduplicated on path; a linker with no =:ID:= is text. Unit test. |
 | 5 | Footnote references and =[[#custom-id]]= are drawn as unresolved document links. | =org.ts= | Fixed in =42744320= | A =#= link stays on the page: to the heading with that =CUSTOM_ID=, else at the sanitiser's =user-content-= id, so a footnote and its back link are followable. Unit test. |
 | 6 | =[[*Heading]]= fails when the heading has a TODO keyword, priority or tags; the outline shows =A   ARCHIVE=. | =org.ts= | Fixed in =42744320= | Matched on the headline's =rawValue=; the outline shows the title's text alone. Unit test. |
@@ -255,6 +263,14 @@ via its "Verifies task" field.
 | 10 | The image address joins the environment and the =:ID:= unencoded. | =reads.cpp= | Fixed in =8adbb394= | Both segments are percent-encoded; the client uses the address as given. Test reads a document whose =:ID:= is =IMG/2 é= through its address; it fails without the encoding. |
 | 11 | =create_symlink= failure is ignored in the test fixture. | =query_reads_tests.cpp= | Fixed in =8adbb394= | =REQUIRE_FALSE= on its error. |
 | 12 | No test for the 16 MiB limit, nor for 1 and 2. | =query_reads_tests.cpp=, =document.test.tsx= | Fixed in =8adbb394= and =42744320= | A file of exactly 16 MiB is read and one byte more answers no address and 404; doubling the limit or making it strict fails the test. 1 and 2 as above. |
+| 13 | No test fails when the media type comes from the link's name: the only non-image symlink points into =.git=, which that rule refuses on its own. | =query_reads_tests.cpp= | Fixed in =a6ca9bae= | =doc/named.png -> ../notes.txt=, outside =.git=: no address and 404. Both checks fail when =image_file= takes the type from the link's name. |
+| 14 | The =#+todo:= line is stripped before uniorg parses, so a custom keyword is title text: =[[*Work]]= misses =* STARTED Work= and the outline shows =STARTED Work=. | =org.ts= | Fixed in =7acccbd4= | The document's =#+todo:=, =#+seq_todo:= and =#+typ_todo:= keywords, without fast-access keys and escaped, go to uniorg-parse's =todoKeywords=; org's TODO and DONE when it declares none. Unit test with =STARTED= and =WAIT+=; it fails without the option or the escaping. |
+| 15 | Every described image link fetches its image, up to 16 MiB as base64, at render and holds it twice; until then it has no =href= and cannot be focused. | =DocumentScreen.tsx= | Fixed in =7acccbd4= | A button that reads the image on a click and saves it from a Blob URL with =download=, never opened in a tab. Playwright test: one image request before the click, a keyboard Enter downloads =chart.svg=, no new page, and the SVG's script does not run. |
+| 16 | =[[#nope]]= with no such =CUSTOM_ID= becomes a dead link. | =org.ts= | Fixed in =7acccbd4= | A =#= link stays live only when a =CUSTOM_ID= or an id the tree holds, such as a footnote's, matches it; else it is unresolved text. Unit test fails with the check removed; the footnote test still passes. |
+| 17 | The download name keeps a search option (=pic.png::search=). | =org.ts= | Fixed in =7acccbd4= | =downloadName= drops the link's type and its =::= option. Unit test. |
+| 18 | The outline indents by the uncapped level and overflows. | =org.ts= | Fixed in =7acccbd4= | The outline's level stops at 5, as deep as the page draws a heading (=h6=). Unit test on a level-seven heading. |
+| 19 | The outline drops entities and timestamps (=\alpha=, =<2026-01-01 Thu>=). | =org.ts= | Fixed in =7acccbd4= | An entity gives its UTF-8 character, a timestamp its text. Unit test fails with either removed. |
+| 20 | An inline footnote =[fn:: text]= shows footnote 1's body (=a[fn:1] b[fn:: inline one]=). | - | Recorded | uniorg-rehype's own behaviour, in Known limits. |
 | - | The image route reads the environment's working tree, not synced content. | =reads.cpp= | Recorded | In Known limits, for the product owner. |
 
 * Result

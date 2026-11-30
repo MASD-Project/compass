@@ -92,8 +92,8 @@ void clear_step_result(db::io::connection& c, const db::types::view_filter& v,
                        const messages::clear_step_result_request& r);
 
 /**
- * @brief Attaches a screenshot to a run, at one of its steps or to the
- * run as a whole, or to a note, storing its bytes once by their blob ID.
+ * @brief Attaches a screenshot to an unfinished run, at one of its steps
+ * or to the run as a whole, or to a note, storing its bytes once by their blob ID.
  * Attaching the same bytes to the same place again changes only the
  * caption, when one is given. The bytes must begin with the signature of
  * the declared media type's format.

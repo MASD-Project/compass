@@ -179,7 +179,7 @@ compass::http::messages::attach_request bind_attach_screenshot(const domain::htt
 void add_attach_screenshot(net::router& r, attach_screenshot_handler h) {
     r.add_route(r.post("/v1/{environment}/attachments")
         .summary("Attach a screenshot")
-        .description("Attaches a screenshot to a run, at one of its steps or to the run as a whole, or to a note, storing its bytes once. Attaching the same bytes to the same place again changes only the caption.")
+        .description("Attaches a screenshot to an unfinished run, at one of its steps or to the run as a whole, or to a note, storing its bytes once. Attaching the same bytes to the same place again changes only the caption.")
         .catalogue("attach_screenshot", "qa", "attachment", true)
         .destructive()
         .idempotent()

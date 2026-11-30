@@ -30,7 +30,7 @@ export const BASELINE = CHART.top + INNER_HEIGHT;
 export function niceMax(value: number): number {
     if (value <= 5) return Math.max(1, value);
     const step = 10 ** Math.floor(Math.log10(value));
-    return ([1, 2, 2.5, 5, 10].find((k) => k * step >= value) ?? 10) * step;
+    return ([1, 2, 5, 10].find((k) => k * step >= value) ?? 10) * step;
 }
 
 export interface Tick {
@@ -41,6 +41,13 @@ export interface Tick {
 export function ticks(max: number): Tick[] {
     const values = max <= 5 ? Array.from({ length: max + 1 }, (_, i) => i) : [0, max / 2, max];
     return values.map((value) => ({ value, y: BASELINE - (INNER_HEIGHT * value) / max }));
+}
+
+const CHARACTER_WIDTH = 10;
+
+export function ellipsized(label: string, room: number): string {
+    const fits = Math.max(1, Math.floor(room / CHARACTER_WIDTH));
+    return label.length <= fits ? label : `${label.slice(0, Math.max(1, fits - 1))}…`;
 }
 
 export interface ColumnPoint {
@@ -88,6 +95,8 @@ export function columnsOf(points: readonly ColumnPoint[]): Columns {
 
 const DAY = 86_400_000;
 const time = (date: string): number => Date.parse(`${date}T00:00:00Z`);
+const isDay = (text: string): boolean =>
+    /^\d{4}-\d{2}-\d{2}$/.test(text) && Number.isFinite(time(text));
 
 export interface BurnupStep {
     readonly date: string;
@@ -111,21 +120,24 @@ export function burnupOf(charts: SprintChartsResponse): Burnup | undefined {
     const firstDone = charts.burnup[0];
     const lastDone = charts.burnup[charts.burnup.length - 1];
     if (firstDone === undefined || lastDone === undefined) return undefined;
-    const first = charts.sprint.start_date === '' ? firstDone.date : charts.sprint.start_date;
-    const last = charts.per_day[charts.per_day.length - 1]?.date ?? lastDone.date;
+    const start = charts.sprint.start_date;
+    const first = isDay(start) && start < firstDone.date ? start : firstDone.date;
+    const lastDay = charts.per_day[charts.per_day.length - 1]?.date;
+    const last = lastDay !== undefined && lastDay > lastDone.date ? lastDay : lastDone.date;
     const max = niceMax(Math.max(charts.scope, lastDone.done));
     const y = (value: number): number => BASELINE - (INNER_HEIGHT * value) / max;
-    const days = Math.max(1, Math.round((time(last) - time(first)) / DAY) + 1);
-    const width = INNER_WIDTH / days;
-    const doneBy = new Map(charts.burnup.map((p) => [p.date, p.done]));
-    let running = 0;
-    const steps = Array.from({ length: days }, (_, i) => {
-        const date = new Date(time(first) + i * DAY).toISOString().slice(0, 10);
-        running = doneBy.get(date) ?? running;
-        return { date, done: running, x: CHART.left + i * width, width, y: y(running) };
+    const span = time(last) - time(first) + DAY;
+    const x = (at: number): number => CHART.left + (INNER_WIDTH * (at - time(first))) / span;
+    const totals =
+        first < firstDone.date ? [{ date: first, done: 0 }, ...charts.burnup] : charts.burnup;
+    const steps = totals.map((p, i) => {
+        const next = totals[i + 1];
+        const from = x(time(p.date));
+        const to = x(next === undefined ? time(last) + DAY : time(next.date));
+        return { date: p.date, done: p.done, x: from, width: to - from, y: y(p.done) };
     });
     const line = steps.reduce(
-        (path, s) => `${path}V${s.y}H${s.x + width}`,
+        (path, s) => `${path}V${s.y}H${s.x + s.width}`,
         `M${CHART.left},${BASELINE}`,
     );
     return {

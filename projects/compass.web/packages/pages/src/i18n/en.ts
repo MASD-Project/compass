@@ -168,6 +168,8 @@ export const en: Catalogue = {
         perDayNote:
             'Tasks finished on each day of the sprint. Days after today are drawn as an outline.',
         noStart: 'This sprint has no start date.',
+        perDayTruncated:
+            'The sprint runs on past its first {days} days, so only those are drawn. Is its start date right?',
         dayTip: 'Day {day}, {date}: {done} done',
         dayTipFuture: 'Day {day}, {date}: {done} done (after today)',
         byState: 'Tasks by state',
@@ -197,6 +199,8 @@ export const en: Catalogue = {
             row_without_document: 'A row with no task page ({count}):',
             document_without_row: 'A task page with no row ({count}):',
             done_without_end_date: "Done with no end date in the story's * Tasks table ({count}):",
+            done_before_start:
+                "Done before the sprint's start, so the burn-up leaves it out ({count}):",
             row_state_differs: "The row's state is not the page's ({count}):",
         },
         inStory: 'in {story}',
@@ -313,6 +317,13 @@ export const en: Catalogue = {
         notePlaceholder: 'What did you see?',
         noteNeedsMark: "A note is saved with the step's mark: mark the step to save it.",
         saveFailed: 'compass.http did not save this step: {reason}',
+        notSaved: { one: '{count} step is not saved.', other: '{count} steps are not saved.' },
+        failedSteps: {
+            one: 'compass.http refused the mark of {count} step. The run cannot finish until it is saved.',
+            other: 'compass.http refused the marks of {count} steps. The run cannot finish until they are saved.',
+        },
+        retry: 'Retry',
+        goToFailed: 'Step {step}: {title}, not saved',
         dropHint:
             'Paste a screenshot here, drop one, or choose a file to attach it to this step. PNG, JPEG, GIF or WebP.',
         chooseFile: 'Choose a file',
