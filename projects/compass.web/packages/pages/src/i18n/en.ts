@@ -163,13 +163,15 @@ export const en: Catalogue = {
         burnup: 'Burn-up',
         burnupNote:
             "Tasks done, added up by the day each was finished in its story's table, against every task of the sprint.",
+        burnupTruncated:
+            "Tasks done, added up by the day each was finished in its story's table, against every task of the sprint. The sprint runs longer than {days} days, so the line starts on {from}, at the total done before it.",
         burnupTip: '{date}: {done} of {scope} tasks done',
         perDay: 'Tasks done each day',
         perDayNote:
             'Tasks finished on each day of the sprint. Days after today are drawn as an outline.',
         noStart: 'This sprint has no start date.',
         perDayTruncated:
-            'The sprint runs on past its first {days} days, so only those are drawn. Is its start date right?',
+            'The sprint runs longer than {days} days, so only {days} of them are drawn, from {from} to {to}.',
         dayTip: 'Day {day}, {date}: {done} done',
         dayTipFuture: 'Day {day}, {date}: {done} done (after today)',
         byState: 'Tasks by state',

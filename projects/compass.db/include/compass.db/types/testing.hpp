@@ -270,8 +270,8 @@ struct disagreement {
  * burn-up and the days read the End dates of the DONE rows of each
  * story's * Tasks table, on or after the sprint's start; the scope and
  * the states read the task pages. today is the day in UTC. per_day holds
- * at most 366 days from the start; per_day_truncated says the sprint runs
- * on past them.
+ * at most 366 days, the most recent up to today or the sprint's end;
+ * per_day_truncated says the sprint runs longer than them.
  */
 struct sprint_charts_response {
     sprint_summary sprint;
