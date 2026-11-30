@@ -124,9 +124,11 @@ int run_serve(const types::invocation& i, std::ostream& out,
         service.add_openapi_routes(router);
         auto web = http::web::read_bundle(
             http::web::bundle_directory(platform::process::executable_path()));
+        for (const auto& unread : web.unread)
+            err << "compass: serve: compass.web: skipped " << unread << "\n";
         const bool web_installed = web.holds_application();
         const auto web_directory = web.directory;
-        http::web::add_routes(router, std::move(web));
+        const auto pages = http::web::add_routes(router, std::move(web));
         if (const auto refused = router.uncatalogued(); !refused.empty())
             throw std::runtime_error("a route the catalogue cannot accept: " +
                 refused.front());
@@ -136,8 +138,8 @@ int run_serve(const types::invocation& i, std::ostream& out,
             err << line << "\n" << std::flush;
         };
         http::app::http_server server(router,
-            [&service](http::domain::http_request& r) {
-                return service.admit(r);
+            [&service, &pages](http::domain::http_request& r) {
+                return service.admit(r, pages.opened_by(r));
             },
             s->server);
 

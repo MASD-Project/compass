@@ -80,14 +80,24 @@ types::settings local_settings() {
 struct served final {
     app::service service{local_settings(), unreachable_pool()};
     net::router router;
+    web::pages pages;
     explicit served(web::bundle b) {
         service.add_read_routes(router);
         service.add_write_routes(router);
         service.add_mcp_routes(router);
         service.add_openapi_routes(router);
-        web::add_routes(router, std::move(b));
+        pages = web::add_routes(router, std::move(b));
     }
 };
+
+/// The headers of a browser following a link on another site.
+std::map<std::string, std::string> navigation_from(std::string_view site,
+                                                   std::string_view host = "127.0.0.1:8433") {
+    return {{"host", std::string(host)},
+            {"sec-fetch-site", std::string(site)},
+            {"sec-fetch-mode", "navigate"},
+            {"sec-fetch-dest", "document"}};
+}
 
 domain::http_response get(const served& s, const std::string& target,
                           std::map<std::string, std::string> headers = {
@@ -97,7 +107,7 @@ domain::http_response get(const served& s, const std::string& target,
     req.target = target;
     for (auto& [name, value] : headers)
         req.headers[name] = value;
-    if (auto refused = s.service.admit(req))
+    if (auto refused = s.service.admit(req, s.pages.opened_by(req)))
         return *refused;
     const auto path = req.target.substr(0, req.target.find('?'));
     const auto route = s.router.match(req.method, path, req.path_params);
@@ -131,6 +141,26 @@ TEST_CASE("a bundle holds every file of the build by its path, and no other",
           "text/javascript; charset=utf-8");
     CHECK(read.files.at("assets/compass_rose-9f8e7d6c.svg").content_type == "image/svg+xml");
     CHECK(read.files.at("index.html").content_type == "text/html; charset=utf-8");
+}
+
+TEST_CASE("a bundle leaves out and names what it cannot read, and reads the rest",
+          "[serve][web]") {
+    const built b;
+    const auto locked = b.dist / "locked";
+    write(locked / "hidden.js", script);
+    fs::permissions(locked, fs::perms::none);
+    struct unlock final {
+        fs::path path;
+        ~unlock() { fs::permissions(path, fs::perms::owner_all); }
+    } const restore{locked};
+    if (std::ifstream(locked / "hidden.js"))
+        SKIP("this account reads a directory whose permissions are none, as root does");
+
+    const auto read = web::read_bundle(b.dist);
+    CHECK(read.holds_application());
+    CHECK(read.files.size() == 3);
+    REQUIRE(read.unread.size() == 1);
+    CHECK_THAT(read.unread.front(), ContainsSubstring("locked"));
 }
 
 TEST_CASE("a build with no compass.web is an empty bundle", "[serve][web]") {
@@ -195,8 +225,29 @@ TEST_CASE("compass with no compass.web beside it says so at its address", "[serv
     CHECK_THAT(page.body, ContainsSubstring("compass.web is not installed beside this compass"));
 }
 
-TEST_CASE("compass.web's routes pass the same admission as the API, pass the start-up "
-          "gates, are in the OpenAPI document and are no MCP tool",
+TEST_CASE("a link on another site opens compass.web's pages, which no frame may hold",
+          "[serve][web]") {
+    const built b;
+    const served s(web::read_bundle(b.dist));
+
+    for (const auto* target : {"/", "/compass/search", "/compass/search?q=x"}) {
+        for (const auto* site : {"cross-site", "same-site"}) {
+            INFO(target << " from " << site);
+            const auto opened = get(s, target, navigation_from(site));
+            CHECK(opened.status == domain::http_status::ok);
+            CHECK(opened.body == index_html);
+            CHECK(opened.headers.at("Content-Security-Policy") == "frame-ancestors 'none'");
+            CHECK(opened.headers.at("X-Frame-Options") == "DENY");
+        }
+    }
+    CHECK(get(s, "/compass/search", navigation_from("cross-site", "localhost:8433")).status ==
+          domain::http_status::ok);
+    CHECK(get(s, "/assets/index-AB12cd34.js").headers.at("Content-Security-Policy") ==
+          "frame-ancestors 'none'");
+}
+
+TEST_CASE("another site can neither fetch, frame nor rebind compass.web's pages, nor "
+          "navigate to the API",
           "[serve][web]") {
     const built b;
     const served s(web::read_bundle(b.dist));
@@ -207,7 +258,29 @@ TEST_CASE("compass.web's routes pass the same admission as the API, pass the sta
               domain::http_status::forbidden);
         CHECK(get(s, target, {{"host", "127.0.0.1:8433"}, {"sec-fetch-site", "cross-site"}})
                   .status == domain::http_status::forbidden);
+        auto fetched = navigation_from("cross-site");
+        fetched["sec-fetch-mode"] = "cors";
+        fetched["sec-fetch-dest"] = "empty";
+        CHECK(get(s, target, fetched).status == domain::http_status::forbidden);
+        auto framed = navigation_from("cross-site");
+        framed["sec-fetch-dest"] = "iframe";
+        CHECK(get(s, target, framed).status == domain::http_status::forbidden);
+        CHECK(get(s, target, navigation_from("cross-site", "evil.example")).status ==
+              domain::http_status::forbidden);
     }
+    for (const auto* target : {"/v1/environments", "/v1/catalogue", "/mcp", "/swagger",
+                               "/openapi.json", "/assets/index-AB12cd34.js"}) {
+        INFO(target);
+        CHECK(get(s, target, navigation_from("cross-site")).status ==
+              domain::http_status::forbidden);
+    }
+}
+
+TEST_CASE("compass.web's routes pass the start-up gates, are in the OpenAPI document and "
+          "are no MCP tool",
+          "[serve][web]") {
+    const built b;
+    const served s(web::read_bundle(b.dist));
 
     CHECK(s.router.uncatalogued().empty());
     const domain::http_request req;

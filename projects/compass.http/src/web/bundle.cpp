@@ -24,7 +24,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
-#include <stdexcept>
+#include <optional>
 #include <utility>
 
 namespace compass::http::web {
@@ -60,11 +60,45 @@ constexpr auto content_types = std::to_array<extension_type>({
     {"txt", "text/plain; charset=utf-8"},
 });
 
-std::string read_bytes(const fs::path& path) {
+std::optional<std::string> read_bytes(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
     if (!in)
-        throw std::runtime_error("cannot read " + path.generic_string());
-    return {std::istreambuf_iterator<char>(in), {}};
+        return std::nullopt;
+    return std::string{std::istreambuf_iterator<char>(in), {}};
+}
+
+/**
+ * @brief Reads every regular file below @p directory into @p out, and names
+ * in out.unread each file or directory below it that cannot be read.
+ */
+void read_directory(const fs::path& directory, bundle& out) {
+    const auto unread = [&](const fs::path& path, const std::string& why) {
+        out.unread.push_back(path.generic_string() + ": " + why);
+    };
+    std::error_code ec;
+    fs::directory_iterator it(directory, ec);
+    if (ec)
+        return unread(directory, ec.message());
+    for (const fs::directory_iterator end; it != end; it.increment(ec)) {
+        const auto& entry = *it;
+        std::error_code type_ec;
+        if (entry.is_directory(type_ec) && !entry.is_symlink(type_ec)) {
+            read_directory(entry.path(), out);
+            continue;
+        }
+        if (!entry.is_regular_file(type_ec))
+            continue;
+        auto bytes = read_bytes(entry.path());
+        if (!bytes) {
+            unread(entry.path(), "cannot read the file");
+            continue;
+        }
+        auto relative = entry.path().lexically_relative(out.directory).generic_string();
+        const auto type = content_type_of(relative);
+        out.files.emplace(std::move(relative), file{std::string(type), std::move(*bytes)});
+    }
+    if (ec)
+        unread(directory, ec.message());
 }
 
 domain::http_response no_route(std::string_view path) {
@@ -79,6 +113,8 @@ domain::http_response served(const file& f, std::string_view path) {
     out.set_header("Cache-Control", std::string(path.starts_with(assets_prefix)
                                                     ? immutable_cache
                                                     : revalidate_cache));
+    out.set_header("Content-Security-Policy", "frame-ancestors 'none'");
+    out.set_header("X-Frame-Options", "DENY");
     return out;
 }
 
@@ -98,13 +134,7 @@ bundle read_bundle(const fs::path& directory) {
     std::error_code ec;
     if (!fs::is_directory(directory, ec))
         return out;
-    for (const auto& entry : fs::recursive_directory_iterator(directory)) {
-        if (!entry.is_regular_file())
-            continue;
-        auto relative = entry.path().lexically_relative(directory).generic_string();
-        const auto type = content_type_of(relative);
-        out.files.emplace(std::move(relative), file{std::string(type), read_bytes(entry.path())});
-    }
+    read_directory(directory, out);
     return out;
 }
 
@@ -135,15 +165,28 @@ domain::http_response answer(const bundle& b, std::string_view path,
     return served(index->second, index_name);
 }
 
-void add_routes(net::router& r, bundle b) {
-    std::unordered_set<std::string> reserved;
+bool pages::opened_by(const domain::http_request& request) const {
+    if (request.method != domain::http_method::get ||
+        request.get_header("Sec-Fetch-Mode") != "navigate" ||
+        request.get_header("Sec-Fetch-Dest") != "document")
+        return false;
+    const auto path = std::string_view(request.target).substr(0, request.target.find('?'));
+    if (!path.starts_with('/'))
+        return false;
+    const auto relative = path.substr(1);
+    return !relative.starts_with(assets_prefix) &&
+        !reserved.contains(std::string(relative.substr(0, relative.find('/'))));
+}
+
+pages add_routes(net::router& r, bundle b) {
+    pages out;
     for (const auto& route : r.routes()) {
         const auto& pattern = route.pattern;
         const auto end = pattern.find('/', 1);
-        reserved.insert(pattern.substr(1, end == std::string::npos ? end : end - 1));
+        out.reserved.insert(pattern.substr(1, end == std::string::npos ? end : end - 1));
     }
     auto shared = std::make_shared<const bundle>(std::move(b));
-    auto state = std::make_shared<const std::unordered_set<std::string>>(std::move(reserved));
+    auto state = std::make_shared<const std::unordered_set<std::string>>(out.reserved);
     const auto page = [shared, state](const domain::http_request& req, std::string_view path) {
         return net::ready(net::answer(req, domain::caller_need::view, [&](const domain::caller&) {
             return web::answer(*shared, path, *state);
@@ -169,6 +212,7 @@ void add_routes(net::router& r, bundle b) {
                         return page(req, req.path_params.at("path"));
                     })
                     .build());
+    return out;
 }
 
 }

@@ -25,6 +25,8 @@
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
+#include "compass.http/domain/http_request.hpp"
 #include "compass.http/domain/http_response.hpp"
 #include "compass.http/net/router.hpp"
 
@@ -48,6 +50,8 @@ struct file final {
 struct bundle final {
     std::filesystem::path directory;
     std::unordered_map<std::string, file> files;
+    /// Each file or directory below the directory that could not be read, and why.
+    std::vector<std::string> unread;
 
     /**
      * @brief Whether the bundle holds the application: an index.html.
@@ -64,9 +68,9 @@ struct bundle final {
 
 /**
  * @brief Every regular file below @p directory; an empty bundle when the
- * directory does not exist, as in a build with no npm.
- *
- * @throws std::runtime_error when a file cannot be read.
+ * directory does not exist, as in a build with no npm. A file or directory
+ * that cannot be read is left out and named in the bundle's unread, so the
+ * service still starts and its operator is told.
  */
 [[nodiscard]] bundle read_bundle(const std::filesystem::path& directory);
 
@@ -92,13 +96,34 @@ answer(const bundle& b, std::string_view path,
        const std::unordered_set<std::string>& reserved);
 
 /**
+ * @brief Which requests open one of compass.web's pages.
+ */
+struct pages final {
+    /// The first segments of the service's other routes.
+    std::unordered_set<std::string> reserved;
+
+    /**
+     * @brief Whether @p request is a browser's top-level navigation to a
+     * page: a GET with a Sec-Fetch-Mode of navigate and a Sec-Fetch-Dest of
+     * document, to a path neither under one of the reserved segments nor
+     * under assets/. A link on another site makes such a request, and only
+     * such a request; a fetch, a frame or a script it loads does not.
+     */
+    [[nodiscard]] bool opened_by(const domain::http_request& request) const;
+};
+
+/**
  * @brief Serves @p b at GET / and GET /{path}, as answer() answers, with the
  * first segment of every route @p r holds already as the reserved ones.
  *
- * Add these after every other route. The routes pass the same admission as
- * the rest, are no MCP tool and are in the OpenAPI document.
+ * Add these after every other route. The routes are no MCP tool and are in
+ * the OpenAPI document. Every answer from the bundle forbids framing it, by
+ * Content-Security-Policy frame-ancestors and X-Frame-Options.
+ *
+ * @returns the pages, for the admission: a navigation to one of them from
+ * another site is admitted, as service::admit() tells.
  */
-void add_routes(net::router& r, bundle b);
+[[nodiscard]] pages add_routes(net::router& r, bundle b);
 
 }
 

@@ -236,7 +236,8 @@ const db::types::view_filter& service::view_of(const domain::caller& c) const {
     return it->second;
 }
 
-std::optional<domain::http_response> service::admit(domain::http_request& request) const {
+std::optional<domain::http_response> service::admit(domain::http_request& request,
+                                                    bool opens_page) const {
     if (!settings_.gateway_secret.empty() &&
         !same_secret(request.get_header("Compass-Secret"), settings_.gateway_secret))
         return domain::http_response::api_error(http_status::forbidden, "forbidden",
@@ -247,7 +248,7 @@ std::optional<domain::http_response> service::admit(domain::http_request& reques
                 http_status::forbidden, "forbidden",
                 "A service with no gateway answers only a Host of localhost or a loopback "
                 "address.");
-        if (const auto why = from_another_site(request))
+        if (const auto why = opens_page ? std::nullopt : from_another_site(request))
             return domain::http_response::api_error(
                 http_status::forbidden, "forbidden",
                 "A service with no gateway answers no page of another site: " + *why + ".");

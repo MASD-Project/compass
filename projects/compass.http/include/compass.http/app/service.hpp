@@ -195,10 +195,17 @@ public:
      * request must name a loopback Host and must not come from a page of
      * another site, as from_another_site() tells. A request without the
      * gateway's headers takes the local caller when one is set.
+     *
+     * @p opens_page is true for a browser's top-level navigation to one of
+     * compass.web's pages, as web::pages::opened_by() tells. A link on
+     * another site may open the page, so only its Host is checked: the
+     * navigation reads nothing the page of the other site can see, the page
+     * refuses to be framed, and every request the page then makes is
+     * same-origin and checked in full.
      * @returns the refusal to answer, or nothing when the request may go on.
      */
     [[nodiscard]] std::optional<domain::http_response>
-    admit(domain::http_request& request) const;
+    admit(domain::http_request& request, bool opens_page = false) const;
 
     /// The view @p c reads through. @throws domain::refusal no_view.
     [[nodiscard]] const db::types::view_filter& view_of(const domain::caller& c) const;
