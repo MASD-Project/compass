@@ -24,7 +24,7 @@ const STORY = '05FB229B-937C-4934-9644-A21C3726D4A4';
 const TASK = '8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58';
 
 interface Graph {
-    readonly nodes: readonly { readonly id: string; readonly x?: number; readonly y?: number }[];
+    readonly nodes: readonly { readonly id: string; readonly x: number | null; readonly y: number | null }[];
     readonly edges: readonly unknown[];
 }
 
@@ -68,7 +68,7 @@ test('the graph opens a document by a click on its node and the link of its card
     expect(answer.ok()).toBe(true);
     const graph = (await answer.json()) as Graph;
     expect(graph.nodes.map((n) => n.id)).toContain(STORY);
-    expect(graph.nodes.every((n) => n.x !== undefined && n.y !== undefined)).toBe(true);
+    expect(graph.nodes.every((n) => typeof n.x === 'number' && typeof n.y === 'number')).toBe(true);
 
     await page.goto(`/${environment}/graph`);
     await expect(page.getByTestId('graph-footer')).toContainText(
