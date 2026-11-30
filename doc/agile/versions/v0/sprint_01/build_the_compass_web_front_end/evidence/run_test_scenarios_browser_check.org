@@ -2,7 +2,7 @@
 :ID: 280AC63A-0C54-4D24-B594-FDC4CBECCB1D
 :END:
 #+title: Investigation: compass.web's test scenario runner in Chrome
-#+description: What compass.web's Testing screen, scenario runner and report did on 2026-11-30 against compass serve on this checkout over a throwaway database: a run of a scenario recorded through the run routes with a pasted and a dropped screenshot, the leave guard, a cleared step, the run finished and reopened read-only, and its screenshot's bytes read back.
+#+description: What compass.web's Testing screen, scenario runner and report did on 2026-11-30 against compass serve on this checkout over a throwaway database: a run of a scenario recorded through the run routes with a refused mark retried, a pasted and a dropped screenshot, the report and back with no reload, the leave guard, a cleared step, the run finished and reopened read-only, a screenshot opened in a new tab, and its bytes read back.
 #+type: investigation
 #+level: s1
 #+filetags: :ui:web:testing:build_the_compass_web_front_end:sprint_01:v0:evidence:
@@ -11,7 +11,7 @@
 
 A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
 [[id:55AACEE0-4551-43E8-8985-A79CE53666C2][Run test scenarios with screenshots in the browser]] task on this
-repository's own documents, before the pull request was reviewed.
+repository's own documents, remeasured after the pull request's review.
 
 * Context
 
@@ -27,19 +27,20 @@ marks, a finished run read-only).
 
 * Methodology
 
-- A throwaway PostgreSQL 19 cluster on port 5455, =compass db init= and
+- A new throwaway PostgreSQL 18 cluster on port 5455, =compass db init= and
   =compass sync= of the worktree at =feature/run-test-scenarios-in-the-browser=
-  (environment =test-scenarios=, 766 documents) at =e80e564b=, the merge of
-  =feature/draw-the-sprint-charts= =255108bd=, and =compass serve --listen
+  (environment =test-scenarios=, 766 documents) at =c02e2405=, after the
+  merge of =feature/draw-the-sprint-charts= =651fe9da=, and =compass serve --listen
   127.0.0.1:8485= from the build tree, in local mode: writes are made as the
   git user. No write reached the shared database on port 5433.
 - [[file:run_test_scenarios_browser_check.mjs][run_test_scenarios_browser_check.mjs]] asks the routes, then drives
   Google Chrome 158.0.8127.88 headless with Playwright at 1400 by 1000, in
   the light theme and the dark, and at 375 by 800. It pastes a screenshot of
   the page itself as a clipboard =paste= event and drops a GIF as a =drop=
-  event, the two ways a tester attaches one besides choosing a file. The
-  database already held runs of the scenario from earlier runs of the
-  script and of the Playwright test.
+  event, the two ways a tester attaches one besides choosing a file. It
+  answers the second step's first =PUT= with a 503 from the browser, as a
+  database restarting would, to show a refused mark. The database held one
+  earlier run of the script.
 
 #+begin_src sh
 node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/run_test_scenarios_browser_check.mjs \
@@ -51,26 +52,34 @@ node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/ru
 #+begin_example
 ok   GET /testing lists the scenario among 2 of Sprint 1
 ok   GET /scenarios/{id} answers its story, target and step count
-     6 steps, target "Testing, and the scenario's Steps and Report", 7 runs, failed
+     6 steps, target "Testing, and the scenario's Steps and Report", 1 runs, failed
 ok   the Testing screen draws a section for each story with scenarios
      2 stories
 ok   Start a run opens the runner of a new run
-     run 8, http://127.0.0.1:8485/test-scenarios/scenarios/93E7F7AC-FAD4-43E2-9974-01E55A26C471?tab=steps&run=8
+     run 2, http://127.0.0.1:8485/test-scenarios/scenarios/93E7F7AC-FAD4-43E2-9974-01E55A26C471?tab=steps&run=2
+ok   a refused mark is listed above the steps with Retry, marked on the progress bar, and the run cannot finish
+     1 step is not saved.
+ok   Retry saves the refused mark
 ok   a Fail stays on its step
      Step 4 of 6, 4 marked
+ok   the report, opened from the runner, shows the run's marks and note
+ok   back on Steps with no reload, the runner keeps every mark and the note
+     Step 5 of 6, 4 marked
 ok   a pasted screenshot is attached to the step and drawn under it
-     81560 bytes pasted
+     81442 bytes pasted
 ok   a dropped image is attached to the next step
 ok   leaving with a note that is not saved asks first
 ok   Stay keeps the run open
 ok   a cleared step leaves the run unfinishable
 ok   a finished run reopens read-only, with no drop zone and Retest
+ok   clicking a screenshot in the report opens it in a new tab
+     blob:http://127.0.0.1:8485/2f1d79e5-4372-46df-9f82-91e5f48ab9fe, image/png
 ok   GET /runs/{run} answers the run failed, with its notes and both screenshots
-     step 3 image/png /v1/test-scenarios/attachments/12; step 4 image/gif /v1/test-scenarios/attachments/13
+     step 3 image/png /v1/test-scenarios/attachments/3; step 4 image/gif /v1/test-scenarios/attachments/4
 ok   the attachment route answers the pasted screenshot's bytes
-     image/png, 81560 bytes
+     image/png, 81442 bytes
 ok   the pages sent only the run routes, in order
-     POST /v1/test-scenarios/runs, PUT /v1/test-scenarios/runs/8/steps/0, PUT /v1/test-scenarios/runs/8/steps/1, PUT /v1/test-scenarios/runs/8/steps/2, PUT /v1/test-scenarios/runs/8/steps/3, PUT /v1/test-scenarios/runs/8/steps/3, POST /v1/test-scenarios/attachments, POST /v1/test-scenarios/attachments, PUT /v1/test-scenarios/runs/8/steps/4, PUT /v1/test-scenarios/runs/8/steps/5, DELETE /v1/test-scenarios/runs/8/steps/5, PUT /v1/test-scenarios/runs/8/steps/5, POST /v1/test-scenarios/runs/8/finish
+     POST /v1/test-scenarios/runs, PUT /v1/test-scenarios/runs/2/steps/0, PUT /v1/test-scenarios/runs/2/steps/1, PUT /v1/test-scenarios/runs/2/steps/1, PUT /v1/test-scenarios/runs/2/steps/2, PUT /v1/test-scenarios/runs/2/steps/3, PUT /v1/test-scenarios/runs/2/steps/3, POST /v1/test-scenarios/attachments, POST /v1/test-scenarios/attachments, PUT /v1/test-scenarios/runs/2/steps/4, PUT /v1/test-scenarios/runs/2/steps/5, DELETE /v1/test-scenarios/runs/2/steps/5, PUT /v1/test-scenarios/runs/2/steps/5, POST /v1/test-scenarios/runs/2/finish
 ok   the Story tab is the story's document view, with its work item panel
 ok   the Task tab is the task's document view
 ok   the runner fits a phone with no sideways scroll
@@ -79,11 +88,19 @@ ok   the runner fits a phone with no sideways scroll
 
 - A run recorded from the browser comes back from =GET /runs/{run}= as it
   was made: failed, with the note on its failed step and both screenshots,
-  and the attachment route answers the pasted screenshot's 81,560 bytes
+  and the attachment route answers the pasted screenshot's 81,442 bytes
   unchanged.
 - The pages sent only the run routes, in the order the tester acted: one
-  write per mark, one more for the note, one per screenshot, the clear and
-  the finish.
+  write per mark, the refused one and its retry, one more for the note, one
+  per screenshot, the clear and the finish.
+- A refused mark is listed above the steps with the reason and Retry, its
+  step is ringed on the progress bar, the status says one step is not
+  saved, and Finish stays disabled; Retry saved it.
+- The report, opened from the runner before any screenshot was attached,
+  showed the marks and the note just made; back on Steps, with no reload,
+  the runner kept every mark and the note.
+- Clicking a screenshot in the report opened it in a new tab, a =blob:=
+  URL of =image/png=.
 - Leaving with a note on a step with no mark asked first; Stay kept the run.
 - A finished run, reloaded, is read-only: no drop zone, the marks disabled,
   Retest offered.
@@ -94,6 +111,7 @@ ok   the runner fits a phone with no sideways scroll
 |------+------|
 | [[file:run_test_scenarios/01_testing.png]] | What needs testing in Sprint 1 |
 | [[file:run_test_scenarios/02_scenario_start.png]] | The scenario's Steps before a run: its earlier runs and Start |
+| [[file:run_test_scenarios/03a_refused_mark.png]] | A refused mark, listed with Retry and ringed on the progress bar |
 | [[file:run_test_scenarios/03_runner_pasted.png]] | A failed step with its note and the pasted screenshot |
 | [[file:run_test_scenarios/04_leave_guard.png]] | Leaving with a note not yet saved |
 | [[file:run_test_scenarios/05_finished_read_only.png]] | The finished run, reloaded read-only |
