@@ -32,12 +32,6 @@ using namespace compass::db;
 const types::view_filter everything{"true"};
 const types::view_filter no_secrets{"d.type IS DISTINCT FROM 'secret'"};
 
-/*
- * A links to B twice, to a heading of C, to itself, to the secret page HID
- * and to MISSING, which no page holds. B and HID link back to A. F links
- * to C and G to F, so G is three links from A. The page with no :ID: links
- * to A, and two pages carry the :ID: DUP.
- */
 std::vector<types::corpus_document> corpus(tests::graph_pages& pages) {
     return {
         pages.add("A", "task", {"B", "B", "C-H", "A", "HID", "MISSING"},
@@ -49,7 +43,7 @@ std::vector<types::corpus_document> corpus(tests::graph_pages& pages) {
         pages.add("HID", "secret", {"A"}),
         pages.add("F", "knowledge", {"C"}),
         pages.add("G", "knowledge", {"F"}),
-        pages.add("", "knowledge", {"A"}),
+        pages.add(std::nullopt, "knowledge", {"A"}),
         pages.add("DUP", "knowledge", {}, "The first.\n"),
         pages.add("DUP", "knowledge", {}, "The second.\n"),
     };
@@ -77,7 +71,6 @@ std::vector<std::string> ids(const types::graph_response& g) {
     return out;
 }
 
-/// The edges as "source>target*links", in the order answered.
 std::vector<std::string> edges(const types::graph_response& g) {
     std::vector<std::string> out;
     for (const auto& e : g.edges)
@@ -118,7 +111,6 @@ TEST_CASE("the link graph holds nothing outside the view", "[query][graph]") {
     CHECK(ids(g) == std::vector<std::string>{"A", "B", "C", "F", "G", "DUP"});
     CHECK(edges(g) == std::vector<std::string>{"A>B*2", "A>C*1", "B>A*1",
         "F>C*1", "G>F*1"});
-    // The link to HID names a document the environment holds.
     CHECK(g.nodes[0].broken_links == 1);
 }
 

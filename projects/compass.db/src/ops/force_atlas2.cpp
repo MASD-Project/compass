@@ -46,9 +46,6 @@ constexpr std::int32_t check_every = 10;
 constexpr int checks_at_rest = 3;
 constexpr std::int32_t iteration_cap = 3000;
 
-// How far from the mean of its neighbours a new node starts, as a share of
-// the stored layout's diagonal: apart from a sibling added with it, and
-// near enough that the layout has little to undo.
 constexpr double offset_of_diagonal = 0.01;
 
 constexpr std::int32_t none = -1;
@@ -149,7 +146,6 @@ std::vector<force_atlas2::region> force_atlas2::build_regions() const {
         .centre_y = (min_y + max_y) / 2,
         .size = std::max(max_x - min_x, max_y - min_y)});
 
-    // The quadrant of a point in a region with children: the child's index.
     const auto quadrant = [&](std::int32_t r, double x, double y) {
         const auto& at = regions[static_cast<std::size_t>(r)];
         if (x < at.centre_x)
@@ -181,8 +177,6 @@ std::vector<force_atlas2::region> force_atlas2::build_regions() const {
                 break;
             }
 
-            // The leaf holds a node already: split it in four and put the
-            // two nodes in their quadrants, again while they share one.
             const auto first = static_cast<std::int32_t>(regions.size());
             const region parent = regions[static_cast<std::size_t>(r)];
             const double half = parent.size / 2;
@@ -228,10 +222,6 @@ std::vector<force_atlas2::region> force_atlas2::build_regions() const {
 
 void force_atlas2::repulse_through_regions(
     const std::vector<region>& regions) {
-    // The tree in the order a walk visits it, without its empty leaves, so a
-    // walk reads memory forwards: the body after a leaf or a region too near
-    // to stand for its nodes is the next one, and after a region that stands
-    // for its nodes the walk skips to the body past its last descendant.
     std::vector<body> bodies;
     bodies.reserve(regions.size());
     std::vector<std::uint32_t> order;
@@ -268,10 +258,6 @@ void force_atlas2::repulse_through_regions(
     for (const auto& o : open)
         bodies[o.body].skip = static_cast<std::uint32_t>(bodies.size());
 
-    // Each node's force depends on the tree alone, so the nodes can be
-    // walked in any order and on any thread; the order of the leaves keeps
-    // neighbours, which walk the same bodies, together. A node the tree
-    // left out still feels the others.
     if (order.size() != x_.size()) {
         std::vector<bool> held(x_.size());
         for (const auto n : order)
@@ -459,7 +445,6 @@ std::vector<types::point> start_positions(
             r[n] = *stored[n];
             continue;
         }
-        // FNV-1a, halved into two numbers in [0, 1).
         std::uint64_t hash = 14695981039346656037ull;
         for (const char c : ids[n])
             hash = (hash ^ static_cast<unsigned char>(c)) * 1099511628211ull;

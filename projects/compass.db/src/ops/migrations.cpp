@@ -304,12 +304,7 @@ ALTER TABLE activity.action ADD CONSTRAINT action_operation_check
         'address_note', 'finish_run', 'sync_environment'));
 )sql";
 
-/*
- * Where the layout of an environment's link graph put each document, and
- * the fingerprint of the graph it laid out, so a sync whose graph did not
- * change lays nothing out. The tables start empty: the next sync of an
- * environment lays it out.
- */
+// The tables start empty: the next sync of an environment lays it out.
 constexpr std::string_view link_graph_layout = R"sql(
 CREATE TABLE corpus.layout (
     environment bigint PRIMARY KEY

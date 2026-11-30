@@ -133,8 +133,6 @@ TEST_CASE("a layout starts each node it held where it was, and a new one "
     CHECK(start[1] == point{100, 0});
     CHECK(start[3] == point{0, 100});
 
-    // Within the offset, a hundredth of the stored layout's diagonal, of
-    // the mean of the nodes 0 and 1.
     const double offset = 0.01 * std::hypot(100.0, 100.0);
     CHECK_THAT(start[2].x, WithinAbs(50, offset));
     CHECK_THAT(start[2].y, WithinAbs(0, offset));

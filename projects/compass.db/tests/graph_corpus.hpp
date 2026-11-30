@@ -21,6 +21,7 @@
 #define COMPASS_DB_TESTS_GRAPH_CORPUS_HPP
 
 #include <deque>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -36,21 +37,15 @@
 
 namespace compass::db::tests {
 
-/**
- * @brief Parses pages into corpus documents, keeping what they view alive.
- */
 class graph_pages final {
 public:
-    /**
-     * @brief A page of @p type with the :ID: @p id, or none when empty,
-     * that links to each of @p links by id: link; @p body follows.
-     */
-    types::corpus_document add(const std::string& id, const std::string& type,
+    types::corpus_document add(const std::optional<std::string>& id,
+        const std::string& type,
         const std::vector<std::string>& links, const std::string& body = "") {
         std::string source;
-        if (!id.empty())
-            source += ":PROPERTIES:\n:ID: " + id + "\n:END:\n";
-        source += "#+title: Page " + id + "\n#+type: " + type + "\n\n";
+        if (id)
+            source += ":PROPERTIES:\n:ID: " + *id + "\n:END:\n";
+        source += "#+title: Page " + id.value_or("") + "\n#+type: " + type + "\n\n";
         for (const auto& l : links)
             source += "See [[id:" + l + "][" + l + "]].\n";
         source += body;
@@ -72,10 +67,6 @@ inline io::connection fresh_corpus() {
     return c;
 }
 
-/**
- * @brief Makes @p pages the documents of @p environment, at paths whose
- * order is the order given.
- */
 inline void place(io::connection& c, const std::string& environment,
     const std::vector<types::corpus_document>& pages) {
     std::vector<types::placement> placed;

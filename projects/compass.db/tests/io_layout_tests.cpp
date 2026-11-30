@@ -48,7 +48,6 @@ types::graph_response graph_of(io::connection& c) {
     return *query::graph(c, everything, {.environment = "main"});
 }
 
-/// What the tables hold of the layout, with the version of each row.
 std::string stored(io::connection& c) {
     return std::string(c.exec(R"sql(
 SELECT coalesce((SELECT string_agg(p.xmin::text || ' ' || p.org_id || ' ' ||
@@ -110,9 +109,8 @@ TEST_CASE("a layout of the graph last laid out writes nothing",
     const auto before = stored(c);
     REQUIRE(before.size() > 1);
 
-    // The same graph at other paths, with a document that has no :ID:.
     auto moved = triangle(pages);
-    moved.insert(moved.begin(), pages.add("", "task", {"A"}));
+    moved.insert(moved.begin(), pages.add(std::nullopt, "task", {"A"}));
     tests::place(c, "main", moved);
     const auto again = io::lay_out(c, "main");
     CHECK(again.how == layout_result::outcome::unchanged);
@@ -129,7 +127,6 @@ TEST_CASE("a layout of a changed graph starts each node it held where it "
     io::lay_out(c, "main");
     const auto before = graph_of(c);
 
-    // D goes, and E arrives linked to A.
     tests::place(c, "main", {
         pages.add("A", "task", {"B"}),
         pages.add("B", "task", {"C"}),

@@ -38,11 +38,6 @@ namespace compass::db::io {
 
 namespace {
 
-/**
- * @brief The SHA-1, in hex, of what a layout depends on: the :ID:s of the
- * nodes and the edges between them, each in order. Neither where a document
- * sits nor how many links an edge stands for moves a node.
- */
 std::string fingerprint_of(const types::graph_response& g) {
     std::vector<std::string_view> ids;
     ids.reserve(g.nodes.size());
@@ -55,7 +50,6 @@ std::string fingerprint_of(const types::graph_response& g) {
         edges.emplace_back(g.nodes[e.source].id, g.nodes[e.target].id);
     std::ranges::sort(edges);
 
-    // No :ID: holds a line feed: the parser reads one from a single line.
     std::string text;
     for (const auto id : ids)
         text.append(id).push_back('\n');
@@ -122,7 +116,6 @@ layout_result lay_out(connection& c, const std::string& environment) {
         for (std::size_t n = 0; n < ids.size(); ++n) {
             w.text(id);
             w.text(ids[n]);
-            // The shortest text that reads back as the same number.
             w.text(std::format("{}", laid_out.positions[n].x));
             w.text(std::format("{}", laid_out.positions[n].y));
             w.end();

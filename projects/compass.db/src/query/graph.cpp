@@ -32,10 +32,6 @@ namespace compass::db::query {
 
 namespace {
 
-/**
- * @brief The documents the environment $1 places, and its nodes inside the
- * view, as the head of a WITH clause.
- */
 std::string nodes_of_environment(const types::view_filter& v) {
     return R"sql(
 WITH placed AS (
@@ -143,8 +139,8 @@ GROUP BY n.org_id, t.node
     std::vector<types::graph_edge> out;
     out.reserve(r.rows());
     for (std::size_t row = 0; row < r.rows(); ++row) {
-        // The two statements are two snapshots: a sync between them can
-        // leave an edge whose end the nodes do not hold.
+        // A sync between the nodes' statement and this one can leave an
+        // edge whose end the nodes do not hold.
         const auto source = index.find(r.value(row, 0));
         const auto target = index.find(r.value(row, 1));
         if (source == index.end() || target == index.end())
@@ -158,10 +154,6 @@ GROUP BY n.org_id, t.node
     return out;
 }
 
-/**
- * @brief Keeps of @p g the nodes within @p hops edges of the node @p centre,
- * in either direction, and the edges among them.
- */
 void keep_neighbourhood(types::graph_response& g, std::size_t centre,
     std::int32_t hops) {
     const std::size_t absent = g.nodes.size();
