@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/prototype-the-link-graph-in-webgl
-#+pr:
+#+pr: 236
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -170,7 +170,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/236][#236]] | [web] Prototype the link graph in WebGL |
 
 * Review
 
