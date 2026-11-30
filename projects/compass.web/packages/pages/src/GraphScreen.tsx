@@ -88,15 +88,14 @@ declare global {
 
 const LABEL_FONT = "'Inter', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-/** The address's state written by the screen itself, so it is not taken for a navigation. */
-const WRITTEN = { compassGraph: 'written' } as const;
+const SELF_WRITTEN_STATE = { compassGraph: 'written' } as const;
 
 function writtenByScreen(state: unknown): boolean {
     return (
         typeof state === 'object' &&
         state !== null &&
         'compassGraph' in state &&
-        state.compassGraph === WRITTEN.compassGraph
+        state.compassGraph === SELF_WRITTEN_STATE.compassGraph
     );
 }
 
@@ -104,7 +103,6 @@ function themeOf(root: HTMLElement): GraphTheme {
     return root.dataset['theme'] === 'light' ? THEMES.light : THEMES.dark;
 }
 
-/** The palette the host's theme asks for, as the root element's data-theme names it. */
 function useGraphTheme(): GraphTheme {
     return useSyncExternalStore(
         (changed) => {
@@ -161,17 +159,10 @@ function rendererName(sigma: Sigma<NodeAttributes, EdgeAttributes>): string {
     );
 }
 
-/**
- * sigma drawing the graph of @p model as @p scene says. A change of scene
- * repaints only the nodes whose look changed, a hover only the nodes and
- * links it lights or puts out, through sigma's partial refresh without
- * reindexing; a full refresh is left for what shows, hides or resizes nodes.
- */
 class Stage {
     readonly sigma: Sigma<NodeAttributes, EdgeAttributes>;
     private readonly model: GraphModel;
     private readonly scene: RefObject<Scene>;
-    /** What each node was last drawn as, so a change of state repaints only the nodes it changes. */
     private readonly painted = new Map<string, string>();
 
     constructor(
@@ -198,7 +189,6 @@ class Stage {
         repaint(model.graph, this.painted, scene.current);
     }
 
-    /** Brings the drawing up to the scene. */
     draw(): void {
         const changed = repaint(this.model.graph, this.painted, this.scene.current);
         if (changed.full) this.sigma.refresh();
@@ -222,7 +212,6 @@ class Stage {
         this.sigma.refresh({ partialGraph: { nodes, edges }, skipIndexation: true });
     }
 
-    /** Redraws everything in the scene's palette. */
     retheme(): void {
         this.sigma.setSetting('labelColor', { color: this.scene.current.theme.label });
         this.painted.clear();
@@ -230,7 +219,6 @@ class Stage {
         this.sigma.refresh();
     }
 
-    /** Moves the camera to frame @p keys. */
     fit(keys: Iterable<string>, duration = 500): void {
         const points = [...keys]
             .map((k) => this.sigma.getNodeDisplayData(k))
@@ -286,7 +274,6 @@ export function GraphScreen({ environment }: { readonly environment: string }): 
     return <Explorer environment={environment} model={drawable.model} opened={opened} />;
 }
 
-/** Says the graph was never laid out, and how to lay it out, rather than draw a pile. */
 function Unplaced({
     environment,
     documents,
@@ -389,11 +376,7 @@ function Explorer({
     const [draft, setDraft] = useState(scene.state.q);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-    /**
-     * Moves the screen to @p changes: the drawing first, at once, so the
-     * input's handler ends with the graph repainted, then the panel and the
-     * address.
-     */
+    // Draws before setScene so the input's handler ends with the graph repainted.
     const commit = useCallback(
         (changes: Partial<GraphState>, write = true): Scene => {
             const before = sceneRef.current;
@@ -403,7 +386,7 @@ function Explorer({
             setScene(next);
             const address = graphParams(next.state);
             if (write && address.toString() !== graphParams(before.state).toString()) {
-                setParams(address, { replace: true, state: WRITTEN });
+                setParams(address, { replace: true, state: SELF_WRITTEN_STATE });
             }
             return next;
         },

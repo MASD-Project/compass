@@ -70,11 +70,6 @@ const node = (id: string, overrides: Partial<Node> = {}): Node => ({
 
 const LAYOUT = { iterations: 440, settled: true, laid_out_at: '2026-11-30T09:00:00Z' };
 
-/**
- * A -> B -> C -> D, A -> C, and E alone: A links out only, D is a dead end,
- * E an orphan with a broken link. A sprint and a lamp share a word with
- * nothing else.
- */
 const answer: GraphResponse = {
     nodes: [
         node('A', { title: 'Sprint 1', type: 'sprint', x: 0, y: 0 }),
@@ -108,7 +103,6 @@ function lookOf(model: GraphModel, key: string, scene: Scene) {
     return nodeLook(key, model.graph.getNodeAttributes(key), scene);
 }
 
-/** What a scene repaints after @p before was drawn, the painted record starting from @p before. */
 function repaintFrom(model: GraphModel, before: Scene, after: Scene) {
     const painted = new Map<string, string>();
     repaint(model.graph, painted, before);

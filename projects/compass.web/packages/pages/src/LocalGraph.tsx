@@ -87,7 +87,6 @@ export function localPicture(response: GraphResponse, centre: string): LocalPict
             id: n.id,
             title: n.title === '' ? n.path : n.title,
             x: offsetX + ((n.x ?? 0) - x0) * scale,
-            /* compass's y grows upward, as sigma draws it; the box's grows downward. */
             y: HEIGHT - offsetY - ((n.y ?? 0) - y0) * scale,
             r: n.id === centre ? 5 : 2 + Math.log2(1 + d) * 0.8,
             colour: colour.get(n.type) ?? '',

@@ -24,11 +24,14 @@ const STORY = '05FB229B-937C-4934-9644-A21C3726D4A4';
 const TASK = '8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58';
 
 interface Graph {
-    readonly nodes: readonly { readonly id: string; readonly x: number | null; readonly y: number | null }[];
+    readonly nodes: readonly {
+        readonly id: string;
+        readonly x: number | null;
+        readonly y: number | null;
+    }[];
     readonly edges: readonly unknown[];
 }
 
-/** What the Graph screen exposes as window.compassGraph while it shows. */
 interface Hook {
     readonly sigma: {
         graphToViewport(p: { x: number; y: number }): { x: number; y: number };
@@ -44,7 +47,6 @@ declare global {
     }
 }
 
-/** Where on the page a node of the Graph screen is, found through window.compassGraph. */
 async function nodePoint(page: Page, id: string): Promise<{ x: number; y: number }> {
     await page.waitForFunction(() => (window.compassGraph?.metrics?.firstFrameMs ?? 0) > 0);
     return page.evaluate((key) => {

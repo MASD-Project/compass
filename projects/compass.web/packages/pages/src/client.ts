@@ -274,12 +274,6 @@ export const sprintChartsResponseSchema = z.object({
     synced_at: z.string(),
 });
 
-/**
- * A document of the link graph: its :ID:, title, type, the state its * Status
- * table gives, tags, path, how many of its id: links no document of the
- * environment holds, and where compass laid it out at sync. A graph never laid
- * out has no positions.
- */
 const graphNodeSchema = z.object({
     id: z.string(),
     title: z.string(),

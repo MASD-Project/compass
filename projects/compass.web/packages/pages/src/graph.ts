@@ -22,13 +22,6 @@ import Graph from 'graphology';
 import type { EdgeDisplayData, NodeDisplayData } from 'sigma/types';
 import type { GraphResponse } from './client.js';
 
-/**
- * The link graph's rules, apart from the WebGL that draws them: the screen's
- * state as the address holds it, the graph built from compass.http's answer,
- * how each node and link looks for a state, and which nodes a change of state
- * repaints. Ported from the signed-off prototype, doc/prototypes/web/link-graph.
- */
-
 export const OVERLAYS = ['none', 'orphans', 'deadends', 'broken'] as const;
 export type Overlay = (typeof OVERLAYS)[number];
 
@@ -131,11 +124,9 @@ export const THEMES: Readonly<Record<'dark' | 'light', GraphTheme>> = {
 /** The search waits this long after the last key, so typing a word searches once. */
 export const SEARCH_DEBOUNCE_MS = 120;
 
-/** A hovered node's neighbours show their labels up to this many; a hub's would bury the graph. */
-const NEIGHBOUR_LABELS = 30;
+const MAX_NEIGHBOUR_LABELS = 30;
 
-/** A search names its matches up to this many; more would bury the graph. */
-const MATCH_LABELS = 40;
+const MAX_MATCH_LABELS = 40;
 
 const SOFTWARE_RENDERERS = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
@@ -400,9 +391,9 @@ export function nodeLook(
         forceLabel:
             focus ||
             key === scene.hovered ||
-            (hovered && scene.neighbours.size <= NEIGHBOUR_LABELS) ||
+            (hovered && scene.neighbours.size <= MAX_NEIGHBOUR_LABELS) ||
             (scene.matches !== null &&
-                scene.matches.size <= MATCH_LABELS &&
+                scene.matches.size <= MAX_MATCH_LABELS &&
                 scene.matches.has(key)),
     };
 }
