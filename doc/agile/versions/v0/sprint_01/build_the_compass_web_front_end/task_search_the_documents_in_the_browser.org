@@ -28,11 +28,11 @@ or any keyword with the facets the service returns.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built: the search screen with facets, paging and the language menu and theme toggle; search ranked by the kind of page, a work item's state and the section's substance (decision 10, proposed: top-1 21 to 27 of 32 probes). Proven in Chrome on compass serve at 127.0.0.1:8462. |
-| Waiting on   | The product owner's sign-off of the screen and of decision 10's ranking. |
-| Next         | The product owner's sign-off; the review's findings are fixed (see Review). Migrate the shared database (migration 4) only once its every compass is upgraded, since a compass before it refuses the database. |
+| Now          | Signed off by the product owner on 2026-11-30 with decision 10's ranking, and merged in #242. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Read a document in the browser opens each result's document. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -233,3 +233,11 @@ via its "Verifies task" field.
 | 4b | ThemeToggle's button has no focus-visible outline, unlike ores.web's. | =ThemeToggle.tsx= | Declined | It has one: =styles.css= draws every =:focus-visible= with a 2 px accent outline, where ores.web writes it on each button. Tabbing to it in Chrome gives =outline: solid 2px rgb(11, 98, 196)=, offset 2 px. |
 
 * Result
+
+The product owner signed off on 2026-11-30: /signed off, upgrade dev and the
+database now/, accepting the search page and decision 10's ranking. Search
+ranks by the kind of page, a work item's state and the section's substance:
+the answer comes first for 27 of 32 probes rather than 21, at 1.2 to 1.4
+times main's latency once migration 4 stores each section's word count. The
+independent review found that latency regression and four smaller findings;
+all but one were fixed, and the focus outline it asked for was already drawn.
