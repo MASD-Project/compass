@@ -1,0 +1,264 @@
+:PROPERTIES:
+:ID: DDA0DC67-50D3-423E-9F14-2497E035975D
+:END:
+#+title: Sprint and testing prototype
+#+description: compass.web's Sprint and Testing screens inside the signed-off shell: the board, the four sprint charts, the backlog, the story and task views, what needs testing, and a scenario's report and step-by-step runner with pasted screenshots, read from snapshots of compass.http's sprint, testing and run routes.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:web:sprint:testing:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+| Item          | Where                                                     |
+|---------------+-----------------------------------------------------------|
+| Prototype     | [[file:sprint-and-testing/][the prototype]]               |
+| Gemini review | none                                                      |
+| Group         | [[file:index.org][Web prototypes]]                        |
+| Task          | [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]] |
+
+* Summary
+
+The Sprint and Testing screens of compass.web, in the shell the product
+owner signed off: the top bar with the compass rose and the environment
+picker, and the rail of six screens. They replace ORE Studio's Development
+area (rows 2 to 14 of [[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's documentation screens]]) and
+start from what ores.web shows, not from a new design.
+
+- *Sprint* has three tabs. The *Board* is the present sprint as a kanban
+  board, one column per story state and one card per story with its task
+  progress. *Charts* draws the four sprint charts of [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]].
+  *Backlog* lists the product backlog's buckets.
+- A card opens the *story view*: its goal, status, tasks with their states
+  and dates, test scenarios with their testing state, acceptance, and the
+  whole document. A task opens the *task view*: goal, acceptance, the
+  scenarios that verify it, status, branch and pull request.
+- *Testing* is what needs testing in the sprint. A scenario opens on its
+  *Report* (its last run, step by step, with the run's screenshot) or its
+  *Steps*, the runner, which walks the steps one at a time with Pass, Fail,
+  Blocked and Skip, a note, and pasted or dropped screenshots.
+
+Every screen reads JSON snapshots of the running compass, environment
+=compass=, synced 2026-11-30T08:59:37Z. Serve the group's folder, because
+the page loads uniorg from the shell and reader prototype beside it:
+
+#+begin_src sh
+python3 -m http.server -d doc/prototypes/web 8000
+#+end_src
+
+Then browse =http://127.0.0.1:8000/sprint-and-testing/=.
+
+* Detail
+
+** The verdict
+
+Awaiting the product owner. Nothing is signed off yet.
+
+** The screens and the inventory rows they replace
+
+| Screen | Address | ores.web screen it replaces (inventory row) | Reads |
+|--------+---------+---------------------------------------------+-------|
+| Board | =?screen=board= (default) | Board tab, =BoardTab.tsx= (4); work-tree strip (5), by the environment picker; the Development area's frame (2) | =GET /v1/{environment}/sprint=, =GET /v1/{environment}/testing= |
+| Charts | =?screen=charts= | Charts tab, =ChartsTab.tsx= (7) | proposed =GET /v1/{environment}/sprint/charts= |
+| Backlog | =?screen=backlog= | Backlog tab, =BacklogTab.tsx= (6) | proposed =GET /v1/{environment}/backlog= |
+| Story | =?screen=story&id== | the board's story detail (4) and a story in a =DocPanel= (9, 10) | =sprint=, =testing=, the story's org |
+| Task | =?screen=task&id== | a task's row in the story detail (4) and =DocPage= (8) | =sprint=, =testing=, the task's org |
+| Document | =?screen=doc&id== | a backlog item opened in place, =DocPanel= and =docStack= (9) | the document's org |
+| Testing | =?screen=testing= | Tests tab, =TestsQueue.tsx= (3) | =GET /v1/{environment}/testing= |
+| Scenario, Report | =?screen=scenario&id=&tab=report= | =ScenarioReport.tsx= (13), =AttachedImages.tsx= large (14) | =GET .../runs/{run}=, =GET .../campaigns/{campaign}/notes=, proposed attachments |
+| Scenario, Steps | =?screen=scenario&id=&tab=steps&run=new= | =ScenarioPage.tsx= (11), =ScenarioRunner.tsx= (12), =AttachedImages.tsx= small (14) | the run's steps; what each mark would send |
+| Scenario, Story and Task | =&tab=story=, =&tab=task= | the scenario's Story and Task tabs, =DocPanel= (9) | the documents' org |
+
+Org renders as the shell and reader prototype renders it: uniorg parses the
+org compass.http answers, and links take the targets the server resolved. A
+link to a story, task or scenario of the sprint opens its view here; a link
+to another document opens the reader when the reader's snapshot holds it.
+
+** The data
+
+=sprint-and-testing/snapshots/snapshot.py= writes every snapshot from the
+running compass with GETs only. It imports the shell and reader prototype's
+=snapshot.py= to assemble each document in the response shape that prototype
+proposes for =GET /v1/{environment}/documents/{id}=.
+
+| Snapshot | Route | Real or proposed |
+|----------+-------+------------------|
+| =v1/compass/sprint.json= | =GET /v1/compass/sprint= | real: 38 stories, 192 tasks |
+| =v1/compass/testing.json= | =GET /v1/compass/testing= | real: 1 scenario, passed |
+| =v1/compass/runs/2.json= | =GET /v1/compass/runs/2= | real: 5 steps, passed |
+| =v1/compass/campaigns/2/notes.json= | =GET /v1/compass/campaigns/2/notes= | real: no notes |
+| =v1/compass/documents/<id>.json= | =GET /v1/compass/documents/{id}?format=org=, with anchors and links | real org; the shape the reader proposes |
+| =v1/compass/sprint/charts.json= | none | proposed; computed from real org and real states |
+| =v1/compass/backlog.json= | none | proposed; =GET /v1/compass/documents?type=capture= and =?type=story= filtered by path |
+| =v1/compass/runs/2/attachments.json=, =attachments/<sha>.png= | none | proposed; read from =test_campaign_2.org=, which =compass test export= wrote |
+
+*** The charts' series
+
+The script computes the four series the way ORE Studio's
+=bff/agile/agile-charts.ts= (at =642fc1a0=) does, from what compass.http
+answers rather than from the disk:
+
+- *Velocity:* for each sprint =GET /v1/{environment}/documents?type=sprint=
+  lists, the stories =GET .../sprint?sprint== gives as DONE.
+- *Burn-up:* the end date of every DONE row of each story's =* Tasks= table,
+  on or after the sprint's start, added up by date; the scope is every task
+  of the sprint.
+- *Tasks done each day:* the same end dates by day, from the sprint's
+  =#+start_date=; a day after today is marked =future=.
+- *Tasks by state:* the task states =GET .../sprint= gives, in ORE Studio's
+  order.
+
+The proposed answer, =GET /v1/{environment}/sprint/charts?sprint==:
+
+#+begin_src json
+{
+  "sprint": { "org_id": "…", "title": "Sprint 1", "state": "STARTED",
+              "start_date": "2026-10-27", "end_date": "" },
+  "today": "2026-11-30",
+  "velocity": [ { "sprint": "Sprint 1", "org_id": "…", "done": 16 } ],
+  "burnup": [ { "date": "2026-10-27", "done": 7 }, … ],
+  "scope": 192,
+  "per_day": [ { "date": "2026-10-27", "day": 1, "done": 7, "future": false }, … ],
+  "by_state": [ { "state": "BACKLOG", "count": 45 }, … ],
+  "sources_disagree": {
+    "rows_without_document": [], "documents_without_row": [],
+    "done_without_end_date": [ { "story": "…", "task": "…", "org_id": "…" } ],
+    "row_state_differs": []
+  },
+  "synced_at": "2026-11-30T08:59:37Z"
+}
+#+end_src
+
+=sources_disagree= is what Draw the sprint charts' acceptance asks for:
+where a story's table and its task pages disagree, the answer says so. On
+=compass= today, 6 tasks are DONE with no end date in their story's table,
+all in Build the compass web front end, so the burn-up shows 131 done where
+the pages say 137. The Charts tab names each of them.
+
+The charts are hand-written SVG, as ores.web's are; no chart library is
+needed for four simple forms. Each is one series in ores.web's accent
+colour, so no categorical palette is needed. The accent passes 3:1 contrast
+on the chart surface in both palettes (=#58a6ff= dark, =#0b62c4= light, by
+the dataviz skill's =validate_palette.js=).
+
+** Differences from ores.web
+
+ores.web was read at ORE Studio's =main=, =642fc1a04b13=, with its two
+testing prototypes (=doc/prototypes/testing/=). Each difference and its
+reason:
+
+*** Board
+
+| # | ores.web | This prototype | Why |
+|---+----------+----------------+-----|
+| B1 | Epic chips filter the board | No epic filter | compass's stories carry no epic, and =GET .../sprint= answers none. |
+| B2 | A work-tree strip above the tiles | None; the environment picker in the top bar names the environment | The picker is the signed-off shell's. Nothing in compass says which story an environment is on (inventory row 5). |
+| B3 | Cards carry an environment tag and a /Current/ tag | Neither | The same reason as B2: the board shows one environment, the one the picker names. |
+| B4 | A card opens a detail aside on the board, with branches and pull requests | A card opens the story view, a page with its own address; branch and pull request are on the task view, read from the task's =#+branch= and =#+pr= | The story view is in the acceptance. A page has an address to share and fits a phone, where an aside has no room. =GET .../sprint= answers no branch or pull request. |
+| B5 | A card shows task progress | Task progress, and the story's scenarios with how many still need testing | The board is where a tester looks first; =GET .../testing= has the states. |
+| B6 | Search matches title, id, epic, environment, task title and branch | Search matches story title, path and task titles | The route answers those fields only. |
+| B7 | Sprint line: picker, title, /Day n of m/, a Refresh button | Picker, title, state, /Day 35, started 2026-10-27, no end date/; no Refresh | The dates come from the sprint page's header, since =sprint_summary= has none. Sprint 1 has no end date, so there is no /of m/. compass.web refetches after a sync, so a Refresh button is a later decision. |
+
+*** Charts
+
+| # | ores.web | This prototype | Why |
+|---+----------+----------------+-----|
+| C1 | A sprint with no end date gets 7 day bars; at most 31 | The days run to today when there is no end date, with no cap | ORE Studio's rule would draw 7 of Sprint 1's 35 days. Today bounds the series, so the cap is not needed. |
+| C2 | Velocity covers the last 8 sprints, labelled by folder (=s27=) | Every sprint, labelled by title | The acceptance says velocity covers every sprint; compass's sprint titles are short. |
+| C3 | No axes, gridlines, legend or table; native =<title>= tooltips | Value axis with hairline gridlines, a legend on the burn-up, a tooltip on every mark and a table view for each chart | So a value can be read without hovering, and with no colour. |
+| C4 | Future days at 35% opacity | Future days as a dashed outline | So a future day reads by its shape, not by colour alone. |
+| C5 | Nothing when the story tables and the task pages disagree | A callout names each task that disagrees | Draw the sprint charts' acceptance: the answer says so rather than hiding it. |
+
+*** Backlog
+
+| # | ores.web | This prototype | Why |
+|---+----------+----------------+-----|
+| K1 | Columns Item, Kind, Created | Item, Kind, Description, Updated | =document_summary= carries =updated=, not =created=. |
+| K2 | An item opens in place on a stack held in the component | An item opens at =?screen=doc&id==, and the browser's Back walks back | An address for every document; Back works as everywhere else. |
+| K3 | Four buckets | The same four; only Inbox holds anything on =compass= | compass's backlog has only =inbox/= today. |
+
+*** Testing
+
+| # | ores.web | This prototype | Why |
+|---+----------+----------------+-----|
+| T1 | Every sprint's scenarios, newest sprint first | One sprint at a time, with a sprint picker | =GET .../testing= answers one sprint (inventory row 3). |
+| T2 | Active, Done and Abandoned buckets; states Pending, In progress, Passed, Failed, Abandoned | Grouped by story; compass's states Untested, Failed, Passed and Changed, with four tiles | The route answers by story with those states. /Changed/ (the steps changed since the last run) has no ores.web equivalent. |
+| T3 | Each row has a progress bar of its steps, a target and an environment | Last run, tester and open notes; no step bar, target or environment column | =scenario_status= has no step counts or target; the page shows one environment. |
+
+*** Scenario, runner and report
+
+| # | ores.web | This prototype | Why |
+|---+----------+----------------+-----|
+| R1 | Pass, Fail and Clear | Pass, Fail, Blocked and Skip, and Clear | compass's run route records those four outcomes. No route clears a recorded mark (see Missing routes). |
+| R2 | Pass and Fail both move on | Pass and Skip move on; Fail and Blocked stay on the step | ORE Studio's signed-off prototype says a Fail stays so the tester writes the note first; ores.web's build moved on. This follows the sign-off. |
+| R3 | Marks autosave 800 ms later; notes and images need Save; an unsaved-work guard | No Save and no guard. Each mark and note is sent as it is made; /Finish the run/ ends the run | compass records each step with its own =PUT=, and an unfinished run stays open in the database, so nothing is left unsaved. |
+| R4 | A retest clears the marks and overwrites the earlier result | A retest starts a new run; the earlier run stays in the campaign | =POST .../runs= starts a new run each time, and the campaign keeps every run. |
+| R5 | A screenshot is saved beside the scenario and linked into the note as =[[file:…]]= | A screenshot is attached to the run and the step through =POST .../attachments=; the note is left alone | That is compass's attachment route. |
+| R6 | Steps carry a client tag | No client | A run's step has no client (inventory row 22). |
+| R7 | The report's facts include the build: branch, commit, worktree | Tester, started, finished, the definition's hash and whether it is the current one | The run route answers those; =compass test export= writes the rest to git. |
+| R8 | — | The runner shows the requests compass.http would receive | Prototype only: it shows that each action maps to a route that exists. |
+
+** Missing routes
+
+The acceptance assumed these, or the screens need them, and compass.http at
+version 0.0.13 does not have them. The snapshot holds the nearest real data
+in the shape proposed here.
+
+| Needed | Proposed | Used for | Snapshot holds |
+|--------+----------+----------+----------------|
+| The four chart series | =GET /v1/{environment}/sprint/charts?sprint== | Charts | computed from the stories' org and the route's states |
+| The sprint's dates | =start_date= and =end_date= on =sprint_summary= | the sprint line, the day count | read from the sprint page's header |
+| The product backlog by bucket | =GET /v1/{environment}/backlog= | Backlog | the document list filtered by path |
+| A run's screenshots and their bytes | =attachments= on =GET .../runs/{run}= (each with step, caption and address) and =GET /v1/{environment}/attachments/{attachment}= | Report and runner | read from the campaign =compass test export= wrote |
+| Clearing a step's mark | =DELETE .../runs/{run}/steps/{step_ord}=, or a null outcome on the =PUT= | the runner's Clear | nothing; the runner logs that no route exists |
+| Every sprint's scenarios | =sprint=all= on =GET .../testing= | a queue across sprints, as ores.web has | one sprint |
+| A work item's branch, pull request, blocked-on and dates | fields on =work_item= | the board's cards | the task view reads its org header instead |
+| A scenario's target and step counts | fields on =scenario_status= | the Testing rows | not shown |
+
+** Variants and states
+
+| Parameter | Values | What it switches |
+|-----------+--------+------------------|
+| =screen= | =board= (default), =charts=, =backlog=, =story=, =task=, =doc=, =testing=, =scenario= | The screen |
+| =id= | a document's =:ID:= | The story, task, document or scenario shown |
+| =tab= | =report=, =steps=, =story=, =task= | The scenario's tab; a passed scenario opens on =report= |
+| =run= | =new= | The runner walks a new run instead of showing the recorded one |
+| =q= | text | The board's filter |
+| =theme= | =dark= (default), =light= | ores.web's two palettes |
+
+The bar at the foot switches the screen and the theme.
+
+** What is fake
+
+- No request reaches compass. Every answer is a snapshot.
+- The runner keeps its run in the page. The requests it shows name the run
+  ={run}=, the number compass would return.
+- A screenshot pasted or dropped into the runner stays in the browser.
+- The charts, the backlog and a run's screenshots come from routes that do
+  not exist; see Missing routes.
+- Only the environment =compass= has a snapshot. The picker lists every
+  environment the service holds and disables the rest.
+- The page reads its snapshots with =fetch=, so it needs a static server;
+  opened from a file, it says so and shows the command.
+
+** Where the code lives
+
+| File | What it is |
+|------+------------|
+| =sprint-and-testing/index.html= | The page; it loads =../shell-and-reader/vendor/uniorg.js= |
+| =sprint-and-testing/prototype.css= | ores.web's tokens, the shell's styles from the agent panel, the reader's org styles, and the screens' own |
+| =sprint-and-testing/prototype.js= | The shell, the screens, the charts, the org rendering and the runner |
+| =sprint-and-testing/snapshots/snapshot.py= | Writes the snapshots from a running compass |
+| =sprint-and-testing/snapshots/v1/compass/= | The snapshots |
+| =sprint-and-testing/compass_rose.svg= | compass's logo, copied from the other prototypes |
+
+The browser check and its screenshots are the task's evidence; see the
+task's Measurements.
+
+* See also
+
+- [[file:index.org][Web prototypes]]: the group page.
+- [[file:shell-and-reader.org][Shell and reader prototype]]: the shell, and the reader the documents open in.
+- [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]]: the task this answers.
+- [[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]]: builds the sprint views.
+- [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]]: builds the charts' route and the charts.
+- [[id:55AACEE0-4551-43E8-8985-A79CE53666C2][Run test scenarios with screenshots in the browser]]: builds the testing pages.
