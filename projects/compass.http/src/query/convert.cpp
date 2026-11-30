@@ -208,6 +208,7 @@ messages::sprint_charts_response to_message(const db::types::sprint_charts_respo
     out.scope = r.scope;
     for (const auto& d : r.per_day)
         out.per_day.push_back({d.date, d.day, d.done, d.future});
+    out.per_day_truncated = r.per_day_truncated;
     for (const auto& s : r.by_state)
         out.by_state.push_back({s.state, s.count});
     for (const auto& d : r.disagreements) {

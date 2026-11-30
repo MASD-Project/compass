@@ -42,7 +42,7 @@ namespace compass::http::messages {
 /**
  * @brief The values :values: lists for disagreement_kind.
  */
-enum class disagreement_kind { row_without_document, document_without_row, done_without_end_date, row_state_differs };
+enum class disagreement_kind { row_without_document, document_without_row, done_without_end_date, done_before_start, row_state_differs };
 
 /**
  * @brief Each value of disagreement_kind as the wire names it.
@@ -52,9 +52,10 @@ enum class disagreement_kind { row_without_document, document_without_row, done_
     case disagreement_kind::row_without_document: return "row_without_document";
     case disagreement_kind::document_without_row: return "document_without_row";
     case disagreement_kind::done_without_end_date: return "done_without_end_date";
+    case disagreement_kind::done_before_start: return "done_before_start";
     case disagreement_kind::row_state_differs: return "row_state_differs";
     }
-    throw std::invalid_argument("Not a disagreement_kind: the value is not one of row_without_document, document_without_row, done_without_end_date, row_state_differs");
+    throw std::invalid_argument("Not a disagreement_kind: the value is not one of row_without_document, document_without_row, done_without_end_date, done_before_start, row_state_differs");
 }
 
 /**
@@ -68,6 +69,8 @@ enum class disagreement_kind { row_without_document, document_without_row, done_
         return disagreement_kind::document_without_row;
     if (text == "done_without_end_date")
         return disagreement_kind::done_without_end_date;
+    if (text == "done_before_start")
+        return disagreement_kind::done_before_start;
     if (text == "row_state_differs")
         return disagreement_kind::row_state_differs;
     return std::nullopt;
@@ -558,6 +561,7 @@ struct sprint_charts_response {
     std::vector<burnup_point> burnup;
     std::uint64_t scope = 0;
     std::vector<day_point> per_day;
+    bool per_day_truncated = false;
     std::vector<state_count> by_state;
     std::vector<disagreement> disagreements;
     std::string synced_at;
@@ -577,6 +581,7 @@ struct sprint_charts_response {
         ::compass::db::codec::field{"burnup", &sprint_charts_response::burnup, true},
         ::compass::db::codec::field{"scope", &sprint_charts_response::scope, true},
         ::compass::db::codec::field{"per_day", &sprint_charts_response::per_day, true},
+        ::compass::db::codec::field{"per_day_truncated", &sprint_charts_response::per_day_truncated, true},
         ::compass::db::codec::field{"by_state", &sprint_charts_response::by_state, true},
         ::compass::db::codec::field{"disagreements", &sprint_charts_response::disagreements, true},
         ::compass::db::codec::field{"synced_at", &sprint_charts_response::synced_at},
@@ -870,9 +875,9 @@ template <>
 struct text_form<compass::http::messages::disagreement_kind> {
     static constexpr std::string_view wire_name = "a disagreement_kind";
 
-    static constexpr std::string_view names[] = { "row_without_document", "document_without_row", "done_without_end_date", "row_state_differs" };
+    static constexpr std::string_view names[] = { "row_without_document", "document_without_row", "done_without_end_date", "done_before_start", "row_state_differs" };
 
-    static constexpr compass::http::messages::disagreement_kind values[] = { compass::http::messages::disagreement_kind::row_without_document, compass::http::messages::disagreement_kind::document_without_row, compass::http::messages::disagreement_kind::done_without_end_date, compass::http::messages::disagreement_kind::row_state_differs };
+    static constexpr compass::http::messages::disagreement_kind values[] = { compass::http::messages::disagreement_kind::row_without_document, compass::http::messages::disagreement_kind::document_without_row, compass::http::messages::disagreement_kind::done_without_end_date, compass::http::messages::disagreement_kind::done_before_start, compass::http::messages::disagreement_kind::row_state_differs };
 
     static std::string to_text(compass::http::messages::disagreement_kind v) {
         return std::string(to_string(v));
@@ -882,7 +887,7 @@ struct text_form<compass::http::messages::disagreement_kind> {
         if (const auto v = compass::http::messages::disagreement_kind_of(text))
             return *v;
         throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
-                                    std::string(text) + "' is not one of row_without_document, document_without_row, done_without_end_date, row_state_differs");
+                                    std::string(text) + "' is not one of row_without_document, document_without_row, done_without_end_date, done_before_start, row_state_differs");
     }
 };
 #endif

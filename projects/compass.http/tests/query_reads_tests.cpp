@@ -607,7 +607,8 @@ TEST_CASE("sprint charts answer the sprint's series inside the view, and refuse 
     CHECK_THAT(charts.body, ContainsSubstring(R"({"sprint":{"org_id":"SPRINT-1")"));
     CHECK_THAT(charts.body,
                ContainsSubstring(R"("velocity":[{"org_id":"SPRINT-1","title":"Sprint 1","done":0}])"));
-    CHECK_THAT(charts.body, ContainsSubstring(R"("burnup":[],"scope":0,"per_day":[])"));
+    CHECK_THAT(charts.body, ContainsSubstring(
+        R"("burnup":[],"scope":0,"per_day":[],"per_day_truncated":false,)"));
     CHECK_THAT(charts.body, ContainsSubstring(R"("by_state":[],"disagreements":[])"));
 
     const auto missing = r.get("/v1/main/sprint/charts?sprint=Sprint%209");
