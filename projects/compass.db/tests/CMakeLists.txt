@@ -36,9 +36,11 @@ add_executable(${tests_target_name}
     types_campaign_row_codec_tests.cpp
     types_environment_row_codec_tests.cpp
     types_heading_row_codec_tests.cpp
+    types_layout_row_codec_tests.cpp
     types_link_row_codec_tests.cpp
     types_note_row_codec_tests.cpp
     types_placement_row_codec_tests.cpp
+    types_position_row_codec_tests.cpp
     types_run_row_codec_tests.cpp
     types_scenario_row_codec_tests.cpp
     types_section_row_codec_tests.cpp

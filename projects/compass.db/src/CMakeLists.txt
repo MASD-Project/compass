@@ -45,9 +45,11 @@ add_library(${lib_target_name}
     types/campaign_row_codec.cpp
     types/environment_row_codec.cpp
     types/heading_row_codec.cpp
+    types/layout_row_codec.cpp
     types/link_row_codec.cpp
     types/note_row_codec.cpp
     types/placement_row_codec.cpp
+    types/position_row_codec.cpp
     types/run_row_codec.cpp
     types/scenario_row_codec.cpp
     types/section_row_codec.cpp
