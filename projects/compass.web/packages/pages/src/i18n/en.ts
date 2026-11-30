@@ -101,10 +101,24 @@ export const en: Catalogue = {
         next: 'Next',
         page: 'Page {page} of {pages}',
     },
+    documents: {
+        loading: 'Listing the documents…',
+        failed: 'compass.http did not answer the documents: {reason}',
+        count: { one: '{count} document, by path', other: '{count} documents, by path' },
+        pages: 'Pages of documents',
+    },
     document: {
         loading: 'Reading the document…',
         failed: 'compass.http did not answer the document: {reason}',
-        openedAt: 'Opened at the section {anchor}.',
+        updated: 'Updated {date}',
+        outline: 'On this page',
+        linkedFrom: 'Linked from ({count})',
+        noBacklinks: 'Nothing links here.',
+        backlinksFailed: 'compass.http did not answer what links here: {reason}',
+        headingLink: 'Link to this heading',
+        unresolved: '{link} is not a document this view holds.',
+        noImage: 'No image at {path}',
+        imageFailed: 'compass.http did not answer the image {path}: {reason}',
     },
     screens: {
         search: {

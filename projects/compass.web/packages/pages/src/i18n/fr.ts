@@ -99,10 +99,24 @@ const fr: Catalogue = {
         next: 'Suivant',
         page: 'Page {page} sur {pages}',
     },
+    documents: {
+        loading: 'Liste des documents…',
+        failed: "compass.http n'a pas répondu avec les documents : {reason}",
+        count: { one: '{count} document, par chemin', other: '{count} documents, par chemin' },
+        pages: 'Pages de documents',
+    },
     document: {
         loading: 'Lecture du document…',
         failed: "compass.http n'a pas répondu avec le document : {reason}",
-        openedAt: 'Ouvert à la section {anchor}.',
+        updated: 'Mis à jour le {date}',
+        outline: 'Sur cette page',
+        linkedFrom: 'Lié depuis ({count})',
+        noBacklinks: 'Rien ne renvoie ici.',
+        backlinksFailed: "compass.http n'a pas répondu avec ce qui renvoie ici : {reason}",
+        headingLink: 'Lien vers ce titre',
+        unresolved: "{link} n'est pas un document que cette vue contient.",
+        noImage: "Pas d'image à {path}",
+        imageFailed: "compass.http n'a pas répondu avec l'image {path} : {reason}",
     },
     screens: {
         search: {

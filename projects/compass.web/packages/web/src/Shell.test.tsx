@@ -78,9 +78,9 @@ describe("compass.web's addresses", () => {
                 document: 'A-1',
                 anchor: 'see also',
             }),
-        ).toBe('/compass/documents/A-1#see%20also');
+        ).toBe('/compass/docs/A-1#see%20also');
         expect(linkTo({ environment: 'compass', screen: 'documents', document: 'A-1' })).toBe(
-            '/compass/documents/A-1',
+            '/compass/docs/A-1',
         );
     });
 });

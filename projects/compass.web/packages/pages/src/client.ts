@@ -95,8 +95,46 @@ export const documentSummarySchema = z.object({
     updated: z.string(),
 });
 
-const documentResponseSchema = z.object({
+/** The document a link opens, as compass.http resolved it under the caller's view. */
+const linkTargetSchema = z.object({
+    org_id: z.string(),
+    anchor: z.string(),
+    title: z.string(),
+});
+
+/**
+ * A document read for a reader that renders its org: the org source and what
+ * only the server knows, each heading's stored anchor in document order, each
+ * id:, file: and proj: link with its target (null when the view holds none)
+ * and each image with its address (null when there is no such file).
+ */
+export const documentResponseSchema = z.object({
     document: documentSummarySchema,
+    format: z.literal('org'),
+    body: z.string(),
+    anchors: z.array(z.string()),
+    links: z.array(z.object({ written: z.string(), target: linkTargetSchema.nullable() })),
+    images: z.array(z.object({ written: z.string(), address: z.string().nullable() })),
+    synced_at: z.string(),
+});
+
+export const listDocumentsResponseSchema = z.object({
+    documents: z.array(documentSummarySchema),
+    total: z.number().int().nonnegative(),
+    synced_at: z.string(),
+});
+
+export const backlinksResponseSchema = z.object({
+    backlinks: z.array(
+        z.object({ document: documentSummarySchema, anchor: z.string(), text: z.string() }),
+    ),
+    synced_at: z.string(),
+});
+
+/** An image a document shows: its media type and its bytes as base64. */
+export const imageResponseSchema = z.object({
+    media_type: z.string().regex(/^image\//),
+    bytes: z.string(),
 });
 
 export type SearchHit = z.infer<typeof searchHitSchema>;
@@ -105,6 +143,11 @@ export type SearchResponse = z.infer<typeof searchResponseSchema>;
 export type FacetCount = z.infer<typeof facetCountSchema>;
 export type FacetsResponse = z.infer<typeof facetsResponseSchema>;
 export type DocumentSummary = z.infer<typeof documentSummarySchema>;
+export type LinkTarget = z.infer<typeof linkTargetSchema>;
+export type DocumentResponse = z.infer<typeof documentResponseSchema>;
+export type ListDocumentsResponse = z.infer<typeof listDocumentsResponseSchema>;
+export type Backlink = z.infer<typeof backlinksResponseSchema>['backlinks'][number];
+export type ImageResponse = z.infer<typeof imageResponseSchema>;
 
 /** The document filters a search and its facets take, as compass.http names them. */
 export interface SearchFilter {
@@ -190,7 +233,20 @@ export interface CompassClient {
         query: Omit<SearchQuery, 'limit' | 'offset'>,
         signal?: AbortSignal,
     ) => Promise<FacetsResponse>;
-    readonly document: (environment: string, id: string) => Promise<DocumentSummary>;
+    /** A page of an environment's documents, by path, of one type or of all. */
+    readonly documents: (
+        query: {
+            readonly environment: string;
+            readonly type?: string;
+            readonly limit: number;
+            readonly offset: number;
+        },
+        signal?: AbortSignal,
+    ) => Promise<ListDocumentsResponse>;
+    readonly document: (environment: string, id: string) => Promise<DocumentResponse>;
+    readonly backlinks: (environment: string, id: string) => Promise<Backlink[]>;
+    /** The image at @p address, a path of compass.http as a document's `images` names it. */
+    readonly image: (address: string) => Promise<ImageResponse>;
 }
 
 /** The query string of a filter, each member its own parameter as compass.http binds them. */
@@ -272,12 +328,31 @@ export function createClient(
                 signal,
             );
         },
-        document: async (environment, id) =>
+        documents: (query, signal) => {
+            const params = new URLSearchParams();
+            if (query.type !== undefined) {
+                params.set('type', query.type);
+            }
+            params.set('limit', String(query.limit));
+            params.set('offset', String(query.offset));
+            return read(
+                `${environmentPath(query.environment)}/documents?${params}`,
+                listDocumentsResponseSchema,
+                signal,
+            );
+        },
+        document: (environment, id) =>
+            read(
+                `${environmentPath(environment)}/documents/${encodeURIComponent(id)}?format=org`,
+                documentResponseSchema,
+            ),
+        backlinks: async (environment, id) =>
             (
                 await read(
-                    `${environmentPath(environment)}/documents/${encodeURIComponent(id)}?format=org`,
-                    documentResponseSchema,
+                    `${environmentPath(environment)}/documents/${encodeURIComponent(id)}/backlinks`,
+                    backlinksResponseSchema,
                 )
-            ).document,
+            ).backlinks,
+        image: (address) => read(address.replace(/^\/+/, ''), imageResponseSchema),
     };
 }

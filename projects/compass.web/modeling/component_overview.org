@@ -14,7 +14,9 @@ component of the [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System Model]]. It i
 partly built: the shell and the environment picker work, and each of the
 six screens names the task that builds it. Search is built: search as
 you type over compass.http's search and facets, in English, Portuguese and
-French, in the dark and the light theme.
+French, in the dark and the light theme. Documents are built: the list of
+an environment's documents, and a document by its =:ID:= rendered from its
+org with uniorg, with its links, anchors, images and backlinks.
 
 * Summary
 
@@ -29,7 +31,7 @@ Studio's =projects/ores.web= is, on ores.web's versions:
 
 | Package | Directory | Role |
 |---------+-----------+------|
-| =@compass/pages= | =packages/pages/= | The pages a host mounts: the client of compass.http, the catalogues of ores.web's three languages (English the source, Portuguese and French checked against it), the environment picker, the six screens and their routes, the search screen and the document route a result opens. Built with =tsc= into =dist/=. React, react-router and TanStack Query are its peers, so a host's own are used. |
+| =@compass/pages= | =packages/pages/= | The pages a host mounts: the client of compass.http, the catalogues of ores.web's three languages (English the source, Portuguese and French checked against it), the environment picker, the six screens and their routes, the search screen, the documents list and the document view. Built with =tsc= into =dist/=. React, react-router and TanStack Query are its peers, so a host's own are used. |
 | =@compass/web= | =packages/web/= | The application =compass serve= serves: the shell (top bar with the logo, the top menu of six screens, the picker, the last sync, the language menu and the theme toggle), the theme, the router, the Tailwind tokens of ores.web's =styles.css= and =index.html=. Built with Vite into =dist/=. |
 
 * Inputs
@@ -58,12 +60,14 @@ Studio's =projects/ores.web= is, on ores.web's versions:
 | =packages/pages/src/client.ts= | =CompassInputs=, the zod schemas and =createClient=. |
 | =packages/pages/src/screens.tsx= | The table of the six screens: key, icon, and the page of each one built; a screen with none is a placeholder. |
 | =packages/pages/src/SearchScreen.tsx=, =search.ts= | The search screen, and the search as the address holds it, its snippets and its hits grouped by document. |
+| =packages/pages/src/org.ts= | =renderOrg=: a document's org parsed with uniorg, its links and images pointed where compass.http resolved them, raw HTML as text, sanitised, each heading given compass's stored anchor. |
+| =packages/pages/src/DocumentScreen.tsx=, =DocumentsScreen.tsx= | The document view, with its outline and backlinks, and the paged list of documents. |
 | =packages/pages/src/i18n/= | The catalogues (=en.ts=, =pt.ts=, =fr.ts=), the languages and the translation context, with the choice kept in the browser. |
 | =packages/pages/src/pages.tsx= | =compassRoutes()=, relative routes a host mounts, and the screens. |
 | =packages/pages/src/place.ts= | =usePlace()=, the environment and screen of the address, for a host's shell. |
-| =packages/web/src/main.tsx=, =app.tsx=, =Shell.tsx= | The application on its own. |
+| =packages/web/src/main.tsx=, =app.tsx=, =Shell.tsx= | The application on its own; =styles.css= also draws a rendered document's org. |
 | =packages/web/src/LanguageMenu.tsx=, =ThemeToggle.tsx=, =theme.ts= | The top bar's language menu and theme toggle, as ores.web's; the theme starts from the system's preference and the choice is kept in the browser. |
-| =packages/web/e2e/shell.spec.ts=, =search.spec.ts=, =scripts/shell_test.sh= | The Playwright tests, and the script that runs them against a compass serve of its own. |
+| =packages/web/e2e/shell.spec.ts=, =search.spec.ts=, =documents.spec.ts=, =scripts/shell_test.sh= | The Playwright tests, and the script that runs them against a compass serve of its own. |
 | =CMakeLists.txt= | The npm build in CMake's, its staging and its ctest entries. |
 
 * Commands

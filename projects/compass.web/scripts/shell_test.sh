@@ -101,14 +101,24 @@ cat >"$repo/doc/hello.org" <<'EOF'
 #+title: Hello
 #+type: knowledge
 
-A document for compass.web's shell test.
+A document for compass.web's shell test, written in [[id:479C5308-916C-427A-977E-6636A60EF141][Sprint 1]].
 
 * The log
 
 Each night the lighthouse keeper's log records the weather, the ships that
 passed, the oil burnt and the hours the lamp was lit, so the next keeper
 knows the coast.
+
+* The lamp
+
+[[file:lamp.png]]
+
+#+begin_export html
+<script>window.rawHtmlRan = true</script>
+#+end_export
 EOF
+printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==' |
+    base64 -d >"$repo/doc/lamp.png" || fail "base64 failed"
 mkdir -p "$repo/doc/agile"
 cat >"$repo/doc/agile/task_light_the_lamp.org" <<'EOF'
 :PROPERTIES:
@@ -127,6 +137,32 @@ cat >"$repo/doc/agile/task_light_the_lamp.org" <<'EOF'
 
 Light the lighthouse lamp at dusk and trim its wick at midnight, so the
 ships that pass the point at night see it from the open sea.
+EOF
+cat >"$repo/doc/agile/story_keep_the_light.org" <<'EOF'
+:PROPERTIES:
+:ID: 05FB229B-937C-4934-9644-A21C3726D4A4
+:END:
+#+title: Story: Keep the light
+#+type: story
+
+* Tasks
+
+| Task | State |
+|------+-------|
+| [[id:8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58][Light the lamp]] | STARTED |
+EOF
+cat >"$repo/doc/agile/sprint_1.org" <<'EOF'
+:PROPERTIES:
+:ID: 479C5308-916C-427A-977E-6636A60EF141
+:END:
+#+title: Sprint 1
+#+type: sprint
+
+* Status
+
+| Field | Value   |
+|-------+---------|
+| State | STARTED |
 EOF
 git -C "$repo" init -q && git -C "$repo" add -A && git -C "$repo" commit -q -m first ||
     fail "git failed"
