@@ -461,3 +461,215 @@ ORDER BY i.updated DESC, i.path
 }
 
 }
+
+namespace compass::db::types {
+
+std::string_view to_string(disagreement_kind k) noexcept {
+    switch (k) {
+    case disagreement_kind::row_without_document: return "row_without_document";
+    case disagreement_kind::document_without_row: return "document_without_row";
+    case disagreement_kind::done_without_end_date: return "done_without_end_date";
+    case disagreement_kind::row_state_differs: return "row_state_differs";
+    }
+    return "row_without_document";
+}
+
+}
+
+namespace compass::db::query {
+
+namespace {
+
+/**
+ * @brief The day @p text names as YYYY-MM-DD, or NULL when it names none,
+ * so 2026-13-45 and 2026-02-30 are NULL rather than an error. The month is
+ * checked before the day is added to its first, so no cast can fail.
+ */
+std::string day_of(const std::string& text) {
+    const auto first = "(left(" + text + ", 8) || '01')::date + right(" +
+        text + ", 2)::int - 1";
+    return "CASE WHEN " + text +
+        " ~ '^[1-9][0-9]{3}-(0[1-9]|1[0-2])-[0-3][0-9]$' THEN CASE WHEN "
+        "to_char(" + first + ", 'YYYY-MM-DD') = " + text + " THEN " + first +
+        " END END";
+}
+
+/**
+ * @brief The stories and tasks of the sprint $2 in the environment $1, as
+ * stories_and_tasks names them, and row: each row of each story's
+ * * Tasks table below its header rule, with the task its link names, the
+ * row's text, its State in capitals and its End as a day.
+ */
+std::string chart_sources(const types::view_filter& v) {
+    return "WITH" + stories_and_tasks(v,
+        "d.hash IN (SELECT corpus.sprint_members($1::bigint, $2))") +
+        R"sql(,
+table_line AS (
+    SELECT st.org_id AS story_id, st.title AS story, st.path AS story_path,
+           l.n, l.line, btrim(split_part(l.line, '|', 5)) AS end_text,
+           min(l.n) FILTER (WHERE l.line ~ '^[ \t]*\|-')
+               OVER (PARTITION BY st.org_id) AS rule
+    FROM story st,
+         regexp_split_to_table((regexp_match(st.source,
+             '(?n)^\*[ \t]+Tasks[ \t]*$((\n([^*].*|\*[^ \t*].*)?)*)'))[1],
+             '\n') WITH ORDINALITY l(line, n)
+    WHERE l.line ~ '^[ \t]*\|'
+),
+row AS (
+    SELECT tl.story_id, tl.story, tl.story_path, tl.n,
+           (regexp_match(split_part(tl.line, '|', 2),
+               '\[\[id:([^]]+)\]'))[1] AS task_id,
+           btrim(regexp_replace(split_part(tl.line, '|', 2),
+               '\[\[[^]]*\]\[([^]]*)\]\]', '\1', 'g')) AS task,
+           upper(btrim(split_part(tl.line, '|', 3))) AS state,
+           )sql" + day_of("tl.end_text") + R"sql( AS end_day
+    FROM table_line tl
+    WHERE tl.line !~ '^[ \t]*\|-' AND (tl.rule IS NULL OR tl.n > tl.rule)
+      AND btrim(split_part(tl.line, '|', 2)) <> ''
+))sql";
+}
+
+constexpr std::array<std::string_view, 6> task_states{
+    "DISCOVERED", "BACKLOG", "STARTED", "BLOCKED", "DONE", "ABANDONED"};
+
+constexpr std::array<types::disagreement_kind, 4> disagreement_kinds{
+    types::disagreement_kind::row_without_document,
+    types::disagreement_kind::document_without_row,
+    types::disagreement_kind::done_without_end_date,
+    types::disagreement_kind::row_state_differs};
+
+}
+
+types::sprint_charts_response sprint_charts(io::connection& c,
+    const types::view_filter& v, const types::sprint_request& r) {
+    const auto scope = find_sprint(c, v, r);
+    types::sprint_charts_response out;
+    out.sprint = scope.sprint;
+    out.synced_at = scope.synced_at;
+    const std::vector<io::parameter> sprint_of_scope{
+        scope.environment_id, scope.sprint.org_id};
+
+    const auto days = c.exec(chart_sources(v) + R"sql(,
+bounds AS (
+    SELECT )sql" + day_of("$3::text") + R"sql( AS first,
+           )sql" + day_of("$4::text") + R"sql( AS last,
+           (now() AT TIME ZONE 'UTC')::date AS today
+),
+done AS (
+    SELECT r.end_day AS day, count(*) AS n
+    FROM row r, bounds b
+    WHERE r.state = 'DONE' AND r.end_day IS NOT NULL
+      AND (b.first IS NULL OR r.end_day >= b.first)
+    GROUP BY r.end_day
+)
+SELECT 'burnup', to_char(d.day, 'YYYY-MM-DD'),
+       (sum(d.n) OVER (ORDER BY d.day))::bigint, 0::bigint, false
+FROM done d
+UNION ALL
+SELECT 'day', to_char(g.day, 'YYYY-MM-DD'), coalesce(d.n, 0),
+       (g.day - b.first + 1)::bigint, g.day > b.today
+FROM bounds b
+CROSS JOIN LATERAL (SELECT generate_series(b.first,
+    coalesce(b.last, b.today), interval '1 day')::date AS day) g
+LEFT JOIN done d ON d.day = g.day
+UNION ALL
+SELECT 'today', to_char(b.today, 'YYYY-MM-DD'), 0, 0, false FROM bounds b
+ORDER BY 1, 2
+)sql", {scope.environment_id, scope.sprint.org_id, scope.sprint.start_date,
+        scope.sprint.end_date});
+    for (std::size_t row = 0; row < days.rows(); ++row) {
+        const auto series = days.value(row, 0);
+        std::string date(days.value(row, 1));
+        const auto done = to_number(days.value(row, 2));
+        if (series == "today")
+            out.today = std::move(date);
+        else if (series == "burnup")
+            out.burnup.push_back({std::move(date), done});
+        else
+            out.per_day.push_back({std::move(date),
+                to_number(days.value(row, 3)), done,
+                days.value(row, 4) == "t"});
+    }
+
+    std::string known;
+    for (const auto s : task_states)
+        known += (known.empty() ? "'" : ", '") + std::string(s) + "'";
+    const auto states = c.exec(chart_sources(v) + R"sql(
+SELECT s.state, count(*)
+FROM (SELECT CASE WHEN t.state IN ()sql" + known + R"sql() THEN t.state
+             ELSE 'UNKNOWN' END AS state FROM task t) s
+GROUP BY s.state
+ORDER BY array_position(ARRAY[)sql" + known + R"sql(, 'UNKNOWN'], s.state)
+)sql", sprint_of_scope);
+    for (std::size_t row = 0; row < states.rows(); ++row) {
+        const auto count = to_number(states.value(row, 1));
+        out.by_state.push_back({std::string(states.value(row, 0)), count});
+        out.scope += count;
+    }
+
+    const auto disagree = c.exec(chart_sources(v) + R"sql(,
+named AS (
+    SELECT r.*, t.org_id AS page_id, t.title AS page_title,
+           t.state AS page_state
+    FROM row r
+    LEFT JOIN task t ON t.story_id = r.story_id
+        AND upper(t.org_id) = upper(r.task_id)
+)
+SELECT 0, n.story_id, n.story, coalesce(n.task_id, ''), n.task, n.state, '',
+       n.story_path, lpad(n.n::text, 8, '0')
+FROM named n WHERE n.page_id IS NULL
+UNION ALL
+SELECT 1, t.story_id, st.title, t.org_id, t.title, '', t.state, st.path,
+       t.path
+FROM task t JOIN story st ON st.org_id = t.story_id
+WHERE NOT EXISTS (SELECT 1 FROM row r
+                  WHERE r.story_id = t.story_id
+                    AND upper(r.task_id) = upper(t.org_id))
+UNION ALL
+SELECT 2, n.story_id, n.story, coalesce(n.task_id, ''),
+       coalesce(n.page_title, n.task), n.state, coalesce(n.page_state, ''),
+       n.story_path, lpad(n.n::text, 8, '0')
+FROM named n WHERE n.state = 'DONE' AND n.end_day IS NULL
+UNION ALL
+SELECT 3, n.story_id, n.story, n.task_id, n.page_title, n.state,
+       n.page_state, n.story_path, lpad(n.n::text, 8, '0')
+FROM named n WHERE n.page_id IS NOT NULL AND n.state <> n.page_state
+ORDER BY 1, 8, 9, 5
+)sql", sprint_of_scope);
+    for (std::size_t row = 0; row < disagree.rows(); ++row)
+        out.disagreements.push_back({
+            disagreement_kinds.at(to_number(disagree.value(row, 0))),
+            std::string(disagree.value(row, 1)),
+            std::string(disagree.value(row, 2)),
+            std::string(disagree.value(row, 3)),
+            std::string(disagree.value(row, 4)),
+            std::string(disagree.value(row, 5)),
+            std::string(disagree.value(row, 6))});
+
+    const auto velocity = c.exec(R"sql(
+WITH sprint AS (
+    SELECT DISTINCT ON (d.org_id) d.org_id, coalesce(d.title, '') AS title,
+           d.created, p.path
+    FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash
+    WHERE p.environment = $1::bigint AND d.type = 'sprint'
+      AND d.org_id IS NOT NULL AND ()sql" + v.condition + R"sql()
+    ORDER BY d.org_id, p.path
+)
+SELECT s.org_id, s.title, (
+    SELECT count(DISTINCT d.org_id)
+    FROM corpus.sprint_members($1::bigint, s.org_id) m(hash)
+    JOIN corpus.document d ON d.hash = m.hash
+    JOIN corpus.placement p ON p.hash = d.hash AND p.environment = $1::bigint
+    WHERE d.type = 'story' AND d.org_id IS NOT NULL AND d.state = 'DONE'
+      AND ()sql" + v.condition + R"sql())
+FROM sprint s
+ORDER BY s.created NULLS LAST, s.title, s.path
+)sql", {scope.environment_id});
+    for (std::size_t row = 0; row < velocity.rows(); ++row)
+        out.velocity.push_back({std::string(velocity.value(row, 0)),
+            std::string(velocity.value(row, 1)),
+            to_number(velocity.value(row, 2))});
+    return out;
+}
+
+}

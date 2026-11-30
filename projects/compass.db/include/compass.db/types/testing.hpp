@@ -193,6 +193,93 @@ struct backlog_response {
     std::string synced_at;
 };
 
+/**
+ * @brief How many stories of a sprint are DONE.
+ */
+struct velocity_point {
+    std::string org_id;
+    std::string title;
+    std::uint64_t done = 0;
+};
+
+/**
+ * @brief How many tasks the sprint's story tables give as DONE on or
+ * before a date.
+ */
+struct burnup_point {
+    std::string date;
+    std::uint64_t done = 0;
+};
+
+/**
+ * @brief The tasks the story tables give as DONE on one day of the sprint,
+ * counted from one; future when the day is after today.
+ */
+struct day_point {
+    std::string date;
+    std::uint64_t day = 0;
+    std::uint64_t done = 0;
+    bool future = false;
+};
+
+struct state_count {
+    std::string state;
+    std::uint64_t count = 0;
+};
+
+/**
+ * @brief Where a story's * Tasks table and its task pages disagree, so a
+ * chart that reads one of them leaves the task out of the other's count.
+ *
+ * - row_without_document: a row names no task page of the story.
+ * - document_without_row: a task page of the story has no row.
+ * - done_without_end_date: a DONE row has no End date, so the burn-up
+ *   cannot place it.
+ * - row_state_differs: the row's State is not the page's.
+ */
+enum class disagreement_kind {
+    row_without_document,
+    document_without_row,
+    done_without_end_date,
+    row_state_differs
+};
+
+[[nodiscard]] std::string_view to_string(disagreement_kind k) noexcept;
+
+/**
+ * @brief One task the two sources disagree on: its story, the task's
+ * :ID: and title (the row's text when it has no page), the row's State
+ * and the page's, each empty when there is none.
+ */
+struct disagreement {
+    disagreement_kind kind = disagreement_kind::row_without_document;
+    std::string story_id;
+    std::string story;
+    std::string task_id;
+    std::string task;
+    std::string row_state;
+    std::string document_state;
+};
+
+/**
+ * @brief The four sprint charts of a sprint, computed from what sync
+ * stored when asked, as ORE Studio's agile-charts.ts defines them: the
+ * burn-up and the days read the End dates of the DONE rows of each
+ * story's * Tasks table, on or after the sprint's start; the scope and
+ * the states read the task pages. today is the day in UTC.
+ */
+struct sprint_charts_response {
+    sprint_summary sprint;
+    std::string today;
+    std::vector<velocity_point> velocity;
+    std::vector<burnup_point> burnup;
+    std::uint64_t scope = 0;
+    std::vector<day_point> per_day;
+    std::vector<state_count> by_state;
+    std::vector<disagreement> disagreements;
+    std::string synced_at;
+};
+
 }
 
 #endif
