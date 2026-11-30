@@ -1,6 +1,6 @@
 'use strict';
 
-const { Graph, Sigma, forceAtlas2, FA2Layout } = window.graphlib;
+const { Graph, Sigma, forceAtlas2, FA2Layout, assignLayoutChanges } = window.graphlib;
 
 const READER = '../shell-and-reader/';
 
@@ -38,6 +38,40 @@ const THEMES = {
 
 const SETTLE = { sampleMs: 250, rate: 0.002, samples: 4, capMs: 120000 };
 
+/* How often the layout's positions reach the graph. Each update makes sigma reprocess every
+   node and edge, about 45 ms on ORE Studio's graph, so updating on every iteration held the
+   page near 20 frames a second and the worker to the main thread's pace. */
+const LAYOUT_APPLY_MS = 200;
+
+/* ForceAtlas2's supervisor, iterating in its worker without waiting for the graph, which takes
+   the newest positions at most every LAYOUT_APPLY_MS. */
+class PacedLayout extends FA2Layout {
+    constructor(graph, params) {
+        super(graph, params);
+        this.applied = 0;
+        this.iterations = 0;
+    }
+
+    handleMessage(event) {
+        if (!this.running) return;
+        this.matrices.nodes = new Float32Array(event.data.nodes);
+        this.latest = this.matrices.nodes.slice();
+        this.iterations += 1;
+        const now = performance.now();
+        if (now - this.applied >= LAYOUT_APPLY_MS) {
+            assignLayoutChanges(this.graph, this.latest, null);
+            this.applied = now;
+        }
+        this.askForIterations();
+    }
+
+    /* The worker holds the matrix while it iterates, so the last copy is what reaches the graph. */
+    stop() {
+        if (this.running && this.latest) assignLayoutChanges(this.graph, this.latest, null);
+        return super.stop();
+    }
+}
+
 const params = new URLSearchParams(location.search);
 const state = {
     env: GRAPHS[params.get('env')] ? params.get('env') : 'compass',
@@ -46,7 +80,7 @@ const state = {
     focus: params.get('focus') || '',
     hops: Math.min(4, Math.max(1, Number(params.get('hops')) || 1)),
     local: params.get('local') === '1',
-    overlay: ['orphans', 'deadends'].includes(params.get('overlay')) ? params.get('overlay') : 'none',
+    overlay: ['orphans', 'deadends', 'broken'].includes(params.get('overlay')) ? params.get('overlay') : 'none',
     size: params.get('size') === 'uniform' ? 'uniform' : 'inbound',
 };
 
@@ -154,19 +188,19 @@ function build(data) {
         });
     }
     for (const [s, t, links] of data.edges) graph.addEdge(data.nodes[s][ID], data.nodes[t][ID], { links });
-    const orphans = new Set();
-    const deadends = new Set();
+    const overlays = { orphans: new Set(), deadends: new Set(), broken: new Set() };
     graph.forEachNode((key, attrs) => {
         const inbound = graph.inDegree(key);
         const outbound = graph.outDegree(key);
         attrs.inbound = inbound;
         attrs.outbound = outbound;
         attrs.haystack = `${attrs.label}\n${attrs.path}\n${key}\n${attrs.tags.join(' ')}`.toLowerCase();
-        if (inbound === 0 && outbound === 0) orphans.add(key);
-        else if (outbound === 0) deadends.add(key);
+        if (inbound === 0 && outbound === 0) overlays.orphans.add(key);
+        else if (outbound === 0) overlays.deadends.add(key);
+        if (attrs.dead > 0) overlays.broken.add(key);
     });
     const legend = ranked.map(([t, n]) => ({ type: data.types[t] || 'untyped', n, colour: colour.get(t) }));
-    return { graph, orphans, deadends, legend };
+    return { graph, overlays, legend };
 }
 
 const view = { matches: null, local: null, hovered: null, neighbours: null };
@@ -176,9 +210,7 @@ function sizeOf(attrs) {
 }
 
 function overlaySet() {
-    if (state.overlay === 'orphans') return app.model.orphans;
-    if (state.overlay === 'deadends') return app.model.deadends;
-    return null;
+    return app.model.overlays[state.overlay] ?? null;
 }
 
 function emphasised(key) {
@@ -195,7 +227,7 @@ function nodeReducer(key, data) {
     out.color = lit ? data.colour : theme.dim;
     out.zIndex = lit ? 1 : 0;
     if (view.matches && view.matches.has(key) && view.matches.size <= 40) out.forceLabel = true;
-    if (view.hovered && lit) out.forceLabel = true;
+    if (key === view.hovered) out.forceLabel = true;
     if (key === state.focus) {
         out.highlighted = true;
         out.forceLabel = true;
@@ -315,11 +347,12 @@ function applyLocal() {
 
 function applyOverlay() {
     for (const a of $('overlay-seg').querySelectorAll('a')) a.setAttribute('aria-pressed', String(a.dataset.overlay === state.overlay));
-    const { orphans, deadends } = app.model;
+    const { orphans, deadends, broken } = app.model.overlays;
     const text = {
-        none: `${plural(orphans.size, 'orphan')} link to nothing and nothing links to them; ${plural(deadends.size, 'dead end')} are linked to and link to nothing.`,
+        none: `${plural(orphans.size, 'orphan')}, ${plural(deadends.size, 'dead end')}, ${plural(broken.size, 'document')} with a broken link.`,
         orphans: `${plural(orphans.size, 'orphan')}: no link in or out.`,
         deadends: `${plural(deadends.size, 'dead end')}: linked to, linking to nothing.`,
+        broken: `${plural(broken.size, 'document')} with an id: link that no document of the environment holds.`,
     };
     $('overlay-count').textContent = text[state.overlay];
     for (const a of $('size-seg').querySelectorAll('a')) a.setAttribute('aria-pressed', String(a.dataset.size === state.size));
@@ -417,7 +450,7 @@ function startLayout() {
     metrics.settleMs = 0;
     const settings = { ...forceAtlas2.inferSettings(graph), barnesHutOptimize: graph.order > 2000, outboundAttractionDistribution: true };
     metrics.layoutSettings = settings;
-    const layout = new FA2Layout(graph, { settings });
+    const layout = new PacedLayout(graph, { settings });
     app.layout = layout;
     const started = performance.now();
     metrics.layoutStartMs = started;
@@ -448,6 +481,7 @@ function startLayout() {
         if (calm >= SETTLE.samples || elapsed > SETTLE.capMs) {
             layout.stop();
             metrics.settleMs = elapsed;
+            metrics.iterations = layout.iterations;
             metrics.settleCapped = elapsed > SETTLE.capMs;
             layoutState();
             protoBar();

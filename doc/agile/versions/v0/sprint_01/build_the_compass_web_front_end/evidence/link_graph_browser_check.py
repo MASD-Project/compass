@@ -76,6 +76,7 @@ class Expected:
             self.adjacent[b].add(a)
         self.orphans = {i for i in self.ids if not self.inbound[i] and not self.outbound[i]}
         self.deadends = {i for i in self.ids if self.inbound[i] and not self.outbound[i]}
+        self.broken = {n[0] for n in data["nodes"] if n[6] > 0}
         self.edges = len(data["edges"])
 
     def within(self, centre, hops):
@@ -270,7 +271,8 @@ def run_checks(page, origin, requests, errors):
         out = []
         for name, graph, expected in (("compass", "", compass), ("ORE Studio", "?env=ore", ore)):
             open_graph(page, origin, graph, settle=(name == "compass"))
-            for overlay, want in (("orphans", expected.orphans), ("deadends", expected.deadends)):
+            for overlay, want in (("orphans", expected.orphans), ("deadends", expected.deadends),
+                                  ("broken", expected.broken)):
                 page.locator(f"#overlay-seg a[data-overlay={overlay}]").click()
                 page.wait_for_timeout(500)
                 got = lit(page)
@@ -280,7 +282,7 @@ def run_checks(page, origin, requests, errors):
                     shot(page, f"05_overlay_{overlay}")
             page.locator("#overlay-seg a[data-overlay=none]").click()
         return "; ".join(out)
-    check("G07", "orphans and dead ends show as an overlay", overlays)
+    check("G07", "orphans, dead ends and broken links show as an overlay", overlays)
 
     def open_document():
         open_graph(page, origin)

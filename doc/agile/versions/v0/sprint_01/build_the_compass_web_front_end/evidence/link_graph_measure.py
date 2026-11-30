@@ -71,7 +71,7 @@ CAMERA_PATH = """(seconds) => new Promise((done) => {
 })"""
 
 COLUMNS = ["graph", "run", "renderer", "nodes", "edges", "first_frame_ms", "warm_first_frame_ms",
-           "layout_fps", "layout_p95_ms", "layout_render_ms", "settle_ms",
+           "layout_fps", "layout_p95_ms", "layout_render_ms", "settle_ms", "layout_iterations",
            "settled_fps", "settled_p95_ms", "settled_render_ms"]
 
 
@@ -106,7 +106,7 @@ def measure(p, flags, origin, graph, settle_cap):
             "layout_fps": during["fps"] if not during["settled"] else None,
             "layout_p95_ms": during["p95"] if not during["settled"] else None,
             "layout_render_ms": during["render"] if not during["settled"] else None,
-            "settle_ms": m["settleMs"],
+            "settle_ms": m["settleMs"], "layout_iterations": m["iterations"],
             "settled_fps": settled["fps"], "settled_p95_ms": settled["p95"], "settled_render_ms": settled["render"],
         }
     finally:
