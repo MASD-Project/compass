@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "3F9C6D25-FB4E-45CE-A6F1-0FD9AAF31E80",
+  "title": "Task: Cache formatted output",
+  "type": "task",
+  "description": "Format only changed raw outputs, through one long-lived formatter or the clang-format library, cached by raw output hash and formatter version.",
+  "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_cache_formatted_output.org",
+  "tags": [
+   "port_codegen",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 3F9C6D25-FB4E-45CE-A6F1-0FD9AAF31E80\n:END:\n#+title: Task: Cache formatted output\n#+description: Format only changed raw outputs, through one long-lived formatter or the clang-format library, cached by raw output hash and formatter version.\n#+type: task\n#+level: s1\n#+filetags: :port_codegen:sprint_01:v0:\n#+owner: marco\n#+branch: feature/cache-formatted-output\n#+pr: https://github.com/MASD-Project/compass/pull/34\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nFormat only changed raw outputs, through one long-lived formatter or the clang-format library, cached by raw output hash and formatter version.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- A full regeneration with no template change runs no formatter.\n\n* Plan\n\n- Find out first how ores.codegen formats each output after rendering: which\n  formatter, version and style file for each output kind (C++, TypeScript,\n  SQL, CMake, org), and how it calls them. Measure what formatting costs on\n  the full regeneration.\n- Format a raw output only when its formatted form is not in the store yet.\n  The key is the raw output's hash, the formatter's identity and version,\n  and the style file's hash. The raw outputs are already exact, so the\n  formatted form is a pure function of that key.\n- Run formatters once per batch, or through the clang-format library, not\n  once per file.\n- Check the formatted outputs against what ores.codegen writes for the same\n  archive, and measure a cold run and a warm run.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Formatted vs ores.codegen's own format step | 26,212 of 26,212 identical | =ore_format.py= over the oracle's raw renders, then =compare.py= | 1ba87ae |\n| Formatted vs the checked-in ORE tree | 26,188 of 26,212; the 24 differences are drift ORE's own format step shows too | =compare.py= | 1ba87ae |\n| Cold run, empty store | 23,109 formatted, 91 formatter processes; format 58.5 s, whole run 65.6 s, load average 60+ | =compass-bench render <ores> --format <git-dir> -j 2 --out <dir>= | 1ba87ae |\n| Warm run, no template change | 23,109 stored, 0 formatter processes; format 0.99 s, whole run 7.8 s | =compass-bench render <ores> --format <git-dir> -j 2 --out <dir>= | 1ba87ae |\n| ores.codegen's per-model formatting | clang-format 215.9 s, prettier 216.4 s, load average 30-78 | ORE's =clang_format_files= and =prettier_format_files= per model | 3c3ec08 |\n| ctest | 10 of 10 suites pass | =ctest --preset linux-clang-release= | 1ba87ae |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/34][#34]] | [codec] Cache formatted output |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nA regeneration with no template change starts no formatter: every formatted\noutput comes from the result store. The formatted outputs are byte-identical\nto what ores.codegen's own format step produces from the same raw renders.\n\nHow ORE formats: =generate.py= runs, per model, =clang-format -i= twice over\nC++ outputs with the repository's =.clang-format=, and =prettier --write= over\nTypeScript with =.prettierrc.yaml= (prettier pinned to 3.9.8). SQL, org and\ntext outputs are not formatted. Formatting takes most of a regeneration's\ntime, and prettier's cost is mostly the start-up of one process per model.\n\n- =compass.platform= gains =run_program=, which replaces two copies of the\n  spawn code in =compass.cli= and =compass.bench=.\n- =compass.codec= caches formatted outputs in the result store. The key is the\n  raw bytes, the output path (clang-format and prettier both depend on the file\n  name), the formatter program's identity and the style file's hash. Misses\n  run in batches, one process per pass per batch.\n- =compass-bench render --format= measures it with ORE's formatter table.\n\nThe 24 differences from the checked-in tree are not formatting. 22 come from\nthe system-tenant shared-read change that was never regenerated, and 2 are\nhand edits: =ores.marketdata.service/config/options.hpp= and\n=ores.ore/core/tests/CMakeLists.txt=. Match the existing output should list\nthem.\n\nDecisions to revisit:\n\n- ORE's formatter table lives in =compass.bench=. It moves to\n  =compass.codegen= when codegen becomes a codec.\n- No record names the formatted results, so gc keeps them only for its grace\n  period, and a gc can make the next regeneration cold.\n- The program's identity is its resolved path, size and modification time, so\n  the warm path never runs =--version=. Changing node alone does not change\n  prettier's key.\n- Everything ran with clang-format 21.1.8. ORE's CI uses clang-format 18,\n  which is not tested here; its key differs, so it reformats rather than\n  reusing results.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:4F499B47-4AB8-4049-A72F-495351A6E2C7",
+   "target": {
+    "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "anchor": "",
+    "title": "Story: Port ORE Studio codegen"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

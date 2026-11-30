@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+  "title": "Task: Converge the HTTP and MCP service templates with ORE Studio",
+  "type": "task",
+  "description": "Once compass and ORE Studio stabilise, diff compass's copied HTTP, MCP and JSON codec families against ORE Studio's files, settle each difference as a parameter or a fix, and offer the families in compass's MASD library for ORE Studio to opt into.",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_converge_the_http_and_mcp_service_with_ore_studio.org",
+  "tags": [
+   "own_the_masd_meta_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-23"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: A2D4D196-1BF0-48F1-8C9D-7096651F94E1\n:END:\n#+title: Task: Converge the HTTP and MCP service templates with ORE Studio\n#+description: Once compass and ORE Studio stabilise, diff compass's copied HTTP, MCP and JSON codec families against ORE Studio's files, settle each difference as a parameter or a fix, and offer the families in compass's MASD library for ORE Studio to opt into.\n#+type: task\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-23\n#+updated: 2026-11-23\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\ncompass copies ORE Studio's route machinery and JSON codec into MASD template\nfamilies and writes its own MCP transport, without waiting on ORE Studio, as\n[[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]]\ndecides. This task is the later, opt-in convergence. Once both projects\nstabilise, it brings the two copies back to one and offers the families in\ncompass's MASD library for ORE Studio to opt into. It blocks nothing. Whether\nand when ORE Studio opts in is ORE Studio's decision.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Both projects' HTTP and MCP service stabilising, and the product owner calling convergence. Nothing waits on this task. |\n| Next         | Nothing until the product owner calls convergence. |\n| Last touched | 2026-11-23                               |\n\n* Acceptance\n\n- A rerunnable script renders compass's =masd.cpp.http-service= and codec\n  families with ORE Studio's parameters and diffs them against ORE Studio's\n  files at a named commit. Every difference is either a divergence the design\n  records or is settled as a parameter or as a fix on one side.\n- compass's MCP transport and ORE Studio's are compared against the design's\n  behaviour table and the MCP conformance runner, and one is kept or the two\n  are reconciled.\n- The families are offered in compass's MASD library with ORE Studio's\n  parameters, for ORE Studio to opt into. Nothing in compass depends on\n  whether it does.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  },
+  {
+   "written": "id:AF30B206-2FAB-435F-819F-9EC652D4E40D",
+   "target": {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "anchor": "",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "1FB5EF03-F09F-448B-9416-E2EE53E77F94",
+  "title": "Task: Read blob IDs from the git index",
+  "type": "task",
+  "description": "Take blob IDs for clean tracked files from git's index, and hash changed or untracked files the same way.",
+  "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/task_read_blob_ids_from_the_git_index.org",
+  "tags": [
+   "share_a_content_addressed_store",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 1FB5EF03-F09F-448B-9416-E2EE53E77F94\n:END:\n#+title: Task: Read blob IDs from the git index\n#+description: Take blob IDs for clean tracked files from git's index, and hash changed or untracked files the same way.\n#+type: task\n#+level: s1\n#+filetags: :share_a_content_addressed_store:sprint_01:v0:\n#+owner: marco\n#+branch: feature/read-blob-ids-from-the-git-index\n#+pr: https://github.com/MASD-Project/compass/pull/15\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nTake blob IDs for clean tracked files from git's index, and hash changed or untracked files the same way.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- The ID compass computes for any file equals git's blob ID for the same content.\n\n* Plan\n\n- =compass.store= reads git's index file directly (versions 2, 3 and 4,\n  including path prefix compression in version 4), not through =git=\n  subprocesses: path, stat data and blob ID per entry.\n- A tracked file takes its blob ID from the index only when git would call it\n  clean: its stat data matches the entry and the entry is not racily clean\n  (modified in the same second the index was written). Otherwise compass hashes\n  the working-tree bytes.\n- The key must name the bytes compass parses. Git's blob ID names the bytes\n  after line-ending conversion and clean filters, so when =core.autocrlf=, an\n  =eol= or =text= attribute, or a =filter= attribute applies, compass hashes the\n  working-tree bytes instead. Detecting this conservatively is enough: any\n  =.gitattributes= that sets =eol=, =text= or =filter= for a path sends that\n  path to hashing.\n- =compass-bench= gains an =ids= stage that reports, for a checkout, how many\n  IDs came from the index and how many were hashed, how long each took, and\n  that every ID equals =git hash-object= on a sample.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Index entries, trusted | 60,048, 57,302 | =compass-bench ids <ORE Studio worktree> --repeat 5 --verify 500= | ORE Studio worktree prime_origin |\n| IDs from the index, hashed | 57,283 (95.4%), 2,764 (74.7 MB) | same run | same |\n| Read index, stat, hash, total (median of 5) | 65 ms, 31 ms, 75 ms, 175 ms | same run | same |\n| IDs checked against =git hash-object=, mismatches | 60,047, 0 | same with =--verify all= | same |\n| This repository: from the index, hashed | 599, 35 | =compass-bench ids . --verify all= | compass-ng 077562b |\n\nRun read-only against the live worktree's index, on a shared machine; timings\nare indicative. The index file's size and modification time were unchanged.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/15][#15]] | [store] Read blob IDs from the git index |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- =compass.store= reads git's index (versions 2, 3 and 4) without a git\n  process and resolves each file's ID from it when git would call the file\n  clean; otherwise it hashes the bytes. On ORE Studio 95% of IDs come from\n  the index and resolving all 60,047 takes about 175 ms.\n- An index ID is not used when its bytes might differ from the working tree:\n  stat data that does not match (nanoseconds included), racily clean\n  entries, size zero, intent-to-add, conflicts, non-regular files, any\n  =core.autocrlf= setting, a non-SHA-1 object format, or a =.gitattributes=\n  rule that sets =text=, =eol=, =crlf=, =ident=, =filter= or\n  =working-tree-encoding=.\n- On ORE Studio every hashed file comes from a =text= or =eol= rule, chiefly\n  =ores.web='s =* text=auto eol=lf=. An =eol=lf= file with no CR bytes could\n  use its index ID; recognising that would save about 2,700 hashes.\n- An index the reader cannot use, split or corrupt, is treated as no index:\n  every file is hashed and the reason is reported. This was changed in review;\n  the resolver first threw, which made compass unusable in such a repository.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:10A99211-DCE0-4237-8D23-0599C2D00628",
+   "target": {
+    "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+    "anchor": "",
+    "title": "Story: Share a content-addressed store"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

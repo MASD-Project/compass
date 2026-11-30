@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "BC6A706F-6CAD-4808-AFE2-E4063983D008",
+  "title": "Task: Read codec data from check documents",
+  "type": "task",
+  "description": "Let a check document give a built-in codec its data as org tables, so compass-ng stops parsing curated data out of ORE Studio's Python; pilot on conventions_coverage, and name every file a codec cannot read.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_read_codec_data_from_check_documents.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: BC6A706F-6CAD-4808-AFE2-E4063983D008\n:END:\n#+title: Task: Read codec data from check documents\n#+description: Let a check document give a built-in codec its data as org tables, so compass-ng stops parsing curated data out of ORE Studio's Python; pilot on conventions_coverage, and name every file a codec cannot read.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/codec-data-in-check-documents\n#+pr: 133\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-21\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA project gives a built-in codec its curated data as org tables in a check\ndocument, with prose that says what each table is for, and compass-ng stops\nparsing that data out of the project's Python. On 2026-11-21 eleven codecs\nread data out of seventeen ORE Studio Python files\n([[id:66EADA53-4D74-4425-8CEA-CF283177C351][the inventory]]): ORE Studio could\nnot delete those scripts, a harmless refactor of a Python constant could\nbreak a codec or make it read wrong values, and nothing on ORE Studio's side\nshowed the dependency. This task builds the mechanism, pilots it on\n=conventions_coverage=, and makes a codec name every file it cannot read\nrather than stop silently.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Merged in #133 and released in v0.0.5. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- A check document whose =* Definition= drawer holds =:CODEC: <name>= gives\n  that codec one table per level-1 heading, named by the heading, and no\n  check of its own.\n- Editing the prose around the tables runs nothing again; editing a table\n  runs its codec again.\n- A document that names no codec, a codec that reads no tables, or a codec\n  another document already gives data to, fails the command with its path\n  and line.\n- A codec whose document is missing, or lacks a table or a column it reads,\n  reports so, naming the document; a file it reads and cannot find is\n  reported by path, not skipped.\n- On ORE Studio's main, =conventions_coverage= reading its check document\n  reports what it reported reading =propose.py=.\n\n* Plan\n\n- The tables ride the codec's existing configuration. =parse_codec_document=\n  compiles the document's tables into text\n  (=codec::ops::encode_data_tables=), and =options_of= sets it as the codec's\n  =data= option, after the configuration file and before the run. The\n  option is part of the codec's configuration hash, so a table edit runs the\n  codec again and a prose edit does not.\n- One reader for every codec: =codec::ops::tables_for= decodes the option,\n  checks each table the codec needs and its columns, and says, for the\n  finding, which document to write or what it lacks. Each row keeps its\n  line in the document.\n- A cell loses the = or ~ that marks it verbatim, and \\vert in it is a\n  |, which org's tables cannot hold otherwise and the route rules need.\n- =conventions_coverage= reads =Index fields= and =Business day\n  conventions=; its =propose= option, which only located the TSVs beside\n  =propose.py=, becomes =dataset=, their directory. A new rule,\n  =unreadable=, reports a missing table or file instead of the silent\n  returns it had.\n- The ORE Studio document is generated from =propose.py= by a script, so no\n  value is retyped.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Findings on ORE Studio's main | 0 with v0.0.4 reading propose.py; 0 with this build reading the check document | =compass check --codec conventions_coverage= on an export of main with the example XML | ORE =732fc2ee34= |\n| Findings after damaging the dataset | 3 with each: a changed business day code, an undefined index, a deleted row; identical but for the fix text | the same, after a script edits conventions.tsv | the same |\n\n* Notes\n\n- An older compass-ng stops on a =:CODEC:= document: v0.0.4 reports \"the\n  definition names no engine\" and runs no check. ORE Studio must install a\n  compass-ng that reads them before it commits one.\n- =compass config= prints the configuration before check documents apply,\n  so it shows a codec's =data= option as its empty default.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/133][#133]] | [cli] Read codecs' data from check documents, not ORE Studio's Python |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #133 on 2026-11-21. A check document whose =* Definition= drawer\nholds =:CODEC:= gives the named codecs their tables.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  },
+  {
+   "written": "id:66EADA53-4D74-4425-8CEA-CF283177C351",
+   "target": {
+    "org_id": "66EADA53-4D74-4425-8CEA-CF283177C351",
+    "anchor": "",
+    "title": "Inventory: the data compass reads out of ORE Studio's Python"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

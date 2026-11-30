@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/prototype-the-sprint-and-testing-views
+#+pr: 239
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -35,12 +35,12 @@ again.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Inventory ORE Studio's documentation screens. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Signed off by the product owner on 2026-11-30 and merged in #239. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Show the sprint board, its stories and its tasks, Draw the sprint charts and Run test scenarios with screenshots in the browser build from it. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -52,9 +52,29 @@ again.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Read ores.web's Development area at ORE Studio's =main=
+   (=642fc1a04b13=): the board, backlog, charts, tests queue, scenario page,
+   runner, report and document panel, and ORE Studio's two testing
+   prototypes, so each screen starts from what ores.web shows (decision 8).
+2. Read compass.http's routes from =/openapi.json= on the dogfood service:
+   =GET /v1/{environment}/sprint=, =/testing=, =/runs/{run}=,
+   =/campaigns/{campaign}/notes= and the writes the runner would call.
+3. Write =snapshots/snapshot.py= beside the prototype: the real routes'
+   answers as they come, each document through the shell and reader
+   prototype's own =snapshot.py=, and the answers no route gives yet (the
+   charts, the backlog, a run's screenshots) in a proposed shape computed
+   from real data: the stories' org, the task states, the campaign
+   =compass test export= wrote.
+4. Build the screens in the signed-off shell: the Sprint screen's Board,
+   Charts and Backlog tabs, the story and task views, the Testing screen and
+   a scenario's Report and Steps; org rendered with the shell and reader
+   prototype's uniorg; the charts as hand-written SVG, as ores.web draws
+   them, after the dataviz method.
+5. Prove it in headless Chrome with a script kept as evidence: every screen,
+   both themes, phone width, the runner with a dropped and a pasted
+   screenshot, and no request leaving the origin.
+6. Write the design note with every difference from ores.web and its
+   reason, and the routes that are missing.
 
 * Measurements
 
@@ -68,9 +88,32 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| ORE Studio commit read | =642fc1a04b13e42af0484102125dbe27214e55e9=, 2026-11-30 00:37 UTC | =git log -1 origin/main= in =ores_dev_brave_hopper= | ORE 642fc1a0 |
+| compass snapshot | environment =compass= synced 2026-11-30T08:59:37Z: 38 stories, 192 tasks, 238 documents, 1 scenario with 1 run | =python3 doc/prototypes/web/sprint-and-testing/snapshots/snapshot.py=, dogfood service at version 0.0.13 | =d01f361d= |
+| Snapshot size | 2.4 MB under =snapshots/v1= | =du -sh doc/prototypes/web/sprint-and-testing/snapshots/v1= | =d01f361d= |
+| Sprint 1's chart series | velocity 16 stories done; burn-up 131 tasks done by 2026-11-29 of a scope of 192; 35 days from 2026-10-27; by state 45 backlog, 7 started, 137 done, 3 abandoned | =snapshot.py=, in =snapshots/v1/compass/sprint/charts.json= | =d01f361d= |
+| Tasks the charts leave out | 6 DONE with no end date in their story's table, all in this story; 0 rows without a page, 0 pages without a row, 0 states that differ | the same, =sources_disagree= | =d01f361d= |
+| Browser checks passing | 13 of 13 | =CHROMIUM=/opt/google/chrome/chrome evidence/sprint_and_testing_browser_check.py=; output in [[file:evidence/sprint_and_testing_browser_check.org][the browser check]] | =d01f361d= |
+| Requests to a host other than the page's | 0 of 398 | the same, S13 | =d01f361d= |
+| =prototypes= check diagnostics | 0; 1 (=review_cell=) with the row's review cell changed to =nobody=, then restored | =compass check -C . --codec prototypes= | the branch with the design note and the row |
 
 * Notes
+
+- *Screens and inventory rows.* The board replaces rows 2, 4 and 5; the
+  charts row 7; the backlog row 6; the story and task views rows 4, 8, 9
+  and 10; Testing row 3; the scenario's report, runner and screenshots rows
+  11 to 14. The design note maps each.
+- *Routes missing.* The four chart series, the sprint's dates, the
+  backlog by bucket, a run's screenshots and their bytes, clearing a step's
+  mark, every sprint's scenarios in one call, a work item's branch and pull
+  request, and a scenario's target and step counts. The design note
+  proposes a shape for each.
+- *The charts' days.* ORE Studio draws 7 days for a sprint with no end date
+  and caps a sprint at 31; Sprint 1 has run 35 days with no end date, so the
+  prototype runs the days to today. The design note gives this and every
+  other difference from ores.web its reason.
+- *The runner follows ORE Studio's signed-off prototype*, where a Fail stays
+  on its step, not ores.web's build, where it moves on.
 
 * Test Scenarios
 
@@ -87,7 +130,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/239][#239]] | [web] Prototype the sprint and testing views |
 
 * Review
 
@@ -96,3 +139,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The product owner signed off on 2026-11-30: /signed off, merge it and start
+task 8/. An independent review recomputed every chart series from the org
+files and matched them, crawled 80 pages at desktop and phone width with no
+errors or off-origin requests, and found one defect: long document paths
+scrolled the page sideways at phone width. It was fixed in 29f70baf. Building
+the charts found six DONE tasks in this story with no dates in its task
+table; the dates were filled from their PRs at sign-off.

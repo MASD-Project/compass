@@ -1,0 +1,32 @@
+{
+ "document": {
+  "org_id": "5F0125F2-4B29-4598-827D-414F237D4920",
+  "title": "The capture scaffold fails required_sections",
+  "type": "capture",
+  "description": "compass add capture writes What and Why sections, which the capture contract accepts as synonyms for Note, but required_sections demands a Note section, so every new capture is a diagnostic.",
+  "path": "doc/agile/product_backlog/inbox/capture_scaffold_fails_required_sections.org",
+  "tags": [
+   "compass"
+  ],
+  "updated": "2026-11-18"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 5F0125F2-4B29-4598-827D-414F237D4920\n:END:\n#+title: The capture scaffold fails required_sections\n#+description: compass add capture writes What and Why sections, which the capture contract accepts as synonyms for Note, but required_sections demands a Note section, so every new capture is a diagnostic.\n#+type: capture\n#+level: cross\n#+filetags: :compass:\n#+created: 2026-11-18\n#+updated: 2026-11-18\n\nThis page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.\n\n* Note\n\n=compass add capture= writes =* What= and =* Why= sections. The capture\ncontract (=doc/meta/document_type_capture.org=) accepts those as synonyms for\n=* Note=, but =required_sections= reads only the list's first form and reports\n=missing_section= on every new capture. ORE Studio has the codec off, so only\ncompass sees it.\n\n* Actions\n\n- Teach required_sections the contract's synonyms, or make the scaffold write =* Note=.\n\n* See also\n\n-\n",
+ "anchors": [
+  "note",
+  "actions",
+  "see-also"
+ ],
+ "links": [
+  {
+   "written": "id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+    "title": "Glossary"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

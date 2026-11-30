@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "8DE0BA3A-1014-4C03-9DF8-0577B8423A83",
+  "title": "Task: Load codegen models",
+  "type": "task",
+  "description": "Load the codegen model types and their data sources from the parsed org tables.",
+  "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_load_codegen_models.org",
+  "tags": [
+   "port_codegen",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 8DE0BA3A-1014-4C03-9DF8-0577B8423A83\n:END:\n#+title: Task: Load codegen models\n#+description: Load the codegen model types and their data sources from the parsed org tables.\n#+type: task\n#+level: s1\n#+filetags: :port_codegen:sprint_01:v0:\n#+owner: marco\n#+branch: feature/load-codegen-models\n#+pr: https://github.com/MASD-Project/compass/pull/24\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nLoad the codegen model types and their data sources from the parsed org tables.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- All 948 ORE Studio models load, with the same model data that ores.codegen builds.\n\n* Plan\n\n- ores.codegen is the oracle. A small Python script, run against an ORE Studio\n  archive with ORE Studio's own codegen environment, loads every model through\n  =ores.codegen='s loader and dumps each as canonical JSON (sorted keys, one\n  file per model). It reads ORE Studio and writes only to scratch.\n- compass loads the same models from the parsed =compass.org= tables into\n  data-oriented model tables in a new component, and dumps them in the same\n  JSON shape.\n- A differential runner compares the two dumps model by model and reports\n  identical models, and per field the count of first differences, as the org\n  parser's differential did. Model types and fields are added in order of how\n  many models use them.\n- Models read JSON payloads through =#+data_source:=; those are inputs like\n  any other file and are recorded as reads.\n- =compass-bench models <checkout>= loads every model and reports time; the\n  ORE Studio Python loader's time for the same set is the baseline.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Models identical to =ores.codegen= | 839 of 844 | =build/scripts/codegen_model_diff.py= over both dumps | ORE Studio 4ca9411b70 |\n| By type | entity 556/556, component 128/128, operation 80/80, field_group 45/45, junction 27/27, three catalogues 3/3; family 0/4, trade_type_catalogue 0/1 | same | same |\n| Python loader, all models, one process | 0.70 to 0.91 s | =build/scripts/codegen_model_dump.py= | same |\n| compass: parse 980 modeling documents, load 844 models | 75 ms, 69 ms median of 3 | =compass-bench models <archive> --repeat 3= | ORE Studio main, compass-ng this branch |\n\nThe agent's runs were at load average 34 to 41; mine on a fresh archive gave\nthe same counts. Timings are indicative.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/24][#24]] | [model] Load ORE Studio codegen models in compass.model |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- =compass.model= loads ORE Studio's codegen models from the =compass.org=\n  tables. The oracle is =ores.codegen='s own =core.load_model=, the one entry\n  point generation uses; =codegen_model_dump.py= dumps its models as canonical\n  JSON and =codegen_model_diff.py= compares them with compass's.\n- 839 of 844 models are identical. The 4 family models and the trade type\n  catalogue need other entity models of their directory and are refused, not\n  approximated; the Load family and trade type models task finishes them.\n- A model is a generic value tree in rows with handles, because the templates\n  consume dictionary trees. The outline mixes the =compass.org= tables with\n  =parse_org='s line rules where they disagree with org-element, so documents\n  outside ORE Studio's could load differently.\n- Loading is about 4 times faster than the Python loader in one process; line\n  splitting is the next cheap win (about 15% of instructions).\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:4F499B47-4AB8-4049-A72F-495351A6E2C7",
+   "target": {
+    "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "anchor": "",
+    "title": "Story: Port ORE Studio codegen"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

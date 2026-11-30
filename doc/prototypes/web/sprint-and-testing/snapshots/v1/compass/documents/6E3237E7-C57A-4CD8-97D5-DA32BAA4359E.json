@@ -1,0 +1,65 @@
+{
+ "document": {
+  "org_id": "6E3237E7-C57A-4CD8-97D5-DA32BAA4359E",
+  "title": "Task: Analyse what is hard-coded to ORE Studio",
+  "type": "task",
+  "description": "Classify every codec's ORE Studio specifics (paths, names, type lists, patterns, thresholds) as already data, could be data, or must stay code, and propose the data format projects use to define their own checks.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_analyse_what_is_hard_coded_to_ore_studio.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-18"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 6E3237E7-C57A-4CD8-97D5-DA32BAA4359E\n:END:\n#+title: Task: Analyse what is hard-coded to ORE Studio\n#+description: Classify every codec's ORE Studio specifics (paths, names, type lists, patterns, thresholds) as already data, could be data, or must stay code, and propose the data format projects use to define their own checks.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/analyse-what-is-hard-coded-to-ore-studio\n#+pr: https://github.com/MASD-Project/compass/pull/84\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-18\n#+updated: 2026-11-18\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nKnow which parts of compass assume ORE Studio, and what a project-defined\ncheck would look like, before any of it moves.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Done: the inventory and the design are written. |\n| Waiting on   | Nothing.                               |\n| Next         | The story's tasks, from the design's migration order. |\n| Last touched | 2026-11-18                               |\n\n* Acceptance\n\n- A table lists every codec and the ORE Studio specifics it holds, each\n  classified as already data (an option or table in =.compass.org=), could be\n  data, or must stay code, with the reason.\n- The patterns from Mine failed builds that compass could catch are checked\n  against the proposed format: each is written in it, or the gap is named.\n- A recommended format, with worked examples of three existing checks\n  rewritten in it, and the cost to compass's speed and caching.\n\n* Plan\n\n- Inventory. Five readers, one per group of components, read every\n  codec's source against one rubric and wrote a row per ORE Studio\n  specific with its =file:line=. A script checked every cited line, and\n  another renders the rows as the investigation's tables.\n- ORE Studio's settings. Export =origin/main= of =ores.git= into the\n  scratchpad, run =compass config= and =compass check --timings= there,\n  and delete the export at the end.\n- Design. The product owner fixed the format mid-task: literate org in a\n  committed =compass/= directory. The design works inside that decision:\n  where the definition sits, the type contracts, exceptions, examples as\n  tests, the cache key, the layout and the migration. The comparison of\n  TOML, YAML, rule files and tree-sitter was dropped.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Codecs registered | 71 | =compass check --timings= over the ORE export (its units list) | ORE =cdec0a1daa=, compass build =49f02e9= |\n| ORE Studio specifics found | 527: 15 data, 39 ORE defaults, 381 could be data, 92 stay code | the inventory rows, in [[id:5C4E5883-CBA5-4018-9A65-1CFD276AF198][Investigation: what compass hard-codes to ORE Studio]] | compass =01415b5= |\n| Codecs by nature | 10 generic, 37 parameterised, 24 of ORE's design | the same | compass =01415b5= |\n| ORE option values taken from compass's defaults | 46 | =compass config=, lines ending =(default)= | ORE =cdec0a1daa= |\n| Cold and warm check of ORE Studio | 82.5 s and 6.9 s | =compass -j 4 check --timings= twice | ORE =cdec0a1daa=, compass build =49f02e9= |\n| =portable_stop= scan, cold | 3,377 ms | its =--timings= line | same |\n| One option changed | only =translation_unit_budget= re-ran, 100 ms, in a 7.1 s check | =--set translation_unit_budget.ceilings=...= | same |\n\n* Notes\n\n- The ORE export needed =git init= before =compass check= would run: it\n  lists files with =git ls-files=.\n- 178 of the 381 could-be-data specifics sit in codecs of ORE Studio's\n  design. Making them options leaves codecs only ORE Studio can use; the\n  design leaves them until the product owner decides where those codecs\n  live.\n- The design lives in the story's folder as =design.org=, as the design\n  type's contract requires; the inventory is in =evidence/=.\n- The product owner widened the scope twice during the task (where\n  compass finds a project's checks, then literate org checks) and then\n  fixed the format and layout. The decision is in the story's\n  =* Decisions=.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/84][#84]] | Analyse ORE specifics and design literate project checks |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nThe Acceptance is met:\n\n- The table of every codec and its specifics is\n  [[id:5C4E5883-CBA5-4018-9A65-1CFD276AF198][Investigation: what compass hard-codes to ORE Studio]]: 71 codecs and\n  527 specifics, each with its =file:line=, class and reason. 54 are\n  already data (39 of them only as compass defaults that are ORE Studio's\n  values), 381 could be data, and 92 stay code.\n- The five mined candidates are checked against the format in\n  [[id:225B524C-1638-4A03-B02F-66EB6759619D][Design: literate project checks]]. Portable C++ facilities is written\n  in full, apart from two facilities that need a C++ type fact. The\n  domain header includes need one parameter, =THROUGH=. TypeScript\n  formatting needs a =format= engine, which runs an external tool. Site\n  links and pasted blocks stay code.\n- The format is the product owner's: literate org documents in a\n  committed =compass/= directory. The design gives the definition's\n  place (property drawers), the type contracts, per-check exceptions,\n  examples as tests, a cache key that ignores prose, and the migration.\n  Its worked examples are ORE Studio's readme, configuration and local\n  settings, the mined portable C++ check, and =handler_permissions=\n  rewritten. The cost: a check is keyed like a codec's options, and a\n  changed option re-ran one codec in 100 ms (measured). A regular\n  expression with no literal to prefilter on may cost a full pass over\n  its files (a guess).\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  },
+  {
+   "written": "id:5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+   "target": {
+    "org_id": "5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+    "anchor": "",
+    "title": "Investigation: what compass hard-codes to ORE Studio"
+   }
+  },
+  {
+   "written": "id:225B524C-1638-4A03-B02F-66EB6759619D",
+   "target": {
+    "org_id": "225B524C-1638-4A03-B02F-66EB6759619D",
+    "anchor": "",
+    "title": "Design: literate project checks"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

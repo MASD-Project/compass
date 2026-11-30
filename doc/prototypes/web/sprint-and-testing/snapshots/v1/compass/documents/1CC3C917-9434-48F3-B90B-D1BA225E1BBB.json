@@ -1,0 +1,53 @@
+{
+ "document": {
+  "org_id": "1CC3C917-9434-48F3-B90B-D1BA225E1BBB",
+  "title": "Task: Ratchet the scripts a generated header names",
+  "type": "task",
+  "description": "Report names_missing_file at the merge base too, so a ratchet excuses a missing script the base already named and fails only on one the change names or deletes.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_ratchet_the_scripts_a_generated_header_names.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 1CC3C917-9434-48F3-B90B-D1BA225E1BBB\n:END:\n#+title: Task: Ratchet the scripts a generated header names\n#+description: Report names_missing_file at the merge base too, so a ratchet excuses a missing script the base already named and fails only on one the change names or deletes.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/ratchet-tangle-missing-files\n#+pr: https://github.com/MASD-Project/compass/pull/175\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n=compass check --ratchet= fails only on what the change made worse. A\ngenerated file whose header names a script the tree lacks\n(=names_missing_file=) was reported only for the checkout, never for the\nmerge base, so every such finding was new on every ratchet run. On a copy of\nORE Studio's main with one trivial commit on top, the ratchet failed with four\nnew =tangle/names_missing_file= findings that the change did not cause.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Merged in #175 and released in v0.0.13. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- A ratchet excuses a missing script that the merge base already named.\n- A ratchet reports as new a missing script that the change names for the\n  first time.\n- A ratchet reports as new a script that the change deletes while a\n  generated header still names it.\n- On a copy of ORE Studio's main with one trivial commit, the ratchet reports\n  no new =names_missing_file= findings.\n\n* Plan\n\n=names_missing_of= read an =output_plan=, the plan for writing outputs to\ndisk, which exists only for a checkout. The check of a commit builds the\noutputs but no plan, so it never called =names_missing_of=. The rule itself\nreads nothing from disk: it scans the bytes the codec generates and the file\nlisting, and for a commit that listing comes from the commit's tree.\n\n- =names_missing_of= reads the =output_set=, which a checkout and a commit\n  both have, instead of the plan. A removed output has no row in the set, as\n  it had no contents in the plan.\n- The check of a commit adds the findings after =commit_drift_of=, from\n  =p.listed.files=, the commit's tree.\n- The checkout and the edit hook keep reporting them only when the plan has\n  no problems, as before.\n\nThe two branches of =check_in= were compared for other findings that only\na checkout reports:\n\n- =drift= with the =remove= action (\"compass wrote this file and X no longer\n  generates it\") comes from the local written-outputs record, which no\n  commit holds. It is left as it is: a fresh clone, which is what CI checks,\n  has no record and never reports it, and computing it at the base would\n  mean inventing a record.\n- Every other drift finding is keyed by the blob IDs of the file and of what\n  is generated, and =commit_drift_of= gives the same IDs, so it matches.\n- Formatting findings, codec findings and exceptions read through the same\n  checkout or commit file source, so both sides report them. Provenance\n  findings are added to the new set on purpose.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| New / inherited diagnostics of the ratchet, before | 4 / 1,687; the four are =tangle/names_missing_file= | =compass check -C <copy> --ratchet base --no-blame -j 2=, see [[file:evidence/ratchet_names_missing_file_ore_9ed8b54cd2.txt][evidence/ratchet_names_missing_file_ore_9ed8b54cd2.txt]] | ORE =9ed8b54cd2=, compass =15ea0c2= |\n| New / inherited diagnostics of the ratchet, after | 0 / 1,691 | the same | ORE =9ed8b54cd2=, compass =feature/ratchet-tangle-missing-files= |\n\n* Notes\n\n- The copy is =git archive= of ORE Studio's main, committed in a new\n  repository. Its tree lacks 38 of main's files, which ORE Studio's\n  =.gitignore= excludes. None of them is =generator.py= or\n  =setup_database.sh=, so the four findings are real on main too.\n- Of the three new tests, only the inherited case fails on the old code. The\n  two fresh cases pin that the fix does not excuse too much.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/175][#175]] | Report names_missing_file at the ratchet's merge base |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #175 on 2026-11-22.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  },
+  {
+   "written": "file:evidence/ratchet_names_missing_file_ore_9ed8b54cd2.txt",
+   "target": null
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

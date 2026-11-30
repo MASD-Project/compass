@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "3BA44CE7-4575-4F7A-9E5D-AA01190E1A06",
+  "title": "Task: Port ORE Studio's suppressions",
+  "type": "task",
+  "description": "Bring over ORE Studio's valgrind suppression file, its memcheck options (--demangle, --gen-suppressions=all) and its suppression checker script, keeping each suppression that matches a library compass links and its reason.",
+  "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/task_port_ore_studios_suppressions.org",
+  "tags": [
+   "clear_the_valgrind_findings",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-19"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 3BA44CE7-4575-4F7A-9E5D-AA01190E1A06\n:END:\n#+title: Task: Port ORE Studio's suppressions\n#+description: Bring over ORE Studio's valgrind suppression file, its memcheck options (--demangle, --gen-suppressions=all) and its suppression checker script, keeping each suppression that matches a library compass links and its reason.\n#+type: task\n#+level: s1\n#+filetags: :clear_the_valgrind_findings:sprint_01:v0:\n#+owner: marco\n#+branch: feature/valgrind-suppressions\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-18\n#+updated: 2026-11-19\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\ncompass's memcheck runs with the options ORE Studio's do, from one file both\nthe nightly and a local run read, and with ORE Studio's checker, which\nreplays the suppression file against a run's stacks.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] |\n| Now          | Done: the checker, the shared options, and the four rules of ORE Studio's file that match compass's stacks. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-19 |\n\n* Acceptance\n\n- The nightly (=CTest.cmake=) and =build/scripts/run_memcheck.sh= read\n  the options and the suppression file from =build/cmake/memcheck.cmake=.\n- =build/scripts/check_valgrind_suppressions.py= fails on any reported\n  stack the file does not suppress, matching the error kind as valgrind\n  does.\n- Every rule taken from ORE Studio's file matches a stack compass\n  reports.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| (this branch) | Clear the valgrind findings |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nORE Studio's file holds 204 rules. compass needs the four it already had:\nCMake, the LLVM coverage runtime, glibc's atexit nodes and Catch2's report\nstream. The rest cover Boost, Qt, GLib, NATS, OpenSSL and libpq, none of\nwhich compass links; nothing in it covers PCRE2, the shells or libstdc++'s\nexception pool, which compass needed. The checker gained one rule of\nvalgrind's: a generated suppression writes a frame of no object as\n=obj:*=, which valgrind matches as the object name =???=.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+   "target": {
+    "org_id": "8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+    "anchor": "",
+    "title": "Story: Clear the valgrind findings"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "C965FC11-2598-48FA-AD95-B29EED689E63",
+  "title": "Task: Parse the ORE Studio corpus",
+  "type": "task",
+  "description": "Parse all ORE Studio org files on all cores and compare the time against the baseline.",
+  "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/task_parse_the_ore_studio_corpus.org",
+  "tags": [
+   "parse_org_documents",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: C965FC11-2598-48FA-AD95-B29EED689E63\n:END:\n#+title: Task: Parse the ORE Studio corpus\n#+description: Parse all ORE Studio org files on all cores and compare the time against the baseline.\n#+type: task\n#+level: s1\n#+filetags: :parse_org_documents:sprint_01:v0:\n#+owner: marco\n#+branch: feature/parse-the-ore-studio-corpus\n#+pr: https://github.com/MASD-Project/compass/pull/13\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F1C69FBB-C16B-4F10-ACDB-F059C6355730][Parse org documents]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nParse all ORE Studio org files on all cores and compare the time against the baseline.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:F1C69FBB-C16B-4F10-ACDB-F059C6355730][Parse org documents]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- All ORE Studio org files parse with no error, and the time is recorded.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Org files parsed, errors | 10,910 (69.7 MB), 0 | =compass-bench org <archive> --repeat 5= | ORE Studio 79cf6b7 |\n| Parse all, 8 threads (median of 5) | 244 ms (286 MB/s) | same run | ORE Studio 79cf6b7 |\n| Parse all, 1 thread (median of 3) | 656 ms (106 MB/s) | =compass-bench org <archive> -j 1 --repeat 3= | ORE Studio 79cf6b7 |\n| Parse and resolve types, 8 threads (median of 5) | 212 ms | =compass-bench types <archive> --meta <archive>/doc/meta --repeat 5= | ORE Studio 79cf6b7 |\n| Registry build, type resolution | 1.2 ms, 1.7 ms | same run | ORE Studio 79cf6b7 |\n| Documents with no =#+type:= | 204 | same run | ORE Studio 79cf6b7 |\n| Types used but not defined by ORE Studio's =doc/meta= | 11 | same run | ORE Studio 79cf6b7 |\n\nLoad average was about 6 on 8 cores, so the timings are indicative. The\ncompass-ng build is main at abddf6c.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/13][#13]] | [agile] Close Parse org documents with the ORE Studio corpus run |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- Every ORE Studio org file parses with no error. A full parse takes about a\n  quarter of a second on 8 threads and two thirds of a second on one, well\n  inside the 5 s cold budget, and type resolution adds about 3 ms.\n- 204 documents carry no =#+type:=; most are files under =evidence/=\n  directories beside tasks.\n- 11 types in use are not defined by ORE Studio's own contract: test_scenario\n  (165), archetype (161), timeline (134), facet (46), feature (34),\n  release_notes (29), profile (14), technical_space (8), dataset_overview (2),\n  entity_view (2), analysis (1). They are gaps for ORE Studio to close; the\n  registry reports them rather than guessing.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+   "target": {
+    "org_id": "F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+    "anchor": "",
+    "title": "Story: Parse org documents"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

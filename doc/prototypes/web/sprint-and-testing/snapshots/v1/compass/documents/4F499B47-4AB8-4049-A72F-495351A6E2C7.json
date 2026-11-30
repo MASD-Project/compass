@@ -1,0 +1,110 @@
+{
+ "document": {
+  "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+  "title": "Story: Port ORE Studio codegen",
+  "type": "story",
+  "description": "Port ores.codegen to compass codecs so that a full regeneration of ORE Studio takes less than 30 seconds and produces byte-identical output.",
+  "path": "doc/agile/versions/v0/sprint_01/port_codegen/story.org",
+  "tags": [
+   "codegen",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 4F499B47-4AB8-4049-A72F-495351A6E2C7\n:END:\n#+title: Story: Port ORE Studio codegen\n#+description: Port ores.codegen to compass codecs so that a full regeneration of ORE Studio takes less than 30 seconds and produces byte-identical output.\n#+type: story\n#+level: s2\n#+filetags: :codegen:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\ncompass regenerates all of ORE Studio's generated code byte-for-byte identical to ores.codegen, in less than 30 seconds for a full run, touching only files whose content changes.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | DONE                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Nothing. |\n| Waiting on    | Nothing.                               |\n| Next          | Nothing. |\n| Last touched  | 2026-11-16                               |\n\n* Acceptance\n\n- Every ORE Studio component regenerates byte-for-byte identical to ores.codegen at the same commit.\n- A full regeneration of ORE Studio takes less than 30 seconds on 8 cores, measured against the baseline.\n- clang-format and prettier run only for outputs whose raw render changed, through a cache keyed by the raw output hash and formatter version.\n- Templates are tangled from their org sources by compass, with no Emacs process.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:8DE0BA3A-1014-4C03-9DF8-0577B8423A83][Load codegen models]] | DONE | 2026-11-16 | 2026-11-16 | Load the codegen model types and their data sources from the parsed org tables. |\n| [[id:3E360E31-ED4C-4C22-A097-C4FC1D00641B][Render Mustache templates]] | DONE | 2026-11-16 | 2026-11-16 | Render the codegen Mustache templates in process, each template parsed once. |\n| [[id:0B0FF2BB-4B4F-44FE-B10A-A098BBC30839][Tangle templates from org]] | DONE | 2026-11-16 | 2026-11-16 | Extract the Mustache templates from their literate org sources without Emacs. |\n| [[id:3F9C6D25-FB4E-45CE-A6F1-0FD9AAF31E80][Cache formatted output]] | DONE | 2026-11-16 | 2026-11-16 | Format only changed raw outputs, through one long-lived formatter or the clang-format library, cached by raw output hash and formatter version. |\n| [[id:319529A3-A7E5-4626-8B41-90A15237A8F2][Match the existing output]] | DONE | 2026-11-16 | 2026-11-16 | Compare the full regeneration with ores.codegen output at the same ORE Studio commit. |\n| [[id:BE459C5A-3AE2-44AA-AE65-6ED63A0CAC39][Load family and trade type models]] | DONE | 2026-11-16 | 2026-11-16 | Port the loaders for the 4 family models and the trade type catalogue, which read other entity models of their directory. |\n| [[id:656B419E-EE0C-4FC3-B647-D08E6F1438F0][Build entity render contexts]] | DONE | 2026-11-16 | 2026-11-16 | Port ores.codegen's entity enrichment (about 4,000 lines of generate_from_model) so compass builds the render context of every entity output. |\n| [[id:03E4FA2A-CBA9-4D70-BCCC-73D02218A768][Build junction, operation and field group contexts]] | DONE | 2026-11-16 | 2026-11-16 | Build the render contexts of junction, operation and field group outputs, and of the convention-family registries that read the entity models. |\n\n* Decisions\n\n- Every step is checked against an oracle dumped from ores.codegen itself:\n  models, then render contexts, then raw renders, then formatted output.\n  Matching contexts first made every render difference traceable to one\n  field.\n- Templates are tangled by concatenation, without Emacs.\n- Formatting is cached by raw bytes, output path, formatter identity and style\n  hash, so an unchanged regeneration runs no formatter.\n- Codegen is a codec in =compass.codec='s runtime, configured from\n  =.compass.org=, and shares the store, dependency record and result cache\n  with the other codecs.\n\n* Result\n\ncompass reproduces all of ORE Studio's generated code. =compass generate=\nwrites 26,212 outputs byte-identical to ores.codegen's own formatted output; a\nwarm run takes under 3 s and a cold run 23 to 31 s, against about 7 minutes\nfor ores.codegen's entity outputs and 432 s for its formatting alone. The 24\nfiles that differ from ORE Studio's checked-in tree are drift there: 22 never\nregenerated after the system-tenant shared-read change, and 2 hand edits.\n\nOpen threads, recorded in the task results: context build costs about 1.8 s\nfrom deep copies; the dependency record's 185 MB SHA-1 limits the warm run;\nformatted results survive gc only for its grace period; ORE Studio needs a\n=.compass.org= before compass can run there.\n\n* Out of scope\n\n-\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "result",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:8DE0BA3A-1014-4C03-9DF8-0577B8423A83",
+   "target": {
+    "org_id": "8DE0BA3A-1014-4C03-9DF8-0577B8423A83",
+    "anchor": "",
+    "title": "Task: Load codegen models"
+   }
+  },
+  {
+   "written": "id:3E360E31-ED4C-4C22-A097-C4FC1D00641B",
+   "target": {
+    "org_id": "3E360E31-ED4C-4C22-A097-C4FC1D00641B",
+    "anchor": "",
+    "title": "Task: Render Mustache templates"
+   }
+  },
+  {
+   "written": "id:0B0FF2BB-4B4F-44FE-B10A-A098BBC30839",
+   "target": {
+    "org_id": "0B0FF2BB-4B4F-44FE-B10A-A098BBC30839",
+    "anchor": "",
+    "title": "Task: Tangle templates from org"
+   }
+  },
+  {
+   "written": "id:3F9C6D25-FB4E-45CE-A6F1-0FD9AAF31E80",
+   "target": {
+    "org_id": "3F9C6D25-FB4E-45CE-A6F1-0FD9AAF31E80",
+    "anchor": "",
+    "title": "Task: Cache formatted output"
+   }
+  },
+  {
+   "written": "id:319529A3-A7E5-4626-8B41-90A15237A8F2",
+   "target": {
+    "org_id": "319529A3-A7E5-4626-8B41-90A15237A8F2",
+    "anchor": "",
+    "title": "Task: Match the existing output"
+   }
+  },
+  {
+   "written": "id:BE459C5A-3AE2-44AA-AE65-6ED63A0CAC39",
+   "target": {
+    "org_id": "BE459C5A-3AE2-44AA-AE65-6ED63A0CAC39",
+    "anchor": "",
+    "title": "Task: Load family and trade type models"
+   }
+  },
+  {
+   "written": "id:656B419E-EE0C-4FC3-B647-D08E6F1438F0",
+   "target": {
+    "org_id": "656B419E-EE0C-4FC3-B647-D08E6F1438F0",
+    "anchor": "",
+    "title": "Task: Build entity render contexts"
+   }
+  },
+  {
+   "written": "id:03E4FA2A-CBA9-4D70-BCCC-73D02218A768",
+   "target": {
+    "org_id": "03E4FA2A-CBA9-4D70-BCCC-73D02218A768",
+    "anchor": "",
+    "title": "Task: Build junction, operation and field group contexts"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,73 @@
+{
+ "document": {
+  "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+  "title": "Task: Prototype the shell and the document view",
+  "type": "task",
+  "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+  "tags": [
+   "build_the_compass_web_front_end",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 035104F6-EF08-4889-84DF-F74B1EBBA979\n:END:\n#+title: Task: Prototype the shell and the document view\n#+description: Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.\n#+type: task\n#+level: s1\n#+filetags: :build_the_compass_web_front_end:sprint_01:v0:\n#+owner: marco\n#+branch: feature/prototype-shell-and-document-view\n#+pr: 234\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA static prototype at =doc/prototypes/web/shell-and-reader/= shows\ncompass.web's shell (top bar with the environment picker, a left rail with\nSearch, Documents, Sprint, Testing, Graph and Agent, a content pane) in\nores.web's look, and renders real documents of this repository from their org\nin the browser with uniorg, as ORE Studio's =@ores/org= does. compass makes no\nHTML (decision 2 of the story), so the prototype reads what compass.http would\nanswer for a document under that decision: the org source, the heading\nanchors compass stores, every =id:= and =file:= link target resolved under\nthe caller's view, and the address of every image. The browser resolves no\n=:ID:= itself. The product owner signs off the shell and that response shape,\nwhich Read a document in the browser then builds.\n\nThe prototype also has a search screen in the style of a web search engine,\nas the product owner asked on 2026-11-29: one query box, and below it the\ndocuments that match, closest match first. Each result shows the document's\ntitle, its type and the snippet that matched, and opens the document at that\nsection. Search the documents in the browser then builds it.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                 |\n| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |\n| Now          | Signed off by the product owner on 2026-11-30 and merged in #234; the shell carries compass's logo, as the product owner asked at sign-off. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing; Read a document in the browser and Search the documents in the browser build from it. |\n| Last touched | 2026-11-29                               |\n\n* Acceptance\n\n- Built exactly as ORE Studio's =doc/prototypes/index.org= at =main= says (decision 7): =index.html=, with =prototype.css= and =prototype.js= when needed; plain HTML, CSS and JavaScript with no framework, no build step and no backend; variants and states switched by query parameters; design tokens copied from =projects/ores.web/packages/web/src/styles.css=; a design note at =doc/prototypes/web/shell-and-reader.org= stating what it argues, its variants and states, what is fake, where the code lives and the verdict; a row in the group page =doc/prototypes/web/index.org= with its review cell =none=; and the group in =doc/prototypes/index.org=, which this first prototype creates. compass's =prototypes= check passes on this repository.\n- uniorg ships beside the prototype as one pre-built browser file, with its version and licence in the design note, because a prototype has no build step; nothing loads from a CDN.\n- The documents are JSON snapshots beside the prototype, written from a running compass by a script kept with them, in the response shape the design note proposes: =body= (org source), =anchors= (each heading's anchor in document order), =links= (each link as written, with the document's =:ID:=, anchor and title when the caller's view holds it, or nothing when it does not) and =images= (each image path as written, with its address).\n- It opens at least a story, a task, a knowledge page with a table and a source block, and a page with images. Every heading carries compass's stored anchor; a link to a document outside the view (read through =knowledge=) shows as plain text; raw HTML in a document (an =#+begin_export html= block) shows as text and never runs.\n- The search screen is one query box and a list of results ordered by how closely each document matches, best first, from JSON snapshots of =GET /v1/{environment}/search= for a fixed set of queries kept with the snapshot script. The set includes the 15 questions of [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]], so the product owner sees the ranking misses it measured (a task's empty =PRs= or =Review= table above the page that answers) in the browser.\n- *Sign-off:* the product owner approves the shell's layout and navigation, the search screen and its result order, and the response shape; all three go into the story's Decisions.\n\n* Plan\n\n1. Read ORE Studio's prototype rules, its testing group, ores.web's\n   =styles.css= and =@ores/org= at ORE Studio's main, commit\n   =14be52e7ab4d30914fbcd7af424c7af57a478d88=, from a clone's\n   remote-tracking ref.\n2. Name the data first: the document response decision 2 proposes (=body=,\n   =anchors=, =links=, =images=), and the search answer as compass.http gives\n   it.\n3. Write =snapshots/snapshot.py= beside the prototype. It sends only GETs to\n   the live compass on =127.0.0.1:8433=, environment =compass=, and\n   assembles the response from today's routes: the org answer for =body=,\n   the HTML answer's heading ids for =anchors=, the view's document list and\n   the HTML answer's links for =links=, and the checkout for the image\n   bytes. The queries sit in =snapshots/queries.tsv=: the 15 questions of\n   Prove compass on compass and three of this story's.\n4. Build uniorg into one browser file in a scratch directory with esbuild, at\n   the versions =@ores/org= pins, and commit the file, its licence notice and\n   its build files.\n5. Write the prototype as ORE Studio does: =index.html=, =prototype.css= with\n   ores.web's tokens, =prototype.js= with the shell, search, the document\n   view and the org renderer after =@ores/org=; states by query parameter.\n6. Write the design note, the group page =doc/prototypes/web/index.org= and\n   the top page =doc/prototypes/index.org=, and turn compass's =prototypes=\n   check on in =.compass.org= so it runs here.\n7. Prove it in headless Chromium with a script in =evidence/=: the shell, a\n   ranked search opening its document at the heading, every document kind,\n   a link outside the view as text, an export block as text, and no request\n   off the page's origin. Save the screenshots in =evidence/=.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Browser checks passing | 9 of 9 | =CHROMIUM=… evidence/shell_and_reader_browser_check.py=; output in [[file:evidence/shell_and_reader_browser_check.org][the browser check]] | =c02f4ff1= |\n| Requests to a host other than the page's | 0 of 780 | the same, B08 | =c02f4ff1= |\n| Snapshot documents whose parsed headings equal compass's anchors, in order | 111 of 111 | the same, B04 | =c02f4ff1= |\n| Snapshot written | 18 searches, 111 documents, 4 images | =python3 doc/prototypes/web/shell-and-reader/snapshots/snapshot.py= against =compass= synced at 2026-11-29T23:30:20Z | =compass= at =05588abd=; files at =c02f4ff1= |\n| Snapshot size | 3.1 MB in 133 JSON files and 5 images | =du -sh doc/prototypes/web/shell-and-reader/snapshots= | =c02f4ff1= |\n| Prove compass on compass's questions whose answering document comes first | 9 of 15 (11 of all 18 queries) | =python3 doc/prototypes/web/shell-and-reader/snapshots/ranking.py= | =c02f4ff1= |\n| =compass check= diagnostics | 70, as on main once =compass generate= writes the untracked =document_index.tsv=; none in this branch's files | =compass check -C .= with =/home/marco/.local/opt/compass-dev/bin/compass= | =c02f4ff1= |\n| =prototypes= check diagnostics | 0; 1 (=review_cell=) with the row's review cell changed to =nobody=, then restored | =compass check -C . --codec prototypes= | =c02f4ff1= |\n| =vendor/uniorg.js= | 136,294 bytes, SHA-256 =04238f514843977d1f9dabd2ae3a1af2b98b9bb423d09075f22bad2d8deae786= | =vendor/build.sh <scratch dir>= | =c02f4ff1= |\n\n* Notes\n\n- *ORE Studio read.* Main at =14be52e7ab4d30914fbcd7af424c7af57a478d88=, from\n  the remote-tracking ref of =~/Development/OreStudio/ores_dev_brave_hopper=:\n  =doc/prototypes/index.org=, =doc/prototypes/testing/=,\n  =projects/ores.web/packages/web/src/styles.css= and\n  =projects/ores.web/packages/org/=. Nothing there was checked out, fetched\n  or run.\n- *The response shape.* The [[id:261253DD-7963-4C8C-AEF0-24B67B554027][design note]] proposes =body=, =anchors=,\n  =links= (each =id:=, =file:= and =proj:= link once as written, with\n  =target= =null= outside the view) and =images=. No route answers it\n  today; =snapshot.py= assembles it, and the note's table says from what.\n  The anchors come from the HTML answer, the only route that shows them, so\n  Retire the HTML document route must wait for Read a document in the\n  browser to put them in the org answer.\n- *Gaps found.* The search snippet carries =<b>= markup, which is HTML from\n  compass; the HTML answer renders a =proj:= image as its path and a =file:=\n  image at =/files/{path}=, which answers 404; no route serves an image.\n- *Ranking.* A near-empty section often ranks first (a test campaign's /No\n  notes./, a task's empty =Review= or =PRs= table), and inside the right\n  document =See also= often outranks the summary. /zettelkasten/'s answer\n  is not in the first ten sections. The design note lists each.\n- *Raw HTML.* =@ores/org= drops raw HTML in the sanitiser; the prototype\n  turns it into text first, so an export block shows as text as the\n  acceptance asks. No document compass holds has an export block, so a\n  hand-written fixture proves it, and the design note says so.\n- *Static server.* The page fetches its JSON snapshots, which a browser\n  refuses from a file, so it needs a static server, as the published site\n  is. Opened from a file, it says so and gives the command.\n- *The =prototypes= check* was off in =.compass.org=; this task turns it on,\n  which regenerates the check inventory page.\n- *Browser.* The Debian =python3-playwright= has no driver, so the check ran\n  from Playwright 1.65.2 in a scratch virtual environment with the cached\n  =chromium-1248=.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/234][#234]] | [web] Prototype the shell, search and the document view |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nThe product owner signed off the shell, the search screen and its result\norder, and the document response on 2026-11-30 (/signed off/), and asked that\ncompass.web carry compass's logo: the compass rose of\n=assets/images/compass_rose.svg=, which the prototype now shows in the top\nbar, on the search home and as the page's icon. The story's Decisions record\nboth.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:D8019709-7EF9-43E0-AC64-85DB34A078BE",
+   "target": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "anchor": "",
+    "title": "Story: Build the compass web front end"
+   }
+  },
+  {
+   "written": "id:696C9726-FB3A-4644-9FA0-5C1C24345D78",
+   "target": {
+    "org_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+    "anchor": "",
+    "title": "Task: Prove compass on compass"
+   }
+  },
+  {
+   "written": "file:evidence/shell_and_reader_browser_check.org",
+   "target": {
+    "org_id": "7481B362-7D62-4D73-9F84-B770A8D519B6",
+    "anchor": "",
+    "title": "Investigation: the shell and reader prototype in headless Chromium"
+   }
+  },
+  {
+   "written": "id:261253DD-7963-4C8C-AEF0-24B67B554027",
+   "target": {
+    "org_id": "261253DD-7963-4C8C-AEF0-24B67B554027",
+    "anchor": "",
+    "title": "Shell and reader prototype"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

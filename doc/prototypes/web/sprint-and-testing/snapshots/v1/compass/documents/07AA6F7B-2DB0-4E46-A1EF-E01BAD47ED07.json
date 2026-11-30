@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "07AA6F7B-2DB0-4E46-A1EF-E01BAD47ED07",
+  "title": "Task: Port the org and cross-artefact gates",
+  "type": "task",
+  "description": "Port the 28 port-class gates that read org documents, models and several artefact kinds as compass check codecs, each with its original's verdict.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_port_the_org_and_cross_artefact_gates.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 07AA6F7B-2DB0-4E46-A1EF-E01BAD47ED07\n:END:\n#+title: Task: Port the org and cross-artefact gates\n#+description: Port the 28 port-class gates that read org documents, models and several artefact kinds as compass check codecs, each with its original's verdict.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/port-the-org-and-cross-artefact-gates\n#+pr: https://github.com/MASD-Project/compass/pull/42\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Each of the 28 gates gives its original's verdict on the same ORE Studio commit, as it is and with planted violations.\n\n* Plan\n\n- The gates, from the [[id:AFF665C4-739C-4BDB-93BD-9D547351AE4F][gate classification]]:\n  - Org documents (12): org-links, component-docs, heading-numbers,\n    pattern-uses, generated-column-refs, shell-recipe-provenance,\n    model-drift, skill-namespace, http-areas, prototypes, rule-identifiers,\n    registry-exceptions.\n  - Cross-artefact (16): paste-blocks, subject-conformance, entity-writes,\n    money-decimal-columns, conventions-coverage, entity-binary-types,\n    open-reads, model-sql-types, protocol-twins, route-units,\n    template-sections, marketdata-identity-columns,\n    no-committed-credentials, no-pr-triggers, and the self-tests of\n    shell-menus and portable-stop.\n- Read org documents from the parsed corpus and models through\n  =compass.model=, not by re-reading text, and reuse the text facet for the\n  rest.\n- Check each against its original on ORE Studio 545cafca45, as it is and with\n  planted violations, in order of cost; move line- and file-shaped baselines\n  to inline exceptions.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Gates ported | 24 of 28; each matches its original on ORE 545cafca45, as it is and planted | original vs codec, =orgx/bin/= | 5a12b0f |\n| Warm ORE check, all ported gates | 9.17-10.29 s at load 26-32 on 8 cores; 226 findings | =compass check= | 5a12b0f |\n| Added by these 24 (agent, paired steps) | about 0.8 s median, at load 28-36 | =compass check --timings= | 5a12b0f |\n| Slowest originals vs codec, cold | paste-blocks 54.2 s to 2.3-3.1 s; subject-conformance 15.5 s to 1.5 s; entity-writes 6.05 s to 1.3-1.5 s | =time_codec.cpp= | 5a12b0f |\n| ctest | 14 of 14 suites pass | =ctest --preset linux-clang-release= | 5a12b0f |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/42][#42]] | [crosscheck] Port the org and cross-artefact gates |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n24 of the 28 org and cross-artefact gates are compass check codecs, each\nmatching its original on ORE Studio as it is and with planted violations. Two\nnew components hold them: =compass.docs= (8 gates over org documents and plain\nfiles; =org_links= and =heading_numbers= run per document) and\n=compass.crosscheck= (16 gates over models with C++, SQL, templates or\ngenerated output).\n\nBaselines moved to inline exceptions: entity table writes (136), money\ndecimal columns (7) and template sections (8); the empty subject-conformance\nbaseline and the model-drift known list are gone. That is why a check of ORE\nas it is now reports 226 findings: 24 drift files and 202 baseline entries\nthat ORE would carry as exceptions.\n\nNot ported:\n\n- The two =--self-test= gates prove their scripts fail on planted defects;\n  the codecs' Catch2 tests plant the same defects on every build.\n- no-committed-credentials reads =.env=, which is git-ignored, so a codec\n  would never see it.\n- conventions-coverage regenerates a dataset from ORE's XML samples; it moves\n  to the generator gates.\n\nDecisions to revisit:\n\n- The warm check measured 9.2-10.3 s at load 32, against the story's 10 s\n  budget. It needs a measurement on a quiet machine, and the dependency\n  record's read (about 0.9 s) is the known saving.\n- Gates that apply a regex to org text keep the regex instead of the parse,\n  because the parse differs on indented or upper-case blocks.\n- =compass.docs= and =compass.crosscheck= depend on =compass.cpp= for its\n  Python-emulation helpers; those belong in =compass.platform=.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  },
+  {
+   "written": "id:AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+   "target": {
+    "org_id": "AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+    "anchor": "",
+    "title": "Investigation: ORE Studio gate classification"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

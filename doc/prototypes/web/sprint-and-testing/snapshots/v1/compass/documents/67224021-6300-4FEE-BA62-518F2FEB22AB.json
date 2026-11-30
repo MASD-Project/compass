@@ -1,0 +1,44 @@
+{
+ "document": {
+  "org_id": "67224021-6300-4FEE-BA62-518F2FEB22AB",
+  "title": "Story: Move the skill levels to the project",
+  "type": "story",
+  "description": "The level of each skill becomes the project's data in a check document, compass stamps it and reports the slices, and ORE Studio's apply_skill_levels.py goes.",
+  "path": "doc/agile/versions/v0/sprint_01/move_skill_levels_to_the_project/story.org",
+  "tags": [
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-22"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 67224021-6300-4FEE-BA62-518F2FEB22AB\n:END:\n#+title: Story: Move the skill levels to the project\n#+description: The level of each skill becomes the project's data in a check document, compass stamps it and reports the slices, and ORE Studio's apply_skill_levels.py goes.\n#+type: story\n#+level: s2\n#+filetags: :sprint_01:v0:\n#+created: 2026-11-22\n#+updated: 2026-11-22\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nEach skill of ORE Studio has a cybernetic level, S1 to S5, S3* or cross. The level picks the slice of the catalogue a session sees by default, and binds the S3* audit channel to read-only skills. The level of every skill is written down twice. ORE's =build/scripts/apply_skill_levels.py= holds it in its =LEVELS= table and stamps =#+level:= on each =SKILL.org=. compass's =skill_levels= codec holds a copy, 76 entries, in its own code, and writes the inventory in =doc/llm/skills/skill_systems_levels.org=. So compass carries ORE data, against the line this project keeps: compass holds the engine, the project holds the data. And the script can't be deleted.\n\nThis story moves the table to the project and the rest of the script's work to compass:\n\n- *The levels table* becomes a =:CODEC: skill_levels= check document in the project. It has one row per skill with its level and the reason, the order of the levels, which level binds and to what, and the verbs that count as read-only. A skill missing from the table, or a row naming no skill, is a finding, as the script's error is today.\n- *Stamping* =#+level:= on each =SKILL.org= becomes compass's: =compass generate= writes it after the scaffold's =#+export_exclude_tags:= line, as the script does, and =compass check= reports a level that differs. That replaces the script's default mode and =--check=.\n- *The slices*, what a session at each level sees, become a generated section of the levels page. That replaces =--slice=, which printed them.\n- *Pruning the deployed tree* for a binding level (=--prune-deployed=) is an action on an agent's runtime, not a check. It's ORE's tooling, so it stays in ORE as a short script that reads the levels from the check document or the generated page.\n\ncompass's own code then holds no skill names.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED                                |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Built: the codec reads the levels from a check document, stamps =#+level:=, writes the slices, and ORE Studio's document is generated and proved on a copy of its main. |\n| Waiting on    | Nothing.                               |\n| Next          | Release, then ORE Studio adopts it, adds the document, regenerates and deletes the script. |\n| Last touched  | 2026-11-22                               |\n\n* Acceptance\n\n- compass's =skill_levels= code names no skill. ORE Studio's levels are rows of its check document, generated from =LEVELS= with Python's =ast= so none is retyped.\n- On a copy of ORE Studio's main, with the document added and =apply_skill_levels.py= deleted, one =compass generate= leaves every =SKILL.org='s =#+level:= and the levels page as the script left them; a second writes nothing.\n- A changed row restamps the skill, a skill with no row and a row with no skill are findings, and the slices on the page match the script's =--slice= output for every level.\n- ORE Studio keeps only the pruning, reading the levels from the project's data.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| Read the levels from a check document and stamp them | STARTED | 2026-11-22 | | The codec, the table's columns and settings, stamping =#+level:=, and the findings. |\n| Generate the slices | STARTED | 2026-11-22 | | A section of the levels page listing each level's slice, binding or advisory. |\n| Hand ORE Studio its levels document | STARTED | 2026-11-22 | | The generated document, the proof, and what the pruning script reads. |\n\n* Decisions\n\n- 2026-11-22: plan it now, build it after v0.0.11. (Product owner.)\n- 2026-11-22: pruning the deployed tree stays ORE Studio's, as an action on an agent's runtime rather than a check; compass gives it the levels to read.\n\n* Out of scope\n\n- Enforcing the S3* slice at run time beyond pruning: compass reports and stamps, the runtime is the project's.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

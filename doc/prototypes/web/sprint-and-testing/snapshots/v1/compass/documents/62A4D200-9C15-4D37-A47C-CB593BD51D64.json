@@ -1,0 +1,52 @@
+{
+ "document": {
+  "org_id": "62A4D200-9C15-4D37-A47C-CB593BD51D64",
+  "title": "Task: Analyse the blame reports during the sprint",
+  "type": "task",
+  "description": "Read the blame folder at points during the sprint, class the breaks it records, and find the proactive checks that would have caught them before they reached main.",
+  "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/task_analyse_the_blame_reports_during_the_sprint.org",
+  "tags": [
+   "blame",
+   "agile",
+   "gates",
+   "surface_the_open_blame_reports",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 62A4D200-9C15-4D37-A47C-CB593BD51D64\n:END:\n#+title: Task: Analyse the blame reports during the sprint\n#+description: Read the blame folder at points during the sprint, class the breaks it records, and find the proactive checks that would have caught them before they reached main.\n#+type: task\n#+level: s1\n#+filetags: :blame:agile:gates:surface_the_open_blame_reports:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe product owner asked to \"do analysis of the blame folder at points during\nthe sprint and see if there is a way to do some proactive checks to avoid\nthose breaks\". Each blame report records a break on main: what failed, the\ncommit and pull request, the evidence and the proposed fixes. Read at points in\nthe sprint, not only at its end, the folder says which kinds of break recur\nand what would have caught each before the merge: a compass check, a test the\npull request should have run, or a gate that ran too late. The task reads the\nreports compass lists, classes the breaks, and proposes the checks, each with\nthe past breaks it would have caught and the clean changes it would leave\nalone.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Nothing.                               |\n| Next         | Begin implementation.                  |\n| Last touched | 2026-11-29                               |\n\n* Acceptance\n\n-\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+   "target": {
+    "org_id": "1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+    "anchor": "",
+    "title": "Story: Surface the open blame reports"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

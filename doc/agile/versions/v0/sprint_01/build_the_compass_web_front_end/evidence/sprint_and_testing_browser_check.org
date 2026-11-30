@@ -1,0 +1,103 @@
+:PROPERTIES:
+:ID: 07BB0185-61FB-48EA-86DC-66290243C33D
+:END:
+#+title: Investigation: the sprint and testing prototype in headless Chrome
+#+description: What the sprint and testing prototype did in headless Chrome on 2026-11-30: the board, the four sprint charts, the backlog, the story and task views, what needs testing, a scenario's report and a run walked step by step with a dropped and a pasted screenshot, in both themes and at phone width, with every request it made.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:prototype:sprint:testing:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]] task in a real browser. It was
+written on 2026-11-30, before the pull request was reviewed.
+
+* Context
+
+The prototype is static: =doc/prototypes/web/sprint-and-testing/= and its
+snapshots of the running compass. This page records what a browser does with
+it, so the product owner signs off screens that were seen working, in both
+themes and on a phone, asking nothing of any other host.
+
+* Methodology
+
+- =doc/prototypes/web/sprint-and-testing/snapshots/snapshot.py= wrote the
+  snapshots from the dogfood compass on =127.0.0.1:8433= (version 0.0.13),
+  environment =compass= synced at 2026-11-30T08:59:37Z, with =--today= left
+  at its default, 2026-11-30. It printed
+  =38 stories, 238 documents, 1 runs, today 2026-11-30=.
+- [[file:sprint_and_testing_browser_check.py][sprint_and_testing_browser_check.py]] serves =doc/prototypes/web/= with
+  Python's =http.server= on a free loopback port it starts and stops itself,
+  so the page can load uniorg from the shell and reader prototype beside it.
+  It drives headless Google Chrome 158.0.8127.88 (named by =CHROMIUM=) at
+  1440 by 900, and at 390 by 844 for the phone, through Playwright 1.65.2.
+- What each screen should show is read by the script from the snapshots,
+  not from the page: the cards per column, the tasks done, the burn-up's
+  last value, the day count, the scenario and its run.
+- The runner check retests the recorded scenario, marks step 1 Pass, drops a
+  PNG (the board's screenshot) on step 2, marks it Fail and then Pass, pastes
+  the same PNG on step 3 through a paste event, passes the rest and finishes.
+- It records every request of the browser context, every page error, every
+  console error and every response of 400 or more.
+
+* Paths taken
+
+Run as =CHROMIUM=/opt/google/chrome/chrome sprint_and_testing_browser_check.py=
+at commit =d01f361d=:
+
+#+begin_example
+PASS	S01	board: a card per story in its state's column	38 cards in 5 columns, tasks done 137/192, the compass rose in the top bar
+PASS	S02	board: the text filter	q=web front leaves ['Build the compass web front end']
+PASS	S03	story view: goal, status, tasks, scenarios	19 task rows, the Goal and the Status table rendered from org
+PASS	S04	task view: opened from the story	crumbs 'Sprint 1\n›\nBuild the compass web front end\n›\nPrototype the sprint and testing views'; Goal and Acceptance rendered
+PASS	S05	charts: the four series, tooltip, table view, sources that disagree	4 charts; burn-up ends at 131 done of 192; 35 days; tooltip 'Done: 137 tasks'; 6 done tasks without an end date listed
+PASS	S06	backlog: the buckets and a capture opened in place	inbox 6 captures; a capture opens rendered from org
+PASS	S07	testing: what needs testing	1 scenario, passed, run 2
+PASS	S08	scenario report: run 2 with its marks and screenshot	tabs ['Report', 'Steps', 'Story', 'Task']; 5 steps; the run's screenshot loaded at 160 px
+PASS	S09	runner: retest, marks, a dropped and a pasted screenshot, finish	retest → run=new; Pass moves on, Fail stays; a drop and a paste attached; 10 requests logged; finished as passed
+PASS	S10	light theme on every screen	6 screens with ores.web's light palette
+PASS	S11	phone width on every screen	no sideways scroll at 390 px on board, charts, backlog, story, task, testing, report, runner
+PASS	S12	every story and task of the sprint opens	231 sprint documents in the snapshot; a sample of tasks open
+PASS	S13	nothing leaves the origin	0 of 398 requests left http://127.0.0.1:58013; no page or console errors
+13 of 13 checks passed
+#+end_example
+
+The screenshots are in =sprint_and_testing/= beside this page:
+
+| File | What it shows |
+|------+---------------|
+| =01_board.png= | The board of Sprint 1, dark |
+| =02_story.png= | Build the compass web front end's story view |
+| =03_task.png= | This task's view, opened from the story |
+| =04_charts.png=, =04_charts_hover.png= | The four charts with the disagreement opened; a tooltip on Tasks by state |
+| =05_backlog.png=, =05_backlog_capture.png= | The backlog and a capture opened in place |
+| =06_testing.png= | What needs testing |
+| =07_report.png= | Run 2's report with the run's screenshot |
+| =08_runner_dropped_and_failed.png= | Step 2 marked Fail with a note and a dropped screenshot |
+| =09_runner_pasted.png= | Step 3 with a pasted screenshot and the requests so far |
+| =10_runner_finished.png= | The run finished as passed |
+| =11_light_*.png= | Board, charts, story, testing, report and runner in the light palette |
+| =12_phone_*.png= | Every screen at 390 px, and the charts at 390 px in the light palette |
+
+* Conclusions
+
+- Every screen renders from the snapshots in both palettes and at phone
+  width with no sideways scroll.
+- The board, the story view and the charts agree with the routes' answers
+  as the script reads them.
+- The runner records a pass, a fail that stays on its step, a dropped and a
+  pasted screenshot, and a finish, each as the request compass.http would
+  receive.
+- The page asked nothing of any host but its own.
+
+* Recommendations
+
+None beyond the design note's: the product owner signs off the screens, and
+the routes the design note lists as missing are added by the tasks that
+build the screens.
+
+* See also
+
+- [[id:DDA0DC67-50D3-423E-9F14-2497E035975D][Sprint and testing prototype]]: the design note.
+- [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]]: the task.

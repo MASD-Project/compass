@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "30ACBA0B-589E-4BBA-90F0-2BBBEDAFFB41",
+  "title": "Task: Pin the ratchet to the rules of HEAD",
+  "type": "task",
+  "description": "Prove and pin with tests that check --ratchet judges the merge base by HEAD's configuration, check documents and exceptions, so adopting a check fails nothing already there.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_pin_the_ratchet_to_the_rules_of_head.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 30ACBA0B-589E-4BBA-90F0-2BBBEDAFFB41\n:END:\n#+title: Task: Pin the ratchet to the rules of HEAD\n#+description: Prove and pin with tests that check --ratchet judges the merge base by HEAD's configuration, check documents and exceptions, so adopting a check fails nothing already there.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/ratchet-under-head-rules\n#+pr: https://github.com/MASD-Project/compass/pull/173\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n=compass check --ratchet= asks one question: what did this change make\nworse, under the rules as they now stand. The product owner decided on\n2026-11-22 that the merge base is judged by HEAD's rules. A pull request\nthat adopts a check, such as ORE Studio's =knowledge_titles= document,\nthen passes, and a page added later with a sentence title fails.\n\nThe rules are HEAD's =.compass.org= and every check document of\n=compass/checks/=: a forbid or limit check, and a document whose\n=:CODEC:= gives a built-in codec its tables.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Merged in #173 and released in v0.0.13. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- Over files that already break it, a commit that adds a check document\n  reports no new diagnostic.\n- A violation added in the same commit is new.\n- A rule added to a check document reports no new diagnostic on old files.\n- A renamed check document reports no new diagnostic under its new name.\n- An exception removed from a check document leaves its finding old, not\n  new.\n- Each of these tests fails when the merge base is checked under its own\n  check documents and exceptions.\n\n* Plan\n\nThe plan was an overlay in the commit reader: replace the rule files of\nthe merge base with HEAD's before the base is checked. Reading the code\nfirst showed it is not needed.\n\n=options_of= (=app/application.cpp=) reads the configuration, the check\ndocuments and both exception tables once, from the working tree, when\n=--commit= is not given. =--ratchet= cannot be combined with =--commit=.\n=ratchet= (=app/pipeline.cpp=) copies those options for the merge base\nand sets only =commit=. So the merge base already runs with HEAD's:\n\n- enabled codecs and their options, from =.compass.org=;\n- check codecs, whose definition is built from HEAD's document;\n- data tables, which reach a codec as the value of its =data= option and\n  which =tables_for= reads from that value, never from the corpus;\n- exceptions table of =.compass.org= and the exceptions tables of the\n  check documents.\n\nWhat the merge base reads from its own commit is its files: the documents,\nthe sources, and the exception comments in them, which are part of the\nfile and move with it.\n\nThe task adds the tests and states the rule in the recipes. No code\nchanges.\n\n* Measurements\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| =knowledge_titles= diagnostics on the adoption commit | 538, 101 of them =sentence_title= | =compass check --codec knowledge_titles --no-blame= | ORE Studio main 9ed8b54cd2, with the check document added and the codec enabled |\n| New diagnostics of the ratchet on that commit, the codec alone | 0, 538 excused as present at the merge base | =compass check --ratchet base --codec knowledge_titles --no-blame= | same |\n| New diagnostics of the ratchet after adding a knowledge page titled \"The ratchet reads the base under the rules of HEAD\" | 1, the page's =sentence_title= | same | same, one commit on |\n| New diagnostics of the full ratchet on the adoption commit | 4, all =tangle/names_missing_file= on templates the commit did not touch | =compass check --ratchet base --no-blame= | same as the first row |\n| The new tests under a ratchet that reads the merge base's own check documents and exceptions | each of the five sections fails | =compass.cli.tests \"ratchet judges the merge base by the check documents of the checkout\"= | compass 15ea0c2 with the mutant |\n\nThe binary for the ORE Studio rows is compass 15ea0c2 with\n=origin/feature/knowledge-titles= merged, built locally and not pushed.\n\n* Notes\n\n- The four =tangle/names_missing_file= diagnostics are new on every\n  ratchet, whatever the change. =check_in= computes them only for a\n  checkout (=names_missing_of=), never for a commit, so the merge base\n  never has them to excuse. That is a separate defect.\n- A codec whose outputs are check documents writes them from HEAD's rules\n  on both sides; the merge base's copy of a check document is a file like\n  any other and never a rule.\n- A check document present only at the merge base gives no rule; one\n  present only at HEAD gives its rule to both sides.\n- Removing an exception at HEAD leaves the finding old. The ratchet asks\n  what the change made worse. The code did not change, so nothing is\n  worse; the plain check reports the finding again, as it reports the\n  findings of a newly enabled gate.\n- An option of =.compass.org= that names a path absent at the merge base\n  makes its codec report =unreadable= there. That diagnostic excuses only\n  the same diagnostic at HEAD, matched by file, rule and message, so it\n  hides nothing HEAD reports otherwise.\n- The result cache keys a unit by its codec's option values and its input\n  files, so the merge base's results under HEAD's rules are never confused\n  with results under other rules.\n- =commit_provenance= and blame read the commits of the branch and HEAD's\n  findings, and this task does not touch them.\n\n* Test Scenarios\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/173][#173]] | [cli] Pin the ratchet to judging the merge base by HEAD's rules |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #173 on 2026-11-22.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

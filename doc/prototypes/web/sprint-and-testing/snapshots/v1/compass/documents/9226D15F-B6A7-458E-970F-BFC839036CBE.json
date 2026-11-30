@@ -1,0 +1,70 @@
+{
+ "document": {
+  "org_id": "9226D15F-B6A7-458E-970F-BFC839036CBE",
+  "title": "Story: Bring up compass legacy",
+  "type": "story",
+  "description": "Copy the document-management slice of ores.compass into projects/compass.legacy, so the org documents are created and checked by the tool compass-ng uses until compass-ng replaces it.",
+  "path": "doc/agile/versions/v0/sprint_01/bring_up_compass_legacy/story.org",
+  "tags": [
+   "compass",
+   "tooling",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 9226D15F-B6A7-458E-970F-BFC839036CBE\n:END:\n#+title: Story: Bring up compass legacy\n#+description: Copy the document-management slice of ores.compass into projects/compass.legacy, so the org documents are created and checked by the tool compass-ng uses until compass-ng replaces it.\n#+type: story\n#+level: s2\n#+filetags: :compass:tooling:sprint_01:v0:\n#+created: 2026-10-27\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\ncompass legacy runs from this repository and owns the org documents: it\nscaffolds them from the ORE Studio templates, indexes and searches them, and\nchecks them for state drift. It stays until compass-ng replaces it.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | DONE                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Done. =./compass.sh= runs projects/compass.legacy: lint, where and sprint audit run on this checkout, and its 47 tests pass (2026-11-29). |\n| Waiting on    | Nothing. |\n| Next          | Nothing. |\n| Last touched  | 2026-11-29 |\n\n* Acceptance\n\n- =./compass.sh= at the repository root runs =projects/compass.legacy=.\n- =where=, =list=, =show=, =search=, =index=, =lint=, =sprint status= and\n  =sprint audit= work against this repository.\n- =add= scaffolds documents from the ORE Studio =doc_*.org.mustache= templates.\n- The copied tests pass.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:11476A4E-6697-4712-85B4-E5DF96BE303D][Copy and prune the compass slice]] | DONE | 2026-10-27 | 2026-10-27 | Copy compass.py and its document modules, the doc_generate scaffolder with its doc templates, and the org-roam elisp into projects/compass.legacy, then prune every command outside document management. |\n| [[id:0DAF27F5-4F4F-4350-B3B7-8A47B8D4907D][Run compass against this repository]] | DONE | 2026-10-27 | 2026-10-27 | Point the paths at this repository and check where, list, show, search, index, lint, sprint status, sprint audit and the tests. |\n| [[id:FA638B63-3734-446F-84F4-1724C84B4A8D][Import the methodology documents]] | DONE | 2026-10-27 | 2026-10-27 | Import ORE Studio's methodology documents — the meta contract, cybernetics and the Systems, MASD, Zettelkasten and org-roam, the agile process, LLM, skills, runbooks, memories and recipes — with their IDs, and point links to product-specific pages at a 404 page. |\n\n* Decisions\n\n- Copy a slice, not the whole tool. Kept: =compass.py=, =doc_index=, =doc_list=,\n  =doc_show=, =search_scorer=, =ui=, codegen's =doc_generate.py= and\n  =regenerate_backlog_indexes.py=, the =doc_*= templates, and the org-roam\n  elisp. Dropped: environments, deployment, systemd, NATS, database, build,\n  site, test, PR, review, skills telemetry, timeline and fleet.\n- Prune =compass.py= mechanically: remove the dropped commands from =main=,\n  then remove every top-level definition no longer reachable, to a fixed\n  point. 7,799 lines became about 5,600.\n- Keep the code otherwise verbatim, so fixes in ores.compass port across.\n\n* Out of scope\n\n-\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:11476A4E-6697-4712-85B4-E5DF96BE303D",
+   "target": {
+    "org_id": "11476A4E-6697-4712-85B4-E5DF96BE303D",
+    "anchor": "",
+    "title": "Task: Copy and prune the compass slice"
+   }
+  },
+  {
+   "written": "id:0DAF27F5-4F4F-4350-B3B7-8A47B8D4907D",
+   "target": {
+    "org_id": "0DAF27F5-4F4F-4350-B3B7-8A47B8D4907D",
+    "anchor": "",
+    "title": "Task: Run compass against this repository"
+   }
+  },
+  {
+   "written": "id:FA638B63-3734-446F-84F4-1724C84B4A8D",
+   "target": {
+    "org_id": "FA638B63-3734-446F-84F4-1724C84B4A8D",
+    "anchor": "",
+    "title": "Task: Import the methodology documents"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

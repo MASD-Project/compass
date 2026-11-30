@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "9E8AA07D-B8CE-43FC-844E-2104C2EC7967",
+  "title": "Task: Add the edit hook",
+  "type": "task",
+  "description": "A Claude Code hook that checks the changed files after each edit.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_add_the_edit_hook.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 9E8AA07D-B8CE-43FC-844E-2104C2EC7967\n:END:\n#+title: Task: Add the edit hook\n#+description: A Claude Code hook that checks the changed files after each edit.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/add-the-edit-hook\n#+pr: https://github.com/MASD-Project/compass/pull/44\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA Claude Code hook that checks the changed files after each edit.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- The hook reports in under one second on a warm cache for a single-file edit in ORE Studio.\n\n* Plan\n\n- Add =compass hook=: it reads Claude Code's =PostToolUse= payload on stdin,\n  takes the edited file, and runs only the checks whose recorded inputs\n  include that file, reporting the findings on it back to the agent.\n- A full warm check of ORE Studio takes 6 to 8 s, about 1.4 s of it reading\n  the dependency record, so the hook needs an index from file to the codec\n  units that read it, read without loading the whole record.\n- Document the hook settings in a recipe. Installing the hook into this\n  repository's or ORE Studio's Claude Code settings is a separate decision.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Hook vs full check | 27 of 27 single-file edits give the same findings | =w/w_compare.py= | 2d4f48d |\n| Hook, file no codec reads / CMake / org document | 60 ms / 250-270 ms / 0.88-0.92 s at load 7-9 (agent) | =compass hook= | 2d4f48d |\n| Hook, SQL / C++ header | 1.13-1.20 s / 1.42-1.62 s at load 7-9 (agent); 0.23 s / 1.35 s at load 14 | =compass hook= | 2d4f48d |\n| Hook, codegen template / model | 2.23-2.27 s / 2.63-2.77 s at load 7-9 (agent) | =compass hook= | 2d4f48d |\n| Full warm check | 4.07-4.13 s at load 14, 24 codegen drift files, 237 findings (6.5-7.6 s before) | =compass check= | 2d4f48d |\n| ctest | 14 of 14 suites pass | =ctest --preset linux-clang-release= | 2d4f48d |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/44][#44]] | [cli] Add compass hook for Claude Code edits |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n=compass hook= reads Claude Code's PostToolUse payload, runs only the units\nwhose recorded inputs include the edited file, and reports the findings on or\ncaused by the edit as a =block= decision; it fails open with a note. It gives\na full check's findings on every edit tried.\n\nThe acceptance is met for unrelated files, CMake, org documents, skill pages\nand several C++ edits, but not yet for codegen models and templates (2.2-2.8\ns), most C++ header edits (1.4-1.6 s) or new files (about 2 s). That work moves\nto [[id:3AF7E12E-3167-43E2-BADF-0178E90A74BB][Bring the edit hook under one second]].\n\n- The dependency record (version 5) indexes its unit heads, so one unit loads\n  without reading the 268 MB of output contents; the index reads in about 55\n  ms.\n- Scans: a corpus codec maps each file to findings and a fact, cached by\n  content ID, and reduces the facts. Thirteen gates are scans now, which cut a\n  header edit's gate time from 2.5-4.5 s to 70-650 ms and the full warm check\n  from 6.5-7.6 s to about 4.1 s.\n- The hook lists the checkout from the last check's listing record unless the\n  edit creates a file, and the worktree index keeps every hashed file's ID.\n- Codegen renders on every core but is still one unit.\n\nThe hook is not installed in this repository's or ORE Studio's Claude Code\nsettings; the recipe =how_do_i_check_edits_as_claude_code_makes_them.org=\nholds the settings.\n\nDecisions to revisit:\n\n- The hook writes nothing and trusts the last check's listing and record, so\n  a change made outside the edit is seen only at the next check.\n- =stream_coverage= keeps call-name lists for every file, about 4.5 MB.\n- A check right after a codegen change takes about 10 s, mostly decoding and\n  writing the 193 MB codegen result.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  },
+  {
+   "written": "id:3AF7E12E-3167-43E2-BADF-0178E90A74BB",
+   "target": {
+    "org_id": "3AF7E12E-3167-43E2-BADF-0178E90A74BB",
+    "anchor": "",
+    "title": "Task: Bring the edit hook under one second"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "2A0E9B81-1427-401A-B4BA-8C3D97749F5E",
+  "title": "Task: Keep child processes out of memcheck",
+  "type": "task",
+  "description": "Stop the end-to-end and install tests reporting the shells, git and other programs they start as compass's leaks: trace only compass's own binaries, or suppress the rest with a reason.",
+  "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/task_keep_child_processes_out_of_memcheck.org",
+  "tags": [
+   "clear_the_valgrind_findings",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-19"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 2A0E9B81-1427-401A-B4BA-8C3D97749F5E\n:END:\n#+title: Task: Keep child processes out of memcheck\n#+description: Stop the end-to-end and install tests reporting the shells, git and other programs they start as compass's leaks: trace only compass's own binaries, or suppress the rest with a reason.\n#+type: task\n#+level: s1\n#+filetags: :clear_the_valgrind_findings:sprint_01:v0:\n#+owner: marco\n#+branch: feature/valgrind-suppressions\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-18\n#+updated: 2026-11-19\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe programs the tests start report nothing as compass's: the shells,\ngit and the other system programs, and the forked copies of a test\nbinary.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] |\n| Now          | Done: system programs are not traced, forked children are silent, and the shells the tests run are suppressed. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-19 |\n\n* Acceptance\n\n- Memcheck does not trace programs under =/usr= or =/bin=.\n- A child a test forks and does not exec reports nothing.\n- A child that execs, such as the compass an end-to-end test runs, is\n  still checked.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Stacks from the store's forked children | 5,670 | =build/scripts/run_memcheck.sh build/output/linux-clang-debug-ninja= | d5e140f |\n| Stacks from bash, install and end-to-end tests | 1,006 | =build/scripts/run_memcheck.sh build/output/linux-clang-debug-ninja= | d5e140f |\n| Stacks from dash, formatter tests | 219 | =build/scripts/run_memcheck.sh build/output/linux-clang-debug-ninja= | d5e140f |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| (this branch) | Clear the valgrind findings |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n=--trace-children-skip=/usr/*,/bin/*= keeps git and the other system\nprograms out. The shell a script test starts as is the program memcheck\nruns, not a child, so bash, and the dash that interprets the formatter\nstand-ins, are suppressed on their allocators (=xmalloc=, =ckmalloc=,\n=ckrealloc=) and their own frames. The store's concurrency test forks\nsix writers that run store code and =_exit=; each reported the parent's\nwhole heap as still reachable, 5,670 stacks in all.\n=--child-silent-after-fork=yes= silences such children. A run of bash\nunder memcheck that execs a copy of bash outside =/usr= reports the\ncopy's heap with the option on as with it off, so an exec'd child is\nstill checked.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+   "target": {
+    "org_id": "8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+    "anchor": "",
+    "title": "Story: Clear the valgrind findings"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,271 @@
+{
+ "document": {
+  "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+  "title": "Story: Run the gates as codecs",
+  "type": "story",
+  "description": "Fold every ORE Studio gate that needs no build into one fast compass check, run the same way locally, in CI and from an edit hook.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/story.org",
+  "tags": [
+   "gates",
+   "checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-18"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: B57BF382-3ACA-450A-B19D-3D183A22D989\n:END:\n#+title: Story: Run the gates as codecs\n#+description: Fold every ORE Studio gate that needs no build into one fast compass check, run the same way locally, in CI and from an edit hook.\n#+type: story\n#+level: s2\n#+filetags: :gates:checks:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-18\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nOne compass check command runs every ORE Studio gate that needs no build in seconds, locally, in CI and after each edit, with ratchet mode, inline exceptions and checks that can be proven on past commits.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | DONE |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Done. ORE Studio runs compass-ng e689a2e. |\n| Waiting on    | Nothing. |\n| Next          | Nothing. |\n| Last touched  | 2026-11-18 |\n\n* Acceptance\n\n- Each of the roughly 105 ORE Studio gates is classified as port, replace by diff mode, or keep as a build gate.\n- Every ported gate gives the same verdict as its ORE Studio original on the same commit.\n- All ported gates over the whole ORE Studio tree run in under 10 seconds.\n- Ratchet mode fails only on diagnostics that are new relative to the merge base.\n- Inline exceptions carry a reason, an expiry and an approver; expired or unapproved exceptions are diagnostics.\n- A check can run against any past commit, reading content from git's object store.\n- A Claude Code hook runs the checks on changed files after each edit and reports in under one second on a warm cache.\n- The rule table pairing each rule with its enforcing check is generated, and memories without a check are listed.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:9CBCFC60-6AA4-40A7-A6B3-7DB43ED18A42][Classify the gates]] | DONE | 2026-11-16 | 2026-11-16 | Classify each ORE Studio gate as port, replace by diff mode, or keep as a build gate, with its measured cost. |\n| [[id:0BF85A51-A61C-4FCC-AF6F-53BD689721E2][Add ratchet mode]] | DONE | 2026-11-16 | 2026-11-16 | Compare diagnostics against the merge base and fail only on new ones. |\n| [[id:35F12CD3-E765-42D8-A6D6-641FB0EC7F1F][Add inline exceptions]] | DONE | 2026-11-16 | 2026-11-16 | Parse exception comments with reason, expiry and approver, and report expired or incomplete ones. |\n| [[id:4D217E91-CB98-416D-9129-9AB01D9B62A4][Check a past commit]] | DONE | 2026-11-16 | 2026-11-16 | Run checks against any commit by reading blobs from git's object store. |\n| [[id:9E8AA07D-B8CE-43FC-844E-2104C2EC7967][Add the edit hook]] | DONE | 2026-11-17 | 2026-11-17 | A Claude Code hook that checks the changed files after each edit. |\n| [[id:88319C5E-B1B9-4E15-A59B-D3953448CCB0][Port the slowest gates]] | DONE | 2026-11-16 | 2026-11-16 | Port the drift checks through diff mode and the slowest whole-tree scans: exported-types, sql-hygiene, enum-attributes, reachability. |\n| [[id:E1748BC4-CD84-400D-BCFB-B2F3420815ED][Generate the rule table]] | DONE | 2026-11-17 | 2026-11-17 | Generate the table of rules and their enforcing checks from check metadata, and list memories with no check. |\n| [[id:D2AB717A-2B88-4677-98E5-2EEF4E7C204A][Port the C++ and SQL gates]] | DONE | 2026-11-16 | 2026-11-16 | Port the 25 port-class gates that read C++, CMake and SQL sources as compass check codecs, each with its original's verdict. |\n| [[id:07AA6F7B-2DB0-4E46-A1EF-E01BAD47ED07][Port the org and cross-artefact gates]] | DONE | 2026-11-16 | 2026-11-17 | Port the 28 port-class gates that read org documents, models and several artefact kinds as compass check codecs, each with its original's verdict. |\n| [[id:171A5BB7-C816-4996-A325-03D6F0E0DEF2][Port the generator gates]] | DONE | 2026-11-17 | 2026-11-17 | Port the 29 gates that regenerate a non-codegen artefact and compare it, as compass codecs checked by diff mode. |\n| [[id:555CA760-38D2-40B5-97C5-8ED858EAF3BB][Port the large generator gates]] | DONE | 2026-11-17 | 2026-11-17 | Port the generator gates left over from the first round: conventions-dataset, ore-parameters-seed, file-types-seed, conventions-coverage, xml-bindings-drift, er-diagram, the three value-set gates and lint. |\n| [[id:3AF7E12E-3167-43E2-BADF-0178E90A74BB][Bring the edit hook under one second]] | DONE | 2026-11-17 | 2026-11-17 | Make code generation incremental per model and template, and cut the remaining C++ and SQL scan costs, so every single-file edit in ORE Studio is checked in under one second warm. |\n| [[id:C748041A-7303-4C6C-8732-73B4836880FE][Version the compass binary]] | DONE | 2026-11-17 | 2026-11-17 | Stamp each compass build with its commit, dirty flag and store formats without relinking on every commit, as ORE Studio does, and install builds side by side behind one compass path. |\n| [[id:E2B7B4B6-3097-4FFA-9EE1-E0ABDA80ECE4][Rethink the remaining generator gates]] | DONE | 2026-11-17 | 2026-11-17 | Decide for each of the six generator gates left in Python what it is trying to achieve, whether the gate makes sense, and the most efficient way compass can do it, instead of copying the Python. |\n| [[id:F51A1EEB-55D4-4AC4-8119-360BF85EB570][Combine gates that read the same data]] | DONE | 2026-11-17 | 2026-11-18 | Group the ported gates by the data they traverse, and merge the ones that walk the same files or tables into shared passes, so each file is read and tokenised once per run. |\n| [[id:FB5F361D-62C0-4CAF-8060-7B02141EB90D][Key codec results by their code]] | DONE | 2026-11-17 | 2026-11-17 | Derive each codec's version from a hash of the code that computes it, so a build that changes a codec can never replay results stored by an older one, without relinking anything on an unrelated commit. |\n| [[id:6839A678-0C5B-4BE3-9146-33E7634C9203][Fix the gate correctness defects]] | DONE | 2026-11-17 | 2026-11-17 | Fix the correctness defects the gate review found: generators that pass silently when they cannot produce their output, the licence year taken from the clock, and Python bugs the ports copied. |\n| [[id:3BDAD06A-FFDC-4E8A-8890-72C25071239A][Fix the pilot's findings]] | DONE | 2026-11-17 | 2026-11-17 | Fix the defects ORE Studio's compass-ng pilot found in ores_dev_solid_dirac: the install name, er-diagram's RLS validation, configuration at a past commit, the hook's old findings, the guide, and a guard for hand edits regenerate would delete. |\n| [[id:FEAB1CC1-5F10-4EB3-9DD3-C6366F341B4D][Install compass-ng beside the Python compass]] | DONE | 2026-11-17 | 2026-11-17 | Install the shared binary as compass-ng, so ORE Studio's Python compass keeps its name, and bring the ORE Studio guide up to date with the pilot's findings. |\n| [[id:0A4718C5-0278-4670-B7B0-72CDAABE8D1C][Drop the redundant gates]] | DONE | 2026-11-17 | 2026-11-17 | Remove the gates and rules the gate review found redundant or dead, as the product owner decided. |\n| [[id:6462BCC8-0BD3-4FD3-8058-A0D5F11825F9][Share one SQL pass]] | DONE | 2026-11-17 | 2026-11-17 | Replace the SQL gates' separate regex parsers with one SQL lexer and one table, call and include model that every SQL gate reads, and make populate_refs a scan. |\n| [[id:DAFC0050-BA23-43F7-97DA-8C3BC819CDC3][Share one C++ pass]] | DONE | 2026-11-17 | 2026-11-17 | Replace the C++ gates' separate comment blankers and scans with one C++ lexer and per-file facts that every C++ gate reads. |\n| [[id:BF5D53B7-95EF-4632-97D2-05774E4020C4][Share passes over org documents]] | DONE | 2026-11-17 | 2026-11-18 | Move the org gates from regexes onto compass's parsed tables, with one per-page codec and one ID-link graph pass. |\n| [[id:FA2071BD-7E67-4632-A4EB-40C7B40D537A][Run model rules over loaded models]] | DONE | 2026-11-18 | 2026-11-18 | Replace the gates that regex raw model files with one per-model rules codec over the models compass already loads. |\n| [[id:39A34E18-A32D-466F-B1F2-979A63DACF47][Fix the forward_declarable_includes false positive]] | DONE | 2026-11-17 | 2026-11-18 | Stop forward_declarable_includes reporting a header that uses a type's full definition inside a function template, a regression the pilot found in 0071eb0. |\n| [[id:7EFC3933-2682-4BB7-89E4-64C78CE1E5BB][Finish the model rules pass]] | DONE | 2026-11-18 | 2026-11-18 | Move the model gates the first pass left on regexes onto model_rules or the codegen context: generated_column_refs, entity_binary_types, open_reads, marketdata_identity_columns and route_units. |\n| [[id:8E97D252-4663-403F-AB23-37DE1F2D3AEE][State exceptions in .compass.org]] | DONE | 2026-11-18 | 2026-11-18 | Let a checkout state exceptions in .compass.org, by path, line and rule, so findings in generated files can be excused without editing them. |\n| [[id:F86B6DED-00E9-45DA-9C39-804A3647FA0F][Re-verify generators on current ORE Studio]] | DONE | 2026-11-18 | 2026-11-18 | Check every generator codec byte-identical to its Python generator on ORE Studio's current main, since the ports were verified on 545cafca45 and ORE's generators have moved on. |\n\n* Decisions\n\n- Gates are codecs: generators are checked by diff mode, scans by map and\n  reduce over per-file facts, and results are keyed by a hash of the codec's\n  code.\n- Gates that read the same data share one pass: one SQL lexer and model, one\n  C++ lexer and model, one org link graph and one per-model rules codec.\n- The product owner dropped every gate the review found redundant or dead.\n- One shared compass-ng binary serves every environment. Its --version names\n  the commit, dirty flag, times and store formats, and an install follows the\n  pilot's go-ahead.\n- Exceptions are stated inline or in .compass.org's Exceptions table, each\n  with a reason, an expiry and an approver.\n\n* Result\n\nORE Studio's =./compass.sh check= runs =compass-ng check --ratchet=. On ORE\nStudio main after PR #4846, compass-ng e689a2e reports 0 diagnostics with 201\nexcused and exits 0; the pilot proved the route-units gate with a planted\nduplicate registration. The edit hook is live in ORE Studio (#4841) and ORE\npins compass-ng e689a2e.\n\nOpen beyond this story: CI and external developers wait on Publish installable\nbinaries, and retiring the Python gates waits on a week of agreement, so\n2026-11-25 at the earliest.\n\n* Out of scope\n\n-\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "result",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:9CBCFC60-6AA4-40A7-A6B3-7DB43ED18A42",
+   "target": {
+    "org_id": "9CBCFC60-6AA4-40A7-A6B3-7DB43ED18A42",
+    "anchor": "",
+    "title": "Task: Classify the gates"
+   }
+  },
+  {
+   "written": "id:0BF85A51-A61C-4FCC-AF6F-53BD689721E2",
+   "target": {
+    "org_id": "0BF85A51-A61C-4FCC-AF6F-53BD689721E2",
+    "anchor": "",
+    "title": "Task: Add ratchet mode"
+   }
+  },
+  {
+   "written": "id:35F12CD3-E765-42D8-A6D6-641FB0EC7F1F",
+   "target": {
+    "org_id": "35F12CD3-E765-42D8-A6D6-641FB0EC7F1F",
+    "anchor": "",
+    "title": "Task: Add inline exceptions"
+   }
+  },
+  {
+   "written": "id:4D217E91-CB98-416D-9129-9AB01D9B62A4",
+   "target": {
+    "org_id": "4D217E91-CB98-416D-9129-9AB01D9B62A4",
+    "anchor": "",
+    "title": "Task: Check a past commit"
+   }
+  },
+  {
+   "written": "id:9E8AA07D-B8CE-43FC-844E-2104C2EC7967",
+   "target": {
+    "org_id": "9E8AA07D-B8CE-43FC-844E-2104C2EC7967",
+    "anchor": "",
+    "title": "Task: Add the edit hook"
+   }
+  },
+  {
+   "written": "id:88319C5E-B1B9-4E15-A59B-D3953448CCB0",
+   "target": {
+    "org_id": "88319C5E-B1B9-4E15-A59B-D3953448CCB0",
+    "anchor": "",
+    "title": "Task: Port the slowest gates"
+   }
+  },
+  {
+   "written": "id:E1748BC4-CD84-400D-BCFB-B2F3420815ED",
+   "target": {
+    "org_id": "E1748BC4-CD84-400D-BCFB-B2F3420815ED",
+    "anchor": "",
+    "title": "Task: Generate the rule table"
+   }
+  },
+  {
+   "written": "id:D2AB717A-2B88-4677-98E5-2EEF4E7C204A",
+   "target": {
+    "org_id": "D2AB717A-2B88-4677-98E5-2EEF4E7C204A",
+    "anchor": "",
+    "title": "Task: Port the C++ and SQL gates"
+   }
+  },
+  {
+   "written": "id:07AA6F7B-2DB0-4E46-A1EF-E01BAD47ED07",
+   "target": {
+    "org_id": "07AA6F7B-2DB0-4E46-A1EF-E01BAD47ED07",
+    "anchor": "",
+    "title": "Task: Port the org and cross-artefact gates"
+   }
+  },
+  {
+   "written": "id:171A5BB7-C816-4996-A325-03D6F0E0DEF2",
+   "target": {
+    "org_id": "171A5BB7-C816-4996-A325-03D6F0E0DEF2",
+    "anchor": "",
+    "title": "Task: Port the generator gates"
+   }
+  },
+  {
+   "written": "id:555CA760-38D2-40B5-97C5-8ED858EAF3BB",
+   "target": {
+    "org_id": "555CA760-38D2-40B5-97C5-8ED858EAF3BB",
+    "anchor": "",
+    "title": "Task: Port the large generator gates"
+   }
+  },
+  {
+   "written": "id:3AF7E12E-3167-43E2-BADF-0178E90A74BB",
+   "target": {
+    "org_id": "3AF7E12E-3167-43E2-BADF-0178E90A74BB",
+    "anchor": "",
+    "title": "Task: Bring the edit hook under one second"
+   }
+  },
+  {
+   "written": "id:C748041A-7303-4C6C-8732-73B4836880FE",
+   "target": {
+    "org_id": "C748041A-7303-4C6C-8732-73B4836880FE",
+    "anchor": "",
+    "title": "Task: Version the compass binary"
+   }
+  },
+  {
+   "written": "id:E2B7B4B6-3097-4FFA-9EE1-E0ABDA80ECE4",
+   "target": {
+    "org_id": "E2B7B4B6-3097-4FFA-9EE1-E0ABDA80ECE4",
+    "anchor": "",
+    "title": "Task: Rethink the remaining generator gates"
+   }
+  },
+  {
+   "written": "id:F51A1EEB-55D4-4AC4-8119-360BF85EB570",
+   "target": {
+    "org_id": "F51A1EEB-55D4-4AC4-8119-360BF85EB570",
+    "anchor": "",
+    "title": "Task: Combine gates that read the same data"
+   }
+  },
+  {
+   "written": "id:FB5F361D-62C0-4CAF-8060-7B02141EB90D",
+   "target": {
+    "org_id": "FB5F361D-62C0-4CAF-8060-7B02141EB90D",
+    "anchor": "",
+    "title": "Task: Key codec results by their code"
+   }
+  },
+  {
+   "written": "id:6839A678-0C5B-4BE3-9146-33E7634C9203",
+   "target": {
+    "org_id": "6839A678-0C5B-4BE3-9146-33E7634C9203",
+    "anchor": "",
+    "title": "Task: Fix the gate correctness defects"
+   }
+  },
+  {
+   "written": "id:3BDAD06A-FFDC-4E8A-8890-72C25071239A",
+   "target": {
+    "org_id": "3BDAD06A-FFDC-4E8A-8890-72C25071239A",
+    "anchor": "",
+    "title": "Task: Fix the pilot's findings"
+   }
+  },
+  {
+   "written": "id:FEAB1CC1-5F10-4EB3-9DD3-C6366F341B4D",
+   "target": {
+    "org_id": "FEAB1CC1-5F10-4EB3-9DD3-C6366F341B4D",
+    "anchor": "",
+    "title": "Task: Install compass-ng beside the Python compass"
+   }
+  },
+  {
+   "written": "id:0A4718C5-0278-4670-B7B0-72CDAABE8D1C",
+   "target": {
+    "org_id": "0A4718C5-0278-4670-B7B0-72CDAABE8D1C",
+    "anchor": "",
+    "title": "Task: Drop the redundant gates"
+   }
+  },
+  {
+   "written": "id:6462BCC8-0BD3-4FD3-8058-A0D5F11825F9",
+   "target": {
+    "org_id": "6462BCC8-0BD3-4FD3-8058-A0D5F11825F9",
+    "anchor": "",
+    "title": "Task: Share one SQL pass"
+   }
+  },
+  {
+   "written": "id:DAFC0050-BA23-43F7-97DA-8C3BC819CDC3",
+   "target": {
+    "org_id": "DAFC0050-BA23-43F7-97DA-8C3BC819CDC3",
+    "anchor": "",
+    "title": "Task: Share one C++ pass"
+   }
+  },
+  {
+   "written": "id:BF5D53B7-95EF-4632-97D2-05774E4020C4",
+   "target": {
+    "org_id": "BF5D53B7-95EF-4632-97D2-05774E4020C4",
+    "anchor": "",
+    "title": "Task: Share passes over org documents"
+   }
+  },
+  {
+   "written": "id:FA2071BD-7E67-4632-A4EB-40C7B40D537A",
+   "target": {
+    "org_id": "FA2071BD-7E67-4632-A4EB-40C7B40D537A",
+    "anchor": "",
+    "title": "Task: Run model rules over loaded models"
+   }
+  },
+  {
+   "written": "id:39A34E18-A32D-466F-B1F2-979A63DACF47",
+   "target": {
+    "org_id": "39A34E18-A32D-466F-B1F2-979A63DACF47",
+    "anchor": "",
+    "title": "Task: Fix the forward_declarable_includes false positive"
+   }
+  },
+  {
+   "written": "id:7EFC3933-2682-4BB7-89E4-64C78CE1E5BB",
+   "target": {
+    "org_id": "7EFC3933-2682-4BB7-89E4-64C78CE1E5BB",
+    "anchor": "",
+    "title": "Task: Finish the model rules pass"
+   }
+  },
+  {
+   "written": "id:8E97D252-4663-403F-AB23-37DE1F2D3AEE",
+   "target": {
+    "org_id": "8E97D252-4663-403F-AB23-37DE1F2D3AEE",
+    "anchor": "",
+    "title": "Task: State exceptions in .compass.org"
+   }
+  },
+  {
+   "written": "id:F86B6DED-00E9-45DA-9C39-804A3647FA0F",
+   "target": {
+    "org_id": "F86B6DED-00E9-45DA-9C39-804A3647FA0F",
+    "anchor": "",
+    "title": "Task: Re-verify generators on current ORE Studio"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

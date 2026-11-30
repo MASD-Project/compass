@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "E77E6111-47EC-4E20-8E3B-DF7254B6E25A",
+  "title": "Task: Measure the corpus",
+  "type": "task",
+  "description": "Measure the ORE Studio corpus: documents per type, sizes, links.",
+  "path": "doc/agile/versions/v0/sprint_01/extract_data_model/task_measure_the_corpus.org",
+  "tags": [
+   "extract_data_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-10-27"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: E77E6111-47EC-4E20-8E3B-DF7254B6E25A\n:END:\n#+title: Task: Measure the corpus\n#+description: Measure the ORE Studio corpus: documents per type, sizes, links.\n#+type: task\n#+level: s1\n#+filetags: :extract_data_model:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-10-27\n#+updated: 2026-10-27\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a task in the [[id:E20F0268-BB77-4E40-9FC3-CB2928C64C23][Extract the data model]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nMeasure the ORE Studio corpus: documents per type, sizes, links.\n\n* Status\n\n| Field        | Value                                                               |\n|--------------+---------------------------------------------------------------------|\n| State        | DONE                                                             |\n| Parent story | [[id:E20F0268-BB77-4E40-9FC3-CB2928C64C23][Extract the data model]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                                                            |\n| Next         | Nothing. |\n| Last touched | 2026-10-27                                                          |\n\n* Acceptance\n\n- Each number is recorded with the command that produced it and the commit it was measured at.\n\n* Plan\n\n* Measurements\n\n* Notes\n\n* Test Scenarios\n\n* PRs\n\n* Review\n\n* Result\n\nRecorded in [[id:379EC6BB-620D-4A5D-8A17-33B1D7353586][Compass document model]], section /Corpus size/: ORE Studio at =b9268cc7c5=, 7,310 documents, 43.8 MB, 37,221 id links, 68,143 headings. Measured by a script over every =.org= file outside =build/=, =external/=, =vcpkg/= and virtual environments.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+   "target": {
+    "org_id": "E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+    "anchor": "",
+    "title": "Story: Extract the data model"
+   }
+  },
+  {
+   "written": "id:379EC6BB-620D-4A5D-8A17-33B1D7353586",
+   "target": {
+    "org_id": "379EC6BB-620D-4A5D-8A17-33B1D7353586",
+    "anchor": "",
+    "title": "Compass document model"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

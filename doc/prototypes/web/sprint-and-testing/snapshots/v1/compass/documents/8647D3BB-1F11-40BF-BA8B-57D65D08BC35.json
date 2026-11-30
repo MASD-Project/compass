@@ -1,0 +1,96 @@
+{
+ "document": {
+  "org_id": "8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+  "title": "Story: Clear the valgrind findings",
+  "type": "story",
+  "description": "Make the debug nightly's memcheck report nothing: suppress what is not compass's, with ORE Studio's suppression file and its reasons, and fix the rest.",
+  "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/story.org",
+  "tags": [
+   "valgrind",
+   "memcheck",
+   "ci",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 8647D3BB-1F11-40BF-BA8B-57D65D08BC35\n:END:\n#+title: Story: Clear the valgrind findings\n#+description: Make the debug nightly's memcheck report nothing: suppress what is not compass's, with ORE Studio's suppression file and its reasons, and fix the rest.\n#+type: story\n#+level: s2\n#+filetags: :valgrind:memcheck:ci:sprint_01:v0:\n#+created: 2026-11-18\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nThe debug nightly runs every test under valgrind's memcheck and submits\nwhat it finds to CDash. Its findings should mean something: zero on a\nclean tree, so a new one is a defect someone introduced. Today it reports\n1,722, and almost none of them are compass's. ORE Studio solved the same\nproblem with a suppression file whose every entry says why it is there,\nand a script that checks the file against a run. This story brings that\nover, keeps the programs the tests start out of memcheck, and fixes\nwhatever is left that is compass's own.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | DONE |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Done. The debug nightly of 2026-11-29 reports no defect on CDash for =linux-gcc-debug= and =linux-clang-debug=. |\n| Waiting on    | Nothing. |\n| Next          | Nothing. |\n| Last touched  | 2026-11-29 |\n\n* Acceptance\n\n- The debug nightly's memcheck reports no defect on CDash.\n- Every suppression names the library it covers and says why it is not\n  compass's defect.\n- Every finding that was compass's is fixed, with a test.\n- A new defect shows on the next nightly: nothing suppresses compass's\n  own frames wholesale.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:3BA44CE7-4575-4F7A-9E5D-AA01190E1A06][Port ORE Studio's suppressions]] | DONE | 2026-11-19 | 2026-11-19 | Bring over ORE Studio's valgrind suppression file, its memcheck options (--demangle, --gen-suppressions=all) and its suppression checker script, keeping each suppression that matches a library compass links and its reason. |\n| [[id:2A0E9B81-1427-401A-B4BA-8C3D97749F5E][Keep child processes out of memcheck]] | DONE | 2026-11-19 | 2026-11-19 | Stop the end-to-end and install tests reporting the shells, git and other programs they start as compass's leaks: trace only compass's own binaries, or suppress the rest with a reason. |\n| [[id:E569C248-7645-40B7-9F02-D8BF0B791C20][Triage what remains]] | DONE | 2026-11-19 | 2026-11-19 | Classify every finding left after the suppressions as a compass defect or another library's, from the per-case memcheck results, and record each with its stack and verdict. |\n| [[id:BA8872C3-92F2-4B36-A211-DF3ABE7A79CB][Fix compass's memory defects]] | DONE | 2026-11-19 | 2026-11-19 | Fix each finding the triage put on compass, starting with the uninitialised reads in compass.cpp and compass.crosscheck and the store and platform tests that fail under memcheck, each with a test that reproduces it. |\n| [[id:24B1112E-7456-4DD6-80D0-971573FB4A80][Suppress the CI image's stripped dash]] | DONE | 2026-11-20 | 2026-11-20 | The nightly reported 237 potential leaks, all from the dash that runs the formatter tests' fake formatter: the CI image's dash has no symbols, so the dash suppressions, anchored on its function names, missed them. |\n\n* Baseline\n\nThe debug nightly of 2026-11-18, build 4571451 on CDash, ran each suite\nas one test, before tests were reported case by case. Defects by test:\nmemory leak, potential leak, uninitialised conditional, uninitialised\nread.\n\n| Test | Leak | Potential | Cond. | Read |\n|------+------+-----------+-------+------|\n| compass.cli.end_to_end | 1 | 502 | 0 | 0 |\n| compass.cli.install | 1 | 514 | 0 | 0 |\n| compass.cpp.tests | 0 | 0 | 153 | 190 |\n| compass.crosscheck.tests | 0 | 0 | 44 | 107 |\n| compass.cli.tests | 0 | 45 | 0 | 0 |\n| compass.store.tests | 0 | 44 | 0 | 0 |\n| compass.bench.tests | 0 | 40 | 0 | 0 |\n| compass.codec.tests | 1 | 27 | 0 | 0 |\n| compass.docs.tests | 0 | 0 | 14 | 8 |\n| compass.codegen.tests | 0 | 0 | 8 | 5 |\n| compass.sql.tests | 0 | 0 | 0 | 12 |\n| compass.platform.tests | 0 | 6 | 0 | 0 |\n| Total | 3 | 1,178 | 219 | 322 |\n\ncompass.store.tests and compass.platform.tests failed under memcheck.\ncompass's =build/valgrind/custom.supp= holds 4 suppressions; ORE\nStudio's holds 204. Both projects run memcheck with the same options,\n=--demangle=yes= and =--gen-suppressions=all= included; this page said\notherwise when it was written, from an excerpt that cut off two lines\nshort.\n\nSource: =https://my.cdash.org/api/v1/viewDynamicAnalysis.php?buildid=4571451=.\n\nGuesses, to be settled by the triage. The potential leaks of the\nend-to-end and install tests are the shells and git the scripts start,\ntraced because of =--trace-children=yes=. The uninitialised reads in the\nregex-heavy suites (cpp, crosscheck, docs, codegen, sql) are PCRE2's JIT,\nwhich valgrind cannot follow.\n\n* Decisions\n\n- Suppress what is not compass's; change no code only to quiet valgrind.\n  PCRE2's JIT stays on, and its reports are suppressed on frames of no\n  object, which compass's frames never are.\n- Silence forked children that do not exec with\n  =--child-silent-after-fork=yes= rather than suppress the Catch2 and\n  fixture stacks they report: those stacks are also the stacks of\n  compass's own code, and a rule over them would hide a real leak.\n- Suppress the shells on their allocators and binaries, not by keeping\n  the script tests out of memcheck: the shell is what memcheck follows\n  into the compass a script runs.\n- Fix =run_program= for valgrind's fork: a missing program is a defect a\n  caller can hit wherever a spawn is a fork.\n\n* Out of scope\n\n- Coverage, and documenting how to read CDash. Those are the task\n  /Submit coverage and memcheck and document CDash/ of\n  [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]].\n- Running memcheck on macOS or Windows.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "baseline",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:3BA44CE7-4575-4F7A-9E5D-AA01190E1A06",
+   "target": {
+    "org_id": "3BA44CE7-4575-4F7A-9E5D-AA01190E1A06",
+    "anchor": "",
+    "title": "Task: Port ORE Studio's suppressions"
+   }
+  },
+  {
+   "written": "id:2A0E9B81-1427-401A-B4BA-8C3D97749F5E",
+   "target": {
+    "org_id": "2A0E9B81-1427-401A-B4BA-8C3D97749F5E",
+    "anchor": "",
+    "title": "Task: Keep child processes out of memcheck"
+   }
+  },
+  {
+   "written": "id:E569C248-7645-40B7-9F02-D8BF0B791C20",
+   "target": {
+    "org_id": "E569C248-7645-40B7-9F02-D8BF0B791C20",
+    "anchor": "",
+    "title": "Task: Triage what remains"
+   }
+  },
+  {
+   "written": "id:BA8872C3-92F2-4B36-A211-DF3ABE7A79CB",
+   "target": {
+    "org_id": "BA8872C3-92F2-4B36-A211-DF3ABE7A79CB",
+    "anchor": "",
+    "title": "Task: Fix compass's memory defects"
+   }
+  },
+  {
+   "written": "id:24B1112E-7456-4DD6-80D0-971573FB4A80",
+   "target": {
+    "org_id": "24B1112E-7456-4DD6-80D0-971573FB4A80",
+    "anchor": "",
+    "title": "Task: Suppress the CI image's stripped dash"
+   }
+  },
+  {
+   "written": "id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+   "target": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "anchor": "",
+    "title": "Story: Publish installable binaries"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

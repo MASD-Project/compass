@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "C71DA181-94C7-43CD-8F4A-1F7437D3753C",
+  "title": "Task: Build the forbid engine",
+  "type": "task",
+  "description": "Report each forbidden C++ name, include or pattern a check definition lists, in the files it covers, as the design's forbid engine does.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_build_the_forbid_engine.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-19"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: C71DA181-94C7-43CD-8F4A-1F7437D3753C\n:END:\n#+title: Task: Build the forbid engine\n#+description: Report each forbidden C++ name, include or pattern a check definition lists, in the files it covers, as the design's forbid engine does.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/check-one-codec\n#+pr: https://github.com/MASD-Project/compass/pull/93\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-18\n#+updated: 2026-11-19\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA project forbids C++ names, includes and text in its own check documents,\nunder =compass/checks/=, and compass runs them as codecs. ORE Studio's\nportable C++ check replaces the =portable_stop= codec, which is deleted.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                   |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Done. ORE Studio runs compass/checks/portable_cpp.org since its #4859 (a2749e1948), and compass no longer has the portable_stop codec. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing.                               |\n| Last touched | 2026-11-19                               |\n\n* Acceptance\n\n- A definition states its files, the files it leaves out, and rules of\n  CPP_NAME, CPP_INCLUDE, CPP_TEXT and TEXT, each with a message and a fix.\n- A definition that cannot run says on which line and why.\n- The engine reports what portable_stop reports, under the stop types rule\n  of the portable C++ check, and each example of that check in the design\n  fires or stays quiet as the design says.\n- A run after an edit scans only the edited files.\n- A document under =compass/checks/= runs as a codec named for its file,\n  its exceptions table excuses its findings, and a broken document fails\n  the command with its line.\n- Editing a check's prose runs nothing again; editing its definition runs\n  it again.\n- Each source block under =* Examples= with =:compass fires=<rule>= or\n  =:compass quiet= is a test of the check: one that does not do what it\n  says is reported as =<check>/example= on its opening line.\n- The portable C++ check reports the line that broke ORE Studio's build\n  at =1961f78f1a= and is quiet on that rule at the fix, =1e07397b28=.\n\n* Plan\n\nThe design's =forbid= engine, built in slices so each lands tested:\n\n1. This task. The engine in =compass.cpp=: =ops/forbid= parses a\n   definition and scans one file, and =codecs/forbid= is the scan function\n   every forbid check shares. A check is a descriptor of its own whose one\n   option, =definition=, holds the definition's text. That text is also\n   the check's cache key, so editing a check re-runs it alone.\n2. Load =compass/checks/*.org=: turn each document's =Definition= drawers\n   into the definition text, build one descriptor per check, and split\n   the =Exceptions= table under it.\n3. Run each check's =Examples= blocks as its tests.\n4. ORE Studio writes =compass/checks/portable_cpp.org=, and compass deletes\n   =portable_stop=.\n\nThe definition text is one =KEY value= per line, the drawer keys of the\ndesign, with =RULE <name>= opening each rule. A drawer maps onto it line\nfor line, so slice 2 needs no second grammar.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Forbid test cases | 8 cases, 27 assertions, all pass | =compass.cpp.tests \"[forbid]\"= | feature/forbid-engine |\n| compass.cpp suite | 94 cases, all pass | =compass.cpp.tests= | feature/forbid-engine |\n| CLI check document cases | 9 cases, 56 assertions, all pass | =compass.cli.tests \"[checks],[check_documents]\"= | feature/load-check-documents |\n| Every test, all components | 1245 of 1245 pass | =ctest -j2= in =linux-clang-release-ninja= | feature/load-check-documents |\n| portable_cpp at ORE Studio 1961f78f1a | 2 atomic_shared_ptr, 1 deprecated_c_calls, 1 posix_headers | =compass check= over =projects/= of the commit, with only the check running | feature/load-check-documents |\n| portable_cpp at ORE Studio 1e07397b28, the fix | 0 atomic_shared_ptr, 1 deprecated_c_calls, 1 posix_headers | the same | feature/load-check-documents |\n| Run time over ORE Studio's projects/ | 2.0 s cold, 0.14 to 0.28 s warm | the same, twice, -j 2 | feature/load-check-documents |\n| Example cases, engine and CLI | 11 forbid cases (46 assertions), 6 checks cases (31), all pass | =compass.cpp.tests \"[forbid]\"=, =compass.cli.tests \"[checks]\"= | feature/check-examples |\n| Every test, slice 3 | 1249 of 1249 pass | =ctest -j2= | feature/check-examples |\n| The design's five portable_cpp examples over ORE Studio | all five do what they say; one broken on purpose is reported on its block's line, 74 | =compass check= in the 1961f78f1a snapshot | feature/check-examples |\n| Run time after an edit, ORE Studio | prose edit 0.19 s; definition edit 1.63 s; warm 0.12 s | the same, timed | feature/check-examples |\n| Every test, slice 4 | 1250 of 1250 pass, the 3 portable_stop cases gone | =ctest -j2= in =linux-clang-release-ninja= | feature/delete-portable-stop |\n| Rules compass checks | 177, down from 178 | =compass generate=, the rule table's count | feature/delete-portable-stop |\n| Guards each test proves | 6 of 6 mutations fail a test: member access, angled include, leading components, one finding per line, trailing =**=, dead =CPP_TEXT= | hand mutation of =ops/forbid.cpp=, rebuilt and rerun | feature/forbid-engine |\n\n* Notes\n\n- A trailing =**= in a glob means every file under its directory. The\n  shared =glob_matches= follows pathlib, where a last =**= matches\n  directories only, so =OUTSIDE projects/ores.platform/**= would have left\n  out nothing.\n- Slice 2 proof. The two =atomic_shared_ptr= findings at =1961f78f1a=\n  are =auth_handler.hpp:711= and =account_operations_handler.hpp:1089=,\n  the =token_settings_= members macOS failed on; the third match, in a\n  comment of =crm_ingest_bridge.hpp=, is quiet. The two findings on both\n  commits are ORE Studio's to judge when it adopts the check:\n  =std::getenv= in =xml_example_coverage_tests.cpp:56=, and =<unistd.h>=\n  in =systemd_notify_tests.cpp:43= under\n  =#if defined(BOOST_ASIO_HAS_LOCAL_SOCKETS)=. The engine reads only\n  =#if 0= as dead, so the second is a false positive that wants an\n  exception row.\n- The design's worked examples put a sentence of prose before each\n  drawer. Org reads a property drawer only on the line right under its\n  heading, so the examples now put the drawer first.\n- =check --commit= reads the check documents of the commit, and the\n  working tree's when the commit has none, with a warning, as it does\n  for =.compass.org=. That is how today's checks judge an old commit.\n- Slice 3. An example's place in its document is not part of the\n  definition. The first cut put each block's offset in the definition, so\n  a test that edited prose above the examples saw the check's cache key\n  change and every file rescanned. Now the reduce step reads the document\n  and finds the nth =:compass= block under =* Examples=, so a prose edit\n  re-runs that step alone.\n- =check --codec <name>=, repeatable, runs only the named codecs and\n  checks, whatever =.compass.org= enables. The product owner asked for it\n  after ORE Studio's proof on =1961f78f1a= stopped at a codegen model that\n  today's rules reject; see the capture\n  [[id:FEC5E7F2-C265-4929-A0E1-8B2A1FBCC3A1][Refuse a model that does not load instead of failing the run]].\n- Not yet done: =compass config= lists only the built-in codecs, and\n  =rule_table= does not list a check's rules. The three document types\n  and their contracts come with the configuration reader.\n- =#include= inside =#if 0= needs no filter of its own: the source model\n  already drops it. A mutation that removed such a filter changed no test\n  result, so the filter went.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/93][#93]] | Let check run one codec or check with --codec |\n| [[https://github.com/MASD-Project/compass/pull/92][#92]] | Run each check's examples as its tests |\n| [[https://github.com/MASD-Project/compass/pull/90][#90]] | Run the checks a project's check documents define |\n| [[https://github.com/MASD-Project/compass/pull/89][#89]] | Add the forbid engine checks are built on |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  },
+  {
+   "written": "id:FEC5E7F2-C265-4929-A0E1-8B2A1FBCC3A1",
+   "target": {
+    "org_id": "FEC5E7F2-C265-4929-A0E1-8B2A1FBCC3A1",
+    "anchor": "",
+    "title": "Refuse a model that does not load instead of failing the run"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

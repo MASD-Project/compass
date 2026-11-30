@@ -1,0 +1,77 @@
+{
+ "document": {
+  "org_id": "02089780-F445-4220-89E1-3CBCA0347B37",
+  "title": "Task: Model compass's tables",
+  "type": "task",
+  "description": "Write the MASD entity context and the features compass's tables need (schema, key kinds, written_by, values, opclass, on_delete, computed and generated columns), the profiles content-addressed-row, owned-child-row and activity-record, and a model for each table of the corpus, test and activity schemas.",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_tables.org",
+  "tags": [
+   "own_the_masd_meta_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-22"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 02089780-F445-4220-89E1-3CBCA0347B37\n:END:\n#+title: Task: Model compass's tables\n#+description: Write the MASD entity context and the features compass's tables need (schema, key kinds, written_by, values, opclass, on_delete, computed and generated columns), the profiles content-addressed-row, owned-child-row and activity-record, and a model for each table of the corpus, test and activity schemas.\n#+type: task\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch: feature/model-compass-tables\n#+pr: https://github.com/MASD-Project/compass/pull/182\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-22\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nDescribe compass's database in models: a MASD entity context\nthat derives names, key shape, column types and the index and check lists\nwithout ORE Studio's tenancy and history; the features =schema=, =key_kind=,\n=written_by=, =values=, =opclass=, =on_delete=, =computed= and =generated=;\nthe profiles =content-addressed-row=, =owned-child-row= and\n=activity-record=; and one model for each table of the =corpus=, =test= and\n=activity= schemas. [[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]] works =corpus.document= and =activity.run=\nthrough.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | STARTED                                |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Started early: a model for every table, for the product owner's review. |\n| Waiting on   | [[id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294][Move the MASD pages and templates to compass]], for the entity context and the feature and profile pages. |\n| Next         | The product owner reviews the models and the gaps their Notes list. |\n| Last touched | 2026-11-22                               |\n\n* Acceptance\n\n- Each feature and profile has its page in compass.\n- Each of the 14 tables of migration 1 has a model; the bookkeeping schema =compass= stays hand-written, since the migration runner needs it before any migration.\n\n* Plan\n\nThe models come first, ahead of the move, so the product owner can review the\nform before any context builder or template is written. Each table that\n=projects/compass.db/src/ops/migrations.cpp= creates gets one model,\n=projects/compass.db/modeling/compass.db.<table>.org=, of =#+type:\nmasd.codegen.entity=, in the format of the investigation's two worked\nexamples. Each model states the table exactly as migration 1 or the\nbookkeeping SQL creates it, and the row type as #176 wrote it. Where the\nformat cannot say something, the model's =* Notes= says what. The entity\ncontext, the feature and profile pages and the templates follow the move.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Tables the migrations and the bookkeeping SQL create | 16 | =grep -c 'CREATE TABLE' projects/compass.db/src/ops/migrations.cpp= | =5c4b31a= |\n| Models whose columns, types, nullability, defaults and key differ from that DDL | 0 of 16 | A parser of =migrations.cpp= compared with each model's =* Columns= (scratch script; a flipped =:nullable:= makes it report the model) | =eb198fd= |\n| Models that load with the type, profile and subcomponent changed | 16 of 16, none renders without error | [[file:evidence/model_load_probe.sh][model_load_probe.sh]], output in [[file:evidence/model_load_probe.txt][model_load_probe.txt]] | ORE Studio =9ed8b54cd2=, compass-ng 0.0.12 |\n\n* Notes\n\n** What loads\n\nIn compass's own checkout the codegen codec is off, so =compass-ng check=\nreads the models only as documents; it reports nothing on them, and =compass-ng\ndiff --scope projects/compass.db/modeling= has nothing to write. With\n=--set codegen.enabled=true= the codec stops at once: compass has no template\nlibrary (=codegen: set the option library=). Nothing was written into\ncompass's tree.\n\n[[file:evidence/model_load_probe.sh][evidence/model_load_probe.sh]] loads\neach model on a scratch copy of ORE Studio, the one checkout with a library,\nin four stages; [[file:evidence/model_load_probe.txt][evidence/model_load_probe.txt]]\nis its output.\n\n| Stage | Change to the models | Result for all 16 |\n|-------+----------------------+-------------------|\n| =as_written= | None. | Skipped without a word: =masd.codegen.entity= is not a codegen type. No output. |\n| =ores_type= | =#+type: ores.codegen.entity=. | Refused: =unknown profile= (each of the five). |\n| =no_profile= | Also no =:profile:=. | Refused: =Missing required flag: subcomponent=. |\n| =no_subcomp= | Also =:no_subcomponent: true= under =* C++ ** Flags=. | Loads into ORE Studio's entity context and renders; the run fails when prettier formats the TypeScript domain file, whose field types are empty for =bytea=, =bigint=, =text[]= and =jsonb= columns. |\n\nThe first run on the fresh copy, =as_written= of =compass.db.attached=, also\nfailed with =codegen: cannot read projects/ores.codegen/library/data/licence-GPL-v3.txt=,\na file the copy has; every later run read it. That is a cold-store fault\nof the codec, not of the model.\n\n** What the models say that compass's codegen does not read\n\nSearched for as string literals in =projects/compass.codegen/src= and\n=projects/compass.model/src=; none of these occurs:\n\n| Property | Where | Meaning in the models |\n|----------+-------+-----------------------|\n| =#+type: masd.codegen.entity= | header | The model type; not in the codec's list of codegen types, so the codec skips the page. |\n| =:key_kind:= | key column | =content_hash=, =identity=, =ord= or =natural=. |\n| =:values:= | column | A closed list of text values: a =CHECK ... IN= and a C++ enumeration. |\n| =:written_by:= | column | =database=: a defaulted column the writer never sets. |\n| =:computed:= | column | =writer=: computed in the insert, out of the row and the =COPY= list. |\n| =:references:= | foreign key | The referenced table, schema-qualified. ORE Studio's loader reads =:table:=. |\n| =:on_delete:= | foreign key | =cascade=. |\n| =where= | index row | A partial index. ORE Studio's loader reads =where_extra=. |\n| =opclass= | index row | An operator class, =jsonb_path_ops=. |\n\n=:schema:= is read into the context but rendered by no template, as the\ninvestigation found. The profiles =content-addressed-row=,\n=owned-child-row=, =activity-record=, =environment-state= and =bookkeeping=\ndo not exist, and the loader refuses a model that names an unknown profile.\n\n** What the models cannot say\n\nEach model's =* Notes= has the detail. In short:\n\n- A row member named other than its column: =section_row::heading= and\n  =link_row::heading= are the column =heading_ord=.\n- A row type named other than =<entity>_row=: #176's =environment= and\n  =placement=.\n- An owner's key that is not a content hash: =corpus.placement.environment=\n  is left out of the row, which no key kind says.\n- A column the writer sets that has no default: =corpus.environment.synced_at=.\n- An empty string standing for NULL: =environment::root=.\n- A table-level =UNIQUE= constraint: =activity.campaign= states it as a\n  unique index, a different catalog object.\n- An input of a computed column that is not a column: the heading path that\n  =corpus.section.tsv= weighs B, which only the staging table carries.\n- A member that is not a column: =scenario_row::steps=.\n- The profile =activity-record= fixes an identity key, which\n  =activity.step_result= and =activity.attachment= do not have.\n\n** Decision for the product owner\n\nThe acceptance keeps the schema =compass= hand-written. The models\n=compass.db.migration= and =compass.db.setting= exist anyway, bound to a\nproposed =bookkeeping= profile that generates nothing, so every table is\nreviewed in one form. Delete them if the schema is better left out of the\nmodels altogether.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/182][#182]] | [db] Model compass's tables |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "notes-what-loads",
+  "notes-what-the-models-say-that-compass-s-codegen-does-not-read",
+  "notes-what-the-models-cannot-say",
+  "notes-decision-for-the-product-owner",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  },
+  {
+   "written": "id:7FD52505-1436-4925-A1DE-4A3EC88F0133",
+   "target": {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "anchor": "",
+    "title": "Investigation: How compass generates itself"
+   }
+  },
+  {
+   "written": "id:BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+   "target": {
+    "org_id": "BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+    "anchor": "",
+    "title": "Task: Move the MASD pages and templates to compass"
+   }
+  },
+  {
+   "written": "file:evidence/model_load_probe.sh",
+   "target": null
+  },
+  {
+   "written": "file:evidence/model_load_probe.txt",
+   "target": null
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD",
+  "title": "Task: Close the review of the MASD generator",
+  "type": "task",
+  "description": "Close the should-fix findings of the review of #195: a closed list of top-level sections, a table in an unlisted schema refused unless bookkeeping, context errors that name their model, one column role, each model parsed once, ORE Studio evidence that records exit codes, and a test of every loader refusal.",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_close_the_generator_review.org",
+  "tags": [
+   "own_the_masd_meta_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD\n:END:\n#+title: Task: Close the review of the MASD generator\n#+description: Close the should-fix findings of the review of #195: a closed list of top-level sections, a table in an unlisted schema refused unless bookkeeping, context errors that name their model, one column role, each model parsed once, ORE Studio evidence that records exit codes, and a test of every loader refusal.\n#+type: task\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch: feature/generator-review-fixes\n#+pr: 201\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-28\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe review of #195 found that the MASD loader and the context builder stay\nsilent where the description says they never do, and lose the model's name\nwhen they refuse one. Close its should-fix findings and the nits that cost\nlittle, so a misspelt section, schema or type in a =masd.codegen= model is a\ndiagnostic that names the model, and ORE Studio's output stays byte for\nbyte the same.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Merged in #201. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- A =masd.codegen= entity, schema or component model with a top-level\n  section its format does not have, or one stated twice, does not load.\n- A table in a schema the schema model does not list is a diagnostic,\n  unless it binds the profile =bookkeeping=.\n- Every error the context builder raises names the model's path.\n- The ORE Studio evidence scripts fail on a run that exits non-zero or\n  plans nothing, and show ORE Studio's output unchanged.\n- Each refusal of the loader has a test; the new tests fail on main.\n- compass's own =generate= writes nothing new.\n\n* Plan\n\nOne change per finding of the review of\n[[https://github.com/MASD-Project/compass/pull/195][#195]]. None was fixed\nby #196, #199 or #200.\n\n- *Top-level sections (1).* Each of the entity, schema and component\n  readers checks the model's top-level headings against a closed list: the\n  sections that carry data, then =Physical space=, =C++=, =Notes= and =See\n  also=. A heading outside the list, or one stated twice, is a\n  =model_error=. The operation model is left to the service work in\n  flight.\n- *Unlisted schema (2).* The profile =bookkeeping= assigns the feature\n  =bookkeeping=, which sets =masd_entity::bookkeeping=. The schema context\n  refuses any other table whose schema =* Schemas= does not list. The\n  marker sits on the profile, which already says the migration runner\n  creates the table, rather than on the schema model.\n- *Errors that name the model (3).* =base_type=, =ordered= and\n  =declaration_order= throw =model_error=, which =plan_model= prefixes\n  with the path. =base_type= names the table.\n- *One column role (6).* =role_of= returns member, parameter or none,\n  switching over =written_by= and =key_kind= with no default.\n- *Parse once (7).* =read_masd_*= keep each parsed model in =load_cache=,\n  keyed by path and checked against the bytes, as the profile caches are.\n  The masd branch of =plan_model= builds its context and then joins the\n  shared row loop; =template_context= gives a masd model no variant.\n- *Evidence (8).* =masd_schema_ore_diff.sh=, =masd_library_diff.sh= and\n  =product_root_diff.sh= record each run's exit status, stop on a\n  non-zero one, print the summary and stop when it counts no output.\n  =render_probe.sh= keeps its =|| true=: it probes outputs with\n  =--skip-stale= and claims no identity.\n- *Tests (14).* A case for every closed list of the loader, the schema\n  model and the component model.\n- *Nits.* 4: =written_by= replaces =computed= and accepts =row=. 5: a\n  value must name an enumerator, a quoted default must be one of the\n  values, an index needs a name and columns. 10: =std_headers= carries a\n  prefix flag. 11: an =opclass= on an index of several columns is\n  refused. 13: one table, =model_type_names=, gives each type's =#+type:=\n  and key; =model_type_of=, =plan_model= and the manifest read it. 15:\n  golden files pin a whole =schema.sql=, row header and COPY writer.\n- *Declined.* 5's C++ keyword check: an identifier check catches the\n  review's =in-progress=; a keyword list is a second closed list to keep.\n  9 and 12: the hidden layout assumptions and the presentation in the\n  builder touch the same context as the HTTP service work in flight, and\n  change no output.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| The new =[masd]= tests against main's sources | compass.model: 3 of 13 cases fail, 9 assertions; compass.codegen: 5 of 13 cases fail; the golden case passes, so the outputs match main's | =evidence/generator_review_tests_on_main.txt= | =7d66278e= sources, this branch's tests |\n| The review's three mutations of =compass.db.section.org= | main: exit 1 for the misspelt section and schema, with no diagnostic and =corpus.section= dropped from =schema.sql=; the uuid column's error names no model. This branch: exit 2, each naming the model and table | =evidence/generator_review_mutations.sh= / =.txt= | =7d66278e=, this branch |\n| ORE Studio main, old and new binaries, as configured and layered | exit 0, 0 to write, 34524 unchanged, same files | =evidence/masd_schema_ore_diff.sh= / =.txt= | ORE =7ecea30= |\n| ORE Studio main with the product options and the MASD library | exit 0, 34524 unchanged, same as old | =evidence/json_codec_ore_diff.sh= / =.txt=, =evidence/masd_library_diff.sh= / =.txt= | ORE =7ecea30= |\n| The same, ORE Studio's =cmake_component_root.mustache= deleted | exit 0, 0 to write, 34352 unchanged. ORE Studio now commits =check_inventory.org=, which lists tangle as on, so the script turns =check_inventory= off too and compares only the files written | =evidence/masd_library_diff.sh= / =.txt= | ORE =7ecea30= |\n| Full ctest | 1902 of 1902 pass | =ctest -j2= in =build/output/linux-clang-release-ninja= | this branch |\n| compass's own =diff --files= | 1 to write, =build/output/compass/doc/document_index.tsv=, which is not committed | =compass diff --files= | this branch |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/201][#201]] | [codegen] Close the review of the MASD generator |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

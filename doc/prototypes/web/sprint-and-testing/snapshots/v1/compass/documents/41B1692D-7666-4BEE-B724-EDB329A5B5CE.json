@@ -1,0 +1,54 @@
+{
+ "document": {
+  "org_id": "41B1692D-7666-4BEE-B724-EDB329A5B5CE",
+  "title": "Story: Choose the storage engine",
+  "type": "story",
+  "description": "Decide how compass-ng persists data, given 10 or more concurrent clients with mostly reads and a steady stream of writes.",
+  "path": "doc/agile/versions/v0/sprint_01/choose_storage/story.org",
+  "tags": [
+   "choose_storage",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 41B1692D-7666-4BEE-B724-EDB329A5B5CE\n:END:\n#+title: Story: Choose the storage engine\n#+description: Decide how compass-ng persists data, given 10 or more concurrent clients with mostly reads and a steady stream of writes.\n#+type: story\n#+level: s2\n#+filetags: :choose_storage:sprint_01:v0:\n#+created: 2026-10-27\n#+updated: 2026-11-16\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a story in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nA decision that names the storage engine and the concurrency model, with the reasons.\n\n* Status\n\n| Field         | Value                                                 |\n|---------------+-------------------------------------------------------|\n| State         | ABANDONED                                             |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Nothing.                                             |\n| Waiting on    | Nothing.                                              |\n| Next          | Nothing.                           |\n| Last touched  | 2026-11-16                                            |\n\n* Acceptance\n\n- The candidates are compared: SQLite in WAL mode, an embedded key-value store, a custom append-only log with snapshots.\n- The concurrency model is explicit: who reads, who writes, and how readers see consistent data while writes happen.\n- The choice fits the data model from the Extract the data model story.\n\n* Tasks\n\n| Task                                                                     | State   | Start | End | Description                                                                                                                         |\n|--------------------------------------------------------------------------+---------+-------+-----+-------------------------------------------------------------------------------------------------------------------------------------|\n| [[id:1759A8E5-40AF-44C0-9E9B-82D2EB6CE227][Compare storage candidates]]  | ABANDONED |       |     | Compare SQLite in WAL mode, an embedded key-value store and a custom append-only log with snapshots, against the concurrency model. |\n| [[id:A337654E-A6C2-4CC1-9BD2-9559AC6B2213][Record the storage decision]] | ABANDONED |       |     | Write the decision and its reasons into the story.                                                                                  |\n\n* Decisions\n\n\n* Out of scope\n\n* Result\n\nAbandoned on 2026-11-16 when Version 0 was re-scoped from a document server to a fast pipeline for codegen, gates and analysis. The pipeline needs no storage engine of this kind, and its data model is covered by the stories Parse org documents and Share a content-addressed store.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:1759A8E5-40AF-44C0-9E9B-82D2EB6CE227",
+   "target": {
+    "org_id": "1759A8E5-40AF-44C0-9E9B-82D2EB6CE227",
+    "anchor": "",
+    "title": "Task: Compare storage candidates"
+   }
+  },
+  {
+   "written": "id:A337654E-A6C2-4CC1-9BD2-9559AC6B2213",
+   "target": {
+    "org_id": "A337654E-A6C2-4CC1-9BD2-9559AC6B2213",
+    "anchor": "",
+    "title": "Task: Record the storage decision"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

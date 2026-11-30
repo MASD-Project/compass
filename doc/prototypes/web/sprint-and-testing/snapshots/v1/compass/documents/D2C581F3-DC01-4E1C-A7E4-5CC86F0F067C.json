@@ -1,0 +1,68 @@
+{
+ "document": {
+  "org_id": "D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C",
+  "title": "Story: Port the gates compass-ng lacks",
+  "type": "story",
+  "description": "Port the ORE Studio gates that still run as Python, starting with the ones nothing in compass-ng covers: single-writer, which ran only in CI, and xml-bindings-drift, whose port was decided but not done.",
+  "path": "doc/agile/versions/v0/sprint_01/port_the_gates_compass_ng_lacks/story.org",
+  "tags": [
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C\n:END:\n#+title: Story: Port the gates compass-ng lacks\n#+description: Port the ORE Studio gates that still run as Python, starting with the ones nothing in compass-ng covers: single-writer, which ran only in CI, and xml-bindings-drift, whose port was decided but not done.\n#+type: story\n#+level: s2\n#+filetags: :sprint_01:v0:\n#+created: 2026-11-21\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nEvery ORE Studio gate that guards the tree runs in compass-ng, so ORE\nStudio can delete the Python scripts behind them. A comparison of ORE\nStudio's local checks and CI workflows with compass-ng's codecs on\n2026-11-21 found two gates nothing in compass-ng covers: single-writer,\nwhich ran only in CI, and xml-bindings-drift, whose port was decided in\nthe gates-as-codecs story but not done.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | DONE                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Done. single-writer (#130), xml-bindings-drift (#131) and the deleted script names (#135) are merged and released in v0.0.5 and v0.0.6. |\n| Waiting on    | Nothing. |\n| Next          | Nothing. |\n| Last touched  | 2026-11-29 |\n\n* Acceptance\n\n- Each ported gate reports, on ORE Studio's main, what its script reports.\n- A generator gate's output is byte-identical to the committed files, so\n  its drift rule replaces the script's comparison.\n- ORE Studio has what it needs to switch each gate over: the codec name to\n  enable and any exception comments its script's lists become.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:89714AA4-EB8D-4F01-B793-FFB118B2EC51][Port single-writer]] | DONE | 2026-11-21 | 2026-11-21 | Port ORE Studio's single-writer gate, which ran only in CI: no table a DQ publish function writes is also written by a populate script, unless the two write different tenants or rows. |\n| [[id:4457EB7A-F74A-4E93-AC65-2647DF829F82][Port xml-bindings-drift]] | DONE | 2026-11-21 | 2026-11-21 | Port ORE Studio's XML bindings generator as a compass generator codec whose output is byte-identical to the committed codec tables, so the drift rule replaces xml-bindings-drift and its second determinism run. |\n| [[id:90403591-6F42-4600-9BEF-236774160798][Stop naming the scripts ORE Studio deleted]] | DONE | 2026-11-21 | 2026-11-21 | Make every banner and message compass-ng generates name compass, not a Python script ORE Studio deleted, and report a generated header that names a script the checkout lacks. |\n\n* Decisions\n\n* Out of scope\n\n-\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:89714AA4-EB8D-4F01-B793-FFB118B2EC51",
+   "target": {
+    "org_id": "89714AA4-EB8D-4F01-B793-FFB118B2EC51",
+    "anchor": "",
+    "title": "Task: Port single-writer"
+   }
+  },
+  {
+   "written": "id:4457EB7A-F74A-4E93-AC65-2647DF829F82",
+   "target": {
+    "org_id": "4457EB7A-F74A-4E93-AC65-2647DF829F82",
+    "anchor": "",
+    "title": "Task: Port xml-bindings-drift"
+   }
+  },
+  {
+   "written": "id:90403591-6F42-4600-9BEF-236774160798",
+   "target": {
+    "org_id": "90403591-6F42-4600-9BEF-236774160798",
+    "anchor": "",
+    "title": "Task: Stop naming the scripts ORE Studio deleted"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

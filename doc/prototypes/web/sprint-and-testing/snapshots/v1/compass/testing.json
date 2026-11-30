@@ -1,0 +1,368 @@
+{
+ "sprint": {
+  "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+  "title": "Sprint 1",
+  "state": "STARTED"
+ },
+ "stories": [
+  {
+   "org_id": "C1DC8A0C-83C7-408B-9D63-762562F0D797",
+   "title": "Story: Analyse C++ and SQL",
+   "state": "BACKLOG",
+   "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "9226D15F-B6A7-458E-970F-BFC839036CBE",
+   "title": "Story: Bring up compass legacy",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/bring_up_compass_legacy/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+   "title": "Story: Build the compass web front end",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "63D5482E-E1E7-45B0-883F-3B2DDFA2B447",
+   "title": "Story: Catch the errors LLMs introduce",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "0E48C104-E554-4E34-8395-C611D1DC70B3",
+   "title": "Story: Generate and check the systemd units",
+   "state": "BACKLOG",
+   "path": "doc/agile/versions/v0/sprint_01/check_the_systemd_units/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "41B1692D-7666-4BEE-B724-EDB329A5B5CE",
+   "title": "Story: Choose the storage engine",
+   "state": "ABANDONED",
+   "path": "doc/agile/versions/v0/sprint_01/choose_storage/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+   "title": "Story: Clear the valgrind findings",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+   "title": "Story: Design output for LLMs",
+   "state": "BACKLOG",
+   "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+   "title": "Story: Export HTML identical to Emacs",
+   "state": "BACKLOG",
+   "path": "doc/agile/versions/v0/sprint_01/export_html_identical_to_emacs/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+   "title": "Story: Extract the data model",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/extract_data_model/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "F9ED1184-6A62-4B08-A2F7-D109E2C28605",
+   "title": "Story: Gate the knowledge titles",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/gate_the_knowledge_titles/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+   "title": "Story: Gate the Zettelkasten",
+   "state": "BACKLOG",
+   "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "45379101-8EAB-49D6-9195-24D68E8F9100",
+   "title": "Story: Keep MSVC within its template limits",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+   "title": "Story: Keep the result cache small",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "title": "Story: Let projects define their own checks",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "0CC46638-093A-4D82-A465-CB4339DEC6EE",
+   "title": "Story: Make a service whole",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/make_a_service_whole/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+   "title": "Story: Measure the baseline",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "67224021-6300-4FEE-BA62-518F2FEB22AB",
+   "title": "Story: Move the skill levels to the project",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/move_skill_levels_to_the_project/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "title": "Story: Own the MASD meta model and generate compass with it",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+   "title": "Story: Parse org documents",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+   "title": "Story: Port ORE Studio codegen",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/port_codegen/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C",
+   "title": "Story: Port the gates compass-ng lacks",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/port_the_gates_compass_ng_lacks/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+   "title": "Story: Project shape",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/project_shape/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+   "title": "Story: Publish installable binaries",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+   "title": "Story: Publish the compass website",
+   "state": "BACKLOG",
+   "path": "doc/agile/versions/v0/sprint_01/publish_the_compass_website/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+   "title": "Story: Query the documents",
+   "state": "BACKLOG",
+   "path": "doc/agile/versions/v0/sprint_01/query_the_documents/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "8BACC84D-681B-41D9-A349-236C142B53B4",
+   "title": "Story: Report builds and tests to CDash",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/report_builds_and_tests_to_cdash/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "1A7DC6A9-F461-47A6-A585-34F946AD70F5",
+   "title": "Story: Retire legacy tooling",
+   "state": "BACKLOG",
+   "path": "doc/agile/versions/v0/sprint_01/retire_legacy_tooling/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+   "title": "Story: Run codecs and write only changes",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "title": "Story: Run the gates as codecs",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+   "title": "Story: Search the documents",
+   "state": "ABANDONED",
+   "path": "doc/agile/versions/v0/sprint_01/search_the_documents/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+   "title": "Story: Serve search with Typesense",
+   "state": "ABANDONED",
+   "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+   "title": "Story: Serve the documents",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+   "campaign": 2,
+   "open_notes": 0,
+   "scenarios": [
+    {
+     "org_id": "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66",
+     "title": "Test Scenario: Use compass on compass",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/scenario_use_compass_on_compass.org",
+     "task_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+     "state": "passed",
+     "latest_run": {
+      "id": 2,
+      "tester": "Marco Craveiro",
+      "finished_at": "2026-11-29T15:51:27Z",
+      "outcome": "passed",
+      "current_definition": true
+     },
+     "open_notes": 0
+    }
+   ]
+  },
+  {
+   "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+   "title": "Story: Share a content-addressed store",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34",
+   "title": "Story: Share documents across projects and environments",
+   "state": "BACKLOG",
+   "path": "doc/agile/versions/v0/sprint_01/share_documents_across_projects_and_environments/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "FEABA8E9-D541-45AA-9278-64DC1264C794",
+   "title": "Story: Ship the compass CLI",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+   "title": "Story: Surface the open blame reports",
+   "state": "STARTED",
+   "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  },
+  {
+   "org_id": "41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9",
+   "title": "Story: Trace a break to its cause",
+   "state": "DONE",
+   "path": "doc/agile/versions/v0/sprint_01/trace_a_break_to_its_cause/story.org",
+   "campaign": null,
+   "open_notes": 0,
+   "scenarios": []
+  }
+ ],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

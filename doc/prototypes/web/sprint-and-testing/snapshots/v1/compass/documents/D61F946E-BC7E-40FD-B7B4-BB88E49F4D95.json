@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "D61F946E-BC7E-40FD-B7B4-BB88E49F4D95",
+  "title": "Task: Render documents as HTML",
+  "type": "task",
+  "description": "Render a document's element tree as sanitised HTML with stable heading anchors, id links through the project's link template and images under the caller's view.",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_render_documents_as_html.org",
+  "tags": [
+   "serve_the_documents",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-22"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: D61F946E-BC7E-40FD-B7B4-BB88E49F4D95\n:END:\n#+title: Task: Render documents as HTML\n#+description: Render a document's element tree as sanitised HTML with stable heading anchors, id links through the project's link template and images under the caller's view.\n#+type: task\n#+level: s1\n#+filetags: :serve_the_documents:sprint_01:v0:\n#+owner: marco\n#+branch: feature/render-documents-as-html\n#+pr: 174\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-22\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\ncompass renders a parsed org document as HTML that a front end can show as it\nis: headings a search hit can link to, links that follow the project's URLs\nand the caller's view, and no markup from the source. The renderer is a pure\nlibrary, so the service, a static export and a test call it the same way.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                 |\n| Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |\n| Now          | =compass.html= renders ORE Studio's 872 knowledge and manual pages in about 65 ms. |\n| Waiting on   | Review of the pull request.            |\n| Next         | The service calls =render= from its document endpoint. |\n| Last touched | 2026-11-22                               |\n\n* Acceptance\n\n- =compass.html::ops::render= takes a document's source and tables, its\n  path, a =render_config= and a =link_resolver=, and returns the document's\n  =:ID:=, title and description as metadata and its body as HTML. It reads\n  no file, database or network.\n- Headings, paragraphs, plain, ordered and description lists, tables with\n  header rows from the first rule, source and example blocks with their\n  language as a class, quote blocks, bold, italic, underline, verbatim,\n  code, strike-through, links and the keyword header each render, and each\n  has a test.\n- A heading's anchor is its =:ID:=, or else the slug of its heading path,\n  unique within the document. =heading_anchors= gives the same anchors to\n  the corpus loader.\n- An =id:= link goes through the link template, with the heading's ID as the\n  anchor for a heading. A =file:= image link becomes =<img>= through the\n  image template. Another =file:= link resolves like an =id:= link when its\n  document is known. =http= and =https= links stay as written.\n- A link to a document that is unknown or that the caller's predicate does\n  not see renders as its description, identically in both cases.\n- Every byte from the source is escaped. A =<script>= in text, in a link\n  description and in a link target stays inert, and an html export block or\n  snippet renders as escaped text. The output needs no sanitiser.\n- Drawers and property drawers are not rendered. Planning lines, TODO\n  keywords, priorities and tags render as classed spans.\n- An unsupported element or object renders as its escaped source in an\n  =org-unsupported= element and is counted.\n- Every knowledge and manual page of ORE Studio renders, with the time and\n  every fallback reported.\n\n* Plan\n\n- A component of its own, =compass.html=, in the domain layer, depending on\n  =compass.org= alone. The design put rendering in =compass.serve=, which\n  does not exist yet; a component keeps the renderer free of the service's\n  libraries, and the anchors are shared with the corpus loader of\n  =compass.db=, which should not depend on the service.\n- One walk of the element tree in pre-order. Detail rows are found through\n  arrays indexed by element, built once per document; objects are walked by\n  their subtree ends, with plain text read from the source between them.\n- The caller's view is a predicate, =visible=, over document IDs, beside two\n  lookups: =document_of= for an org ID and =document_at= for a path. The\n  renderer never learns why a document is hidden.\n- Safety by construction: a single =escape= for every byte from the source,\n  percent-encoding for every value put in a URL template, an allow-list for\n  the characters of a class built from a name, and no passthrough of export\n  blocks, export snippets or =#+attr_html:=. html exports render escaped,\n  rather than being dropped, so an author's text is not lost; exports for\n  other backends are left out, as org's HTML export leaves them out.\n- =compass-bench html= is the lever for the corpus run: it reads a tree,\n  resolves links within it under the knowledge view and reports.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Org files read | 11,183 | =compass-bench html <ore> --out <dir> --repeat 10=, raw output in =evidence/render_ore_knowledge.txt= | ORE =9ed8b54cd2=, compass =f01975b= |\n| Knowledge and manual pages rendered | 872 of 874; the two others have no =:ID:= | as above | as above |\n| HTML written | 11,309,496 bytes | as above | as above |\n| Render time, all pages | 59 to 80 ms over 10 repetitions, median 67 ms, on 8 cores at load average 58 | as above | as above |\n| Parse time, all pages | 143 ms, once | as above | as above |\n| Links to documents | 12,463; 349 to an unknown target, 4,861 outside the knowledge view, both rendered as text | as above | as above |\n| Fallbacks to =org-unsupported= | =latex-fragment= 1,099, =latex-environment= 34, =footnote-reference= 9, =footnote-definition= 8, on 70 pages | as above | as above |\n| Raw markup in the output | 0 pages with =<script=, =<style=, =<iframe=, =onerror== or =onclick== | =grep -rlP= over the output | as above |\n\n* Notes\n\n- Mathematics is the only fallback of weight: 1,133 of the 1,150 fallbacks\n  are LaTeX, on 64 pages of quantitative finance. They render as their\n  escaped source in a span or div that names the kind, so a front end can\n  hand them to KaTeX. Rendering them, and footnotes, is the next step if the\n  manual needs it.\n- Subscripts and superscripts render as their source, because a\n  =snake_case= word outside code parses as a subscript.\n- An =id:= link to a heading of the same document is a fragment, =#anchor=,\n  so the page does not reload; a fuzzy =[[*Heading]]= or =custom-id= link\n  to a heading of the document is one too.\n- The backlog story\n  [[id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2][Export HTML identical to Emacs]]\n  wants a different output, the site's byte for byte; it can sit beside\n  =render= in =compass.html= and share the walk.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/174][#174]] | [html] Render documents as HTML |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n=compass.html= renders a parsed document as HTML with no sanitiser: 31 Catch2\ncases cover each construct, anchors, each link kind, hidden targets and\nescaping, and ORE Studio's 872 knowledge and manual pages render in about\n65 ms with LaTeX and footnotes as the only fallbacks.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+   "target": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "anchor": "",
+    "title": "Story: Serve the documents"
+   }
+  },
+  {
+   "written": "id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+   "target": {
+    "org_id": "BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+    "anchor": "",
+    "title": "Story: Export HTML identical to Emacs"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

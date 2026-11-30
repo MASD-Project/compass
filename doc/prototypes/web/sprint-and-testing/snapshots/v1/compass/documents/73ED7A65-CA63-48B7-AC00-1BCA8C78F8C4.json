@@ -1,0 +1,41 @@
+{
+ "document": {
+  "org_id": "73ED7A65-CA63-48B7-AC00-1BCA8C78F8C4",
+  "title": "Task: Write the documentation skeleton",
+  "type": "task",
+  "description": "Entry point, meta, product identity, the agile tree, the system model and the component architecture, in ORE Studio's org-mode conventions.",
+  "path": "doc/agile/versions/v0/sprint_01/project_shape/task_write_the_documentation_skeleton.org",
+  "tags": [
+   "project_shape",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-10-27"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 73ED7A65-CA63-48B7-AC00-1BCA8C78F8C4\n:END:\n#+title: Task: Write the documentation skeleton\n#+description: Entry point, meta, product identity, the agile tree, the system model and the component architecture, in ORE Studio's org-mode conventions.\n#+type: task\n#+level: s1\n#+filetags: :project_shape:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-10-27\n#+updated: 2026-10-27\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a task in the [[id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0][Project shape]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nEntry point, meta, product identity, the agile tree, the system model and the component architecture, in ORE Studio's org-mode conventions.\n\n* Status\n\n| Field        | Value                                                      |\n|--------------+------------------------------------------------------------|\n| State        | DONE                                                       |\n| Parent story | [[id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0][Project shape]] |\n| Now          | Nothing.                                                   |\n| Waiting on   | Nothing.                                                   |\n| Next         | Nothing.                                                   |\n| Last touched | 2026-10-27                                                 |\n\n* Acceptance\n\n- The doc tree follows ORE Studio: =doc/compass.org=, =doc/meta/=, =doc/identity/=, =doc/agile/versions/=.\n- =projects/modeling/= holds the system model and the component architecture.\n\n* Plan\n\n* Measurements\n\n* Notes\n\n* Test Scenarios\n\n* PRs\n\n* Review\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+   "target": {
+    "org_id": "D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+    "anchor": "",
+    "title": "Story: Project shape"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,73 @@
+{
+ "document": {
+  "org_id": "EE318663-3EED-4A93-9B15-C8C8C523608E",
+  "title": "Task: Measure MSVC's limit",
+  "type": "task",
+  "description": "Compile generated probes with MSVC on CI to find, for each mechanism, the size at which C1202 fires, and whether sizes within one unit add up.",
+  "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/task_measure_msvcs_limit.org",
+  "tags": [
+   "keep_msvc_within_its_template_limits",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-19"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: EE318663-3EED-4A93-9B15-C8C8C523608E\n:END:\n#+title: Task: Measure MSVC's limit\n#+description: Compile generated probes with MSVC on CI to find, for each mechanism, the size at which C1202 fires, and whether sizes within one unit add up.\n#+type: task\n#+level: s1\n#+filetags: :keep_msvc_within_its_template_limits:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-19\n#+updated: 2026-11-19\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA model of MSVC's limit, measured on MSVC, that a check can compute from source.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                   |\n| Parent story | [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]] |\n| Now          | Done: B = 1,026 and L = 18 predict all 337 chain probes; flat column lists never fail. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing.                               |\n| Last touched | 2026-11-19                               |\n\n* Acceptance\n\n- For each mechanism the investigation finds, the threshold MSVC fails at is measured, and whether a unit's instantiations accumulate is answered by a probe.\n\n* Plan\n\nProbes are generated translation units compiled with MSVC by the\n=MSVC probes= workflow (=.github/workflows/msvc-probes.yml=, run by\nhand), with the flags of ORE Studio's release build.\n=build/probes/msvc_c1202/probe.py= generates and compiles them and\nwrites each one's outcome: ok, C1202, or another error.\n\nMechanism B, a unit's accumulated context, first:\n\n1. Do the column lists alone reproduce unit 55? Synthetic entities with\n   ORE Studio's =columns.hpp= (a copy, at =e866b76f3e=), sized and\n   ordered as units 53 and 55 include them. If =unit55= fails and\n   =unit53= compiles, the column lists carry the cost; if neither fails,\n   the unit's other templates do, and the next probe is unit 55 itself.\n2. Width against count. One entity of growing width, and many entities\n   of one width, to see whether the cost is per chain or per unit, and\n   to bracket the budget.\n3. Bisect the bracket to a threshold the check can use.\n\nMechanism A, one reflected type, next: reflect-cpp at ORE Studio's\nversion, one struct by members, nesting and the alternatives of a\ntagged variant.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| One column list alone | compiles at every width probed, 20 to 600 | =MSVC probes= run 44590408380 ([[file:evidence/probes_run_44590408380.tsv][evidence]]) | compass =b2fa90a= |\n| Field lists | never fail: one of 20 to 600 fields, or up to 480 of 20; 600 fields take 2,852 s | the same | the same |\n| Many column lists in one unit | fail: 52 of width 20, 26 of 40, 14 of 75 | run 44600755142 ([[file:evidence/probes_run_44600755142.tsv][evidence]]) | compass =9d98372= |\n| Narrow column lists | never fail: 1,100 of width 1, 215 of 5, 110 of 10 | the same | the same |\n| Member types | change nothing: all =int= fails where mixed types do | the same | the same |\n| ORE Studio's own entity headers, units 53 and 55 | fail at the entity the synthetic ones do: 55 at its 57th, 53 at its 42nd | run 44603373115 ([[file:evidence/probes_run_44603373115.tsv][evidence]]) | compass =ee9b68a= |\n| Member names unique to each entity | change nothing | the same | the same |\n| A wide entity's position | changes nothing: one of 75 first or last fails with the same count | run 44605914351 ([[file:evidence/probes_run_44605914351.tsv][evidence]]) | compass =3bc2925= |\n| The shortest list that fails, L | 18: 17 compiles after 1,100 calls, 18 fails | run 44607561767 ([[file:evidence/probes_run_44607561767.tsv][evidence]]) | compass =d351ee4= |\n| The budget, B | 1,026: after 1,000 calls a list of 25 compiles, of 26 fails | the same | the same |\n| Column lists built in one call (=make_columns=) | never fail: units 53 and 55, 480 of width 20, 240 of 40, 60 of 75 | the same | the same |\n| Fits of the rule over every chain probe | one: B = 1,026, L = 18, of B 900 to 1,199 and L 2 to 39, over 337 probes | =build/probes/msvc_c1202/model.py fit evidence/probes_run_*.tsv= | the same |\n| ores.trading.core units the rule fails | 11 of the 31 that include entities, 29 to 55; none of 56 to 66, which MSVC built before failing at 55 | =model.py predict= ([[file:evidence/trading_core_predicted_failures_e866b76f3e.tsv][evidence]]) | ORE Studio =e866b76f3e= |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nThe rule, MSVC 14.51 with ORE Studio's release flags: in one translation\nunit, count every =operator|= of every entity's =columns()= chain, in the\norder the unit defines the entities. MSVC fails with C1202 at the first\n=operator|= that is the 1,026th of the unit or later and whose result\nholds 18 bindings or more. A chain of 17 or fewer never fails, however\nlate it comes, so the unit's whole history counts but only a long chain\ntrips it. One column list alone does not fail at any width probed, nor\ndoes a field list, at any width or count.\n\nBuilding the list in one call, =make_columns<e>(key(...), bind(...)...)=,\nnever fails, so the cure is in ORE Studio's generator, not its unity\nbatches.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:45379101-8EAB-49D6-9195-24D68E8F9100",
+   "target": {
+    "org_id": "45379101-8EAB-49D6-9195-24D68E8F9100",
+    "anchor": "",
+    "title": "Story: Keep MSVC within its template limits"
+   }
+  },
+  {
+   "written": "file:evidence/probes_run_44590408380.tsv",
+   "target": null
+  },
+  {
+   "written": "file:evidence/probes_run_44600755142.tsv",
+   "target": null
+  },
+  {
+   "written": "file:evidence/probes_run_44603373115.tsv",
+   "target": null
+  },
+  {
+   "written": "file:evidence/probes_run_44605914351.tsv",
+   "target": null
+  },
+  {
+   "written": "file:evidence/probes_run_44607561767.tsv",
+   "target": null
+  },
+  {
+   "written": "file:evidence/trading_core_predicted_failures_e866b76f3e.tsv",
+   "target": null
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "2733BFA3-FD64-49F9-838F-47F85A4125CA",
+  "title": "Task: Show the sprint board, its stories and its tasks",
+  "type": "task",
+  "description": "Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only.",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_show_the_sprint_board_stories_and_tasks.org",
+  "tags": [
+   "build_the_compass_web_front_end",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 2733BFA3-FD64-49F9-838F-47F85A4125CA\n:END:\n#+title: Task: Show the sprint board, its stories and its tasks\n#+description: Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only.\n#+type: task\n#+level: s1\n#+filetags: :build_the_compass_web_front_end:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA developer opens the board of the environment's present sprint, or of an\nearlier one, sees its stories by state with each story's task progress, sees\nthe backlog, and opens a story or a task to see its goal, status, tasks and scenarios.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Read a document in the browser. |\n| Next         | Plan the task once its wait clears. |\n| Last touched | 2026-11-29                               |\n\n* Acceptance\n\n- The board reads =GET /v1/{environment}/sprint=; a route the views need and the service lacks is added to compass's operation models and generated, not written by hand in the client.\n- The board, backlog, story and task views match the signed-off prototype; nothing in them writes a document.\n- The board marks which environment it shows, so a worktree's board is never mistaken for =main='s.\n- A Playwright test opens this repository's board and a story from it.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:D8019709-7EF9-43E0-AC64-85DB34A078BE",
+   "target": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "anchor": "",
+    "title": "Story: Build the compass web front end"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

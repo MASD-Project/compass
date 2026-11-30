@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "2A35EE3D-5EB8-4739-A802-8D2FD0A47CD9",
+  "title": "Task: Target pages by ID",
+  "type": "task",
+  "description": "Codecs find the pages they write or read by the :ID: a project's configuration names, not by an ORE Studio path built into compass, so a project can rename a page.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_target_pages_by_id.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 2A35EE3D-5EB8-4739-A802-8D2FD0A47CD9\n:END:\n#+title: Task: Target pages by ID\n#+description: Codecs find the pages they write or read by the :ID: a project's configuration names, not by an ORE Studio path built into compass, so a project can rename a page.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/target-pages-by-id\n#+pr: https://github.com/MASD-Project/compass/pull/172\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA project can rename or move any page a compass codec writes or reads. ORE\nStudio retitled \"Which trade types ORE carries and ORE Studio holds\" and could\nnot rename its file to match: =trade_type_coverage= named the page by a path\nbuilt into compass, and refused with \"the note does not exist\". The\n=title_file_mismatch= lint will ask every file name to match its title, so\nevery page a codec targets must be renameable without a compass change.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Merged in #172 and released in v0.0.13. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- No codec names an ORE Studio page by a path built into compass:\n  =trade_type_coverage=, =ore_output_catalogue=, =rule_identifiers=,\n  =registry_exceptions= and =route_inventory= read the page from an option.\n- A renamed page is still found, and a unit that found it runs again when\n  it moves; Catch2 tests fail on the old code.\n- An option that is empty, or names an ID no document has, is reported as\n  =<codec>/unreadable= on =.compass.org=, and nothing is written.\n- On a copy of ORE Studio main with the options set, compass gives the same\n  findings and the same diff as before, and still generates the coverage\n  note after the note is renamed.\n\n* Plan\n\n- =ops::page_of= in =compass.codec= returns the document whose :ID: an\n  option names, through =corpus_view::find_id=. The lookup is an ID input\n  whose recorded answer is the page's path, so a move changes the answer and\n  the unit runs again; opening the document adds a path input on its content.\n  The codecs declare =every_document= so the lookup sees the page whatever its\n  type, and enumerate nothing, so they gain no other input.\n- =route_inventory= takes a path: ORE Studio's page has no :ID:, and the codec\n  writes it whole from its check document's Head table, so there is nothing\n  to look up.\n- =ore_output_catalogue= writes the ID its option names into the page drawer,\n  in place of the ID it hard-coded.\n- =check_inventory= keeps its =path= option: it is compass's own page and\n  already a setting.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Findings of the five codecs on ORE main, before and after, options set | 3 and 3, identical | =compass -C <copy> check --no-blame --codec ...= | ORE =9ed8b54cd2=, compass =15ea0c2= and this branch |\n| Files =diff= would change on ORE main, before and after | 26 and 26, identical hunks | =compass -C <copy> diff= | the same |\n| Coverage note renamed to =coverage_of_ore_trade_types_in_ore_studio.org= | the same hunk at the new path; =generate= writes it | =compass -C <copy> diff=, =generate= | the same |\n| The old binary on the renamed copy | =trade_type_coverage/refused=: the note does not exist | =compass -C <copy> check --codec trade_type_coverage= | ORE =9ed8b54cd2=, compass =15ea0c2= |\n\n* Notes\n\n- ORE Studio paths compass still names that are not pages a rename can\n  break, or are left for their own work: the data files of\n  =trade_type_coverage= (=external/ore/catalogue/=, the generated trades\n  folder) and its three task IDs; the inputs of =ore_output_catalogue= and\n  =route_inventory=; the =registry= default of =registry_exceptions=; the\n  model paths of =value_sets=; =open_reads='s =allow_list= default; the recipe\n  indexes of =recipe_inventories=; =skill_tables='s skills page; the\n  =doc/prototypes/= tree of =prototypes=; the folder lists of =lint=.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/172][#172]] | Let a project rename the pages codecs target, by naming them by :ID: |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #172 on 2026-11-22. ORE Studio sets the options when it takes\nthe build.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

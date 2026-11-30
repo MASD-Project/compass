@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "D2AB717A-2B88-4677-98E5-2EEF4E7C204A",
+  "title": "Task: Port the C++ and SQL gates",
+  "type": "task",
+  "description": "Port the 25 port-class gates that read C++, CMake and SQL sources as compass check codecs, each with its original's verdict.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_port_the_cpp_and_sql_gates.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: D2AB717A-2B88-4677-98E5-2EEF4E7C204A\n:END:\n#+title: Task: Port the C++ and SQL gates\n#+description: Port the 25 port-class gates that read C++, CMake and SQL sources as compass check codecs, each with its original's verdict.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/port-the-cpp-and-sql-gates\n#+pr: https://github.com/MASD-Project/compass/pull/41\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Each of the 25 gates gives its original's verdict on the same ORE Studio commit, as it is and with planted violations.\n- The C++ and SQL gates together add under 2 seconds to a warm =compass check= of ORE Studio.\n\n* Plan\n\n- The gates, from the [[id:AFF665C4-739C-4BDB-93BD-9D547351AE4F][gate classification]]:\n  - C++ and CMake (19): unity-collisions, portable-stop, stream-coverage,\n    unique-type-names, forward-declarable-includes, handler-registrars,\n    route-auth, bff-list-requests, boost-deps, translation-unit-budget,\n    xml-family-census, shell-command-units, shell-menus, core-link-edges,\n    event-registrars, history-registrars, shell-command-composition,\n    xml-benchmark-recorded, format.\n  - SQL (6): populate-refs, sql-reachability, handler-permissions,\n    rls-widenings, parameter-value-sets-only, curve-parameter-paths.\n- Port each one's exact rules into =compass.cpp= or =compass.sql=, reusing\n  the scanners the slowest gates added, in order of cost.\n- Check each against its original on ORE Studio 545cafca45, as it is and\n  with planted violations. Baselines become inline exceptions where they are\n  line- or file-shaped.\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Gates ported | 21 of 25; each matches its original on ORE 545cafca45, as it is and planted | original vs codec, =cppsql/bin/plant.py= | d8b50e5 |\n| Added to a warm ORE check | about 0.75 s at load 1 (2.95 to 3.70 s), 0.84 s at load 4 (agent, medians of 5) | =compass check= before and after | d8b50e5 |\n| Warm ORE check with all 21 | 5.04-5.16 s at load 20; 75 findings (24 drift, 51 baseline entries not yet inline exceptions) | =compass check= | d8b50e5 |\n| Slowest originals vs codec, cold | unity-collisions 9.66 to 1.94 s; portable-stop 11.24 to 2.34 s; populate-refs 7.06 to 0.52 s | scratch harness | d8b50e5 |\n| ctest | 12 of 12 suites pass | =ctest --preset linux-clang-release= | d8b50e5 |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/41][#41]] | [cpp] Port ORE Studio's C++ and SQL gates |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n21 of the 25 C++ and SQL gates are compass check codecs, each matching its\noriginal's verdict on ORE Studio, and together they add about 0.75 s to a\nwarm check, inside the 2 s budget.\n\n=compass.platform= gains a =text= facet: Python-compatible regular\nexpressions over PCRE2 (a new vcpkg dependency) and Python's text decoding,\nso each gate's rules are copied nearly line for line.\n\nBaselines moved to inline exceptions: forward-declarable-includes (1),\ncore-link-edges (37 live edges; its 2 dead entries are why the original fails\ntoday) and rls-widenings (13 policies). Data that CMake reads, pattern-shaped\nexemptions and ceilings stay as data or codec options.\n\nNot ported:\n\n- boost-deps reads files inside the vcpkg submodule, which compass's listing\n  shows as one entry.\n- xml-benchmark-recorded compares files at commits named in =history.tsv=;\n  it needs a runtime input for a file at a named commit.\n- format would format every C++ file on a first run (about 99 s) and needs a\n  formatter in a check codec; whole-tree format with ratchet would match it.\n- parameter-value-sets-only imports ORE's value-set generator; it moves to\n  the generator gates task.\n\nDecisions to revisit:\n\n- PCRE2 and text handling live in =compass.platform=, which held only OS code.\n- bff-list-requests reproduces prettier's array layout instead of running\n  prettier; it matches the committed table byte for byte.\n- Path and ceiling defaults are ORE's values as codec options.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  },
+  {
+   "written": "id:AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+   "target": {
+    "org_id": "AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+    "anchor": "",
+    "title": "Investigation: ORE Studio gate classification"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

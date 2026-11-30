@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "9319FA44-5C0E-466A-A40E-3CC1DE2954D8",
+  "title": "Task: Build the knowledge titles codec",
+  "type": "task",
+  "description": "The knowledge_titles check codec, its tests, and the check document ORE Studio adopts, proved on a copy of ORE Studio's tree.",
+  "path": "doc/agile/versions/v0/sprint_01/gate_the_knowledge_titles/task_build_the_knowledge_titles_codec.org",
+  "tags": [
+   "gate_the_knowledge_titles",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 9319FA44-5C0E-466A-A40E-3CC1DE2954D8\n:END:\n#+title: Task: Build the knowledge titles codec\n#+description: The knowledge_titles check codec, its tests, and the check document ORE Studio adopts, proved on a copy of ORE Studio's tree.\n#+type: task\n#+level: s1\n#+filetags: :gate_the_knowledge_titles:sprint_01:v0:\n#+owner: marco\n#+branch: feature/knowledge-titles\n#+pr: 171\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F9ED1184-6A62-4B08-A2F7-D109E2C28605][Gate the knowledge titles]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\ncompass has a check codec, =knowledge_titles=, that reports a knowledge page\nwhose title is a sentence and one whose file name is not its title in snake\ncase, from the words, paths and settings of a project's check document. ORE\nStudio has a draft of that document, proved on a copy of its tree.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                |\n| Parent story | [[id:F9ED1184-6A62-4B08-A2F7-D109E2C28605][Gate the knowledge titles]] |\n| Now          | Merged in #171 and released in v0.0.13; #173 pinned the ratchet that lets old pages stand. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- The codec reads five tables of the check document: =Finite verbs=,\n  =Ambiguous=, =Determiners=, =Skip= and =Settings=. A missing document,\n  table or column, or a wrong row, is one =knowledge_titles/unreadable=\n  finding.\n- =sentence_title=: a title holding a word of =Finite verbs=, or a word of\n  =Ambiguous= when its first word is in =Determiners=. Words are the title\n  lowercased and split on every character that is not a letter or an\n  apostrophe.\n- =title_file_mismatch=: a file name that is not the title in snake case,\n  or a structure note's that does not end in the hub suffix. The setting\n  =title_file_mismatch= set to =no= turns it off.\n- Catch2 tests fail on each of these defects: a sentence title passing, a\n  noun phrase flagged, an ambiguous word counted without a determiner, a\n  structure note held to the verbs, a skipped path read, and a wrong snake\n  case.\n\n* Plan\n\n- A corpus codec in =compass.docs=, modelled on =skill_levels=: the check\n  document's tables are its =data= option, read through =tables_for=.\n- It reads every document and keeps those whose =#+type:= keyword is\n  =knowledge=, so it works on a corpus whose types are not registered.\n- A finding sits on the page's =#+title:= line and its message holds the\n  title and the verbs, never a count or a line, so =check --ratchet= tells\n  an old page from a new one.\n\n* Measurements\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| =sentence_title= findings on ORE Studio | 102 | =compass check --codec knowledge_titles --no-blame= on a copy with the draft check document | ORE =e3dfde1f8a= |\n| =title_file_mismatch= findings on ORE Studio | 438, of which 15 structure notes without =_hub= | the same | ORE =e3dfde1f8a= |\n| Findings under =doc/prototypes/= | 0 | the same | ORE =e3dfde1f8a= |\n| Knowledge-page findings on compass itself | 0 =sentence_title=, 30 =title_file_mismatch= | the same, with the draft check document copied in | compass =15ea0c2= |\n\n* Notes\n\n- The codec's 102 =sentence_title= findings are the titles a Python model\n  of the same rule, with the same word lists, flags: the two sets are\n  identical.\n- One false positive remains among the 102: /The workflow instance and step\n  states/, where /states/ is a plural noun after /The/. Titles with a verb\n  in a relative clause (/The identity an adapter runs as/) and question\n  titles are flagged by decision.\n- Known misses: a sentence whose subject is a plural noun and whose verb is\n  in its base form and also a noun (/Short-date swap points run between\n  their own two value dates/, /Public publishers publish daily fixings/).\n- compass's own =.compass.org= leaves the codec off: compass has no check\n  document for it, and 30 of its knowledge pages have file names that are\n  not their titles in snake case.\n\n* Test Scenarios\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/171][#171]] | [docs] Gate the knowledge titles |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #171 on 2026-11-22. =compass.docs= holds the =knowledge_titles=\ncodec and its tests, and the codec is in the catalogue. On a copy of ORE\nStudio's tree it reported 102 =sentence_title= and 438\n=title_file_mismatch= findings; see the Measurements. ORE Studio adds the\ncheck document and enables the codec, and the old pages pass through\n=compass check --ratchet= until they are retitled.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:F9ED1184-6A62-4B08-A2F7-D109E2C28605",
+   "target": {
+    "org_id": "F9ED1184-6A62-4B08-A2F7-D109E2C28605",
+    "anchor": "",
+    "title": "Story: Gate the knowledge titles"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

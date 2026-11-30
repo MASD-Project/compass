@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "E2B7B4B6-3097-4FFA-9EE1-E0ABDA80ECE4",
+  "title": "Task: Rethink the remaining generator gates",
+  "type": "task",
+  "description": "Decide for each of the six generator gates left in Python what it is trying to achieve, whether the gate makes sense, and the most efficient way compass can do it, instead of copying the Python.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_rethink_the_remaining_generator_gates.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-17"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: E2B7B4B6-3097-4FFA-9EE1-E0ABDA80ECE4\n:END:\n#+title: Task: Rethink the remaining generator gates\n#+description: Decide for each of the six generator gates left in Python what it is trying to achieve, whether the gate makes sense, and the most efficient way compass can do it, instead of copying the Python.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/rethink-the-remaining-generator-gates\n#+pr: https://github.com/MASD-Project/compass/pull/49\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-17\n#+updated: 2026-11-17\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-17                               |\n\n* Acceptance\n\n- Each of xml-bindings-drift, file-types-seed, ore-parameters-seed, ore-element-map, ore-parameter-value-sets and parameter-value-sets-only has a written decision: what it protects, whether that still needs a gate, and how compass does it.\n- Where the Python's output depends on accidents (object identity, directory walk order, dict order), the decision fixes the intended order and says what changes in ORE Studio's committed files.\n- Every gate kept is a compass codec at a fraction of the original's time.\n\n* Plan\n\n- For each of the six gates, read the generator and what consumes its output,\n  and write down what it is trying to achieve: the invariant it protects and\n  the artefact it produces.\n- Judge whether the gate makes sense as it is: whether the artefact needs to\n  be committed, whether the check duplicates another gate or a codec compass\n  already has, and where the Python's output rests on accidents (object\n  identity, dict order, directory walk order, comprehension-built tables).\n- Design the compass version for the intent, not the script: a fixed,\n  documented order; one pass over the data shared with gates that read the\n  same inputs; and the cheapest representation of the check.\n- Record each decision in an evidence file, port the gates kept, and list\n  the changes the intended order makes to ORE Studio's committed files.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Value-set seeds, with the =r.id= exemption | 3 seeds byte-identical to the committed files; =parameter_value_sets= reports nothing | compass vs committed, ORE copy | 03cdf8e |\n| Planted value-set changes | 6 plants: compass catches all the Python catches, flags nothing where it passes | agent's plant scripts | 03cdf8e |\n| Value sets, Python vs compass | 1.9 s for the three scripts against 85-100 ms per codec cold, 0 warm (load 22) | timed runs | 03cdf8e |\n| ctest | 15 of 15 suites pass | =ctest --preset linux-clang-release= | 03cdf8e |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/49][#49]] | [crosscheck] Rethink the remaining generator gates |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nEach of the six gates has a written decision in [[id:9BF8E18C-EB46-4C08-B060-9C1165D2646E][the remaining generator gates\nevidence]], judging what it protects rather than copying the Python.\n\n- *ore-parameter-value-sets, ore-element-map, parameter-value-sets-only:\n  merged.* They read one fact three times, judged the sets twice with\n  different messages, and reparsed a 370 KB JSON file per leaf. compass\n  resolves the model once (=ops::value_sets=); =ore_value_sets= writes the\n  three seeds and =parameter_value_sets= reports each rule once. The curve\n  column and convention term rows are shared with their codecs.\n- *xml-bindings-drift: keep the drift check, drop its determinism run.* The\n  second run proves nothing; clang-format is the real cost, which compass's\n  format cache removes once the generator is ported. Not ported in this task.\n- *file-types-seed: keep, after ORE fixes its locale-dependent digest and\n  curates a name its walk order breaks a tie on.* Not ported: its table is\n  built by code.\n- *ore-parameters-seed: stays in Python* until its texts are data files.\n\nThe ORE Studio guide now lists these fixes for the environment to make.\n\nDecisions to revisit:\n\n- =ore_value_sets= writes nothing when any set rule fails, stricter than the\n  Python.\n- Curation findings are anchored at line 1 of =generate_value_sets.py=.\n- A codec's results are keyed by its hand-set version, so a development build\n  that changes a codec without bumping it replays stale stored results. With\n  one shared store across ORE Studio's environments, that becomes a real\n  hazard and needs a structural fix.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

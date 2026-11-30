@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "907FB3C2-06EC-4013-84AE-453D7E1F25BC",
+  "title": "Task: Let ORE Studio state the identity table's columns",
+  "type": "task",
+  "description": "marketdata_identity_columns reads the identity table's context columns and the views' shared columns from options, so ORE Studio declares a new column in its own configuration.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_let_ore_studio_state_the_identity_tables_columns.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-20"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 907FB3C2-06EC-4013-84AE-453D7E1F25BC\n:END:\n#+title: Task: Let ORE Studio state the identity table's columns\n#+description: marketdata_identity_columns reads the identity table's context columns and the views' shared columns from options, so ORE Studio declares a new column in its own configuration.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/identity-columns-as-options\n#+pr: https://github.com/MASD-Project/compass/pull/115\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-20\n#+updated: 2026-11-20\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nORE Studio adds a context column to its market series identity table\n(=provider_code=, on its branch\n=feature/two-providers-of-one-fixing-collide-in-the-identity-table=) and\ndeclares it in its own =.compass.org=, with no new compass build.\n=marketdata_identity_columns= hard-coded the table's seven context columns\nand the seven columns every asset class view exposes, so the change failed\nthe check with no way to state it.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                   |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | The two column lists are options; ORE Studio's branch passes with provider_code declared. |\n| Waiting on   | Nothing.                               |\n| Next         | ORE Studio pins the build and declares provider_code; the other hard-coded ORE facts follow the same route. |\n| Last touched | 2026-11-20                               |\n\n* Acceptance\n\n- =context_columns= and =view_columns= are options of the codec,\n  comma-separated, defaulting to the lists it hard-coded, so a project\n  with no setting sees no change.\n- A table column the options do not name is still reported, and its fix\n  says to add it to =context_columns=.\n- On ORE Studio's branch, the check reports =provider_code= with no setting\n  and passes with it in =context_columns=.\n\n* Plan\n\n- Turn the two =constexpr= arrays into options, the route the analysis\n  recommends for a schema fact (=could be data=): the project's codec table\n  holds =key=value= options, so ORE Studio edits its own file.\n- Bump the codec's version: the result depends on the options now.\n- Leave the paths and the table name for the sweep that follows: they are\n  the same kind of fact, and the analysis lists 382 such items over the\n  ported codecs.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Findings on ORE Studio's branch with no setting | 1 (=provider_code=) | =compass check -C <snapshot> --codec marketdata_identity_columns= | ORE =b5ca5f122b=, compass =feature/identity-columns-as-options= |\n| Findings with =provider_code= added to =context_columns= | 0 | the same, with the option in =.compass.org= | the same |\n\n* Notes\n\n- ORE Studio's =build/scripts/check_marketdata_identity_columns.py= keeps\n  its own =CONTEXT_COLUMNS=. compass cannot make the script read the option;\n  ORE Studio can have it read the =.compass.org= row, or retire it now that\n  compass runs the same check.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/115][#115]] | Let a project state the identity table's context and view columns |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n=marketdata_identity_columns= takes =context_columns= and =view_columns=\nas options, defaulting to the lists it hard-coded. On ORE Studio's branch it\nreports =provider_code= without the setting and is quiet with it; ORE\nStudio's Python gate reads the same codec row, so the two lists cannot\ndrift. The other hard-coded ORE Studio facts are left for their own work.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

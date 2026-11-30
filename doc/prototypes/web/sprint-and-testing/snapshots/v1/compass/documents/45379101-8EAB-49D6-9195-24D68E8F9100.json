@@ -1,0 +1,79 @@
+{
+ "document": {
+  "org_id": "45379101-8EAB-49D6-9195-24D68E8F9100",
+  "title": "Story: Keep MSVC within its template limits",
+  "type": "story",
+  "description": "Report, before CI, the structs too large to reflect and the translation units whose template instantiation exceeds what MSVC allows, from a model of the limit measured on MSVC itself.",
+  "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/story.org",
+  "tags": [
+   "cpp",
+   "msvc",
+   "reflection",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 45379101-8EAB-49D6-9195-24D68E8F9100\n:END:\n#+title: Story: Keep MSVC within its template limits\n#+description: Report, before CI, the structs too large to reflect and the translation units whose template instantiation exceeds what MSVC allows, from a model of the limit measured on MSVC itself.\n#+type: story\n#+level: s2\n#+filetags: :cpp:msvc:reflection:sprint_01:v0:\n#+created: 2026-11-19\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nORE Studio's MSVC build fails with =C1202: recursive type or function\ndependency context too complex=, after the push and only on Windows. In\nthe failed-build investigation it is the pattern \"MSVC reflection depth\nlimit\": 50 runs and 6,076 CI minutes, classified from the error alone. A\ndeveloper on Linux or macOS cannot see it coming. compass should report\nit before the push, from the source.\n\nTwo limits meet in that one error, and this story treats them apart:\n\n- *A struct too large to reflect.* One type whose reflection alone\n  passes the limit. The bond export carrier of 2026-10-03 is one:\n  reflect-cpp writing a tagged variant builds one literal over every\n  field name reachable from the alternative, and the bond carrier's was\n  too long. What counts is what one instantiation reaches, not a\n  struct's member count: ORE Studio abandoned a nine-member ceiling\n  because 220 of its 287 generated reflected structs pass it and\n  compile.\n- *Reflection depth.* The instantiation context a translation unit\n  builds up, which MSVC appears to bound per unit. The trade entity\n  failure of 2026-11-19 is one: =trade_entity.hpp:95= stops on the\n  =performed_by= binding of a 19-binding column list, on a context two\n  notes deep, late in a unity unit of 57 entity headers. A unity build\n  puts 16 sources in one unit (=ORES_UNITY_BUILD_BATCH_SIZE=), so the\n  entity that fails is whichever comes late in a heavy unit, not the\n  largest. The check\n  must compute the depth a unit accumulates, which needs a model of how\n  MSVC counts.\n\nNeither limit is documented by Microsoft as a number, so the model is\nmeasured: probes compiled with MSVC on compass's own Windows CI, sized\nuntil C1202 fires, give each mechanism's ceiling and say whether a\nunit's instantiations add up.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED                                |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Both checks are built as =msvc_template_limits= (#214): it names the unit and line MSVC stopped on in the nightly of 2026-11-19 (in-sample: the rule was fitted on it), nothing MSVC built, and 23 units of ORE Studio main, two of which MSVC fails where it says; the other 21 are predicted. |\n| Waiting on    | #214's review.                         |\n| Next          | Close the story once #214 merges; ORE Studio enables the codec after a compass release carries it. |\n| Last touched  | 2026-11-29                             |\n\n* Acceptance\n\n- Every C1202 failure of the investigation is explained by a mechanism,\n  with its unit and the type it stopped on.\n- MSVC's ceiling for each mechanism, and whether a unit's instantiations\n  accumulate, are measured on MSVC, with the probes in the repository.\n- A check reports a struct too large to reflect, and fires on a past\n  failure of that kind and is quiet on its fix. Amended by the decision\n  /Amend the acceptance to the column list ORE Studio has/: it fires on\n  a column list MSVC was measured to fail alone and is quiet on one it\n  compiled.\n- A check computes each translation unit's and unity batch's reflection\n  depth and reports one over the limit; it fires on the trade entity\n  failure and is quiet on its fix.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:7E35D1B6-C09F-4452-A8EC-015E4D71553C][Investigate the C1202 failures]] | DONE | 2026-11-19 | 2026-11-19 | For each ORE Studio CI run that failed with C1202, find the translation unit, the instantiation chain, the type it stopped on and what else the unit compiled, and class the failure by mechanism. |\n| [[id:EE318663-3EED-4A93-9B15-C8C8C523608E][Measure MSVC's limit]] | DONE | 2026-11-19 | 2026-11-19 | Compile generated probes with MSVC on CI to find, for each mechanism, the size at which C1202 fires, and whether sizes within one unit add up. |\n| [[id:6032264B-E214-4CF8-B915-129E2610647F][Report structs too large to reflect]] | DONE | 2026-11-29 | 2026-11-29 | A check that reports each reflected struct or variant whose own size, its members or the field names reachable from it, passes the measured ceiling. |\n| [[id:3F167298-EBEF-4F7C-8E4E-3D7AC4A95C16][Compute reflection depth per translation unit]] | DONE | 2026-11-29 | 2026-11-29 | A check that computes, for each translation unit and each unity batch, the instantiation context its reflected types and column lists accumulate, by the measured model, and reports a unit over the limit. |\n\n* Decisions\n\n- *Measure the limit on MSVC, once, and compute it from source after.*\n  MSVC's C1202 limit is not documented. Probes on compass's Windows CI\n  (=.github/workflows/msvc-probes.yml=, run by hand) measured it; the\n  checks compute the measured rule from source and need no MSVC.\n- *The rule is per unit and counts chains.* A unit fails at the first\n  =operator|= of a column-list chain that is the 1,026th of the unit or\n  later and holds 18 bindings or more. It predicts all 337 chain probes,\n  ORE Studio's own entity headers among them\n  (=build/probes/msvc_c1202/model.py=).\n- *No single struct fails alone in today's ORE Studio.* reflect-cpp, the\n  cause of the 81 errors of one type too large, left ORE Studio on\n  2026-11-09. A column list alone compiles at every width probed, up to\n  600, and a field list at any width or count.\n- *The cure is a flat column list.* Built in one call, as field lists\n  are, column lists never failed; it is ORE Studio's generator to\n  change. The check stays, for chains a project keeps.\n\n- *One codec, two rules.* =msvc_template_limits= computes each unit\n  of each =component_files.cmake= target and reports\n  =unit_over_budget=, or =struct_over_budget= when the chain it stops in\n  is longer than 600, the widest MSVC compiled alone; MSVC runs out of\n  heap on one of 1,000. A struct's failure is not reported again as its\n  unit's.\n- *Report the line MSVC names.* In every probe and in the nightly, MSVC\n  names the binding two before the one the rule counts.\n- *Amend the acceptance to the column list ORE Studio has.* Two\n  acceptance clauses are not met as written: the per-unit check does not\n  fire on the five C1202 of the older =std::tuple= column list, which\n  failed after under a hundred bindings, and the struct check fires on no\n  past failure, since all 81 were reflect-cpp's. ORE Studio removed the\n  =std::tuple= list before =e866b76f3e= and reflect-cpp on 2026-11-09, so\n  neither failure can recur, and neither limit was measured. The clauses\n  are amended: the per-unit check fires on the trade entity failure and\n  is quiet on its fix; the struct check fires on a column list MSVC was\n  measured to fail alone and is quiet on one it compiled. Both tasks\n  close on that. Decided by the orchestrator on 2026-11-29; the product\n  owner may override it and reopen either task. No probe will be run for\n  either mechanism unless one returns.\n- *A finding names its target, not its unit.* The message of\n  =unit_over_budget= names the target and the rule's constants only; the\n  unit's position, its first and last sources and the binding counts go\n  in the fix. A source added to a list moves every later unit, and the\n  ratchet compares path, rule and message, so the message must not move\n  with it. The finding stays on the header line MSVC names, since that\n  is what a developer reads beside the CI log.\n- *A target's units follow its CMake filters.* ORE Studio's services\n  keep =main.cpp= out of their library with =list(FILTER lib_files\n  EXCLUDE REGEX \"main.cpp\")=, which moves every later unit boundary of\n  the library by one. The codec reads each =add_library= and\n  =add_executable= of the list and that variable's filters from the\n  =CMakeLists.txt= beside it rather than assuming one target per list.\n\n* Out of scope\n\n- Fixing ORE Studio's failing types. The checks say which; ORE Studio\n  splits them.\n- Clang's and GCC's limits. They have not failed ORE Studio's build.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:7E35D1B6-C09F-4452-A8EC-015E4D71553C",
+   "target": {
+    "org_id": "7E35D1B6-C09F-4452-A8EC-015E4D71553C",
+    "anchor": "",
+    "title": "Task: Investigate the C1202 failures"
+   }
+  },
+  {
+   "written": "id:EE318663-3EED-4A93-9B15-C8C8C523608E",
+   "target": {
+    "org_id": "EE318663-3EED-4A93-9B15-C8C8C523608E",
+    "anchor": "",
+    "title": "Task: Measure MSVC's limit"
+   }
+  },
+  {
+   "written": "id:6032264B-E214-4CF8-B915-129E2610647F",
+   "target": {
+    "org_id": "6032264B-E214-4CF8-B915-129E2610647F",
+    "anchor": "",
+    "title": "Task: Report structs too large to reflect"
+   }
+  },
+  {
+   "written": "id:3F167298-EBEF-4F7C-8E4E-3D7AC4A95C16",
+   "target": {
+    "org_id": "3F167298-EBEF-4F7C-8E4E-3D7AC4A95C16",
+    "anchor": "",
+    "title": "Task: Compute reflection depth per translation unit"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

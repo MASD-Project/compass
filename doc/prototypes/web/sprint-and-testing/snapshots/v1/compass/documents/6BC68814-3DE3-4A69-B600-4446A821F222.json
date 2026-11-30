@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "6BC68814-3DE3-4A69-B600-4446A821F222",
+  "title": "Task: Move the value sets data into a check document",
+  "type": "task",
+  "description": "Move the curated tables ore_value_sets and parameter_value_sets read from five ORE Studio Python modules, and the projection columns of generate_convention_kind_terms.py, into check documents.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_value_sets_data_into_a_check_document.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 6BC68814-3DE3-4A69-B600-4446A821F222\n:END:\n#+title: Task: Move the value sets data into a check document\n#+description: Move the curated tables ore_value_sets and parameter_value_sets read from five ORE Studio Python modules, and the projection columns of generate_convention_kind_terms.py, into check documents.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/codec-data-in-check-documents\n#+pr: 133\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-21\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n=ore_value_sets= and =parameter_value_sets= read the curation they used to\nparse out of six ORE Studio Python modules under =projects/ores.sql/utility/=\n(=convention_value_sets.py=, =curve_value_sets.py=, =ore_aliases.py=,\n=ore_schema_types.py=, =generate_ore_element_map.py= and\n=generate_convention_kind_terms.py=) from one check document instead, so ORE\nStudio can retire those modules and a refactor of them cannot break or\nmislead the codecs. The generated files do not change.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Merged in #133 and released in v0.0.5; #183 later took the value set names from the entity models. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- Neither codec reads any of the six modules; every name they parsed is a\n  table of one check document, or stays compass code where it is machinery.\n- One document gives both codecs their data: its =:CODEC:= names both, so\n  the generator and the gate resolve one copy.\n- A missing document, table or column, or a cell that does not read, is an\n  =unreadable= finding of =parameter_value_sets= and a refusal of\n  =ore_value_sets=, naming the document and line.\n- On ORE Studio's main, compass-ng v0.0.4 reading the Python and this build\n  reading the document report the same findings and the same =diff=, also\n  with the same data damaged on both sides.\n\n* Plan\n\n- *One document for two codecs.* Both codecs run =ops::value_sets::evaluate=\n  over the same curation, so two documents would be two copies that could\n  drift. The compiler is extended instead: =:CODEC:= takes several codec\n  names, separated by spaces, and compass sets the same =data= option on\n  each. An exception of such a document names =<codec>/<rule>=; with one\n  codec it names the rule alone, as before. A codec still has at most one\n  document.\n- *Tables at the boundary.* =ops::value_sets::read_tables= checks every\n  table and column (27 tables, 8 of them for the convention kind terms,\n  which =ops::convention_terms_tables= names) and the cells that must read\n  (=is_ordered= yes or no, the count a whole number, one row in the three\n  one-value tables, a family convention or curve, a term in each override).\n  The resolution then builds the values it used to parse from the tables,\n  so the code behind it is unchanged.\n- *Shared names.* =CATALOGUES= and =SCHEMA_TYPE_SETS= were stated alike in\n  two modules, so each is one table; both =TYPE_SETS= are one table with a\n  family column; =SCHEMA_WORDS= and =SCHEMA_NAMES= share keys, so one table.\n  =TYPE_OVERRIDE='s mixed key becomes =element= and =term= columns, an empty\n  element meaning every convention. =None= in =ITEM_WORDS= and in a\n  =LIST_ITEM= kind is an empty cell.\n- *Code that stays code.* The mapper regular expressions of\n  =generate_convention_kind_terms.py= (=FUNCTION=, =DECLARED=, =ALIAS=,\n  =CHILD=, =READ=, =PACK=), the curve module's =OWN_SETS=, whose date\n  pattern calls the schema reader, and the schema walk of\n  =ore_schema_types.py= were already compass code and stay so.\n- *Deleted.* =ops::module_table= and =ops::json_of=, whose only caller was\n  this codec.\n- *ORE Studio's document* is generated from the Python with =ast= by\n  =value_sets_doc.py=, which refuses to write when the shared tables\n  disagree, so no value is retyped.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Findings on ORE Studio's main | 0 and 0 with v0.0.4 reading the Python; 0 and 0 with this build reading the check document | =compass check --codec parameter_value_sets=, then =--codec ore_value_sets=, on an export of main with =external/ore/xsd= added from an ORE Studio checkout | ORE =732fc2ee34= |\n| The six files =ore_value_sets= writes, emptied first | the same =compass diff= from both, 3586 lines, SHA-256 =868553a6...eb82= | =compass diff= after truncating the six outputs, with the unrelated =conventions_renderings.hpp= banner change of later compass left out | the same |\n| Findings and =diff= after damage A: the words for a schema integer, the currency catalogue's relation, the kind of =Strikes= | identical: 0 findings of =parameter_value_sets=, 2 =drift= findings of =ore_value_sets=, the same 131-line =diff= | the same, after =damage_value_sets.py <tree> python A= on v0.0.4's tree and =org A= on this build's | the same |\n| Findings and =diff= after damage B: frequency loses its parser, IborIndex's DayCounter its override | identical: 1 =unresolved= finding, 1 =refused= finding, an empty =diff= | the same, with set B | the same |\n| A missing table on ORE Studio's main | 1 =unreadable= finding and 2 =refused= findings naming =* Item words=; with no document, 1 =unreadable= finding naming the document to write | this build's =compass check=, with the heading renamed, then the document deleted | the same |\n| =compass check= on this repository | no new finding: 70 against 72 at HEAD, the two fewer being the drift of =rule_table.org= and the index =generate= wrote | =compass check= and =compass check --commit HEAD= of this build, findings compared | this branch |\n| Tests | 125 cases in =compass.crosscheck.tests=, 132 in =compass.cli.tests=; all pass | the two test binaries | this branch |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/133][#133]] | [cli] Read codecs' data from check documents, not ORE Studio's Python |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #133 on 2026-11-21. ORE Studio commits its check document.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

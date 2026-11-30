@@ -1,0 +1,94 @@
+{
+ "proposed": "GET /v1/{environment}/backlog",
+ "buckets": [
+  {
+   "name": "inbox",
+   "items": [
+    {
+     "org_id": "58F5233A-54CB-489D-A22F-68B36E821DDE",
+     "title": "Codegen's first run cannot read the licence file on a fresh copy",
+     "type": "capture",
+     "description": "On a fresh git-archive copy of ORE Studio, the first compass-ng run with the codegen codec failed with 'cannot read licence-GPL-v3.txt' though the file existed; unreproduced.",
+     "path": "doc/agile/product_backlog/inbox/codegen_first_run_cannot_read_licence_file.org",
+     "tags": [
+      "compass",
+      "codegen"
+     ],
+     "updated": "2026-11-22"
+    },
+    {
+     "org_id": "9BEDE316-4EFF-4EEE-B0E6-8D58765E3ACA",
+     "title": "The edit hook reports dangling links after a branch switch",
+     "type": "capture",
+     "description": "After git switch, the PostToolUse hook of compass-ng 79af4ff reported six lint/dangling_link findings on one edit, one to an :ID: in a file just created with Write; a full check straight after reported none. The hook's listing of the checkout is likely stale after the switch or does not see new files.",
+     "path": "doc/agile/product_backlog/inbox/hook_reports_dangling_links_after_a_branch_switch.org",
+     "tags": [
+      "hook",
+      "lint"
+     ],
+     "updated": "2026-11-19"
+    },
+    {
+     "org_id": "A44C3E33-9DFB-4944-B11E-0D68857660F6",
+     "title": "Sprint charts crash when the sprint window has no merged PRs",
+     "type": "capture",
+     "description": "compass sprint charts, and so compass release-notes charts, stops with a Python traceback when no PR merged in the sprint window, because gnuplot refuses to plot the empty PR cycle file.",
+     "path": "doc/agile/product_backlog/inbox/sprint_charts_crash_with_no_merged_prs.org",
+     "tags": [
+      "capture",
+      "agile",
+      "charts",
+      "bug"
+     ],
+     "updated": "2026-11-19"
+    },
+    {
+     "org_id": "5F0125F2-4B29-4598-827D-414F237D4920",
+     "title": "The capture scaffold fails required_sections",
+     "type": "capture",
+     "description": "compass add capture writes What and Why sections, which the capture contract accepts as synonyms for Note, but required_sections demands a Note section, so every new capture is a diagnostic.",
+     "path": "doc/agile/product_backlog/inbox/capture_scaffold_fails_required_sections.org",
+     "tags": [
+      "compass"
+     ],
+     "updated": "2026-11-18"
+    },
+    {
+     "org_id": "B49E3F88-4EE3-42C3-ACDC-2A28FF42E9E5",
+     "title": "Store reference delta test fails under parallel ctest",
+     "type": "capture",
+     "description": "compass.store.tests' 'objects stored as reference deltas read as git prints them' failed once in a ctest dashboard run (kinds[1] == 0 failed, 55 == 0) and passed six runs alone; its synthetic repository sometimes packs offset deltas.",
+     "path": "doc/agile/product_backlog/inbox/flaky_store_reference_delta_test.org",
+     "tags": [
+      "compass"
+     ],
+     "updated": "2026-11-18"
+    },
+    {
+     "org_id": "FEC5E7F2-C265-4929-A0E1-8B2A1FBCC3A1",
+     "title": "Refuse a model that does not load instead of failing the run",
+     "type": "capture",
+     "description": "A codegen model that does not load under today's rules should be a refusal finding on that model, so the other codecs still run, not an exception that makes check exit 2.",
+     "path": "doc/agile/product_backlog/inbox/refuse_a_model_that_does_not_load.org",
+     "tags": [
+      "codegen",
+      "check"
+     ],
+     "updated": "2026-11-18"
+    }
+   ]
+  },
+  {
+   "name": "next",
+   "items": []
+  },
+  {
+   "name": "deferred",
+   "items": []
+  },
+  {
+   "name": "discarded",
+   "items": []
+  }
+ ]
+}

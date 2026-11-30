@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "9CBCFC60-6AA4-40A7-A6B3-7DB43ED18A42",
+  "title": "Task: Classify the gates",
+  "type": "task",
+  "description": "Classify each ORE Studio gate as port, replace by diff mode, or keep as a build gate, with its measured cost.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_classify_the_gates.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 9CBCFC60-6AA4-40A7-A6B3-7DB43ED18A42\n:END:\n#+title: Task: Classify the gates\n#+description: Classify each ORE Studio gate as port, replace by diff mode, or keep as a build gate, with its measured cost.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/classify-the-gates\n#+pr: https://github.com/MASD-Project/compass/pull/36\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nClassify each ORE Studio gate as port, replace by diff mode, or keep as a build gate, with its measured cost.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Every gate in local_checks.py and the CI workflows has a row with its class and baseline time.\n\n* Plan\n\n- Enumerate every gate from ORE Studio's =local_checks.py= and its CI\n  workflows at one recorded commit, read from a =git archive= copy.\n- For each, record what it reads, what it checks, and its class: port as a\n  compass check, replace by diff mode (it regenerates and compares, which\n  compass's codegen codec now does), or keep as a build gate.\n- Time each cheap gate in the archive copy, with the machine load beside each\n  number. Take build, database and test gate times from CI run logs.\n- Keep the table in an evidence file beside this task, so later tasks can\n  pick their ports from it in order of cost.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Gates classified | 121: 96 local_checks.py, 25 CI only | [[id:AFF665C4-739C-4BDB-93BD-9D547351AE4F][gate classification]] | ORE 545cafca45 |\n| Port | 87, 379 s wall run one after another (about 329 s without sql-hygiene's repeat), load 2.4-12 | [[id:AFF665C4-739C-4BDB-93BD-9D547351AE4F][gate classification]] | ORE 545cafca45 |\n| Replace by diff mode | 3: component-drift 539 s, component-drift --all 423 s, drift-sweep 350 s | [[id:AFF665C4-739C-4BDB-93BD-9D547351AE4F][gate classification]] | ORE 545cafca45 |\n| Keep as build gate | 31 | [[id:AFF665C4-739C-4BDB-93BD-9D547351AE4F][gate classification]] | ORE 545cafca45 |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/36][#36]] | [agile] Classify ORE Studio's gates |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nEvery gate in ORE Studio's =local_checks.py= and CI workflows is classified,\nwith its baseline time, in the [[id:AFF665C4-739C-4BDB-93BD-9D547351AE4F][gate classification]].\n\nThe slowest ports are exported-types (62 s), sql-hygiene (50 s, run twice in\nCI through validate-sql-schema), tangle-shell (41 s), paste-blocks (29 s),\nenum-attributes (20 s), reachability (13 s), unity-collisions (12 s),\ntangle-templates (11 s) and portable-stop (11 s). The three diff-mode gates\nalone take about 22 minutes, and compass's codegen codec already replaces\ntheir work.\n\nOpen questions, recorded in the evidence:\n\n- The tangle gates are ports only if compass tangles as Emacs does. It does\n  for templates (171 of 171), but tangle-shell was not checked.\n- 28 ports regenerate artefacts that are not codegen output. Each becomes diff\n  mode once compass has a codec for it.\n- site-page becomes diff mode if compass's HTML export replaces Emacs.\n- At this ORE commit 11 gates fail on real problems, including the 24 drift\n  files, a stale PlantUML schema, a stale backlog index and three failing\n  codegen tests.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  },
+  {
+   "written": "id:AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+   "target": {
+    "org_id": "AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+    "anchor": "",
+    "title": "Investigation: ORE Studio gate classification"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

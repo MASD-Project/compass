@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "4D217E91-CB98-416D-9129-9AB01D9B62A4",
+  "title": "Task: Check a past commit",
+  "type": "task",
+  "description": "Run checks against any commit by reading blobs from git's object store.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_check_a_past_commit.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 4D217E91-CB98-416D-9129-9AB01D9B62A4\n:END:\n#+title: Task: Check a past commit\n#+description: Run checks against any commit by reading blobs from git's object store.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/check-a-past-commit\n#+pr: https://github.com/MASD-Project/compass/pull/38\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nRun checks against any commit by reading blobs from git's object store.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- A check runs against a past commit without a checkout, using cached parses where blobs are known.\n\n* Plan\n\n- Read a commit's tree and blobs from git's object store: loose objects and\n  pack files, with their index, delta chains and zlib. A blob's ID is its git\n  object ID, which is already the store's key, so a blob the store has parsed\n  is never read again.\n- Give the codec runtime a checkout source backed by a commit instead of the\n  working tree, and add =compass check --commit <rev>=.\n- Check that =compass check --commit= on a past ORE Studio commit gives the\n  same diagnostics as a check of a checkout of that commit, and measure it\n  cold and warm. Ratchet mode builds on this.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| =check --commit= vs a worktree check, this repository | same findings and exit status at 6 past main commits | =compare_commits.sh= | 66c19f1 |\n| =check --commit= vs a worktree check, ORE copy | byte-identical output at HEAD and HEAD~1; 24 =codegen/drift= findings | =ores_check.sh= | 66c19f1 |\n| =check --commit HEAD= and =HEAD~1= on ORE, warm | 2.17 s and 2.11 s | =compass check --commit= | 66c19f1 |\n| =check --commit HEAD= on ORE, cold (agent run) | 23.3 s, 17.5 s of it formatting | =compass check --commit= with the store moved aside | 66c19f1 |\n| Read every blob of an ORE commit from one 613 MB pack | 60,552 paths, 1,619 MB: 3.7 s on 1 thread, 0.83 s on 8; =git cat-file --batch= 4.0 s | =packread/run.sh= | 66c19f1 |\n| Read the org blobs only | 10,928 blobs, 70 MB: 250 ms on 1 thread, 34 ms on 8 | =packread/run.sh= | 66c19f1 |\n| ctest | 12 of 12 suites pass | =ctest --preset linux-clang-release= | 66c19f1 |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/38][#38]] | [store] Check a past commit without a checkout |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n=compass check --commit <rev>= runs the configured checks against any commit\nwithout a checkout, and gives the same diagnostics as a check of a worktree of\nthat commit. On ORE Studio a warm run takes about 2.1 s.\n\n- =compass.store= reads git's object database itself: loose objects, version 2\n  pack indexes, offset and reference delta chains and alternates, with zlib\n  (a new vcpkg dependency). Only resolving =<rev>= starts git\n  (=git rev-parse=).\n- =.compass.org= and the contract pages come from the commit. A document whose\n  ID the store knows is never parsed again; other files are read only when a\n  codec asks for them.\n- Ratchet mode gets the diagnostics of any commit by setting =options::commit=\n  and calling =app::check=.\n\nDecisions to revisit:\n\n- Org blobs are always read, even when their parse is cached, because parsed\n  objects hold byte ranges into the source. That costs 34 ms on ORE.\n- Formatter programs and style files come from the checkout, not the commit,\n  so ratchet against an old merge base could format with a newer style.\n- Objects parsed for a past commit are named by no worktree index, so gc keeps\n  them only for its grace period.\n- Version 1 pack indexes and SHA-256 repositories are not supported.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

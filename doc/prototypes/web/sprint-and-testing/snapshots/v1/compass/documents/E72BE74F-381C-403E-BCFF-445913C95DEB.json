@@ -1,0 +1,54 @@
+{
+ "document": {
+  "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+  "title": "Story: Serve search with Typesense",
+  "type": "story",
+  "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+  "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+  "tags": [
+   "docs",
+   "search",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-22"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: E72BE74F-381C-403E-BCFF-445913C95DEB\n:END:\n#+title: Story: Serve search with Typesense\n#+description: Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.\n#+type: story\n#+level: s2\n#+filetags: :docs:search:sprint_01:v0:\n#+created: 2026-11-18\n#+updated: 2026-11-22\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nThe exported HTML site, and any other client, searches the documents through a\nTypesense server with typo tolerance, facets and optionally semantic search,\nfed from the same index compass search uses.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | ABANDONED |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Abandoned: PostgreSQL's text search serves every client. |\n| Waiting on    | Nothing.                               |\n| Next          | Nothing. |\n| Last touched  | 2026-11-22 |\n\n* Acceptance\n\n- compass exports its search index as Typesense documents with a schema for\n  title, heading path, type, tags, state, sprint, body and link, and pushes\n  only the documents that changed since the last push.\n- The exported HTML site has a search box that queries Typesense and facets\n  by type, tags and state.\n- A recorded evaluation compares Typesense's results with =compass search= on\n  the same queries, including misspelt ones.\n- Running Typesense locally and in CI is documented, and compass works\n  unchanged when no Typesense server is configured.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n|      |       |       |     |             |\n\n* Decisions\n\n- Abandoned on 2026-11-22: [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] serves search to\n  every client from compass's PostgreSQL database, so no Typesense server is\n  needed.\n\n* Out of scope\n\n- Replacing =compass search=; the CLI stays embedded and serverless, so agents\n  and CI need no running service.\n- Hosting a public Typesense instance.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+   "target": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "anchor": "",
+    "title": "Story: Serve the documents"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

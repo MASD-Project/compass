@@ -1,0 +1,34 @@
+{
+ "document": {
+  "org_id": "FEC5E7F2-C265-4929-A0E1-8B2A1FBCC3A1",
+  "title": "Refuse a model that does not load instead of failing the run",
+  "type": "capture",
+  "description": "A codegen model that does not load under today's rules should be a refusal finding on that model, so the other codecs still run, not an exception that makes check exit 2.",
+  "path": "doc/agile/product_backlog/inbox/refuse_a_model_that_does_not_load.org",
+  "tags": [
+   "codegen",
+   "check"
+  ],
+  "updated": "2026-11-18"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: FEC5E7F2-C265-4929-A0E1-8B2A1FBCC3A1\n:END:\n#+title: Refuse a model that does not load instead of failing the run\n#+description: A codegen model that does not load under today's rules should be a refusal finding on that model, so the other codecs still run, not an exception that makes check exit 2.\n#+type: capture\n#+level: cross\n#+filetags: :codegen:check:\n#+created: 2026-11-18\n#+updated: 2026-11-18\n\nThis page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.\n\n* What\n\nWhen a model does not load, codegen throws, and the whole command exits\n2. It should instead refuse that model's outputs with a finding of its\n=refused= rule on the model, the way a generator refuses an output whose\ninputs it cannot resolve, and every other codec should still run. The\nstaged codec interface (=part_sink=) has no channel for a refusal, so\nthat interface grows one.\n\n* Why\n\nOn 2026-11-18 ORE Studio proved the =portable_cpp= check on the old\ncommit =1961f78f1a=. =compass check --commit 1961f78f1a= exited 2 before\nthe check ran, with \"codegen: a model did not load:\nprojects/ores.compute/modeling/ores.compute.host.org: nullable bare column\nhas no :default_value:\". The commit's models break today's codegen rules,\nwhich is expected of an old commit, but it should cost codegen's findings\nonly, not the run. The workaround was =--set codegen.enabled=false=; the\nnew =check --codec= option avoids it as well.\n\n* References\n\n- =projects/compass.codegen/src/ops/generate.cpp=, the throw \"codegen: a\n  model did not load\".\n- =projects/compass.codec/include/compass.codec/types/descriptor.hpp=,\n  =part_sink= and =file_output=.\n\n* See also\n\n-\n",
+ "anchors": [
+  "what",
+  "why",
+  "references",
+  "see-also"
+ ],
+ "links": [
+  {
+   "written": "id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+    "title": "Glossary"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

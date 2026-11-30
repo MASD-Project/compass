@@ -1,0 +1,63 @@
+{
+ "document": {
+  "org_id": "10FBAF8A-D1B9-4800-A867-CF1BC77C95D3",
+  "title": "Task: Ship the MASD library with compass",
+  "type": "task",
+  "description": "Install the MASD library under share/compass/masd in every compass package, and let the codegen library option layer @compass under a project's own library, with the licence and product taken from the project.",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_ship_the_masd_library.org",
+  "tags": [
+   "own_the_masd_meta_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 10FBAF8A-D1B9-4800-A867-CF1BC77C95D3\n:END:\n#+title: Task: Ship the MASD library with compass\n#+description: Install the MASD library under share/compass/masd in every compass package, and let the codegen library option layer @compass under a project's own library, with the licence and product taken from the project.\n#+type: task\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch: feature/ship-the-masd-library\n#+pr: https://github.com/MASD-Project/compass/pull/189\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nORE Studio must read the MASD meta model from compass without a copy.\nThis task installs the library under =share/compass/masd= in every package,\nresolves =@compass= against the running executable, and lets =library= list\nseveral directories, compass's first and the project's on top, with the licence\nand product taken from the project. [[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]] compares it with a submodule and\na package of its own.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Merged in #189: the packages carry share/compass/masd, and =library= layers =@compass= under ORE Studio's library with its output unchanged. |\n| Waiting on   | Nothing. |\n| Next         | Move the MASD pages and templates to compass. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- The Linux tarball, the Windows zip and installer and the macOS image carry =share/compass/masd=.\n- =library=@compass,<project library>= renders ORE Studio's 26,212 outputs byte for byte.\n- A node two libraries both name is an error.\n\n* Plan\n\nThe library lives in compass once, in =share/masd/=, and travels with the\nbinary that builds its contexts.\n\n- *Where it is.* CMake installs =share/masd/= as =share/compass/masd/=\n  beside =bin/=, so CPack carries it in the Linux tarball, the Windows zip\n  and installer and the macOS image alike. Every build stages it at\n  =publish/share/compass/masd/= beside =publish/bin/=.\n  =build/scripts/install_compass.sh= lays the shared install out the same\n  way, =~/.local/opt/compass/bin/= and =~/.local/opt/compass/share/compass/masd/=,\n  and removes the binary and manifest of the older flat layout.\n- *How it is found.* =@compass= in the codec's =library= option is\n  =../share/compass/masd= from the directory of the running binary, which\n  =platform::process::executable_path= resolves through links on Linux,\n  macOS and Windows; the same rule serves the package, the build tree and\n  the shared install.\n- *How it layers.* =library= is a comma-separated list, searched in\n  order. A template of a later directory replaces the one of the same name\n  in an earlier one, so a project can override a MASD template. A data\n  file and the catalogue come from the last directory that has them, so the\n  licence is the project's. A node of the physical-space graph in two\n  directories is an error, as the investigation recommends: a moved page\n  cannot be left in both. ORE Studio writes\n  =library=@compass,projects/ores.codegen/library=.\n- *How a change is seen.* compass records no read outside the checkout,\n  so a codec may now name an =environment= function whose bytes\n  =configuration_hash= hashes with its code and options. codegen's is the\n  path and content ID of every file of its libraries outside the checkout:\n  an upgrade that changes a template, or an edit to a checkout's\n  =share/masd= named by its absolute path, runs codegen again.\n- *What it holds now.* One template, =cmake_component_root.mustache=, the\n  root =CMakeLists.txt= of a component, which names nothing of ORE Studio.\n  ORE Studio's copy of it still wins until task 3 deletes it, and renders\n  the same bytes.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Files of the Linux tarball | =bin/compass=, =bin/compass.manifest=, =share/compass/masd/templates/cmake_component_root.mustache= | =cpack -G TGZ=, then =tar -tzf= | =53fb9a1= |\n| Files =compass diff= reports on ORE Studio, old binary | 25, all stale at HEAD | [[file:evidence/masd_library_diff.sh][masd_library_diff.sh]] | ORE Studio =9ed8b54cd2=, compass =074d0be= |\n| The same, the packaged binary unpacked from that tarball, =library=@compass,projects/ores.codegen/library= | 25; diffs and file list byte for byte those of the old binary; codegen ran all 2,580 units | [[file:evidence/masd_library_diff.sh][masd_library_diff.sh]] | ORE Studio =9ed8b54cd2=, compass =53fb9a1= |\n| The same, ORE Studio's =cmake_component_root.mustache= deleted and tangle off, so compass's copy renders | 25, byte for byte alike | [[file:evidence/masd_library_diff.sh][masd_library_diff.sh]] | ORE Studio =9ed8b54cd2=, compass =53fb9a1= |\n| Full test suite, with =compass.cli.install= over the new layout | 1,642 of 1,642 pass | =ctest -j2= | =53fb9a1= |\n\n* Notes\n\n** The layering rule\n\nThe brief asked that a template of a later directory override an earlier\none; the investigation and this page's acceptance ask that a node named\ntwice be an error. Both hold, for different files. A template is text a\nproject may want to restyle, and an override changes no output path. A node\ndecides which outputs exist; one left in two libraries after a move would\nsilently win or lose, so it stops the run instead. Data files and the\ncatalogue follow the templates: the last directory that has one wins, which\nmakes the licence the project's.\n\n** Limits\n\n- =component_files= still reads one =library= directory. Its two templates\n  are ORE Studio's until task 3 moves them; it takes the list then.\n- =origin=, which names the template behind a file for =diff= and\n  =--scope=, cannot look into the checkout. With a checkout library listed\n  after =@compass=, it names the checkout library's template even when only\n  =@compass= holds it. ORE Studio's labels are unchanged; task 3, which\n  makes templates live in =@compass= alone, is when it matters.\n- The Windows zip and installer and the macOS image are built by the\n  nightly workflows through CPack; the =install(DIRECTORY)= rule is the same\n  for every generator, but only the Linux tarball was built and opened\n  here.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/189][#189]] | [codegen] Ship the MASD library with compass |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "notes-the-layering-rule",
+  "notes-limits",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  },
+  {
+   "written": "id:7FD52505-1436-4925-A1DE-4A3EC88F0133",
+   "target": {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "anchor": "",
+    "title": "Investigation: How compass generates itself"
+   }
+  },
+  {
+   "written": "file:evidence/masd_library_diff.sh",
+   "target": null
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

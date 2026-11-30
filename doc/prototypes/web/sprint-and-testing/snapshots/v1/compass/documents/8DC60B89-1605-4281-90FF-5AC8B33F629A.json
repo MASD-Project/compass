@@ -1,0 +1,97 @@
+{
+ "document": {
+  "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+  "title": "Story: Run codecs and write only changes",
+  "type": "story",
+  "description": "A pipeline of codecs that read the in-memory tables and produce output files or diagnostics, writing only outputs whose content changed and offering a diff mode that writes nothing.",
+  "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/story.org",
+  "tags": [
+   "codecs",
+   "pipeline",
+   "diff",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 8DC60B89-1605-4281-90FF-5AC8B33F629A\n:END:\n#+title: Story: Run codecs and write only changes\n#+description: A pipeline of codecs that read the in-memory tables and produce output files or diagnostics, writing only outputs whose content changed and offering a diff mode that writes nothing.\n#+type: story\n#+level: s2\n#+filetags: :codecs:pipeline:diff:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nAny output or check is a codec over the in-memory tables; a run touches only outputs whose content changed, and a diff run shows the effect of a change without writing to disk.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | DONE                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Nothing. |\n| Waiting on    | Nothing.                               |\n| Next          | Nothing. |\n| Last touched  | 2026-11-16                               |\n\n* Acceptance\n\n- A codec declares the document types it reads, its version, its configuration, and either output files or diagnostics; diagnostics name the fix.\n- Codecs report the inputs they read while running, and the dependency record re-runs only the codecs whose inputs changed.\n- An output is written only when its hash differs from the recorded one; an unchanged output keeps its modification time.\n- Diff mode runs the same pipeline and prints a unified diff of every output that would change, writing nothing.\n- Codec results are cached by codec version, configuration and input hashes, and reused across worktrees.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:A8E6523A-6433-438B-92C8-BCC0645087EA][Define the codec interface]] | DONE | 2026-11-16 | 2026-11-16 | Name the codec data shape: input types, version, configuration, outputs or diagnostics, and fix text. |\n| [[id:E5E19782-2B3C-487C-88F7-2682151E4474][Record dependencies]] | DONE | 2026-11-16 | 2026-11-16 | Record the inputs each codec reads at run time, as compiler dependency files do, and use them to select codecs. |\n| [[id:2F227B43-C350-46EE-ADA8-FCDA80F4AC45][Write only changed outputs]] | DONE | 2026-11-16 | 2026-11-16 | Compare each output's hash with the recorded one and write only on a difference. |\n| [[id:99083079-E8FC-4126-8056-91B9C4853452][Add diff mode]] | DONE | 2026-11-16 | 2026-11-16 | Run the pipeline without writing and print a unified diff of each output that would change. |\n| [[id:479C0817-C14C-4D2C-876E-674D91A84E2C][Cache codec results]] | DONE | 2026-11-16 | 2026-11-16 | Key codec results by codec version, configuration and input hashes in the shared store. |\n\n* Documents\n\n| Document | Kind | Description |\n|----------+------+-------------|\n| [[id:48CE7287-45FE-4E96-8FA0-8D109C9411C8][Design: the codec interface]] | design | The codec interface and the alternatives rejected. |\n\n* Decisions\n\n* Out of scope\n\n-\n\n* Result\n\n- A codec is a descriptor and a function over a view of the corpus; the view\n  records what each unit reads, so only units whose inputs changed run again,\n  and results are shared by every worktree through a two-level cache.\n- Outputs are written only when their content changes; hand-edited or deleted\n  generated files are restored, and files a codec stops producing are\n  removed. Diff mode prints the same plan as unified diffs, writes nothing,\n  and exits 1 when anything would change.\n- For the two codecs so far, a document index and a required-sections check,\n  the bookkeeping costs more time than it saves: running both over ORE\n  Studio takes about 12 ms. It is built for expensive codecs. Two follow-ups\n  are recorded in the tasks: a cheaper integrity check than SHA-1 for the\n  dependency record, and packing the small action objects.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "documents",
+  "decisions",
+  "out-of-scope",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:A8E6523A-6433-438B-92C8-BCC0645087EA",
+   "target": {
+    "org_id": "A8E6523A-6433-438B-92C8-BCC0645087EA",
+    "anchor": "",
+    "title": "Task: Define the codec interface"
+   }
+  },
+  {
+   "written": "id:E5E19782-2B3C-487C-88F7-2682151E4474",
+   "target": {
+    "org_id": "E5E19782-2B3C-487C-88F7-2682151E4474",
+    "anchor": "",
+    "title": "Task: Record dependencies"
+   }
+  },
+  {
+   "written": "id:2F227B43-C350-46EE-ADA8-FCDA80F4AC45",
+   "target": {
+    "org_id": "2F227B43-C350-46EE-ADA8-FCDA80F4AC45",
+    "anchor": "",
+    "title": "Task: Write only changed outputs"
+   }
+  },
+  {
+   "written": "id:99083079-E8FC-4126-8056-91B9C4853452",
+   "target": {
+    "org_id": "99083079-E8FC-4126-8056-91B9C4853452",
+    "anchor": "",
+    "title": "Task: Add diff mode"
+   }
+  },
+  {
+   "written": "id:479C0817-C14C-4D2C-876E-674D91A84E2C",
+   "target": {
+    "org_id": "479C0817-C14C-4D2C-876E-674D91A84E2C",
+    "anchor": "",
+    "title": "Task: Cache codec results"
+   }
+  },
+  {
+   "written": "id:48CE7287-45FE-4E96-8FA0-8D109C9411C8",
+   "target": {
+    "org_id": "48CE7287-45FE-4E96-8FA0-8D109C9411C8",
+    "anchor": "",
+    "title": "Design: the codec interface"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

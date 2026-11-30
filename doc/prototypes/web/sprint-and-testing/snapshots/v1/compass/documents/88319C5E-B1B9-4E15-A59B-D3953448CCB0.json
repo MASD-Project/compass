@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "88319C5E-B1B9-4E15-A59B-D3953448CCB0",
+  "title": "Task: Port the slowest gates",
+  "type": "task",
+  "description": "Port the drift checks through diff mode and the slowest whole-tree scans: exported-types, sql-hygiene, enum-attributes, reachability.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_port_the_slowest_gates.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 88319C5E-B1B9-4E15-A59B-D3953448CCB0\n:END:\n#+title: Task: Port the slowest gates\n#+description: Port the drift checks through diff mode and the slowest whole-tree scans: exported-types, sql-hygiene, enum-attributes, reachability.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/port-the-slowest-gates\n#+pr: https://github.com/MASD-Project/compass/pull/37\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nPort the drift checks through diff mode and the slowest whole-tree scans: exported-types, sql-hygiene, enum-attributes, reachability.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Each ported gate matches its original's verdict on the same commit and runs in a fraction of its baseline time.\n\n* Plan\n\n- Replace the three drift gates (component-drift, component-drift --all and\n  drift-sweep, about 22 minutes together) with =compass diff= over the codegen\n  codec, and show it reports the same drift on the same commit.\n- Port the slowest whole-tree scans from the [[id:AFF665C4-739C-4BDB-93BD-9D547351AE4F][gate classification]] as compass\n  check codecs, in order of cost: exported-types, sql-hygiene, enum-attributes,\n  reachability. Each reads the store's parsed files, not the disk, and emits\n  diagnostics.\n- For each port, check its verdict against the original on the same ORE\n  commit, both on the commit as it is and on a copy with planted violations.\n  Measure each port cold and warm against its baseline.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Full =compass check=, codegen and the four ports | warm 2.82 s and 2.82 s, cold run 8.1 s; 24 diagnostics (the drift files), exit 1 | =compass check= on the archive copy, load 2.6 | 6efd1c2, ORE 545cafca45 |\n| Same, cold with an empty store (agent run) | 25.2 s, 17.5 s of it formatting | =compass check= | 6efd1c2, ORE 545cafca45 |\n| Drift gates replaced | same 24 files as component-drift (408 s), --all (410 s) and drift-sweep (338 s); planted model and template changes: same 602 files | =compass check= and =diff= against the originals | 6efd1c2, ORE 545cafca45 |\n| exported-types | same verdict; planted: same 103 and same 1 headers; 58 s original, 3.06 s cold, 0.38 s warm | =compass check= with one codec | 6efd1c2, ORE 545cafca45 |\n| sql-hygiene | same verdict over 3,468 files; planted: same 9 defects; 47.5 s original, 1.29 s cold, 0.52 s warm | =compass check= with one codec | 6efd1c2, ORE 545cafca45 |\n| enum-attributes | same verdict; planted: same 723 sites; 19.7 s original, 3.42 s cold, 0.41 s warm | =compass check= with one codec | 6efd1c2, ORE 545cafca45 |\n| reachability | same verdict over 3,408 test sources; planted: same 11,658 places; 12.8 s original, 1.30 s cold, 0.36 s warm | =compass check= with one codec | 6efd1c2, ORE 545cafca45 |\n| ctest | 12 of 12 suites pass | =ctest --preset linux-clang-release= | 6efd1c2 |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/37][#37]] | [codec] Port the slowest ORE Studio gates |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nOne =compass check= now does the work of ORE Studio's three drift gates and\nits four slowest scans, about 1,457 s of gates, in under 3 s warm. Every port\ngives its original's verdict on ORE Studio at 545cafca45, both as it is and\nwith planted violations.\n\n- =compass check= plans the codec outputs as =diff= does and reports each file\n  =generate= would change as a =codec/drift= finding, so it fails on drift.\n- A finding can name any checkout file, not only a document.\n- New domain components: =compass.cpp= (exported-types, enum-attributes,\n  test_case_reachability) and =compass.sql= (sql-hygiene). They read files\n  only through the codec runtime, so an unchanged tree hits the record.\n\nDecisions to revisit:\n\n- Check fails on drift for every codec that emits files. In this repository\n  =document_index= and =tangle= outputs are not committed, so =compass check=\n  here reports them as drift until =compass generate= runs.\n- Messages leave out counts (comment depth, \"defined N times\"), following the\n  codec rule; verdicts were compared on file, line and kind.\n- Scanning is over UTF-8 bytes, so Unicode whitespace and case folding could\n  differ from Python; nothing on ORE Studio does.\n- =exported_types= depends on the listing of every path, so adding any file\n  reruns it (about 2.5 s).\n- The warm run spends about 0.9 s reading the 185 MB dependency record.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  },
+  {
+   "written": "id:AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+   "target": {
+    "org_id": "AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+    "anchor": "",
+    "title": "Investigation: ORE Studio gate classification"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

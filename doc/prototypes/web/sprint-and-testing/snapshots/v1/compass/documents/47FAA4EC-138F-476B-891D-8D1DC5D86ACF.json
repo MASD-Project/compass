@@ -1,0 +1,69 @@
+{
+ "document": {
+  "org_id": "47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+  "title": "Task: Record test campaigns",
+  "type": "task",
+  "description": "Let testers record runs, step results, screenshots and campaign notes through the service, each naming its tester and the scenario definition it followed.",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_record_test_campaigns.org",
+  "tags": [
+   "serve_the_documents",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-22"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 47FAA4EC-138F-476B-891D-8D1DC5D86ACF\n:END:\n#+title: Task: Record test campaigns\n#+description: Let testers record runs, step results, screenshots and campaign notes through the service, each naming its tester and the scenario definition it followed.\n#+type: task\n#+level: s1\n#+filetags: :serve_the_documents:sprint_01:v0:\n#+owner: marco\n#+branch: feature/record-test-campaigns\n#+pr: 187\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-22\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA tester, who has no git, records a test campaign through the service: starts\na run of a scenario, gives each step an outcome and notes, attaches\nscreenshots, writes notes on the campaign, and finishes the run, whose\noutcome the service derives. A developer addresses the notes. Each record\nnames its tester, and each run the scenario's =:ID:= and the definition it\nfollowed, so the scenario pages stay read-only. The writes are library\nfunctions in =compass.db=, beside what needs testing, which reads them.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                 |\n| Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |\n| Now          | The six writes record campaigns on ORE Studio's present sprint and move its scenarios' states; see Measurements. |\n| Waiting on   | Review of the pull request, and of Show what needs testing beneath it. |\n| Next         | Serve the documents over HTTP reads the note kinds from =.compass.org= and passes them in. |\n| Last touched | 2026-11-22                               |\n\n* Acceptance\n\n- =compass.db/query/campaign.hpp= has six writes, each in one transaction:\n  - =start_run= creates the campaign of the scenario's parent story in the\n    environment on the first run, recording its sprint, and records the\n    tester, the scenario's =:ID:=, its definition and its document hash. It\n    returns the run, the campaign and that definition's steps.\n  - =record_step_result= records or replaces a step's outcome (pass, fail,\n    blocked or skipped) and notes on an unfinished run.\n  - =attach_screenshot= stores a PNG, JPEG, GIF or WebP once, under its blob\n    ID, and attaches it to a run, at a step or to the whole run, or to a\n    note. Attaching the same bytes to the same place again changes only the\n    caption.\n  - =add_note= adds an open note to a campaign, of one of the project's note\n    kinds, optionally naming a scenario of the campaign's story and one of\n    that scenario's steps.\n  - =address_note= marks an open note addressed, with the addresser and an\n    optional reply.\n  - =finish_run= sets the outcome: failed if any step failed, blocked if any\n    was blocked and none failed, passed if every step passed or was skipped.\n    A run with a step that has no result, and none failed or blocked, is\n    refused, naming the steps.\n- Every write names its tester; a blank or empty tester is refused and\n  nothing is written. A refusal is =rejected_write= with a reason, invalid,\n  not found or conflict, for the generated routes to map to a status.\n- The request and response types are plain structs, as search's are. No\n  JSON is read or written, and no route or MCP handler is built.\n- What needs testing reads what these write; a Catch2 test moves a scenario\n  through every state with them.\n- Each write's validation has a Catch2 test on a throwaway cluster, and two\n  of them fail on an injected fault.\n\n* Plan\n\n1. =types/campaign.hpp=: the requests, the responses, the step and run\n   outcomes and =note_kinds=.\n2. =ops/run_outcome.hpp=: the outcome rule as a pure function, tested\n   without a database.\n3. =query/campaign.hpp=: the six writes. Each locks the run or note it\n   writes to (=FOR UPDATE=), so a finish cannot race a step result, and an\n   attachment's place is looked up under that lock.\n4. =compass-bench campaign= plays a script of writes, one a line, and\n   reports each result or refusal. =evidence/campaign_ore_studio.sh= plays\n   one on ORE Studio's present sprint.\n\nNo schema change. The tables of migration 1 hold every record; the design's\nkey of =attached= (attachment, run or note, step) is kept by the write, under\nthe lock of the run or note, rather than by a unique index, which would need\n=NULLS NOT DISTINCT= that the entity model's index table cannot state. The\nentity models of =projects/compass.db/modeling/= are unchanged, so their\ncomparison with the SQL is unchanged.\n\n* Measurements\n\nRaw output is in [[file:evidence/campaign_ore_studio.txt][evidence/campaign_ore_studio.txt]], from\n=evidence/campaign_ore_studio.sh <compass bin dir> <scratch>=, which syncs\nan archive of ORE Studio into an =initdb= cluster on a Unix socket with no\nTCP port, plays =compass-bench campaign= and asks =compass-bench testing=.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Present sprint before any write | Sprint 30: 4 scenarios, 4 untested | =campaign_ore_studio.sh= | ORE =9ed8b54cd2=, this branch |\n| Runs recorded | 4 campaigns, 4 runs: passed, failed at step 1, blocked at step 0, passed | as above | as above |\n| States after the runs | 0 untested, 2 failed, 2 passed, 0 changed; 1 open note on the failed scenario, the addressed one not counted | as above | as above |\n| States after one scenario's first step is edited and the worktree synced again | 1 passed becomes changed: 2 failed, 1 passed, 1 changed | as above | as above |\n| One screenshot attached three times, twice at the same step | 1 attachment, 2 attached rows | as above | as above |\n| Writes refused | finish twice and a step after finish (conflict); a second address (conflict); an unknown kind, a scenario of another story, no tester, step 11 of 11, a finish with 10 steps unrecorded (invalid) | as above | as above |\n| Catch2 tests | 13 cases, 100 assertions, =[campaign]=; with =[testing]=, 23 cases, 195 assertions | =compass.db.tests '[campaign],[testing]'= | this branch |\n| Injected faults | a blank tester accepted: 1 case fails, 6 assertions; blocked ranked above failed: 1 case fails, 1 assertion; code restored, all pass | as above, with the fault | this branch |\n\n* Notes\n\n- *The tester moves from the body to the caller* (2026-11-23).\n  [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]]\n  takes the tester from the gateway's subject header, records the subject and\n  the acting agent of every write in a new =activity.action= table, and\n  removes =tester= from the six requests. The change is carried by\n  [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]],\n  where the caller first exists; this task's writes stay as merged until then.\n- *Note kinds come from the compass configuration.* The design puts them in\n  =.compass.org=, beside the views, and so does this task. A check document\n  under =compass/checks/= defines a rule that =compass check= runs over a\n  checkout's files; note kinds are no rule over files but the vocabulary of\n  the service's own records, read by the service, as the views are. The\n  service already needs =.compass.org= for its views, and\n  =read_repository_file= reads it from a commit, as a release deploy will,\n  with no checkout. So the writes take =note_kinds= as an argument, as\n  queries take the =view_filter=: the service parses the configuration once,\n  at its boundary, and the library trusts what it is given. The parse of a\n  =* Note kinds= table, one kind a row, comes with Serve the documents over\n  HTTP, which wires the views from the same file.\n- *Runs follow one definition.* =start_run= returns the steps of the\n  definition the environment holds at that moment, and every later write to\n  the run checks steps against the run's own document, not the current one,\n  so an edit to the page during a run never mixes step lists.\n- *A scenario with no parent story* cannot be run: a campaign is a story's.\n  Whether a regression suite outside any sprint may be run is still an open\n  question of the design.\n- *Unfinished runs* are left as they are. A retried =start_run= makes a\n  second run; neither counts until it finishes.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/187][#187]] | Record test campaigns |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n=compass.db= records runs, step results, screenshots and notes through\n=compass.db/query/campaign.hpp=; =compass-bench campaign= plays a script of\nthem.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+   "target": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "anchor": "",
+    "title": "Story: Serve the documents"
+   }
+  },
+  {
+   "written": "file:evidence/campaign_ore_studio.txt",
+   "target": null
+  },
+  {
+   "written": "id:AF30B206-2FAB-435F-819F-9EC652D4E40D",
+   "target": {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "anchor": "",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP"
+   }
+  },
+  {
+   "written": "id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+   "target": {
+    "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "anchor": "",
+    "title": "Task: Serve the documents over HTTP"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,32 @@
+{
+ "document": {
+  "org_id": "B49E3F88-4EE3-42C3-ACDC-2A28FF42E9E5",
+  "title": "Store reference delta test fails under parallel ctest",
+  "type": "capture",
+  "description": "compass.store.tests' 'objects stored as reference deltas read as git prints them' failed once in a ctest dashboard run (kinds[1] == 0 failed, 55 == 0) and passed six runs alone; its synthetic repository sometimes packs offset deltas.",
+  "path": "doc/agile/product_backlog/inbox/flaky_store_reference_delta_test.org",
+  "tags": [
+   "compass"
+  ],
+  "updated": "2026-11-18"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: B49E3F88-4EE3-42C3-ACDC-2A28FF42E9E5\n:END:\n#+title: Store reference delta test fails under parallel ctest\n#+description: compass.store.tests' 'objects stored as reference deltas read as git prints them' failed once in a ctest dashboard run (kinds[1] == 0 failed, 55 == 0) and passed six runs alone; its synthetic repository sometimes packs offset deltas.\n#+type: capture\n#+level: cross\n#+filetags: :compass:\n#+created: 2026-11-18\n#+updated: 2026-11-18\n\nThis page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.\n\n* Note\n\ncompass.store.tests' \"objects stored as reference deltas read as git prints\nthem\" failed once during a CTest dashboard run of the CI port: =kinds[1] == 0=\nfailed with 55 == 0, so the synthetic repository the test builds had packed\noffset deltas where it expects none. Run alone it passed six times out of six.\nThe guess is that git's packing depends on load or timing under parallel ctest;\nthe test should force the delta kind it means to read rather than rely on git's\nchoice.\n\n* Actions\n\n- Reproduce by running the suite under =ctest -j= repeatedly.\n- Pin the pack's delta kind in the test fixture.\n\n* See also\n\n-\n",
+ "anchors": [
+  "note",
+  "actions",
+  "see-also"
+ ],
+ "links": [
+  {
+   "written": "id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+    "title": "Glossary"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

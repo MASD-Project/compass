@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "E18B47E6-E7A0-4427-9933-E2F9FDC1DEF8",
+  "title": "Task: Collect unused objects",
+  "type": "task",
+  "description": "Evict least recently used objects when the store passes its size cap.",
+  "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/task_collect_unused_objects.org",
+  "tags": [
+   "share_a_content_addressed_store",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: E18B47E6-E7A0-4427-9933-E2F9FDC1DEF8\n:END:\n#+title: Task: Collect unused objects\n#+description: Evict least recently used objects when the store passes its size cap.\n#+type: task\n#+level: s1\n#+filetags: :share_a_content_addressed_store:sprint_01:v0:\n#+owner: marco\n#+branch: feature/collect-unused-objects\n#+pr: https://github.com/MASD-Project/compass/pull/17\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nEvict least recently used objects when the store passes its size cap.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- The store stays under its cap, and a run after eviction still produces correct output.\n\n* Plan\n\n- Use is decided by reachability, as git decides it, not by access times:\n  the disk is mounted =noatime=, and stamping objects on every load would make\n  a warm run write. An object is live when any worktree of the repository\n  refers to its ID, through that worktree's git index or its compass worktree\n  index. The worktrees come from the common directory's =worktrees/= entries\n  plus the main worktree.\n- Only unreferenced objects are candidates. They are removed oldest first, by\n  modification time, until the store is under its size cap. Objects written in\n  the last hour are never removed, so a run in progress cannot lose an object\n  it just wrote.\n- Removal deletes the object file; a concurrent reader that already mapped it\n  keeps its mapping. A loader that finds an object missing parses again, so\n  collection can never break correctness.\n- =compass-bench gc <checkout> --store <dir> [--cap <bytes>] [--dry-run]=\n  reports store size, live and unreferenced objects and bytes, what it would\n  remove or removed, and the time taken.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Worktrees, live IDs | 2, 59,431 | =compass-bench gc <archive> --store <dir> --dry-run= | ORE Studio 7aa4435e21 |\n| Objects: live, unreferenced | 10,915, 1,000 (3.3 MB) | same run | ORE Studio 7aa4435e21 |\n| Removed with =--grace 0= and the cap at half | 517 (1.6 MB), oldest first; none on a second run | =compass-bench gc ... --grace 0 --cap <half>= | ORE Studio 7aa4435e21 |\n| Collection time: read indexes, list, plan, unlink | 113 to 123, 30, 1.5, 3 ms | same run | ORE Studio 7aa4435e21 |\n| This repository: a planted old orphan | chosen by the dry run, removed by the real run; the warm run after loaded 399 and wrote 0 | =compass-bench gc . --store <dir>= | compass-ng main plus this branch |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/17][#17]] | [store] Collect the store by reachability |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- The store is collected by reachability: an object is live when any worktree\n  of the repository refers to its ID through its git index or its compass\n  worktree index. Access times are never used.\n- Unreferenced objects older than the grace period (one hour by default) are\n  removed oldest first until the store is under the cap; old temporary files\n  are removed whatever the cap. A victim whose size or modification time\n  changed after listing is skipped.\n- An index that cannot be read stops the collection before anything is\n  removed, so a repository with a split index never collects.\n- A removed object is parsed again on the next run; a test proves the dumps\n  match.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:10A99211-DCE0-4237-8D23-0599C2D00628",
+   "target": {
+    "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+    "anchor": "",
+    "title": "Story: Share a content-addressed store"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

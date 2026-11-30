@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "BF8982E8-7032-44DD-95E9-4B3CEAA60D10",
+  "title": "Task: Draw the sprint charts",
+  "type": "task",
+  "description": "Serve the sprint charts' series from compass.http, computed from the database when asked, and draw them in compass.web: stories done per sprint, the burn-up, tasks done per day and tasks by state, replacing ORE Studio's Charts tab and compass's own chart images made by a script.",
+  "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_draw_the_sprint_charts.org",
+  "tags": [
+   "build_the_compass_web_front_end",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: BF8982E8-7032-44DD-95E9-4B3CEAA60D10\n:END:\n#+title: Task: Draw the sprint charts\n#+description: Serve the sprint charts' series from compass.http, computed from the database when asked, and draw them in compass.web: stories done per sprint, the burn-up, tasks done per day and tasks by state, replacing ORE Studio's Charts tab and compass's own chart images made by a script.\n#+type: task\n#+level: s1\n#+filetags: :build_the_compass_web_front_end:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe product owner decided on 2026-11-29, answering the inventory of ORE\nStudio's documentation screens: /sprint charts: these should be done now,\ndynamically generated rather than created by a script/. A developer opens\ncompass.web and sees the sprint's charts as they stand at that moment: stories\ndone per sprint (velocity), the burn-up of tasks done against the scope,\ntasks done per day and tasks by state. compass.http computes each series from\nthe database when asked, by a route generated from an operation model like\nevery other route, and compass.web draws it. Nothing writes a chart to disk.\n\nThis replaces two things. ORE Studio's Charts tab\n(=web/development/ChartsTab.tsx=) and its route =GET /api/agile/charts=\n(rows 7 and 17 of the inventory), whose series =bff/agile/agile-charts.ts=\ncomputes from org read off the disk. And compass's own =compass sprint\ncharts=, which writes PNG images onto each sprint page from a script.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Show the sprint board, its stories and its tasks. |\n| Next         | Plan the task once its wait clears. |\n| Last touched | 2026-11-29                               |\n\n* Acceptance\n\n- A route under =/v1/{environment}/=, modelled in =projects/compass.http/modeling/= and generated, answers the four series for a sprint named as =GET /v1/{environment}/sprint= names one (its =:ID:=, title or directory), defaulting to the present sprint; velocity covers every sprint of the environment. It is a read, appears in =/v1/catalogue= and =/openapi.json=, and has an MCP tool like every read.\n- The series are computed in SQL from what sync stores, at request time. The series match ORE Studio's definitions in =agile-charts.ts= at the commit the inventory read: task end dates from each story's =* Tasks= table, scope and states from the task documents, and a day after today marked as future. Where the two sources disagree (a row with no document, a document with no row), the answer says so rather than hiding it.\n- compass.web draws the four charts on the sprint view with a charting library that ships with compass.web, loading nothing from the network, readable in both themes; the sprint and testing views prototype shows them first for the product owner's sign-off.\n- A test fails when a task's state or end date changes in an org file and, after a sync, the route's answer does not change with it.\n- =compass sprint charts= and the PNG images it wrote are retired once the charts are drawn, with the sprint pages' references to them removed.\n- A Playwright test opens the sprint view of this repository and finds the four charts with the series the route answers.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:D8019709-7EF9-43E0-AC64-85DB34A078BE",
+   "target": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "anchor": "",
+    "title": "Story: Build the compass web front end"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

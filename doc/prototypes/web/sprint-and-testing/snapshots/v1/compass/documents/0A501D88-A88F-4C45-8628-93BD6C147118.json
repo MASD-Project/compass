@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "0A501D88-A88F-4C45-8628-93BD6C147118",
+  "title": "Task: Install a build of main before its release is out",
+  "type": "task",
+  "description": "Build the Linux packages on every merge to main and let install_compass.sh --build install a green run's package, marked a pre-release in --version, so environments are unblocked while the release builds.",
+  "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_install_a_build_of_main_before_its_release_is_out.org",
+  "tags": [
+   "publish_installable_binaries",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 0A501D88-A88F-4C45-8628-93BD6C147118\n:END:\n#+title: Task: Install a build of main before its release is out\n#+description: Build the Linux packages on every merge to main and let install_compass.sh --build install a green run's package, marked a pre-release in --version, so environments are unblocked while the release builds.\n#+type: task\n#+level: s1\n#+filetags: :publish_installable_binaries:sprint_01:v0:\n#+owner: marco\n#+branch: feature/install-a-main-build\n#+pr: https://github.com/MASD-Project/compass/pull/191\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nAn environment that needs the code of a release can run it before the\nrelease's packages are attached. Every merge to =main= builds the Linux\npackages, and =install_compass.sh --build <commit|main>= installs them with\nthe usual layout. =--version= marks such a build as a pre-release. The\nofficial release is unchanged: the signed tag rebuilds compass and its runs\nattach the packages.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |\n| Now          | Merged in #191; every push to main uploads the =linux-clang-release-ninja= package, and =install_compass.sh --build= installs it. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- Continuous Linux runs on every push to =main= and uploads the\n  =linux-clang-release-ninja= artifact, holding the =.deb= and the\n  =.tar.gz=, for 30 days.\n- =install_compass.sh --build main= installs the newest green build of\n  =main= that holds the artifact. =--build <commit>= installs the build of\n  that commit and refuses a package of any other commit.\n- =--version= of such an install reads\n  =tag: none (pre-release build from <run URL>)=.\n- =--build <commit>= installs the release instead when that commit's release\n  carries its Linux archive.\n- The recipe How do I unblock environments before a release finishes? says\n  how to use it.\n\n* Plan\n\n- Add =push: branches: [main]= to =continuous-linux.yml=. A push builds\n  release only, as a pull request does, and the relevance guard compares it\n  with the commit before the push, so a merge that changes only documents\n  builds nothing.\n- Run cpack on the release build of =main= as well as of a tag, and upload\n  the packages of both.\n- In =install_compass.sh=, find the run through the GitHub API with =gh=,\n  download the artifact with =gh run download= and unpack it the way a\n  release is unpacked. Then write =prerelease=<run URL>= into the installed\n  manifest.\n- In =compass --version=, append the run to the =tag: none= line when the\n  manifest names one. The line keeps its first word, so a reader that parses\n  =tag:= still sees =none=.\n\nA first design promoted main's build as the release: it removed the tag\nrebuild and moved the version into a =VERSION= file. The product owner kept\nthe official release as it is, so that design was dropped.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| v0.0.12 release created to Linux packages attached | 13.0 min (04:19:23 to 04:32:22) | =gh release view v0.0.12 --json createdAt,assets= | f0b1dea |\n| v0.0.12 release created to macOS, Windows packages | 16.4 min, 25.3 min | the same | f0b1dea |\n| v0.0.12 version pull request opened to Linux packages | 90.1 min (03:02:14 to 04:32:22) | =gh pr view 167=, =gh release view v0.0.12= | f0b1dea |\n| v0.0.13 merge of the version pull request to the release | 5.1 min (22:11:01 to 22:16:06) | =gh pr view 190=, =gh release view v0.0.13= | 8259d8b |\n| v0.0.13 release created to Linux packages attached | 13.2 min (22:16:06 to 22:29:15) | =gh release view v0.0.13 --json assets= | 8259d8b |\n| v0.0.13 version pull request opened to Linux packages | 32.1 min (21:57:09 to 22:29:15) | =gh pr view 190=, =gh release view v0.0.13= | 8259d8b |\n| Release-only Linux pull request runs, which skip cpack | 11.0, 11.2, 11.2, 13.3 min | =gh run list --branch feature/version-0.0.1{0,1,2,3}= | main |\n| Tag run's linux-clang-release-ninja job, with cpack | 12.3 min (v0.0.12), 12.6 min (v0.0.13) | =gh run view 44984536834=, =gh run view 45076759510= | f0b1dea, 8259d8b |\n| Linux artifact of a tag run | 10.5 MB | =gh api .../runs/44984536834/artifacts= | f0b1dea |\n| =--build 8259d8b= against GitHub, in a temporary HOME | installs release v0.0.13 | =install_compass.sh --build 8259d8b= | this branch |\n| The same, with the tags lookup hidden | installs run 45076759510's artifact and writes =prerelease== | the same, with a =gh= wrapper | this branch |\n| =--build main= against GitHub | refuses: no main run holds a package yet | =install_compass.sh --build main= | this branch |\n\n* Notes\n\n- A main build of the commit being tagged is ready about as soon as the\n  tag's own Linux packages: both are one release build of about 12 minutes.\n  The time saved is the wait between merge and tag, and the wait for a\n  release when a commit merged earlier is needed now. The macOS and Windows\n  packages still come only from the tag.\n- GitHub serves workflow artifacts only to an authenticated client, so\n  =--build= needs =gh=. The release path still needs only =curl=.\n- ORE Studio's bearings check, =compass_ng_problem= in\n  =projects/ores.compass/src/compass.py=, compares only commit times. Run\n  against the =--version= of a pre-release build of the pinned commit, with a\n  pin that names =release: v0.0.13=, it reports no problem. The check\n  therefore stays satisfied after the release is out. ORE Studio needs to\n  read =release:= from the pin as well. When the pin names a release and\n  =--version= reports =tag: none (pre-release=, the check should report that\n  the build is a pre-release. With that change the same output is reported,\n  and an install of release v0.0.13 is not.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/191][#191]] | [cli] Install a green build of main before its release is out |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #191 on 2026-11-22. Continuous Linux run 46226975888, a push to\nmain on 2026-11-29, succeeded and holds the artifact\n=linux-clang-release-ninja=, which expires after 30 days. =--build= is in\n=install_compass.sh= on main, and =compass --version= appends the run to\nthe =tag: none= line of a pre-release build.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+   "target": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "anchor": "",
+    "title": "Story: Publish installable binaries"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

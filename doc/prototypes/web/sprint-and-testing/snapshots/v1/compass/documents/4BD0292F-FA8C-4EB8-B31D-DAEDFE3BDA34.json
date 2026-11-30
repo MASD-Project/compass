@@ -1,0 +1,123 @@
+{
+ "document": {
+  "org_id": "4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34",
+  "title": "Story: Share documents across projects and environments",
+  "type": "story",
+  "description": "Decide where the truth of each kind of document lives once compass serves more than one project and each project more than one environment: what every environment shares (stories, tasks, blame reports), what stays in one environment until it merges (codegen models), how a project references another project's documents, and what each view shows by default.",
+  "path": "doc/agile/versions/v0/sprint_01/share_documents_across_projects_and_environments/story.org",
+  "tags": [
+   "docs",
+   "service",
+   "architecture",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-30"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34\n:END:\n#+title: Story: Share documents across projects and environments\n#+description: Decide where the truth of each kind of document lives once compass serves more than one project and each project more than one environment: what every environment shares (stories, tasks, blame reports), what stays in one environment until it merges (codegen models), how a project references another project's documents, and what each view shows by default.\n#+type: story\n#+level: s2\n#+filetags: :docs:service:architecture:sprint_01:v0:\n#+created: 2026-11-30\n#+updated: 2026-11-30\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\ncompass was built on one assumption: it works against one project, the\nproject's org files are in its checkout, and every query runs over those\nfiles. compass serving documents breaks that assumption in two ways. Org\nfiles now live in more than one place: compass itself holds documents that\nbelong with it (the MASD meta model, how to use compass), and other projects\nneed them. And one project has many environments, as ORE Studio has a\nworktree per agent, each synced as its own environment.\n\nThis story decides, before any more is built on the old assumption, where\nthe truth of each kind of document lives and who sees which version of it:\n\n- *Shared state.* The agile documents (stories, tasks, sprints), blame\n  reports and test runs are most useful when every environment of a project\n  sees one picture, because environments coordinate through them: do not\n  start task X because environment Y is working on it.\n- *Isolated state.* Codegen models are edited by an environment as part of\n  its work and must not be seen by others until they merge into =main=;\n  otherwise another environment regenerates from a half-changed model.\n- *Cross-project references.* ORE Studio must be able to link to a compass\n  document, the MASD meta model first.\n- *Default scope.* A developer in ORE Studio looking at the board wants ORE\n  Studio's board; seeing compass's as well is acceptable but not the point.\n\nThe product owner expects most kinds to have a single ground truth, with\ncodegen the odd one out; the story tests that expectation rather than\nassuming it.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | BACKLOG                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Not yet started.                       |\n| Waiting on    | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: the product owner set this story to start once the present arc is finished. |\n| Next          | Start with the investigation once the wait clears. |\n| Last touched  | 2026-11-30                               |\n\n* Acceptance\n\n- Every kind of document compass reads is classified by who writes it, who reads it, and when a change in one environment may be seen in another: at once, at merge into =main=, or never. The classification lists codegen models, agile documents, blame reports, test runs, knowledge pages, the MASD meta model and compass's own manual at least.\n- An architecture is chosen by the product owner, recorded in Decisions, that answers: what a project and an environment are to compass; where each class of document's truth lives (a checkout, =main=, the database, a shared store); how an environment sees its own uncommitted changes to isolated documents while seeing shared documents from everyone; how one project links to another's documents by =:ID:= and what happens when the target is not loaded; and which project and environment a view, a search, the board and MCP show by default.\n- The choice is checked against the cases that motivated it, each as a scenario that runs: two environments of one project see the same board and each other's claims on a task; an environment's half-edited codegen model is invisible to another environment's generate; ORE Studio's document links to a compass document and the link resolves; ORE Studio's board shows ORE Studio's stories by default.\n- Every story whose design the choice changes ([[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]'s environments, the web front end's environment picker and views, the blame reports' environment names, the MASD meta model's home) gets a task for the change, or a note that it holds.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:20400E68-85FE-46AB-A8DB-0F902E86AF79][Investigate where each kind of document lives]] | BACKLOG | | | Classify every kind of document compass reads by who writes it, who reads it and when a change may be seen elsewhere, measure how compass stores and scopes them today, and set out the architectures that would share them across projects and environments, codegen models included, for the product owner to choose. |\n\n* Decisions\n\nNone yet. The product owner's own expectation, recorded as a hypothesis to\ntest, not a decision: most kinds of document have a single ground truth;\ncodegen models are the exception.\n\n* Out of scope\n\n- Building the chosen architecture beyond the scenarios that prove it: each\n  change it implies is a task here or in the story it changes, sized when\n  the choice is made.\n- Editing documents in the browser; documents stay read-only in compass.web.\n\n* Notes\n\n** The product owner's request, 2026-11-30\n\n#+begin_quote\nok we need to capture a story which will be done once we finish with the\npresent arc. the main problem we have is as follows. so far we assumed\ncompass was working against a project and the org mode files are on that\nproject. the queries would run against those files and so on. but what is\nhappening with this new architecture is that we have more than one location\nfor the org mode files. first because we already have the org mode files in\nthe compass proejct itself (say masd, instructions on how to use compass and\nso on which should live with compass). second because a project can have\nmore than one environment like ORE Studio. in this case, we have conflicting\nrequirements. on one hand we want environments to share state: the agile\ninfstrastructure for example is more useful if all environments have a\nsingle view of stories and tasks, of blame reports, etc so that they can use\nit to \"communicate\" with each other (e.g. don't start task X because\nenvironment Y is working on it, etc). on the other hand, sharing state is\nproblematic: for example, we have codegeneration models which environments\nare updating as part of their work and should not be shared until they have\nbeen merged into main (you can end up with partial regenerations on other\nenvironments and so on). we also want to be able to reference across\nprojects, for example say ORE Studio wants to reference a compass document.\nthis should be possible. on the other hand, when I want to look at the agile\nboard, if I am in ORE Studio I don't particularly care about compass agile\nboard (though I guess it's not a major issue if I can see it as well).\nbasically we need to spend some time understanding what the correct\narchitecture is to share information across projects and acorss\nenvironments. codegen I think is the odd one out, for most cases we could\nhave a single ground truth but for codegen I am not sure how that would be\npossible.\n#+end_quote\n\n** What compass does today\n\n- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] made each worktree, =main= and each release a named environment\n  in one database, synced from its own checkout; a query names one\n  environment. Nothing is shared between environments except what git\n  merges.\n- The live dogfood database already holds an environment per worktree\n  ([[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]]): scratch worktrees appear as their own environments next to\n  =compass=.\n- [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] lists the open blame reports of =main= to every environment, the\n  first place compass already treats one kind of document as shared.\n- [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] moves the MASD meta model into compass, so ORE Studio will read\n  documents compass owns.\n- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]'s environment picker and its views (Decisions: compass has no roles,\n  ORE Studio maps its roles to views) assume one project per compass.\n- [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] stores content by hash, which may let environments share unchanged\n  documents without copying them.\n- [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] and [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]]: codegen models and check documents are project\n  data that a branch edits, the case the product owner calls the odd one\n  out.\n\n** Questions the investigation answers\n\n- Is an environment's view of a shared kind the latest committed state of\n  =main=, the union of every environment's working state, or a database\n  record no checkout holds (a claim on a task, for instance)?\n- Can isolated kinds be modelled as =main= plus the environment's own\n  changes, so one rule (an environment sees =main= overlaid with its own\n  edits, and shared kinds from everyone) covers both?\n- Is a project a database, a schema, or a column; and does compass's own\n  documentation load into every project's database or get referenced\n  across projects?\n- How does an =id:= link to another project resolve, and what does a reader\n  see when that project is not loaded?\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope",
+  "notes",
+  "notes-the-product-owner-s-request-2026-11-30",
+  "notes-what-compass-does-today",
+  "notes-questions-the-investigation-answers"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:D8019709-7EF9-43E0-AC64-85DB34A078BE",
+   "target": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "anchor": "",
+    "title": "Story: Build the compass web front end"
+   }
+  },
+  {
+   "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+   "target": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "anchor": "",
+    "title": "Story: Serve the documents"
+   }
+  },
+  {
+   "written": "id:20400E68-85FE-46AB-A8DB-0F902E86AF79",
+   "target": {
+    "org_id": "20400E68-85FE-46AB-A8DB-0F902E86AF79",
+    "anchor": "",
+    "title": "Task: Investigate where each kind of document lives"
+   }
+  },
+  {
+   "written": "id:313CA4BD-D325-436C-85D7-BAA8A155B036",
+   "target": {
+    "org_id": "313CA4BD-D325-436C-85D7-BAA8A155B036",
+    "anchor": "",
+    "title": "Dogfood compass on compass"
+   }
+  },
+  {
+   "written": "id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+   "target": {
+    "org_id": "1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+    "anchor": "",
+    "title": "Story: Surface the open blame reports"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  },
+  {
+   "written": "id:10A99211-DCE0-4237-8D23-0599C2D00628",
+   "target": {
+    "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+    "anchor": "",
+    "title": "Story: Share a content-addressed store"
+   }
+  },
+  {
+   "written": "id:4F499B47-4AB8-4049-A72F-495351A6E2C7",
+   "target": {
+    "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "anchor": "",
+    "title": "Story: Port ORE Studio codegen"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}
