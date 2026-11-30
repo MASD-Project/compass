@@ -34,8 +34,8 @@ workspace, so ores.web later adds it as a dependency and mounts its pages
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built: compass serve serves compass.web from share/compass/web, with the shell, the environment picker and the logo; CI builds it, runs its unit tests and opens the shell with Playwright. Seen working in Chrome on this checkout. |
-| Waiting on   | CI on #241, then the product owner's sign-off in a browser. |
+| Now          | Built: compass serve serves compass.web from share/compass/web, with the shell, the environment picker and the logo; CI builds it, runs its unit tests and opens the shell with Playwright. Seen working in Chrome on this checkout. The independent review's seven findings are fixed. |
+| Waiting on   | CI on #241 after the review's fixes, then the product owner's sign-off in a browser. |
 | Next         | The product owner opens the address compass serve prints and signs off the shell. |
 | Last touched | 2026-11-30                               |
 
@@ -114,7 +114,8 @@ segment (=/v1=, =/mcp=, =/swagger=) a 404 rather than the page, an
 =assets/= file the build did not write a 404, and any other path
 =index.html=, so a screen's address opens the application. They pass the
 same admission as every route (loopback =Host=, no page of another site),
-answer no MCP tool and appear in =/openapi.json=.
+except that a link on another site may open a page (see the review's
+clarification in Notes), answer no MCP tool and appear in =/openapi.json=.
 
 ** How CMake and CI build it
 
@@ -183,6 +184,11 @@ task and name that file in the Command column.
 | The shell in Chrome on this checkout | passes, over 23 environments | [[file:evidence/stand_up_compass_web_browser_check.org][stand_up_compass_web_browser_check.org]] | =204b8125= |
 | compass.web's script, as built | 439 kB, 135 kB gzipped | =npm run build= in =projects/compass.web= (Vite's report) | =204b8125= |
 | compass check against main | 0 new diagnostics | =compass check --no-blame -j 2 --set document_index.enabled=false --ratchet 9174ba3e= | =204b8125= |
+| compass.web's routes in compass.http's suite, after the review | 10 test cases, 118 assertions, passing | =publish/bin/compass.http.tests "[web]"= | =89cd3bfe= |
+| compass.http's whole suite, after the review | 219 test cases, 5574 assertions, passing | =publish/bin/compass.http.tests= | =89cd3bfe= |
+| compass.web's unit tests, after the review | 25 in =@compass/pages= and 3 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =89cd3bfe= |
+| compass.web's ctest entries, after the review | 4 of 4 pass; the shell entry runs 3 Playwright tests | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= in the build tree | =89cd3bfe= |
+| The review's checks against compass serve on 8462 | a link from two other sites opens the shell; a 403 and a wrong shape each make 1 request and show an alert within 2.3 s; at 375px =scrollWidth= is 375 | [[file:evidence/stand_up_compass_web_browser_check.org][stand_up_compass_web_browser_check.org]] | =89cd3bfe= |
 
 * Notes
 
@@ -221,6 +227,49 @@ and open =http://localhost:5173/=.
   workspace root and keeps ores.web's 8.3.4 for =@compass/web=, which its
   =build= and =dev= scripts run.
 
+** Decisions taken in the review of #241
+
+- *A link on another site opens compass.web.* Decision 6 of the story said
+  compass.http refuses any page of another site, and the page routes
+  applied that to a link too: following a link from another local port,
+  from =localhost= to =127.0.0.1=, or later from ores.web's menu, answered a
+  raw JSON 403. The story now clarifies decision 6. =web::add_routes=
+  returns =web::pages=, whose =opened_by= is true for a =GET= with
+  =Sec-Fetch-Mode: navigate= and =Sec-Fetch-Dest: document= to a path
+  outside every other route's first segment and =assets/=. For such a
+  request =service::admit= checks the loopback =Host= and skips
+  =from_another_site=. Every answer from the bundle sends
+  =Content-Security-Policy: frame-ancestors 'none'= and
+  =X-Frame-Options: DENY=. A fetch, a frame (=Sec-Fetch-Dest: iframe=), a
+  navigation with another =Host= and a navigation to =/v1=, =/mcp=,
+  =/swagger= or =/openapi.json= are still refused. The admission runs
+  before routing, so it decides by the path, as =web::answer= does, rather
+  than by the route matched; the generated =domain::route= carries no flag
+  for it.
+- *Retries belong to the query, not to the host.* =@compass/pages= sets
+  =retry: retryable= on its environments query, so ores.web's query client
+  gets the same policy as compass.web's: no retry for a refusal (any status
+  below 500) or an answer of the wrong shape, two for a network failure or
+  a 5xx. The client throws =CompassRequestError= with the code =unreadable=
+  for an answer of the wrong shape, so no zod error reaches the page, which
+  shows =environments.unreadable= from the catalogue.
+- *The shell on a phone.* The signed-off shell prototype keeps its 13rem
+  rail at every width and is 394px wide at 375px, so it gives no layout to
+  copy. Narrower than Tailwind's =md= (48rem) the top bar wraps and the rail
+  is a row under it that scrolls sideways; at =md= and wider the shell is
+  the prototype's.
+- *CMake.* =npm ci='s output is =node_modules/.package-lock.json=, so
+  deleting =node_modules= installs again, and the build is a custom command
+  whose output is the staged =index.html= and whose inputs are the
+  packages' sources (a =CONFIGURE_DEPENDS= glob), the TypeScript
+  configurations and the logo, so an unchanged tree does no work. Two
+  presets of one checkout still share =projects/compass.web/node_modules=:
+  each build tree runs =npm ci= in the same directory, so building both at
+  once can race. Not solved here.
+- *An unreadable file of the bundle* is left out and named in
+  =bundle::unread=, which =compass serve= prints, rather than stopping the
+  service from starting.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -242,6 +291,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Medium: a link from another site gets a raw JSON 403, since the page routes refuse Sec-Fetch-Site cross-site like the API | =projects/compass.http/src/web/bundle.cpp= | Fixed in =d2352569= | A top-level navigation to a page is admitted with a loopback =Host=; every bundle answer forbids framing; the API keeps refusing. Story decision 6 clarified. Unit tests and the shell test cover it. |
+| 2 | Medium: default retry 3 shows "loading" for about 7 s on a 403 or a zod failure, calls onDenied four times, then shows zod's JSON | =projects/compass.web/packages/web/src/main.tsx= | Fixed in =f6d81cb7= | The policy is on the pages' query rather than in =main.tsx=, so ores.web gets it too. One request and an alert, in a catalogue sentence for a wrong shape. |
+| 3 | Low: at 375px the page is 542px wide | =projects/compass.web/packages/web/src/Shell.tsx= | Fixed in =9f8dbd1f= | The prototype does not collapse its rail either (394px at 375px), so the narrow layout is new: the rail becomes a sideways row. The shell test asserts the width. |
+| 4 | Low: the npm ci stamp outlives a deleted node_modules, and the ALL target rebuilds every time | =projects/compass.web/CMakeLists.txt= | Fixed in =89cd3bfe= | Two presets sharing =node_modules= is noted in Notes, not solved. |
+| 5 | Low: an empty array under set -u fails on bash 3.2 | =projects/compass.web/scripts/shell_test.sh= | Fixed in =89cd3bfe= | =${as_postgres[@]+"${as_postgres[@]}"}=. Not run on bash 3.2 here. |
+| 6 | Low: recursive_directory_iterator without an error_code throws on an unreadable directory | =projects/compass.http/src/web/bundle.cpp= | Fixed in =d2352569= | Skipped and named in =bundle::unread=; =compass serve= prints it. The unit test skips when run as root, which reads the directory anyway. |
+| 7 | Nit: the component overview does not list =tests/web_bundle_tests.cpp= | =projects/compass.http/modeling/component_overview.org= | Fixed in =d2352569= | |
 
 * Result

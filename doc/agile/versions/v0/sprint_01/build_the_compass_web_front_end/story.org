@@ -512,6 +512,21 @@ code to compass:
   compass's side (compass.web working under both, and a test behind a
   stand-in gateway) and writes ORE Studio's side down as a hand-off.
 
+*Clarified 2026-11-30, in the review of #241.* "Refuses any page of another
+site" means a page of another site cannot read from compass.http or call it.
+It does not mean a link on another site cannot open compass.web. A browser's
+top-level navigation to one of compass.web's pages (a =GET= with
+=Sec-Fetch-Mode: navigate= and =Sec-Fetch-Dest: document=, to a path outside
+every other route and =assets/=) is admitted from another site, so a link
+from another local port, from =localhost= to =127.0.0.1= or from ores.web's
+menu opens it. The =Host= must still be loopback. Every answer of
+compass.web's routes sends =Content-Security-Policy: frame-ancestors 'none'=
+and =X-Frame-Options: DENY=, so no page of another site frames it. The
+navigation shows the page to the person and nothing to the other site, and
+every request the page then makes is same-origin and checked in full. The
+API, =/mcp=, =/swagger= and =/openapi.json= refuse another site as before,
+navigation or not.
+
 ** 7. Prototypes as ORE Studio makes them
 
 Accepted. Every prototype follows ORE Studio's =doc/prototypes/index.org=

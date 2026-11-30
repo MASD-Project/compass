@@ -76,9 +76,57 @@ What the test asserts, each seen to pass in all three runs:
 - No request leaves the page's origin.
 
 Beside the test: a =Host= of =evil.example= at =/= is refused with 403, as
-every other route refuses it.
+every other route refuses it. Since the review of #241 the shell test also
+opens the shell at 375px and follows a link to it from another site; see
+After the review below.
 
 | Screenshot | What it shows |
 |------------+---------------|
 | [[file:stand_up_compass_web/shell_search.png][shell_search]] | =/compass/search= on this checkout: the logo, the picker on =compass= and its last sync, the rail with Search current, and the screen naming its environment and its task |
 | [[file:stand_up_compass_web/shell_other_environment.png][shell_other_environment]] | The Sprint screen after the picker chose another environment |
+
+* After the review
+
+The independent review of #241 found that a link from another site got a
+JSON 403, that a refused or misshapen =GET /v1/environments= showed
+"loading" for about seven seconds, and that the shell did not fit a phone.
+After the fixes, at =89cd3bfe=, the review's own scripts ran against a
+=compass serve --listen 127.0.0.1:8462= over a throwaway cluster and a
+repository with two worktrees, =shell-test= and =shell-test-other=, in
+Google Chrome headless.
+
+A page on =http://other.test/= and one on =http://localhost:5173/=, each
+holding a link to =http://127.0.0.1:8462/shell-test/search=, followed it:
+
+#+begin_example
+http://other.test/ -> http://127.0.0.1:8462/shell-test/search | compass / ENVIRONMENT / shell-test / shell-test-other / synced 2026-11-30T10:38:47Z · 1 document / Search / later / ...
+http://localhost:5173/ -> http://127.0.0.1:8462/shell-test/search | compass / ENVIRONMENT / shell-test / shell-test-other / synced 2026-11-30T10:38:47Z · 1 document / Search / later / ...
+#+end_example
+
+The page's answer carries =X-Frame-Options: DENY= and
+=Content-Security-Policy: frame-ancestors 'none'=, and the same navigation
+headers sent to =/v1/environments= are still refused with 403.
+
+=GET /v1/environments= answered by a stub with a 403, then with a body of
+the wrong shape, counting the requests the page made. The seconds include
+loading the page; three runs gave 0.3 to 2.3 s.
+
+#+begin_example
+403 alert after 0.6s requests 1 | compass.http did not answer the environments: no
+200 alert after 2.3s requests 1 | compass.http answered the environments in a shape this compass.web cannot read. Rebuild compass.web with the compass that serves it.
+#+end_example
+
+The width of =/shell-test/search=:
+
+#+begin_example
+375px: scrollWidth=375 innerWidth=375 fits=True
+1280px: scrollWidth=1280 innerWidth=1280 fits=True
+#+end_example
+
+Before the fix, on the same server, the 375px page was 489px wide; the
+review measured 542px on this checkout's database, whose environment names
+are longer.
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:stand_up_compass_web/shell_phone.png][shell_phone]] | =/shell-test/search= at 375px: the top bar wrapped, the rail a row under it, the screen at the full width |
