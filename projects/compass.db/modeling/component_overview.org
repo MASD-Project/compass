@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :database:postgresql:corpus:component:
 #+created: 2026-11-22
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 
 This page is the component overview for =compass.db=, a simple component in
 the domain layer of the
@@ -94,7 +94,9 @@ The component has four parts.
   and =placement=. =test= holds =scenario= and =step=. =activity= holds
   =campaign=, =run=, =step_result=, =note=, =attachment= and =attached=;
   migration 3 adds =action=, one row per campaign write naming its subject,
-  its actor and what it touched. A
+  its actor and what it touched; migration 4 adds =section.words=, the
+  distinct words of a section, which the database computes when the row is
+  written so a search does not split each matched section again. A
   document's rows are keyed by its blob ID (=bytea=) and an =ord=, and they
   cascade from =corpus.document=. Activity names documents by =:ID:= and by
   the hash of the definition it used. Nothing in =activity= references the

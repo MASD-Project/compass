@@ -117,7 +117,7 @@ types::search_response search(io::connection& c, const types::view_filter& v,
         "       ts_rank_cd(" + s.bind(float_array(how.weights)) +
         "::float4[], sc.tsv, q.query, " +
         s.bind(std::to_string(how.normalization)) + "::integer) AS text_rank,\n"
-        "       length(to_tsvector('simple', sc.text)) AS words,\n"
+        "       sc.words,\n"
         "       h.title AS heading\n"
         "FROM q, corpus.placement p\n"
         "JOIN corpus.document d ON d.hash = p.hash\n"

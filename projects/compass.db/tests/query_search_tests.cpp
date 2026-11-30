@@ -584,6 +584,47 @@ TEST_CASE("a finished or abandoned work item ranks below current work",
         std::vector<std::string>{"STARTED-1", "DONE-1", "ABANDONED-1"});
 }
 
+TEST_CASE("a work item with no state ranks as current work",
+    "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    const auto goal = "* Goal\n\nThe lantern shines. " + std::string(filler) +
+        "\n";
+    place_at(c, "main", {
+        {"doc/agile/a.org", docs.add(":PROPERTIES:\n:ID: STARTED-1\n:END:\n"
+            "#+title: Task: Polish the lantern\n#+type: task\n\n"
+            "* Status\n\n| Field | Value |\n|-------+-------|\n"
+            "| State | STARTED |\n\n" + goal)},
+        {"doc/agile/b.org", docs.add(":PROPERTIES:\n:ID: NONE-1\n:END:\n"
+            "#+title: Task: Polish the lantern\n#+type: task\n\n" + goal)},
+    });
+    const auto r = query::search(c, everything, request("lantern shines"));
+    REQUIRE(r.hits.size() == 2);
+    for (const auto& h : r.hits)
+        CHECK(h.kind == "work_history");
+    CHECK(r.hits[0].rank > 0);
+    CHECK(r.hits[0].rank == Catch::Approx(r.hits[1].rank));
+}
+
+TEST_CASE("a section of fewer distinct words than the substance ranks at "
+    "their share of it", "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    place(c, "main", {
+        docs.add("#+title: Lanterns and wicks\n\n* Detail\n\n"
+                 "The lantern, the lantern glows.\n"),
+    });
+    types::ranking whole;
+    whole.substance_words = 1;
+    const auto full = query::search(c, everything, request("lantern"), whole);
+    const auto share = query::search(c, everything, request("lantern"));
+    REQUIRE(full.hits.size() == 1);
+    REQUIRE(share.hits.size() == 1);
+    INFO("three distinct words, the, lantern and glows, of twenty; the title "
+        "and the repeated words do not count");
+    CHECK(share.hits[0].rank == Catch::Approx(full.hits[0].rank * 3 / 20));
+}
+
 TEST_CASE("a meta page and an index page rank below a recipe",
     "[query][search]") {
     auto c = fresh();

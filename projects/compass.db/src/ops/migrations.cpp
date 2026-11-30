@@ -284,10 +284,23 @@ CREATE INDEX action_run ON activity.action (run) WHERE run IS NOT NULL;
 CREATE INDEX action_note ON activity.action (note) WHERE note IS NOT NULL;
 )sql";
 
+/*
+ * The distinct words of a section's text. Search's short-section penalty
+ * reads it for every matched section, so the database splits the text once,
+ * when the row is written, not on each query. Adding the column fills the
+ * rows already there.
+ */
+constexpr std::string_view section_words = R"sql(
+ALTER TABLE corpus.section ADD COLUMN words integer GENERATED ALWAYS AS (
+    length(to_tsvector('simple'::regconfig, text))
+) STORED NOT NULL;
+)sql";
+
 constexpr std::array all{
     migration{1, "the corpus, test and activity schemas", create_schemas},
     migration{2, "the document state and sprint for search", search_columns},
     migration{3, "who made each write", action_table},
+    migration{4, "the word count of each section for search", section_words},
 };
 
 }
