@@ -185,9 +185,10 @@ The page's =#+blocked_on=; empty when it has none.
 :END:
 
 The Start cell of the item's first row in its parent's table: a task's
-in its story's =* Tasks=, a story's in its sprint's =* Stories=, read up
-to the next heading. Empty when the row has none or the cell is not a day
-on the calendar.
+in its story's =* Tasks=, read up to the next heading; a story's in its
+sprint's =* Stories=, read through its =**= groups, as ORE Studio's
+=parseSprint= reads them. Empty when the row has none or the cell is not a
+day on the calendar.
 
 *** end_date
 :PROPERTIES:
@@ -588,7 +589,8 @@ Every sprint of the environment, the oldest created first.
 The running total of tasks finished, one point for each day a task was
 finished, read from the End dates of the =DONE= rows of the sprint's story
 tables, on or after the sprint's start. A task with rows in two stories
-counts once, on its earliest End date.
+counts once, on its first row: the first in its own story's table, then in
+the other stories' by path.
 
 *** scope
 :PROPERTIES:
@@ -605,7 +607,9 @@ against.
 :END:
 
 Each day from the sprint's start to its end, or to today while it has no
-end, at most 366 days; empty when the sprint has no start date.
+end; empty when the sprint has no start date. A sprint longer than 366 days
+keeps 366: those up to today, or up to its end when that came first, and
+never fewer than its first 366.
 
 *** per_day_truncated
 :PROPERTIES:
@@ -613,8 +617,7 @@ end, at most 366 days; empty when the sprint has no start date.
 :default:  false
 :END:
 
-Whether the sprint runs on past the 366 days =per_day= holds, as a start
-date typed centuries early does.
+Whether the sprint runs longer than the days =per_day= holds.
 
 *** by_state
 :PROPERTIES:
