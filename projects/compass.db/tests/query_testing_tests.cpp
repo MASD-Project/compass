@@ -576,6 +576,101 @@ TEST_CASE("a work item is its story with its tasks and the sprint the "
     CHECK_FALSE(unplanned->sprint);
 }
 
+TEST_CASE("a work item's dates come only from date cells of its row in "
+    "its parent's Stories or Tasks section", "[query][testing]") {
+    auto c = fresh();
+    documents docs;
+    const std::string decoy = "* Notes\n\n"
+        "| [[id:STORY-5][Painted]] | slipped | because it slipped | soon | |\n"
+        "| [[id:TASK-5][Paint]] | slipped | because it slipped | soon | |\n"
+        "| [[id:TASK-6][Fence]] | slipped | because it slipped | soon | |\n\n";
+    place(c, "main", {
+        docs.add(":PROPERTIES:\n:ID: SPRINT-5\n:END:\n#+title: Sprint 5\n"
+            "#+type: sprint\n\nThis page documents a sprint.\n\n* Status\n\n"
+            "| Field | Value |\n|-------+-------|\n| State | STARTED |\n\n" +
+            decoy + "* Stories\n\n| Story | State | Start | End | Description |\n"
+            "|-------+-------+-------+-----+-------------|\n"
+            "| [[id:STORY-5][Painted]] | STARTED | 2026-11-02 |  | P. |\n"
+            "| [[id:STORY-6][Fenced]] | STARTED | 2026-11-04 |  | F. |\n"),
+        docs.add(":PROPERTIES:\n:ID: STORY-5\n:END:\n#+title: Painted\n"
+            "#+type: story\n\nThis page documents a story in "
+            "[[id:SPRINT-5][Sprint 5]].\n\n" + decoy + "* Tasks\n\n"
+            "| Task | State | Start | End | Description |\n"
+            "|------+-------+-------+-----+-------------|\n"
+            "| [[id:TASK-5][Paint]] | DONE | 2026-11-03 | 2026-11-05 | P. |\n"),
+        docs.add(":PROPERTIES:\n:ID: STORY-6\n:END:\n#+title: Fenced\n"
+            "#+type: story\n\nThis page documents a story in "
+            "[[id:SPRINT-5][Sprint 5]].\n\n* Tasks\n\n"
+            "| Task | State | Description |\n|------+-------+-------------|\n"
+            "| [[id:TASK-6][Fence]] | DONE | Paint the fence |\n\n"
+            "* Later\n\n"
+            "| [[id:TASK-6][Fence]] | DONE | 2026-11-07 | 2026-11-08 | F. |\n"),
+        docs.add(work_page("TASK-5", "task", "Paint", "STORY-5", "DONE")),
+        docs.add(work_page("TASK-6", "task", "Fence", "STORY-6", "DONE")),
+    });
+    const auto r = query::sprint_state(c, everything, present());
+    REQUIRE(r.stories.size() == 2);
+    CHECK(r.stories[0].story.start_date == "2026-11-02");
+    CHECK(r.stories[0].story.end_date.empty());
+    REQUIRE(r.stories[0].tasks.size() == 1);
+    CHECK(r.stories[0].tasks[0].start_date == "2026-11-03");
+    CHECK(r.stories[0].tasks[0].end_date == "2026-11-05");
+    CHECK(r.stories[1].story.start_date == "2026-11-04");
+    REQUIRE(r.stories[1].tasks.size() == 1);
+    CHECK(r.stories[1].tasks[0].start_date.empty());
+    CHECK(r.stories[1].tasks[0].end_date.empty());
+}
+
+TEST_CASE("a task linking a story outside any sprint before its sprint's "
+    "story is that story's, on the board and as a work item",
+    "[query][testing]") {
+    auto c = fresh();
+    documents docs;
+    auto pages = sprint_corpus(docs);
+    pages.push_back(docs.add(":PROPERTIES:\n:ID: STORY-NS\n:END:\n"
+        "#+title: Unplanned\n#+type: story\n\nThis page documents a story.\n"));
+    pages.push_back(docs.add(":PROPERTIES:\n:ID: TASK-NS\n:END:\n"
+        "#+title: Follow\n#+type: task\n\nThis task follows "
+        "[[id:STORY-NS][Unplanned]], in [[id:STORY-1][Build the widget]].\n"));
+    place(c, "main", pages);
+
+    const auto board = query::sprint_state(c, everything, present());
+    REQUIRE(board.stories[0].story.org_id == "STORY-1");
+    REQUIRE(board.stories[0].tasks.size() == 3);
+    CHECK(board.stories[0].tasks[2].org_id == "TASK-NS");
+
+    const auto task = query::work_item(c, everything, item("TASK-NS"));
+    REQUIRE(task);
+    CHECK(task->story.story.org_id == "STORY-1");
+    REQUIRE(task->sprint);
+    CHECK(task->sprint->org_id == "SPRINT-2");
+}
+
+TEST_CASE("a story naming several sprints belongs to the STARTED one",
+    "[query][testing]") {
+    auto c = fresh();
+    documents docs;
+    place(c, "main", {
+        docs.add(sprint_page("SPRINT-7", "Sprint 7", "STARTED", "2026-11-01")),
+        docs.add(sprint_page("SPRINT-8", "Sprint 8", "BACKLOG", "2026-12-01")),
+        docs.add(sprint_page("SPRINT-9", "Sprint 9", "BACKLOG", "2026-12-15")),
+        docs.add(":PROPERTIES:\n:ID: STORY-7\n:END:\n#+title: Carried\n"
+            "#+type: story\n\nThis story runs in [[id:SPRINT-8][Sprint 8]] "
+            "and [[id:SPRINT-7][Sprint 7]].\n"),
+        docs.add(":PROPERTIES:\n:ID: STORY-8\n:END:\n#+title: Planned\n"
+            "#+type: story\n\nThis story runs in [[id:SPRINT-8][Sprint 8]] "
+            "and [[id:SPRINT-9][Sprint 9]].\n"),
+    });
+    const auto carried = query::work_item(c, everything, item("STORY-7"));
+    REQUIRE(carried);
+    REQUIRE(carried->sprint);
+    CHECK(carried->sprint->org_id == "SPRINT-7");
+    const auto planned = query::work_item(c, everything, item("STORY-8"));
+    REQUIRE(planned);
+    REQUIRE(planned->sprint);
+    CHECK(planned->sprint->org_id == "SPRINT-9");
+}
+
 TEST_CASE("the backlog is its four buckets' captures and stories, last "
     "updated first", "[query][testing]") {
     auto c = fresh();
