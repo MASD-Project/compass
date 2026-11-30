@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+#
+# Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+#
+# This program is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License as published by the Free Software
+# Foundation; either version 3 of the License, or (at your option) any later
+# version.
+#
+# This program is distributed in the hope that it will be useful, but WITHOUT
+# ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with
+# this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+# Street, Fifth Floor, Boston, MA 02110-1301, USA.
+#
+# Opens compass.web's shell in a browser against a compass serve of its own:
+#
+#   shell_test.sh <compass executable>
+#
+# The compass must have compass.web beside it, in ../share/compass/web, as a
+# build stages it. The script makes a throwaway PostgreSQL cluster, as
+# compass.testing's scoped_cluster does, and a throwaway repository with two
+# worktrees, syncs both into the cluster and serves the first on a free port,
+# so it reads no developer's database, settings or checkout. It exits 77, which
+# ctest reads as skipped, when there is no PostgreSQL server or no browser.
+set -u
+
+compass="$(realpath "$1")"
+workspace="$(cd "$(dirname "$0")/.." && pwd)"
+
+skip() {
+    echo "shell_test: skipped: $*"
+    exit 77
+}
+
+fail() {
+    echo "shell_test: $*" >&2
+    exit 1
+}
+
+[ -f "$(dirname "$compass")/../share/compass/web/index.html" ] ||
+    fail "compass.web is not beside $compass; build the compass.web target"
+
+pg_bin=""
+if command -v initdb >/dev/null; then
+    pg_bin="$(dirname "$(command -v initdb)")"
+else
+    pg_bin="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -n 1)"
+fi
+[ -n "$pg_bin" ] && [ -x "$pg_bin/initdb" ] || skip "no PostgreSQL server programs"
+
+playwright="$workspace/node_modules/.bin/playwright"
+[ -x "$playwright" ] || fail "no Playwright in $workspace/node_modules; run npm ci there"
+if [ -z "${COMPASS_WEB_CHROME:-}" ]; then
+    (cd "$workspace/packages/web" &&
+        node -e "const {chromium}=require('@playwright/test');
+                 process.exit(require('fs').existsSync(chromium.executablePath())?0:1)") ||
+        skip "no browser; run npx playwright install chromium, or set COMPASS_WEB_CHROME"
+fi
+
+root="$(mktemp -d)"
+cluster="$(mktemp -d)"
+serve_pid=""
+as_postgres=()
+cleanup() {
+    [ -n "$serve_pid" ] && kill "$serve_pid" 2>/dev/null && wait "$serve_pid" 2>/dev/null
+    "${as_postgres[@]}" "$pg_bin/pg_ctl" -D "$cluster/data" -m immediate -w -s stop \
+        >/dev/null 2>&1
+    rm -rf "$root" "$cluster"
+}
+trap cleanup EXIT
+
+# initdb refuses to run as root, so a root caller, such as the CI container,
+# runs the server as postgres.
+if [ "$(id -u)" -eq 0 ]; then
+    id postgres >/dev/null 2>&1 || skip "running as root, and there is no postgres user"
+    chown postgres "$cluster"
+    as_postgres=(runuser -u postgres --)
+fi
+
+"${as_postgres[@]}" "$pg_bin/initdb" -D "$cluster/data" -U compass -A trust \
+    >"$root/initdb.log" 2>&1 || { cat "$root/initdb.log"; fail "initdb failed"; }
+"${as_postgres[@]}" "$pg_bin/pg_ctl" -D "$cluster/data" -l "$cluster/server.log" -w -s \
+    -o "-k $cluster -c listen_addresses=''" start ||
+    { cat "$cluster/server.log"; fail "the cluster did not start"; }
+
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
+export HOME="$root/home" GIT_CONFIG_NOSYSTEM=1
+mkdir -p "$HOME"
+git config --global user.name "shell test"
+git config --global user.email "shell-test@localhost"
+
+repo="$root/shell-test"
+mkdir -p "$repo/doc"
+cat >"$repo/doc/hello.org" <<'EOF'
+:PROPERTIES:
+:ID: 5A0C1F3E-2B47-4D8E-9C61-7E3F0A9B2D14
+:END:
+#+title: Hello
+#+type: knowledge
+
+A document for compass.web's shell test.
+EOF
+git -C "$repo" init -q && git -C "$repo" add -A && git -C "$repo" commit -q -m first ||
+    fail "git failed"
+git -C "$repo" worktree add -q "$root/shell-test-other" || fail "git worktree add failed"
+
+conninfo="host=$cluster user=compass dbname=postgres"
+(cd "$repo" && "$compass" db init --database "$conninfo" >"$root/init.log" 2>&1) ||
+    { cat "$root/init.log"; fail "compass db init failed"; }
+(cd "$root/shell-test-other" && "$compass" sync >"$root/sync-other.log" 2>&1) ||
+    { cat "$root/sync-other.log"; fail "compass sync of the second worktree failed"; }
+(cd "$repo" && "$compass" sync >"$root/sync.log" 2>&1) ||
+    { cat "$root/sync.log"; fail "compass sync failed"; }
+
+(cd "$repo" && exec "$compass" serve --listen 127.0.0.1:0 >"$root/serve.log" 2>&1) &
+serve_pid=$!
+url=""
+for _ in $(seq 300); do
+    url="$(sed -n 's|^compass: compass.web at \(http://[^ ]*\)/$|\1|p' "$root/serve.log")"
+    [ -n "$url" ] && break
+    kill -0 "$serve_pid" 2>/dev/null || break
+    sleep 0.1
+done
+[ -n "$url" ] || { cat "$root/serve.log"; fail "compass serve did not start with compass.web"; }
+
+(cd "$workspace/packages/web" && COMPASS_WEB_URL="$url" "$playwright" test)

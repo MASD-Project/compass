@@ -121,7 +121,9 @@ function(compass_add_catch2_tests suite target)
 endfunction()
 
 # Components are added by name, in dependency order. compass.legacy and
-# modeling are not C++ components and are never added here.
+# modeling are not C++ components and are never added here. compass.web is
+# TypeScript, added last: its shell test runs the compass that compass.cli
+# builds.
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/compass.platform)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/compass.testing)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/compass.store)
@@ -140,6 +142,7 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/compass.crosscheck)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/compass.docs)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/compass.cli)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/compass.bench)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/compass.web)
 
 get_property(test_components GLOBAL PROPERTY COMPASS_TEST_COMPONENTS)
 list(JOIN test_components "\n" test_components)

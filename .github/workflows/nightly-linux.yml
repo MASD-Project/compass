@@ -196,6 +196,19 @@ jobs:
       - name: Run vcpkg
         uses: lukka/run-vcpkg@v11
 
+      - name: Install Node.js for compass.web
+        # The CI image has no Node.js; continuous-linux.yml says why it stays
+        # out of the image. Without npm the build skips compass.web.
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the browser of compass.web's shell test
+        working-directory: projects/compass.web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
       - name: Run CTest workflow
         id: ctest
         # The job limit is 360 minutes, and this is the heaviest configuration
