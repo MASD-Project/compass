@@ -26,6 +26,7 @@ add_executable(${tests_target_name}
     ops_campaign_page_tests.cpp
     ops_copy_text_tests.cpp
     ops_extract_tests.cpp
+    ops_force_atlas2_tests.cpp
     ops_migrations_tests.cpp
     ops_run_outcome_tests.cpp
     query_search_tests.cpp

@@ -32,6 +32,7 @@ add_library(${lib_target_name}
     io/step_copy.cpp
     ops/copy_text.cpp
     ops/extract.cpp
+    ops/force_atlas2.cpp
     ops/migrations.cpp
     ops/campaign_page.cpp
     ops/run_outcome.cpp
