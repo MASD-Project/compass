@@ -32,11 +32,11 @@ workspace, so ores.web later adds it as a dependency and mounts its pages
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built: compass serve serves compass.web from share/compass/web, with the shell, the environment picker and the logo; CI builds it, runs its unit tests and opens the shell with Playwright. Seen working in Chrome on this checkout. The independent review's seven findings are fixed. |
-| Waiting on   | CI on #241 after the review's fixes, then the product owner's sign-off in a browser. |
-| Next         | The product owner opens the address compass serve prints and signs off the shell. |
+| Now          | Signed off by the product owner on 2026-11-30, with the screens in a top menu like ORE Studio's, and merged in #241. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; the screens' tasks build on this shell, starting with Search the documents in the browser. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -310,3 +310,11 @@ via its "Verifies task" field.
 | 7 | Nit: the component overview does not list =tests/web_bundle_tests.cpp= | =projects/compass.http/modeling/component_overview.org= | Fixed in =d2352569= | |
 
 * Result
+
+The product owner signed off on 2026-11-30: /ok looks good, signed off./
+Before that they moved the screens from the side rail into a top menu like
+ORE Studio's (see Notes and the story's Decisions). compass serve serves
+compass.web from =share/compass/web= with no Node at run time; CI builds it,
+runs its unit tests and opens the shell with Playwright against a real
+compass serve. The independent review found the file route safe and seven
+smaller findings, all fixed before sign-off.

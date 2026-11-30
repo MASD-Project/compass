@@ -39,9 +39,9 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234), Prototype the link graph in WebGL (#236), Prototype the agent panel on llama.cpp (#237) and Prototype the sprint and testing views (#239) are signed off. Stand up compass.web on the ores.web stack is built (#241) and waits for its sign-off. |
+| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234), Prototype the link graph in WebGL (#236), Prototype the agent panel on llama.cpp (#237) and Prototype the sprint and testing views (#239) are signed off. Stand up compass.web on the ores.web stack (#241) is signed off: compass serve serves compass.web. |
 | Waiting on    | Nothing. |
-| Next          | Stand up compass.web on the ores.web stack. |
+| Next          | Search the documents in the browser. |
 | Last touched  | 2026-11-30 |
 
 * Acceptance
@@ -98,7 +98,7 @@ its own documentation screens in its favour.
 | [[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]] | DONE | 2026-11-30 | 2026-11-30 | Prototype the ID-link graph in WebGL with sigma.js and graphology on compass's and ORE Studio's real link graphs, measuring it against the budget with cosmos.gl as the fallback, for the product owner to sign off the interactions and the numbers. |
 | [[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] | DONE | 2026-11-30 | 2026-11-30 | Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel. |
 | [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]] | DONE | 2026-11-30 | 2026-11-30 | Prototype the sprint board, the backlog, the story and task views and a test scenario run with screenshots as static pages, starting from the inventory of ORE Studio's documentation screens, for the product owner to sign off the views compass.web builds. |
-| [[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]] | STARTED | 2026-11-30 | | Create projects/compass.web on ores.web's stack as an npm workspace whose pages are a package, build it in CI, and have compass.http serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it and no sign-in. |
+| [[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]] | DONE | 2026-11-30 | 2026-11-30 | Create projects/compass.web on ores.web's stack as an npm workspace whose pages are a package, build it in CI, and have compass.http serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it and no sign-in. |
 | [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]] | BACKLOG | | | Add the search page: search as you type over the service's search route, with snippets, facets and filters, each result opening its document at the matched section. |
 | [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] | BACKLOG | | | Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks. |
 | [[id:9BDBF276-1240-4001-A9C2-3987CEFFD231][Retire the HTML document route]] | BACKLOG | | | Remove the html format from GET /v1/{environment}/documents/{id} and the service's call to compass.html's renderer once compass.web renders org in the browser, keeping the heading anchors compass stores. |
@@ -351,6 +351,10 @@ ore studio agent needs to have access to both ORE Studio MCP and compass MCP.
   everything.
 - How ORE Studio's agent reaches compass was open decision 9; the agent
   panel's sign-off of 2026-11-30 settled it.
+
+** The product owner's sign-off of compass.web's shell, 2026-11-30
+
+[[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]]: /ok looks good, signed off./, after the change to the menu below.
 
 ** The product owner's change to the shell's menu, 2026-11-30
 
