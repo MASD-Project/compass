@@ -25,7 +25,7 @@ both doors; and does compass.web, which renders that answer, still work.
 
 - A throwaway PostgreSQL 18 cluster on port 5452, =compass db init= and
   =compass sync= of the worktree at =feature/retire-the-html-document-route=
-  =6ea7e4e5= (environment =retire-html=, 762 documents), and =compass serve
+  =17eded1b=, merged with Read a document in the browser's review at =8947bf40= (environment =retire-html=, 763 documents), and =compass serve
   --listen 127.0.0.1:8452= from the build tree.
 - [[file:retire_the_html_document_route_check.py][retire_the_html_document_route_check.py]] reads every document with an
   =:ID:= over HTTP, sends =format= on HTTP and MCP, and reads the OpenAPI
@@ -49,8 +49,8 @@ node read_a_document_browser_check.mjs projects/compass.web --base http://127.0.
 ** The route on this branch
 
 #+begin_example
-ok   the environment lists 762 documents, 761 with an :ID:
-ok   every one of the 761 :ID:s reads with 200
+ok   the environment lists 763 documents, 762 with an :ID:
+ok   every one of the 762 :ID:s reads with 200
 ok   no answer has a format member
 ok   every body is the file in the checkout, byte for byte
 ok   every answer has one stored anchor per heading of the file
@@ -101,12 +101,12 @@ tells the two apart.
 ** compass.web's document measure
 
 #+begin_example
-{"documents":761,"headingsCounted":761,"headingsDrawn":5882,"headingsFit":5882,"links":5011,"linksListed":4942,"linksResolved":4613,"images":28,"imagesListed":28,"imagesAddressed":5,"imagesRead":5}
-render ms: median 7.5, p95 37.7, max 1788.2 (doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/evidence/investigation_failed_builds_by_day.org)
+{"documents":762,"headingsCounted":762,"headingsDrawn":5891,"headingsFit":5891,"links":5021,"linksListed":4952,"linksResolved":4620,"linksToImages":58,"images":28,"imagesListed":28,"imagesAddressed":5,"imagesRead":5}
+render ms: median 7.8, p95 38.9, max 1794.2 (doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/evidence/investigation_failed_builds_by_day.org)
 #+end_example
 
-761 of 761 documents have as many headings as stored anchors, and 5,882 of
-5,882 headings drawn take an anchor that fits them, as at Read a document in
+762 of 762 documents have as many headings as stored anchors, and 5,891 of
+5,891 headings drawn take an anchor that fits them, as at Read a document in
 the browser.
 
 ** compass.web's document view in Chrome
