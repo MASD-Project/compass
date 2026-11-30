@@ -46,7 +46,6 @@ interface Tip {
     readonly y: number;
 }
 
-/** A hit area's tooltip, placed above its mark inside the card. */
 type ShowTip = (text: string, target: SVGElement) => void;
 
 function Axis({ max }: { readonly max: number }): ReactNode {
@@ -82,9 +81,10 @@ function Axis({ max }: { readonly max: number }): ReactNode {
     );
 }
 
-/** A column with a 4-unit rounded top and a square base; a future day is a dashed outline. */
+const CORNER_RADIUS = 4;
+
 function columnPath(x: number, y: number, width: number, height: number): string {
-    const r = Math.min(4, width / 2, height);
+    const r = Math.min(CORNER_RADIUS, width / 2, height);
     return `M${x},${BASELINE}V${y + r}q0,-${r} ${r},-${r}h${width - 2 * r}q${r},0 ${r},${r}V${BASELINE}z`;
 }
 
@@ -392,7 +392,6 @@ function Disagreements({
 
 const capitalised = (state: string): string => state.charAt(0) + state.slice(1).toLowerCase();
 
-/** The four sprint charts of the sprint, as compass.http computes them when asked. */
 export function SprintCharts({
     environment,
     sprint,

@@ -494,12 +494,6 @@ std::string day_of(const std::string& text) {
         " END END";
 }
 
-/**
- * @brief The stories and tasks of the sprint $2 in the environment $1, as
- * stories_and_tasks names them, and row: each row of each story's
- * * Tasks table below its header rule, with the task its link names, the
- * row's text, its State in capitals and its End as a day.
- */
 std::string chart_sources(const types::view_filter& v) {
     return "WITH" + stories_and_tasks(v,
         "d.hash IN (SELECT corpus.sprint_members($1::bigint, $2))") +
@@ -515,7 +509,7 @@ table_line AS (
              '\n') WITH ORDINALITY l(line, n)
     WHERE l.line ~ '^[ \t]*\|'
 ),
-row AS (
+task_row AS (
     SELECT tl.story_id, tl.story, tl.story_path, tl.n,
            (regexp_match(split_part(tl.line, '|', 2),
                '\[\[id:([^]]+)\]'))[1] AS task_id,
@@ -557,7 +551,7 @@ bounds AS (
 ),
 done AS (
     SELECT r.end_day AS day, count(*) AS n
-    FROM row r, bounds b
+    FROM task_row r, bounds b
     WHERE r.state = 'DONE' AND r.end_day IS NOT NULL
       AND (b.first IS NULL OR r.end_day >= b.first)
     GROUP BY r.end_day
@@ -611,7 +605,7 @@ ORDER BY array_position(ARRAY[)sql" + known + R"sql(, 'UNKNOWN'], s.state)
 named AS (
     SELECT r.*, t.org_id AS page_id, t.title AS page_title,
            t.state AS page_state
-    FROM row r
+    FROM task_row r
     LEFT JOIN task t ON t.story_id = r.story_id
         AND upper(t.org_id) = upper(r.task_id)
 )
@@ -622,7 +616,7 @@ UNION ALL
 SELECT 1, t.story_id, st.title, t.org_id, t.title, '', t.state, st.path,
        t.path
 FROM task t JOIN story st ON st.org_id = t.story_id
-WHERE NOT EXISTS (SELECT 1 FROM row r
+WHERE NOT EXISTS (SELECT 1 FROM task_row r
                   WHERE r.story_id = t.story_id
                     AND upper(r.task_id) = upper(t.org_id))
 UNION ALL

@@ -78,7 +78,6 @@ export function ProgressBar({
 const VIEWS = ['board', 'charts', 'backlog'] as const;
 type SprintView = (typeof VIEWS)[number];
 
-/** The sprint screen the address names: ?sprint= (else the present one), ?view= (board, charts or backlog) and ?q=. */
 export function readSprintPlace(params: URLSearchParams): {
     readonly sprint?: string;
     readonly view: SprintView;
@@ -424,11 +423,6 @@ function Backlog({ environment }: { readonly environment: string }): ReactNode {
     return <BacklogBuckets environment={environment} backlog={backlog.data} />;
 }
 
-/**
- * The sprint screen: a sprint of the environment, the present one unless
- * the address names another, as a board of its stories by state and as its
- * four charts, and the product backlog. It only reads.
- */
 export function SprintScreen({ environment }: { readonly environment: string }): ReactNode {
     const { t } = useTranslation();
     const { inputs, client } = useCompass();

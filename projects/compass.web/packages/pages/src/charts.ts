@@ -20,18 +20,13 @@
 
 import type { SprintChartsResponse } from './client.js';
 
-/**
- * The geometry of the sprint charts, in SVG units, as ores.web's charts.ts
- * draws them by hand: no chart library, so nothing but the numbers here
- * reaches the page.
- */
 export const CHART = { width: 560, height: 230, top: 16, right: 12, bottom: 26, left: 34 } as const;
 
 const INNER_WIDTH = CHART.width - CHART.left - CHART.right;
 const INNER_HEIGHT = CHART.height - CHART.top - CHART.bottom;
+const MAX_COLUMN_WIDTH = 24;
 export const BASELINE = CHART.top + INNER_HEIGHT;
 
-/** The top of the value axis: @p value itself up to 5, else the next 1, 2, 2.5 or 5 times a power of ten. */
 export function niceMax(value: number): number {
     if (value <= 5) return Math.max(1, value);
     const step = 10 ** Math.floor(Math.log10(value));
@@ -43,7 +38,6 @@ export interface Tick {
     readonly y: number;
 }
 
-/** Every whole value up to a top of 5, else zero, the middle and the top. */
 export function ticks(max: number): Tick[] {
     const values = max <= 5 ? Array.from({ length: max + 1 }, (_, i) => i) : [0, max / 2, max];
     return values.map((value) => ({ value, y: BASELINE - (INNER_HEIGHT * value) / max }));
@@ -57,7 +51,6 @@ export interface ColumnPoint {
 }
 
 export interface Column extends ColumnPoint {
-    /** The slot the column stands in, the whole height, which carries its tooltip. */
     readonly slotX: number;
     readonly slotWidth: number;
     readonly x: number;
@@ -71,11 +64,10 @@ export interface Columns {
     readonly columns: readonly Column[];
 }
 
-/** The columns of a column chart: the tallest value under the axis's top, at most 24 units wide. */
 export function columnsOf(points: readonly ColumnPoint[]): Columns {
     const max = niceMax(Math.max(1, ...points.map((p) => p.value)));
     const slotWidth = INNER_WIDTH / Math.max(1, points.length);
-    const width = Math.min(24, Math.max(2, slotWidth - 2));
+    const width = Math.min(MAX_COLUMN_WIDTH, Math.max(2, slotWidth - 2));
     return {
         max,
         columns: points.map((p, i) => {
@@ -109,19 +101,12 @@ export interface Burnup {
     readonly max: number;
     readonly first: string;
     readonly last: string;
-    /** The step line of the running total, one step for each day. */
     readonly line: string;
-    /** The line closed down to the baseline, for the wash under it. */
     readonly area: string;
     readonly scopeY: number;
     readonly steps: readonly BurnupStep[];
 }
 
-/**
- * The burn-up as a step line over every day from the sprint's start, or its
- * first finished task, to the last day of the sprint's days, or its last
- * finished task, against the scope; undefined while no task is finished.
- */
 export function burnupOf(charts: SprintChartsResponse): Burnup | undefined {
     const firstDone = charts.burnup[0];
     const lastDone = charts.burnup[charts.burnup.length - 1];
@@ -154,7 +139,6 @@ export function burnupOf(charts: SprintChartsResponse): Burnup | undefined {
     };
 }
 
-/** The date as the axis prints it: 2026-11-03 is 11-03. */
 export function monthDay(date: string): string {
     return date.slice(5);
 }
