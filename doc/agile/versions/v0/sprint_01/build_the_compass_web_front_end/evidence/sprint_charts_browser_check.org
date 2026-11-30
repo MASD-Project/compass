@@ -11,7 +11,8 @@
 
 A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
 [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]] task in a real browser, before the pull request
-was reviewed, and again after the review of #247 on the fixed code.
+was reviewed, again after the review of #247 on the fixed code, and a third
+time after the second re-review, at =f50c6049=.
 
 * Context
 
@@ -29,7 +30,8 @@ Chrome drew from it.
   9 the worktree held one more, uncommitted page, removed afterwards: a
   =DONE= sprint =TYPO-SPRINT-1026= with =#+start_date: 1026-11-01= and no
   end date, the case the review found. It shows as /Sprint typo/ with 0
-  stories in the velocity of these screenshots.
+  stories in the velocity of these screenshots. The third run, at
+  =f50c6049=, added the same page the same way, 765 documents.
 - =compass serve -C . --listen 127.0.0.1:8440= from the build tree's
   =publish/bin=.
 - [[file:sprint_charts_browser_check.cjs][sprint_charts_browser_check.cjs]], Playwright for Node driving Google
@@ -70,11 +72,44 @@ story of this repository has a second table or a sub-heading under
 =* Tasks=, links one task from two stories, or dates a DONE row before the
 sprint's start.
 
+** The story dates of Sprint 1 (the second re-review, N1)
+
+This repository's =sprint.org= keeps its 38 story rows under =* Stories= /
+=** Product=. Of them, 25 rows have a Start cell, 18 an End cell, and the
+16 DONE rows both.
+
+| | =GET /v1/sprint-charts/sprint= |
+|-+---------------------------------|
+| at =ebaea55f=, =* Stories= read to its first sub-heading | 38 stories, 0 with a start date, 0 with an end date |
+| at =f50c6049=, =* Stories= read through its =**= groups | 38 stories, 25 with a start date, 18 with an end date, the 16 DONE with both |
+
+The charts' series did not change: velocity 16, burn-up 147 of 192 in 13
+steps from 2026-10-27, 35 days, the same states, 10 rows with no task page
+and no other disagreement. The board screen draws no story dates; the route
+carries them for the work item and the sprint's API callers. [[file:sprint_charts/09_board.png][09]] is the
+board of Sprint 1 at =f50c6049=.
+
+| Route, five calls | =ebaea55f= | =f50c6049= |
+|-------------------+------------+------------|
+| =GET /sprint/charts= | 0.58 to 0.84 s | 0.29 to 0.34 s |
+| =GET /sprint= | 0.28 to 0.31 s | 0.13 to 0.15 s |
+
+A first version of the fix, which read the sprint page twice for each
+story row, answered the charts in 0.92 to 0.97 s; reading each parent's
+section once per query brought both routes below =ebaea55f=.
+
 ** A start typed centuries early
 
 | Before the fix (the review, =255108bd=) | After (=727a7583=) |
 |-----------------------------------------+--------------------|
-| 21 MB; the Charts view never drew | 20806 bytes in 10 ms: 366 days, 1026-11-01 to 1027-11-01, =per_day_truncated= true; the card says the sprint runs on past them and asks whether the start date is right; [[file:sprint_charts/08_typo_start.png][08]] |
+| 21 MB; the Charts view never drew | 20806 bytes in 10 ms: 366 days, 1026-11-01 to 1027-11-01, =per_day_truncated= true |
+
+At =f50c6049= the same sprint answers 22012 bytes: its latest 366 days,
+2025-11-30 to 2026-11-30, =per_day_truncated= true. The per-day card says
+/The sprint runs longer than 366 days, so only 366 of them are drawn, from
+2025-11-30 to 2026-11-30./ and the burn-up card that its line starts on
+2025-11-30 at the total done before it. The day axis carries 9 whole
+labels, every 42 days, and 0 cut; [[file:sprint_charts/08_typo_start.png][08]].
 
 ** What Chrome drew
 
@@ -90,6 +125,7 @@ sprint's start.
 | 8 | Accessible names | each chart is one =img= named by its card title (Velocity, Burn-up, Tasks done each day, Tasks by state); 0 buttons with =aria-pressed=; 0 native =<title>= elements |
 | 9 | The typo sprint's Charts view | drawn, no page error, no sideways scroll; [[file:sprint_charts/08_typo_start.png][08]] |
 | 10 | Requests to another origin | 0 |
+| 11 | The board of Sprint 1 | 38 story cards, no page error, no sideways scroll; [[file:sprint_charts/09_board.png][09]] |
 
 * Conclusions
 
@@ -98,4 +134,5 @@ both themes and at a phone's width, keeps every tooltip inside its card,
 names each chart for a screen reader, answers a mistyped start date with a
 year of days and says so, and loads nothing from the network. The
 route names ten rows of this repository's story tables that have no task
-page.
+page. Since =f50c6049= the sprint route gives Sprint 1's stories the dates
+their rows under =** Product= hold.
