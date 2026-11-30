@@ -50,6 +50,14 @@ export function ellipsized(label: string, room: number): string {
     return label.length <= fits ? label : `${label.slice(0, Math.max(1, fits - 1))}…`;
 }
 
+const DAY_LABEL = 'MM-DD'.length * CHARACTER_WIDTH;
+
+/** Label every this many days, a whole number of weeks, so each label fits whole. */
+export function dayLabelEvery(days: number): number {
+    const slotWidth = INNER_WIDTH / Math.max(1, days);
+    return 7 * Math.max(1, Math.ceil(DAY_LABEL / (7 * slotWidth)));
+}
+
 export interface ColumnPoint {
     readonly label: string;
     readonly value: number;
@@ -95,8 +103,6 @@ export function columnsOf(points: readonly ColumnPoint[]): Columns {
 
 const DAY = 86_400_000;
 const time = (date: string): number => Date.parse(`${date}T00:00:00Z`);
-const isDay = (text: string): boolean =>
-    /^\d{4}-\d{2}-\d{2}$/.test(text) && Number.isFinite(time(text));
 
 export interface BurnupStep {
     readonly date: string;
@@ -120,16 +126,19 @@ export function burnupOf(charts: SprintChartsResponse): Burnup | undefined {
     const firstDone = charts.burnup[0];
     const lastDone = charts.burnup[charts.burnup.length - 1];
     if (firstDone === undefined || lastDone === undefined) return undefined;
-    const start = charts.sprint.start_date;
-    const first = isDay(start) && start < firstDone.date ? start : firstDone.date;
+    const first = charts.per_day[0]?.date ?? firstDone.date;
     const lastDay = charts.per_day[charts.per_day.length - 1]?.date;
     const last = lastDay !== undefined && lastDay > lastDone.date ? lastDay : lastDone.date;
     const max = niceMax(Math.max(charts.scope, lastDone.done));
     const y = (value: number): number => BASELINE - (INNER_HEIGHT * value) / max;
     const span = time(last) - time(first) + DAY;
     const x = (at: number): number => CHART.left + (INNER_WIDTH * (at - time(first))) / span;
+    const before = charts.burnup.filter((p) => p.date < first);
+    const shown = charts.burnup.filter((p) => p.date >= first);
     const totals =
-        first < firstDone.date ? [{ date: first, done: 0 }, ...charts.burnup] : charts.burnup;
+        shown[0]?.date === first
+            ? shown
+            : [{ date: first, done: before[before.length - 1]?.done ?? 0 }, ...shown];
     const steps = totals.map((p, i) => {
         const next = totals[i + 1];
         const from = x(time(p.date));

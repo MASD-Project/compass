@@ -38,7 +38,15 @@ import { createClient } from './client.js';
 import { CompassPagesProvider } from './context.js';
 import { environmentsKey } from './environments.js';
 import { compassRoutes } from './pages.js';
-import { burnupOf, columnsOf, ellipsized, niceMax, ticks } from './charts.js';
+import {
+    burnupOf,
+    columnsOf,
+    dayLabelEvery,
+    ellipsized,
+    monthDay,
+    niceMax,
+    ticks,
+} from './charts.js';
 import { boardColumns, shortTitle, sprintDay } from './sprint.js';
 
 const inputs: CompassInputs = {
@@ -378,7 +386,10 @@ describe('the sprint charts', () => {
                 ],
             }),
         );
-        expect(cut).toContain('The sprint runs on past its first 5 days');
+        expect(cut).toContain(
+            'The sprint runs longer than 5 days, so only 5 of them are drawn, from 2026-11-01 to 2026-11-05.',
+        );
+        expect(cut).toContain('so the line starts on 2026-11-01, at the total done before it.');
         expect(cut).toContain(
             'Done before the sprint&#x27;s start, so the burn-up leaves it out (1):',
         );
@@ -430,6 +441,19 @@ describe("the charts' geometry", () => {
         expect(ellipsized('Sprint 12: Build the front end', 64)).toBe('Sprin…');
     });
 
+    it('labels every week, or every few weeks, so each day label fits whole', () => {
+        const room = 514;
+        for (const [days, every] of [
+            [60, 7],
+            [120, 14],
+            [366, 42],
+        ] as const) {
+            expect(dayLabelEvery(days)).toBe(every);
+            const slot = room / days;
+            expect(ellipsized(monthDay('2026-11-30'), slot * dayLabelEvery(days))).toBe('11-30');
+        }
+    });
+
     it('steps the burn-up from the sprint start, holding each total to the next finish', () => {
         const b = burnupOf(charts);
         expect(b?.first).toBe('2026-11-01');
@@ -454,16 +478,31 @@ describe("the charts' geometry", () => {
     });
 
     it('draws a burn-up whose start is not a date, or centuries early, with finite marks and no more of them', () => {
-        const typed = burnupOf({ ...charts, sprint: { ...charts.sprint, start_date: 'soon' } });
+        const typed = burnupOf({
+            ...charts,
+            sprint: { ...charts.sprint, start_date: 'soon' },
+            per_day: [],
+        });
         expect(typed?.first).toBe('2026-11-02');
         expect(typed?.line).not.toContain('NaN');
         const early = burnupOf({
             ...charts,
             sprint: { ...charts.sprint, start_date: '1026-11-01' },
-            per_day: [{ date: '1027-11-01', day: 366, done: 0, future: false }],
+            per_day: [
+                { date: '2026-11-03', day: 365_002, done: 1, future: false },
+                { date: '2026-11-04', day: 365_003, done: 0, future: false },
+            ],
+            per_day_truncated: true,
         });
-        expect(early?.steps).toHaveLength(3);
+        expect(early?.first).toBe('2026-11-03');
+        expect(early?.steps.map((s) => [s.date, s.done])).toEqual([['2026-11-03', 3]]);
+        expect(early?.steps[0]?.x).toBe(34);
         expect(early?.line).not.toContain('NaN');
+        const later = burnupOf({
+            ...charts,
+            per_day: [{ date: '2026-11-04', day: 365_003, done: 0, future: false }],
+        });
+        expect(later?.steps.map((s) => [s.date, s.done])).toEqual([['2026-11-04', 3]]);
     });
 });
 
