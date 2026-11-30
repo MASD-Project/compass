@@ -30,11 +30,13 @@ reader of the [[file:shell-and-reader.org][shell and reader prototype]].
 
 It runs on two real graphs: compass's own, exported from the live compass,
 and ORE Studio's, 11,854 documents and 46,557 edges, exported from a
-throwaway copy of ORE Studio's org tree. On the product owner's machine
-sigma.js 3.0.3 pans and zooms both at the display's 60 frames a second once
-they are laid out, and ORE Studio's at 35 while ForceAtlas2 lays it out for
-35 seconds. Measurements below gives the numbers and the budget this note
-proposes.
+throwaway copy of ORE Studio's org tree. Both arrive laid out: ForceAtlas2
+ran once at export. On the product owner's machine sigma.js 3.0.3 draws ORE
+Studio's graph in 0.86 s, pans and zooms it at the display's 60 frames a
+second from the first second, and answers a hover in 5 ms, or 46 ms on its
+most-linked document, a click in 18 ms and a search keystroke in 35 ms.
+Measurements and the budget gives the numbers against the product owner's
+budget, and How the graph got fast the changes that met it.
 
 It is throwaway. It reads the two exported graphs and nothing else. Serve the
 web prototypes' folder, so the graph can open the reader beside it, and open
@@ -72,6 +74,7 @@ pane is the graph, with a panel on its right:
 - *Overlay.* /orphans/ lights the documents no link reaches and that link to
   nothing; /dead ends/ those that are linked to and link to nothing; /broken
   links/ those with an =id:= link that no document of the environment holds.
+  As with search, only nodes change colour; links keep theirs.
 - *Size.* /inbound links/ sizes a node by the logarithm of the links that
   reach it; /uniform/ gives every node one size.
 - *Document.* The selected document's type, state, title, path, its inbound
@@ -82,11 +85,19 @@ pane is the graph, with a panel on its right:
   link.
 - *Colour by type.* The ten commonest types each take a hue; the rest share
   grey, and the legend's last line names how many types that is.
-- *Layout.* ForceAtlas2 runs in a web worker from seeded random positions,
-  and the graph takes its newest positions every 200 ms, until the graph
-  stops moving: the mean node moves less than 0.2% of the layout's diagonal
-  a second, for a second. Then it stops; /Lay out again/ restarts it.
-  Hovering a node lights it, its neighbours and the links between them.
+- *Layout.* The graph arrives laid out: =graphs/layout.mjs= ran ForceAtlas2
+  once at export and wrote each node's position into the export, as the build
+  would have compass lay the graph out once per sync. No layout runs on load.
+  /Lay out again/ is optional: it runs ForceAtlas2 in a web worker from the
+  positions on screen, and the graph takes its newest positions every 200 ms,
+  until the mean node moves less than 0.2% of the layout's diagonal a second,
+  for a second.
+- *Hover.* Hovering a node lights its links in the accent colour, draws its
+  neighbours in their colours, and names them when there are 30 or fewer. The
+  rest of the graph stays as it was; it no longer dims.
+- *GPU warning.* When the browser gives WebGL a software renderer
+  (SwiftShader, llvmpipe or another), a warning over the graph says it is
+  drawing without the GPU, names the renderer and points to =chrome://gpu=.
 
 The bar at the foot switches the graph and the palette, and shows the counts,
 the time to the first frame, when the layout settled and the WebGL renderer
@@ -105,7 +116,7 @@ the browser reports.
 | =theme=   | =dark= (default), =light= | ores.web's two palettes |
 
 Every interaction writes its state to the address, so a reload or a shared
-link opens the same view; the layout starts afresh.
+link opens the same view, at the positions laid out at export.
 
 ** The graphs
 
@@ -136,15 +147,40 @@ carries its target, and every one of ORE Studio's resolves to a document or a
 heading. When 60 of ORE Studio's documents share an =:ID:= with another, the
 first by path is the node; a type left blank is drawn as /untyped/.
 
-ORE Studio's export is 3,494,703 bytes of JSON: 11,854 titles and paths make
-most of it. Committed as it is, it would be the largest file of the
+ORE Studio's export was 3,494,703 bytes of JSON before it held positions,
+and is 3,656,467 with them: 11,854 titles and paths make most of it. Committed as it is, it would be the largest file of the
 repository and would show as a 3.5 MB diff on every export. Gzip at its
 default level takes it to 864 KB, a quarter, and the browser reads it with
 =DecompressionStream=, which every current browser has; =export.py= writes
 gzip when the output ends in =.gz=, with no timestamp, so the same graph gives
 the same bytes. Nothing is trimmed: the page needs the titles for search and
-the paths for documents the reader lacks. compass's export is 179 KB and stays
-plain JSON, readable in a diff.
+the paths for documents the reader lacks. With positions, the gzipped file is
+955 KB. compass's export is 189 KB and stays plain JSON, readable in a diff.
+
+*Positions.* =graphs/layout.mjs= lays an export out once and writes each
+node's position into it as two more columns, =x= and =y=, to a tenth of a
+unit, with the settings it used under =layout=. It runs in Node the same
+ForceAtlas2 the page's /Lay out again/ runs (graphology-layout-forceatlas2
+0.10.1, with ForceAtlas2's inferred settings, Barnes-Hut above 2,000 nodes and
+outbound attraction distribution), from positions seeded the same way on every
+run, so the same export gives the same bytes. It iterates until the mean node
+moves less than 0.005% of the layout's diagonal an iteration for three checks
+of ten iterations, or 3,000 iterations. Offline, it can afford to: compass's
+graph settled after 440 iterations in 1.7 s and ORE Studio's after 1,810 in
+164 s, six times the iterations the browser ran before it called the layout
+settled. The build would do the same once per sync and serve the positions
+with the graph.
+
+ForceAtlas2 run once in Node was chosen over another layout because it is the
+layout the product owner has seen on both graphs, so the picture does not
+change, only when it appears. =layout.mjs= needs the packages
+=vendor/build.sh= installs in its scratch directory:
+
+#+begin_src sh
+doc/prototypes/web/link-graph/vendor/build.sh /tmp/sigma-build
+node doc/prototypes/web/link-graph/graphs/layout.mjs --modules /tmp/sigma-build \
+  doc/prototypes/web/link-graph/graphs/ore.json.gz
+#+end_src
 
 To refresh compass's graph from the live compass:
 
@@ -162,47 +198,104 @@ python3 doc/prototypes/web/link-graph/graphs/export.py --database "host=127.0.0.
   --out doc/prototypes/web/link-graph/graphs/ore.json.gz
 #+end_src
 
-** Measurements and the proposed budget
+Each export then needs its positions, with =layout.mjs= as above; the page
+refuses an export without them.
+
+** Measurements and the budget
 
 Measured on the product owner's machine (an i7-9700K with an Intel UHD
-Graphics 630; the RTX 2080 Ti's driver is not loaded) in headless Chromium
-with WebGL on the GPU, the median of three fresh-browser runs at =b50a0755=.
-[[id:38689061-868D-4034-8810-6B0E126F07C1][The measurements]] give every run, the command and the method.
+Graphics 630; the RTX 2080 Ti's driver is not loaded) in headless Google
+Chrome 158 with WebGL on the GPU, each the median of three fresh-browser runs.
+/Before/ is =b9763410=, the prototype as first reviewed; /after/ is
+=a331c11a=. [[id:38689061-868D-4034-8810-6B0E126F07C1][The measurements]] give every run, the command and the method.
+The budget is the product owner's, set on 2026-11-30 after the first review
+found the whole of ORE Studio's graph struggling.
 
-| Measure | compass | ORE Studio | Proposed budget, on ORE Studio's graph | Met |
-|---------+---------+------------+----------------------------------------+-----|
-| First frame, cold | 0.56 s | 1.37 s | 2 s | yes |
-| First frame, warm reload | 0.26 s | 1.47 s | none | |
-| Pan and zoom, laid out | 60 fps; p95 frame 16.8 ms | 60 fps; p95 frame 16.8 ms | 50 fps; p95 frame 33 ms | yes |
-| Pan and zoom while the layout runs | 60 fps; p95 16.8 ms | 35.7 fps; p95 117 ms | 30 fps | yes |
-| Layout settle | 11.3 s | 35.3 s | 60 s, the graph usable throughout | yes |
-| The same in SwiftShader | 5.7 fps laid out | 1.0 fps laid out | not a target | |
+| On ORE Studio's graph | Budget | Before | After | Met |
+|-----------------------+--------+--------+-------+-----|
+| First frame, laid out | 1.5 s | 1.30 s, not laid out | 0.86 s | yes |
+| Pan and zoom from the first second | 55 fps; p95 frame 20 ms | 34.7 fps; p95 117 ms | 60.0 fps; p95 16.8 ms | yes |
+| Hover, a node of median degree (3) | 16 ms | 133 ms | 4.4 ms | yes |
+| Leave, the same node | 16 ms | 127 ms | 5.1 ms | yes |
+| Hover, the hub (8,136 links) | 60 ms | 167 ms | 45.6 ms | yes |
+| Leave, the hub | 60 ms | 150 ms | 39.1 ms | yes |
+| A click that selects a node | 50 ms | 171 ms | 17.6 ms | yes |
+| A search keystroke, after the debounce, the slowest of seven | 80 ms | 179 ms | 35.1 ms | yes |
+| An overlay toggle, the slowest of four | 150 ms | 162 ms | 35.6 ms | yes |
 
-60 frames a second is the display's pace, the ceiling; a camera move costs
-sigma under 1 ms a render on either graph, so drawing has a large margin. The
-budget is what a reader needs from the screen: to see the graph within 2
-seconds, to pan and zoom it as smoothly as a map, and to use it while it lays
-out. It was written after the numbers were seen, so the product owner should
-set it at sign-off rather than take it from this note.
+An interaction's time is the main thread's work, from the input event's first
+listener to the end of the page's handler, which includes sigma's render; the
+input is real mouse and keyboard input. The time to the next animation frame
+after it, which the measurements also give, is within 2.5 ms of it on ORE
+Studio's graph; on compass's, where the work takes a few milliseconds, the
+next frame comes up to 13 ms after it. Before, the interactions were measured after the
+layout had settled, 36 s after load; after, there is no layout to wait for.
+On compass's graph every interaction takes under 10 ms and the first frame
+0.39 s.
 
-Two numbers shape the build more than the budget:
+60 frames a second is the display's pace, the ceiling. In SwiftShader,
+software rendering, ORE Studio's graph still pans at one frame a second and a
+hover takes 300 to 800 ms, most of it sigma reading the picking buffer and
+drawing in software; the page now says so (below). That is not a target.
 
-- *The layout, not sigma, is slow.* ForceAtlas2 takes about 120 ms an
-  iteration on ORE Studio's graph in its worker and needs about 290 to
-  settle. The prototype first applied every iteration to the graph, and each
-  application makes sigma reprocess all 58,000 nodes and edges, so the page
-  ran at 20 frames a second while laying out. It now applies the newest
-  positions every 200 ms, which gives 35.7 frames a second and a hitch of up
-  to 117 ms at each update. Draw the link graph in WebGL should serve
-  positions with the graph, laid out once per sync, so the browser draws a
-  settled graph at its first frame and lays out only when asked.
-- *WebGL must run on the GPU.* In SwiftShader ORE Studio's graph draws about
-  one frame a second.
+cosmos.gl was not measured: sigma.js meets the budget on ORE Studio's graph.
 
-cosmos.gl was not measured: sigma.js meets the proposed budget on ORE
-Studio's graph. A layout budget tighter than the in-browser ForceAtlas2 can
-meet, such as 10 s, would be the reason to measure cosmos.gl's GPU layout,
-against serving the positions instead.
+** How the graph got fast
+
+The first review found ORE Studio's graph slow everywhere: every hover,
+click, leave, search keystroke and overlay took 130 to 200 ms, and panning ran
+at 35 frames a second while ForceAtlas2 laid the graph out for 36 s. Each
+interaction called sigma's full refresh, which reapplies the reducers to all
+58,411 nodes and edges and then reprocesses every one of them into its WebGL
+buffers, rebuilds the label grid and sorts by =zIndex=. The reducers were
+about 20 ms of it. A profile of the parts, on ORE Studio's graph: a full
+refresh 183 ms, the same items through a partial refresh that skips the
+reprocessing 111 ms (all edges 89 ms, all nodes 26 ms), a render under 1 ms.
+
+- *Positions come with the graph.* =graphs/layout.mjs= lays the graph out
+  once at export (see The graphs), so the first frame draws it settled and
+  the camera moves at 60 frames a second from the first second. No layout
+  runs on load; /Lay out again/ is the only way to start one.
+- *Hover repaints the neighbourhood.* Hover no longer dims the graph: it
+  lights the hovered node's links and draws its neighbours in their colours.
+  So hover and leave change only the node, its neighbours and its links, and
+  the page hands exactly those to sigma's partial refresh, without
+  reindexing. A node of median degree costs 4 ms; the hub, with 8,136
+  neighbours and as many links, about 40.
+- *Every other change repaints only the nodes whose look changed.* The page
+  keeps what it last drew each node as: its colour, size, label, forced
+  label, highlight, =zIndex= and whether it is hidden. After a change of
+  state it computes each node's look again and repaints only those that
+  differ. A click repaints the old and the new selection; on ORE Studio's
+  graph the pass over every node is most of its 18 ms (inferred, not
+  profiled). A search keystroke repaints the documents that entered
+  or left the matches, so the first keystroke repaints most of the graph's
+  nodes (26 ms) and the next ones a handful. An overlay repaints the nodes it
+  lights or dims.
+- *Links no longer dim for search or an overlay.* Dimming them would
+  reprocess all 46,557 links on every keystroke, 89 ms alone, over the 80 ms
+  the budget gives a keystroke; drawn in the theme's link colour, they were
+  barely darker than when dimmed. The matching nodes carry the meaning.
+- *A full refresh is kept for what changes which nodes show or their size:*
+  the local graph, its hops, and /uniform/ against /inbound links/. sigma
+  needs one to rebuild its label grid and draw order for the new set. These
+  were not in the budget; on ORE Studio's graph switching the size takes
+  113 to 151 ms (six toggles, timed with a scratch script).
+- *A dimmed node keeps an empty label* rather than none, so it stays in
+  sigma's label grid and its label comes back without a full refresh. The
+  cost is that a dimmed node can take a label's place in its grid cell, so a
+  search of more than 40 matches may name fewer of them than before.
+- *The search box waits 120 ms* after the last key before it searches, as
+  before; the budget's 80 ms is counted from then.
+- *A software renderer is named.* When the WebGL renderer is SwiftShader,
+  llvmpipe or another software renderer, a warning over the graph says the
+  graph is drawing without the GPU and points to =chrome://gpu=.
+
+Two of these depend on sigma 3.0.3's internals rather than its documented
+behaviour, and the build should test them when it moves sigma on: a partial
+refresh with =skipIndexation= reprocesses only the items named and keeps
+their place in the draw order, and a full refresh ignores =skipIndexation=
+and always reindexes.
 
 ** sigma.js 3, not 4
 
@@ -264,6 +357,7 @@ itself.
 | =link-graph/compass_rose.svg= | compass's logo, a copy of the shell and reader prototype's |
 | =link-graph/vendor/= | =sigma.js=, =LICENCES.txt= and how they were built |
 | =link-graph/graphs/export.py= | Writes a graph from compass's database, with one =SELECT= |
+| =link-graph/graphs/layout.mjs= | Lays an exported graph out once with ForceAtlas2 and writes the positions into it |
 | =link-graph/graphs/compass.json=, =ore.json.gz= | The two graphs |
 
 The design tokens are the shell and reader prototype's, copied from
