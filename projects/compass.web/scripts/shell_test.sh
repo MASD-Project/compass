@@ -24,9 +24,7 @@
 # compass.testing's scoped_cluster does, and a throwaway repository with three
 # worktrees, the third holding this repository's documents at HEAD, syncs them
 # into the cluster and serves the first on a free port, so it reads no
-# developer's database, settings or checkout. It exits 77, which
-# ctest reads as skipped, when there is no PostgreSQL server, no browser or
-# no git checkout around compass.web.
+# developer's database, settings or checkout.
 set -u -o pipefail
 
 compass="$(realpath "$1")"

@@ -69,8 +69,7 @@ test("this repository's board of Sprint 1 opens a story, its task and the board 
     expect(sent).toEqual([]);
 });
 
-/** The fixture repository's environment, the one the shell opens first. */
-async function fixture(page: Page): Promise<string> {
+async function environmentTheShellOpens(page: Page): Promise<string> {
     await page.goto('/');
     await expect(page.getByTestId('search-home')).toBeVisible();
     return new URL(page.url()).pathname.split('/')[1] ?? '';
@@ -79,7 +78,7 @@ async function fixture(page: Page): Promise<string> {
 test("the menu opens the present sprint, whose card opens its story's task rows", async ({
     page,
 }) => {
-    const environment = await fixture(page);
+    const environment = await environmentTheShellOpens(page);
     await page.goto(`/${environment}/sprint`);
     await expect(page.getByTestId('sprint-title')).toHaveText('Sprint 1');
     await expect(page.getByRole('combobox', { name: 'Sprint' })).toContainText('Sprint 1');
@@ -98,7 +97,7 @@ test("the menu opens the present sprint, whose card opens its story's task rows"
 test('the board filters its stories by their tasks, and the backlog lists its buckets', async ({
     page,
 }) => {
-    const environment = await fixture(page);
+    const environment = await environmentTheShellOpens(page);
     await page.goto(`/${environment}/sprint`);
     const search = page.getByRole('searchbox', { name: 'Search the board' });
     await search.fill('lamp');

@@ -126,23 +126,31 @@ story AS (
 ))sql";
 }
 
-/**
- * @brief A work item's row in its parent's table, the first row linking
- * the item in the parent's top-level section @p section, reads
- * | link | State | Start | End | ...; each date is the split_part of the
- * row at '|' that holds it, kept only when it is a date.
- */
-enum class row_date { start = 4, end = 5 };
+enum class row_column { start = 4, end = 5 };
+
+std::string section_body(std::string_view source, std::string_view heading) {
+    return std::format(R"sql((regexp_match({0} || E'\n',
+        '(?:^|\n)\*[ \t]+{1}[ \t]*\n((?:(?:[^*\n]|\*[^ \t\n])[^\n]*\n|\*?\n)*)'
+        ))[1])sql", source, heading);
+}
+
+std::string first_row_linking(std::string_view text, std::string_view id) {
+    return std::format(R"sql((regexp_match({0}, '(?:^|\n)([ \t]*\|[ \t]*\[\[id:'
+        || regexp_replace({1}, '(\W)', '\\\1', 'g') || '\][^\n]*)', 'i'))[1])sql",
+        text, id);
+}
+
+std::string iso_date_or_empty(std::string_view text) {
+    return std::format(
+        R"sql(coalesce(substring(btrim({0}) from '^\d{{4}}-\d{{2}}-\d{{2}}$'), ''))sql",
+        text);
+}
 
 std::string row_cell(std::string_view source, std::string_view section,
-    std::string_view id, row_date date) {
-    return std::format(R"sql(coalesce(substring(btrim(split_part(
-        (regexp_match((regexp_match({0} || E'\n',
-            '(?:^|\n)\*[ \t]+{1}[ \t]*\n((?:(?:[^*\n]|\*[^ \t\n])[^\n]*\n|\*?\n)*)'
-        ))[1], '(?:^|\n)([ \t]*\|[ \t]*\[\[id:'
-            || regexp_replace({2}, '(\W)', '\\\1', 'g') || '\][^\n]*)', 'i'
-        ))[1], '|', {3})) from '^\d{{4}}-\d{{2}}-\d{{2}}$'), ''))sql",
-        source, section, id, std::to_underlying(date));
+    std::string_view id, row_column column) {
+    return iso_date_or_empty(std::format("split_part({0}, '|', {1})",
+        first_row_linking(section_body(source, section), id),
+        std::to_underlying(column)));
 }
 
 std::string item_columns(std::string_view parent_source,
@@ -153,8 +161,8 @@ std::string item_columns(std::string_view parent_source,
            coalesce(d.keywords->'pr'->>0, '') AS pr,
            coalesce(d.keywords->'blocked_on'->>0, '') AS blocked_on,
            {0} AS start_date, {1} AS end_date)sql",
-        row_cell(parent_source, section, "d.org_id", row_date::start),
-        row_cell(parent_source, section, "d.org_id", row_date::end));
+        row_cell(parent_source, section, "d.org_id", row_column::start),
+        row_cell(parent_source, section, "d.org_id", row_column::end));
 }
 
 constexpr std::size_t item_width = 9;
