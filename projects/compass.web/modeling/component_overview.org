@@ -28,7 +28,7 @@ Studio's =projects/ores.web= is, on ores.web's versions:
 | Package | Directory | Role |
 |---------+-----------+------|
 | =@compass/pages= | =packages/pages/= | The pages a host mounts: the client of compass.http, the English catalogue, the environment picker, the six screens and their routes. Built with =tsc= into =dist/=. React, react-router and TanStack Query are its peers, so a host's own are used. |
-| =@compass/web= | =packages/web/= | The application =compass serve= serves: the shell (top bar with the logo, the picker and the last sync, the rail of six screens), the router, the Tailwind tokens of ores.web's =styles.css= and =index.html=. Built with Vite into =dist/=. |
+| =@compass/web= | =packages/web/= | The application =compass serve= serves: the shell (top bar with the logo, the picker and the last sync, the top menu of six screens), the router, the Tailwind tokens of ores.web's =styles.css= and =index.html=. Built with Vite into =dist/=. |
 
 * Inputs
 

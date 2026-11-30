@@ -65,7 +65,7 @@ has =@ores/org= beside =@ores/web=:
 | Package | Directory | Holds |
 |---------+-----------+-------|
 | =@compass/pages= | =packages/pages/= | compass's pages and what they need: the HTTP client with a zod schema for every response, the English catalogue, the environment picker, the six screens and their routes. It takes three inputs, =httpBase=, =linkTo= and =onDenied= (called on a 401 or a 403), and holds no shell. Built with =tsc --build= into =dist/=, as =@ores/org= is. |
-| =@compass/web= | =packages/web/= | The application =compass serve= serves: the shell (top bar with the logo, the environment picker and the last sync, the rail of six screens), the router, the Tailwind tokens and =index.html=. It passes =/= as the HTTP base and a link builder over its own routes. |
+| =@compass/web= | =packages/web/= | The application =compass serve= serves: the shell (top bar with the logo, the environment picker and the last sync, the top menu of six screens), the router, the Tailwind tokens and =index.html=. It passes =/= as the HTTP base and a link builder over its own routes. |
 
 ores.web later adds =@compass/pages= to its dependencies and mounts its
 routes in its own shell (decision 5), passing ores.http's prefix and its own
@@ -269,6 +269,16 @@ and open =http://localhost:5173/=.
 - *An unreadable file of the bundle* is left out and named in
   =bundle::unread=, which =compass serve= prints, rather than stopping the
   service from starting.
+
+** The top menu, 2026-11-30
+
+Before signing off, the product owner asked for the screens in a top menu
+like ORE Studio's instead of the prototype's side rail (the story's Decisions
+quote it). =Shell.tsx= now draws ores.web's =AppShell= header: the mark and
+name, the six screens as text items, the current one on an overlay chip, and
+the environment picker at the right; narrower than =lg= the menu takes its own
+row and scrolls sideways. At 1440 and 375 px wide the page is as wide as the
+window and the menu holds six links.
 
 * Test Scenarios
 

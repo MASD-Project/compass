@@ -352,6 +352,27 @@ ore studio agent needs to have access to both ORE Studio MCP and compass MCP.
 - How ORE Studio's agent reaches compass was open decision 9; the agent
   panel's sign-off of 2026-11-30 settled it.
 
+** The product owner's change to the shell's menu, 2026-11-30
+
+On Stand up compass.web on the ores.web stack: /i think we should have top
+level menu options rather than a side bar, to leave more space for the
+elements specific to current task./, then /menus like the ones in ORE
+Studio/.
+
+- The six screens move from the shell prototype's side rail into a menu in
+  the top bar, drawn as ores.web's =AppShell= draws its areas: text items
+  beside compass's mark, the current one on an overlay chip, and the
+  environment picker at the right. The screen below takes the window's full
+  width. This replaces the rail of the shell's sign-off.
+
+Then: /also make sure compass.web accounts for translations and dark / light
+mode like ORE Studio does (just needs to be on one of the tasks, dont need it
+now)/.
+
+- compass.web offers a language menu and a dark and light theme toggle in
+  the top bar, as ores.web's =LanguageMenu= and =ThemeToggle= do; [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the
+  documents in the browser]] carries it.
+
 ** The product owner's sign-off of the sprint and testing views, 2026-11-30
 
 [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]]: /signed off, merge it and start task 8/.
