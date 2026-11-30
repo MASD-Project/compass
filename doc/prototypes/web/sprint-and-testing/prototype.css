@@ -89,7 +89,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.01em; text-wrap
 p { margin: 0; }
 .muted { color: var(--color-ink-muted); }
 .faint { color: var(--color-ink-faint); }
-.mono { font-family: var(--font-mono); font-size: 12px; }
+.mono { font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
 .micro { font-size: var(--text-micro); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-ink-faint); font-weight: 600; }
 .card { border-radius: var(--radius-card); border: 1px solid var(--color-line); background: var(--color-surface-raised); }
 
