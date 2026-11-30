@@ -24,6 +24,7 @@ from the page. For each environment given it checks:
 - G09 the card's link opens the document in the document view, whose local
   graph draws the route's around answer (at most 150 documents);
 - G10 in SwiftShader the screen warns that it draws without the GPU.
+- G11 the page raised no error along the way.
 
 Screenshots go to the directory given.
 
@@ -95,7 +96,13 @@ def within(graph, centre, hops):
         near[e["target"]].add(e["source"])
     seen, frontier = {centre}, [centre]
     for _ in range(hops):
-        frontier = [o for k in frontier for o in near[k] if o not in seen and not seen.add(o)]
+        reached = []
+        for k in frontier:
+            for o in near[k]:
+                if o not in seen:
+                    seen.add(o)
+                    reached.append(o)
+        frontier = reached
     return seen
 
 

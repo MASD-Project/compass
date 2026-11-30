@@ -42,7 +42,7 @@ import argparse
 import os
 import statistics
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError, sync_playwright
 
 FLAGS = {
     "gpu": ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu"],
@@ -145,7 +145,7 @@ CENTRE = """async (key) => {
 def take(page, count, step, timeout_ms=10000):
     try:
         page.wait_for_function(f"window.measureProbe.done.length >= {count}", timeout=timeout_ms)
-    except Exception:
+    except TimeoutError:
         raise RuntimeError(f"no event for {step}") from None
     page.wait_for_timeout(50)
     return page.evaluate("window.measureProbe.done.splice(0)")
@@ -181,6 +181,10 @@ def hover(page, keys, tries=5):
 
 def median_of(events, field):
     return statistics.median(e[field] for e in events)
+
+
+def slowest_of(events, field):
+    return max(e[field] for e in events)
 
 
 def measure(p, flags, base, environment, cap):
@@ -234,7 +238,6 @@ def measure(p, flags, base, environment, cap):
             overlays += take(page, 1, f"overlay {name}")
             page.wait_for_timeout(250)
 
-        slowest = lambda events, field: max(e[field] for e in events)
         return {
             "renderer": m["renderer"], "nodes": m["nodes"], "edges": m["edges"],
             "first_frame_ms": m["firstFrameMs"],
@@ -246,8 +249,8 @@ def measure(p, flags, base, environment, cap):
             "hub_hover_ms": median_of(hub_enters, "work"), "hub_hover_frame_ms": median_of(hub_enters, "frame"),
             "hub_leave_ms": median_of(hub_leaves, "work"), "hub_leave_frame_ms": median_of(hub_leaves, "frame"),
             "click_ms": median_of(clicks, "work"), "click_frame_ms": median_of(clicks, "frame"),
-            "search_ms": slowest(keys, "work"), "search_frame_ms": slowest(keys, "frame"),
-            "overlay_ms": slowest(overlays, "work"), "overlay_frame_ms": slowest(overlays, "frame"),
+            "search_ms": slowest_of(keys, "work"), "search_frame_ms": slowest_of(keys, "frame"),
+            "overlay_ms": slowest_of(overlays, "work"), "overlay_frame_ms": slowest_of(overlays, "frame"),
         }
     finally:
         browser.close()
