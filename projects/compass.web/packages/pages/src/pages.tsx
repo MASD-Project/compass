@@ -30,6 +30,7 @@ import {
     useEnvironments,
 } from './environments.js';
 import { useTranslation } from './i18n/Provider.js';
+import { ScenarioScreen } from './ScenarioScreen.js';
 import { FIRST_SCREEN, isScreenKey, SCREEN_PAGES, type ScreenKey } from './screens.js';
 
 /**
@@ -46,6 +47,11 @@ export function compassRoutes(): RouteObject[] {
             path: ':environment/docs/:id',
             element: <DocumentPage />,
             handle: { screen: 'documents' },
+        },
+        {
+            path: ':environment/scenarios/:id',
+            element: <ScenarioPage />,
+            handle: { screen: 'testing' },
         },
     ];
 }
@@ -130,6 +136,17 @@ function DocumentPage(): ReactNode {
  * A document's permalink with no environment, /docs/{id}#{anchor}: it opens
  * in the environment the person chose last, else the one synced last.
  */
+/** A test scenario of an environment, by its :ID:, on the testing screen. */
+function ScenarioPage(): ReactNode {
+    const { environment = '', id = '' } = useParams();
+    useEffect(() => rememberEnvironment(environment), [environment]);
+    return (
+        <WithEnvironments>
+            {() => <ScenarioScreen environment={environment} id={id} />}
+        </WithEnvironments>
+    );
+}
+
 function DocumentPermalink(): ReactNode {
     const { inputs } = useCompass();
     const { id = '' } = useParams();

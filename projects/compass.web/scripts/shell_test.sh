@@ -24,8 +24,10 @@
 # compass.testing's scoped_cluster does, and a throwaway repository with three
 # worktrees, the third holding this repository's documents at HEAD, syncs them
 # into the cluster and serves the first on a free port, so it reads no
-# developer's database, settings or checkout. It exits 77, which
-# ctest reads as skipped, when there is no PostgreSQL server or no browser.
+# developer's database, settings or checkout. The testing test exports the
+# campaign it records into the third worktree with that compass. It exits 77,
+# which ctest reads as skipped, when there is no PostgreSQL server or no
+# browser.
 set -u
 
 compass="$(realpath "$1")"
@@ -203,4 +205,5 @@ done
 [ -n "$url" ] || { cat "$root/serve.log"; fail "compass serve did not start with compass.web"; }
 
 (cd "$workspace/packages/web" &&
-    COMPASS_WEB_URL="$url" COMPASS_WEB_REPOSITORY=compass "$playwright" test)
+    COMPASS_WEB_URL="$url" COMPASS_WEB_REPOSITORY=compass COMPASS_WEB_COMPASS="$compass" \
+        COMPASS_WEB_CHECKOUT="$root/compass" "$playwright" test)
