@@ -1,0 +1,3307 @@
+{
+ "model": {
+  "key": "lfm3-1.7b",
+  "label": "LFM3-1.7B QAD Q4_0",
+  "file": "LFM3-1.7B-QAD-Q4_0.gguf",
+  "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LFM3-1.7B-QAD-Q4_0.gguf",
+  "sha256": "43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452",
+  "why": "ORE Studio's pinned model (projects/ores.agent/inference-lock.json)"
+ },
+ "server": {
+  "build": "llama.cpp b12172, CPU only (no CUDA: the GPU's driver is not loaded)",
+  "commit": "5d3ed2ae7e2144bdd4bf13685f7e016629ed1de5",
+  "command": "~/.local/opt/llama.cpp/b12172/build/bin/llama-server --model ~/.local/share/compass/models/LFM3-1.7B-QAD-Q4_0.gguf --alias lfm3-1.7b --host 127.0.0.1 --port 60663 --ctx-size 8192 --parallel 1 --threads 8 --threads-batch 8 --n-gpu-layers 0 --jinja --no-ui",
+  "sampling": {
+   "temperature": 0.1,
+   "top_k": 50,
+   "repeat_penalty": 1.1,
+   "seed": 42,
+   "max_tokens": 400
+  },
+  "load_ms": 1542
+ },
+ "machine": {
+  "cpu": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz, 8 cores",
+  "threads": 8,
+  "gpu": "none used"
+ },
+ "compass": {
+  "url": "http://127.0.0.1:8433",
+  "environment": "compass",
+  "synced_at": "2026-11-30T01:49:47Z",
+  "requests": 88
+ },
+ "recorded_at": "2026-11-30T01:58:47Z",
+ "questions": [
+  {
+   "id": "q01",
+   "question": "How do I register compass's MCP server with Claude Code?",
+   "expect": [
+    "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "register mcp server claude code"
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66",
+      "title": "Test Scenario: Use compass on compass",
+      "type": "test_scenario",
+      "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/scenario_use_compass_on_compass.org",
+      "heading_path": [
+       "Before you start"
+      ],
+      "anchor": "before-you-start",
+      "matched": {
+       "heading_path": [
+        "Before you start"
+       ],
+       "anchor": "before-you-start",
+       "rank": 0.0004569597
+      },
+      "moved_from_weak_section": false,
+      "text": "compass serves its own documents. The compass cluster answers on port 5433,\nthe repository's local settings name its =compass= database, and\n=compass serve --listen 127.0.0.1:8433= runs from the main checkout. Claude\nCode has the server registered as the MCP server =compass=. The memory\nDogfood compass on compass says how to start each.\n\nEach step can be done by hand, with =curl= or from Claude Code. The script\n=evidence/prove_compass_on_compass.py= plays every step and records the run\nthrough the service when given =--write-live --record=."
+     },
+     {
+      "source": "compass",
+      "org_id": "7D735EA4-CF09-4013-8671-FEABFC1D3121",
+      "title": "How do I register compass's MCP with Claude Code?",
+      "type": "recipe",
+      "path": "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org",
+      "heading_path": [
+       "Script"
+      ],
+      "anchor": "script",
+      "matched": {
+       "heading_path": [
+        "Script"
+       ],
+       "anchor": "script",
+       "rank": 0.00038402458
+      },
+      "moved_from_weak_section": false,
+      "text": "None: the steps are one command each. The evidence script\n=doc/agile/versions/v0/sprint_01/serve_the_documents/evidence/serve_mcp_ore_studio.sh=\nruns steps 2 to 5 against a scratch project, whose own local settings\napprove the server, and has =claude -p= call =get_sprint_state=."
+     },
+     {
+      "source": "compass",
+      "org_id": "95A33EA9-DFF9-4937-8A3F-AD82E42A68D3",
+      "title": "Compass recipes",
+      "type": "knowledge",
+      "path": "doc/recipes/compass/compass.org",
+      "heading_path": [
+       "compass-ng"
+      ],
+      "anchor": "compass-ng",
+      "matched": {
+       "heading_path": [
+        "compass-ng"
+       ],
+       "anchor": "compass-ng",
+       "rank": 2.202158e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "The =compass= executable of compass-ng.\n\n- How do I build and run compass? — Build the compass executable from a fresh checkout and run it.\n- How do I install or update the shared compass? — Install a compass build as the one compass every environment runs from the PATH, and tell exactly which build is installed.\n- How do I unblock environments before a release finishes? — Install the Linux package main's CI built of the commit being released, then replace it with the release once its packages are attached.\n- How do I generate outputs with compass? — Run compass generate to write the outputs of the enabled codecs, touching only files whose content changed.\n- How do I generate code with compass? — Configure the codegen codec in .compass.org and run compass diff, generate and check to regenerate a checkout's generated code, formatted, touching only files whose content changed.\n- How do I …"
+     },
+     {
+      "source": "compass",
+      "org_id": "7D735EA4-CF09-4013-8671-FEABFC1D3121",
+      "title": "How do I register compass's MCP with Claude Code?",
+      "type": "recipe",
+      "path": "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org",
+      "heading_path": [
+       "Answer"
+      ],
+      "anchor": "answer",
+      "matched": {
+       "heading_path": [
+        "Answer"
+       ],
+       "anchor": "answer",
+       "rank": 9.342215e-06
+      },
+      "moved_from_weak_section": false,
+      "text": "1. /Have a synced database./ =compass db init= once per checkout, then\n   =compass sync= for the environment the agent asks about. The connection\n   string below is an example: name your own database, not a cluster other\n   work shares:\n\n   #+begin_src sh :results verbatim\n   compass db init --database \"host=/run/postgresql dbname=compass\"\n   compass sync --environment main\n   #+end_src\n\n2. /Serve it, and leave it running./ Claude Code does not start an HTTP\n   MCP server; it connects to one that already runs. Run this in a terminal\n   of its own for as long as the agent works. No gateway secret is\n   configured locally, so the server serves local callers. It prints where\n   MCP answers:\n\n   #+begin_src sh :results verbatim\n   compass serve --listen 127.0.0.1:8080\n   #+end_src\n\n   #+RESULTS:\n   : compass: serving 15 routes on http://127.0.0.1:8080, for local callers through the team …"
+     }
+    ],
+    "ms": 15
+   },
+   "answer": {
+    "text": "",
+    "tokens": [],
+    "ttft_ms": null,
+    "total_ms": 46344,
+    "finish_reason": "length",
+    "prompt_tokens": 822,
+    "prompt_per_second": 106.2,
+    "generated_tokens": 400,
+    "tokens_per_second": 10.34,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 15
+   },
+   "score": {
+    "expected": [
+     "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org"
+    ],
+    "hit": [
+     "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org"
+    ],
+    "any": true
+   }
+  },
+  {
+   "id": "q02",
+   "question": "How do I build and run compass?",
+   "expect": [
+    "doc/recipes/compass/how_do_i_build_and_run_compass.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "build run"
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "B99A4028-CA7F-495E-855B-D3A8DDBBEED4",
+      "title": "How do I build and run compass?",
+      "type": "recipe",
+      "path": "doc/recipes/compass/how_do_i_build_and_run_compass.org",
+      "heading_path": [
+       "Answer"
+      ],
+      "anchor": "answer",
+      "matched": {
+       "heading_path": [
+        "See also"
+       ],
+       "anchor": "see-also",
+       "rank": 0.1
+      },
+      "moved_from_weak_section": true,
+      "text": "1. /Fetch vcpkg/, the first time only:\n\n   #+begin_src sh :results verbatim\ngit submodule update --init\n\n2. /Configure and build/ with the release preset. The preset caps the build\n   at two jobs; the first configure builds the dependencies and takes about a\n   minute, later ones take seconds:\n\n   #+begin_src sh :results verbatim\ncmake --preset linux-clang-release-ninja && cmake --build --preset linux-clang-release-ninja\n\n3. /Run it/. The executable is =compass=; =--help= lists the commands:\n\n   #+begin_src sh :results verbatim\nbuild/output/linux-clang-release-ninja/publish/bin/compass --help\n\nEvery command works on the current directory's checkout, or on another with\n=-C <dir>=. compass keeps parsed documents and cached results under the\nrepository's git directory (=.git/compass/=), shared by all its worktrees."
+     },
+     {
+      "source": "compass",
+      "org_id": "654D4A70-E63D-4C18-B5A5-886066E36314",
+      "title": "Code Run Build",
+      "type": "skill",
+      "path": "doc/llm/skills/compass-code-run-build/SKILL.org",
+      "heading_path": [
+       "When to use this skill"
+      ],
+      "anchor": "when-to-use-this-skill",
+      "matched": {
+       "heading_path": [
+        "When to use this skill"
+       ],
+       "anchor": "when-to-use-this-skill",
+       "rank": 0.05
+      },
+      "moved_from_weak_section": false,
+      "text": "When you need to configure, build, test, or deploy compass-ng via\nCMake — or generate PlantUML diagrams as part of a build."
+     },
+     {
+      "source": "compass",
+      "org_id": "654D4A70-E63D-4C18-B5A5-886066E36314",
+      "title": "Code Run Build",
+      "type": "skill",
+      "path": "doc/llm/skills/compass-code-run-build/SKILL.org",
+      "heading_path": [
+       "Reference"
+      ],
+      "anchor": "reference",
+      "matched": {
+       "heading_path": [
+        "Reference"
+       ],
+       "anchor": "reference",
+       "rank": 0.04761905
+      },
+      "moved_from_weak_section": false,
+      "text": "- CMake setup — preset menu, output directory layout, build types,\n  parallel builds, =compass build=, and the\n  test-logging knobs."
+     },
+     {
+      "source": "compass",
+      "org_id": "654D4A70-E63D-4C18-B5A5-886066E36314",
+      "title": "Code Run Build",
+      "type": "skill",
+      "path": "doc/llm/skills/compass-code-run-build/SKILL.org",
+      "heading_path": [
+       "Recipes"
+      ],
+      "anchor": "recipes",
+      "matched": {
+       "heading_path": [
+        "Recipes"
+       ],
+       "anchor": "recipes",
+       "rank": 0.044202898
+      },
+      "moved_from_weak_section": false,
+      "text": "- How do I list available presets?\n- How do I configure the project?\n- How do I build the system?\n- How do I run the tests?\n- How do I enable test logging?\n- How do I deploy the site?\n- How do I deploy the skills?\n- How do I generate PlantUML diagrams?"
+     },
+     {
+      "source": "compass",
+      "org_id": "B99A4028-CA7F-495E-855B-D3A8DDBBEED4",
+      "title": "How do I build and run compass?",
+      "type": "recipe",
+      "path": "doc/recipes/compass/how_do_i_build_and_run_compass.org",
+      "heading_path": [],
+      "anchor": "",
+      "matched": {
+       "heading_path": [],
+       "anchor": "",
+       "rank": 0.035714287
+      },
+      "moved_from_weak_section": false,
+      "text": "(One- or two-sentence pointer to the component model and any knowledge\ndoc this recipe relies on.)"
+     }
+    ],
+    "ms": 21
+   },
+   "answer": {
+    "text": "",
+    "tokens": [],
+    "ttft_ms": null,
+    "total_ms": 40216,
+    "finish_reason": "length",
+    "prompt_tokens": 525,
+    "prompt_per_second": 82.7,
+    "generated_tokens": 400,
+    "tokens_per_second": 11.79,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 21
+   },
+   "score": {
+    "expected": [
+     "doc/recipes/compass/how_do_i_build_and_run_compass.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/recipes/compass/how_do_i_build_and_run_compass.org"
+    ],
+    "hit": [
+     "doc/recipes/compass/how_do_i_build_and_run_compass.org"
+    ],
+    "any": true
+   }
+  },
+  {
+   "id": "q03",
+   "question": "Why are C++ builds capped at -j2?",
+   "expect": [
+    "doc/llm/memory/cap_cpp_builds_at_j2.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "c++ builds capped j2"
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "99D08493-2142-4536-B2A5-0F1B0E68313E",
+      "title": "Cap C++ compilation builds at -j2",
+      "type": "memory",
+      "path": "doc/llm/memory/cap_cpp_builds_at_j2.org",
+      "heading_path": [],
+      "anchor": "",
+      "matched": {
+       "heading_path": [],
+       "anchor": "",
+       "rank": 0.0046446538
+      },
+      "moved_from_weak_section": false,
+      "text": "Run C++ compilation as: make -C build/output/linux-clang-debug-make -j2 <target>. Never use -j $(nproc). Non-compilation doc targets (compass build --direct skills/site, or the equivalent cmake deploy_skills target) run directly without a -j cap.\n\n*Why:* Machine crashed on full-tree make all -j$(nproc): Qt/shared-library link steps are memory-heavy. Emacs-only targets don't compile C++ so they carry no risk.\n\n*How to apply:* For C++ compilation: always -j2. For compass build --direct skills, the cmake deploy_skills target, etc: run directly, no -j flag."
+     },
+     {
+      "source": "compass",
+      "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+      "title": "Rule table",
+      "type": "knowledge",
+      "path": "doc/knowledge/compass/rule_table.org",
+      "heading_path": [
+       "Detail",
+       "Unenforced memories"
+      ],
+      "anchor": "detail-unenforced-memories",
+      "matched": {
+       "heading_path": [
+        "Detail",
+        "Unenforced memories"
+       ],
+       "anchor": "detail-unenforced-memories",
+       "rank": 9.5238094e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "- Act on a compass command's 'Run:' instruction before anything else\n- Always load the ASD-STE100 skill at session start\n- Always use compass to create agile artefacts\n- Assemble the commit message instead of substituting into it\n- Avoid exclamation marks inside Bash heredocs\n- Builds can run outside the sandbox\n- Cap C++ compilation builds at -j2\n- New captures go to the inbox bucket\n- Check git commit conventions before committing\n- Check runbooks before skills for multi-step procedures\n- Close task bookkeeping when raising the PR, not after review\n- Comments describe how things are, never how they used to be\n- Compass basic command syntax\n- Deploying skills runs Emacs only — run it directly, not C++ compilation\n- Deploy skills via compass build --direct skills, not manually\n- Do not interfere with SSH session variables\n- Do not override the subagent model\n- Do not re-export ORES_* …"
+     },
+     {
+      "source": "compass",
+      "org_id": "DC0BBA22-9D4F-4FDD-B011-E30B02B4B82F",
+      "title": "Project memory",
+      "type": "knowledge",
+      "path": "doc/llm/memory/memory.org",
+      "heading_path": [
+       "Catalogue",
+       "Feedback"
+      ],
+      "anchor": "catalogue-feedback",
+      "matched": {
+       "heading_path": [
+        "Catalogue",
+        "Feedback"
+       ],
+       "anchor": "catalogue-feedback",
+       "rank": 5.6324865e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "- Install compass only when told — build and test locally; never replace the shared =~/.local= binary that ORE Studio environments run without an explicit instruction.\n- Do not re-export ORES_* env vars in Bash tool calls.\n- Always use compass to create new documents — never write =.org= files\n  directly; use =compass add= to scaffold them.\n- New captures go to the inbox bucket — triage to next/deferred separately.\n- Always use compass to create agile artefacts — never write task/story files\n  manually; always scaffold with =compass add=.\n- Check recipes before searching for how to do something — =doc/recipes/=\n  is the first port of call for any project operation.\n- Deploying skills runs Emacs only — run it directly — it is Emacs-only, not C++\n  compilation; run =compass build --direct skills= without asking the user.\n- Deploy skills via compass build --direct skills, not manually — …"
+     }
+    ],
+    "ms": 24
+   },
+   "answer": {
+    "text": "C++ compilation is capped at ‑j2 because running `make` with all cores (`-j$(nproc)`) crashed the machine",
+    "tokens": [
+     [
+      30675,
+      "C"
+     ],
+     [
+      30728,
+      "++"
+     ],
+     [
+      30788,
+      " compilation"
+     ],
+     [
+      30861,
+      " is"
+     ],
+     [
+      30920,
+      " c"
+     ],
+     [
+      30991,
+      "apped"
+     ],
+     [
+      31042,
+      " at"
+     ],
+     [
+      31096,
+      " "
+     ],
+     [
+      31142,
+      "‑"
+     ],
+     [
+      31201,
+      "j"
+     ],
+     [
+      31246,
+      "2"
+     ],
+     [
+      31355,
+      " because"
+     ],
+     [
+      31436,
+      " running"
+     ],
+     [
+      31503,
+      " `"
+     ],
+     [
+      31565,
+      "make"
+     ],
+     [
+      31644,
+      "`"
+     ],
+     [
+      31749,
+      " with"
+     ],
+     [
+      31836,
+      " all"
+     ],
+     [
+      31920,
+      " cores"
+     ],
+     [
+      32004,
+      " (`"
+     ],
+     [
+      32068,
+      "-"
+     ],
+     [
+      32123,
+      "j"
+     ],
+     [
+      32194,
+      "$("
+     ],
+     [
+      32247,
+      "n"
+     ],
+     [
+      32309,
+      "proc"
+     ],
+     [
+      32355,
+      ")"
+     ],
+     [
+      32409,
+      "`)"
+     ],
+     [
+      32475,
+      " crashed"
+     ],
+     [
+      32535,
+      " the"
+     ],
+     [
+      32590,
+      " machine"
+     ]
+    ],
+    "ttft_ms": 30675,
+    "total_ms": 32590,
+    "finish_reason": "length",
+    "prompt_tokens": 693,
+    "prompt_per_second": 157.2,
+    "generated_tokens": 400,
+    "tokens_per_second": 14.16,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 30699
+   },
+   "score": {
+    "expected": [
+     "doc/llm/memory/cap_cpp_builds_at_j2.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/llm/memory/cap_cpp_builds_at_j2.org"
+    ],
+    "hit": [
+     "doc/llm/memory/cap_cpp_builds_at_j2.org"
+    ],
+    "any": true
+   }
+  },
+  {
+   "id": "q04",
+   "question": "What is a technical space in MASD?",
+   "expect": [
+    "doc/knowledge/masd/technical_space.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "technical space masd"
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+      "title": "Technical Space",
+      "type": "knowledge",
+      "path": "doc/knowledge/masd/technical_space.org",
+      "heading_path": [
+       "Position in the physical address"
+      ],
+      "anchor": "position-in-the-physical-address",
+      "matched": {
+       "heading_path": [
+        "See also"
+       ],
+       "anchor": "see-also",
+       "rank": 0.0027817523
+      },
+      "moved_from_weak_section": true,
+      "text": "Within the physical space address —\n\n: [technical space].[part].[facet].[archetype]\n\n— the TS is the outermost segment. The Physical Metamodel (PMM) encodes which\ntechnical spaces exist and which facets are defined within each.\n\nproj:assets/images/masd/masd_technical_space_composition.png"
+     },
+     {
+      "source": "compass",
+      "org_id": "EB763415-450C-4D07-8CEA-0988D19BB0B3",
+      "title": "masd.cpp.row",
+      "type": "facet",
+      "path": "share/masd/templates/masd.cpp.row.org",
+      "heading_path": [],
+      "anchor": "",
+      "matched": {
+       "heading_path": [],
+       "anchor": "",
+       "rank": 0.0011764707
+      },
+      "moved_from_weak_section": false,
+      "text": "This page is the node for the =masd.cpp.row= facet of the MASD library,\nthe plain C++ technical space =masd.cpp=. Its one archetype,\nmasd.cpp.row.header, holds the template."
+     },
+     {
+      "source": "compass",
+      "org_id": "883A9765-56E8-4CF8-9871-73066663022E",
+      "title": "masd.sql.schema",
+      "type": "facet",
+      "path": "share/masd/templates/masd.sql.schema.org",
+      "heading_path": [],
+      "anchor": "",
+      "matched": {
+       "heading_path": [],
+       "anchor": "",
+       "rank": 0.0011764707
+      },
+      "moved_from_weak_section": false,
+      "text": "This page is the node for the =masd.sql.schema= facet of the MASD\nlibrary, the plain PostgreSQL technical space =masd.sql=. Its one\narchetype, masd.sql.schema.create, holds the template."
+     },
+     {
+      "source": "compass",
+      "org_id": "CA666722-1F34-4591-BC54-BC161BE45EB2",
+      "title": "ores.cmake",
+      "type": "technical_space",
+      "path": "share/masd/templates/ores.cmake.org",
+      "heading_path": [],
+      "anchor": "",
+      "matched": {
+       "heading_path": [],
+       "anchor": "",
+       "rank": 0.00072530867
+      },
+      "moved_from_weak_section": false,
+      "text": "This page is the node for the =ores.cmake= technical space in the codegen\nphysical-space address graph. Its title is its MASD address; it gathers the\nfacets generated for this technical space. Each facet is its own document,\nlinked from the table below. Codegen traverses this graph (root → technical\nspace → facet → archetype) to resolve which archetypes an entity generates."
+     },
+     {
+      "source": "compass",
+      "org_id": "1759F0CB-F7E1-4DD4-8A43-766D1107A22B",
+      "title": "ores.doc",
+      "type": "technical_space",
+      "path": "share/masd/templates/ores.doc.org",
+      "heading_path": [],
+      "anchor": "",
+      "matched": {
+       "heading_path": [],
+       "anchor": "",
+       "rank": 0.00072530867
+      },
+      "moved_from_weak_section": false,
+      "text": "This page is the node for the =ores.doc= technical space in the codegen\nphysical-space address graph. Its title is its MASD address; it gathers the\nfacets generated for this technical space. Each facet is its own document,\nlinked from the table below. Codegen traverses this graph (root → technical\nspace → facet → archetype) to resolve which archetypes an entity generates."
+     }
+    ],
+    "ms": 18
+   },
+   "answer": {
+    "text": "",
+    "tokens": [],
+    "ttft_ms": null,
+    "total_ms": 28718,
+    "finish_reason": "length",
+    "prompt_tokens": 474,
+    "prompt_per_second": 161.9,
+    "generated_tokens": 400,
+    "tokens_per_second": 15.48,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 18
+   },
+   "score": {
+    "expected": [
+     "doc/knowledge/masd/technical_space.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/knowledge/masd/technical_space.org"
+    ],
+    "hit": [
+     "doc/knowledge/masd/technical_space.org"
+    ],
+    "any": true
+   }
+  },
+  {
+   "id": "q05",
+   "question": "What does the prototypes check enforce?",
+   "expect": [
+    "doc/knowledge/compass/check_inventory.org",
+    "doc/prototypes/index.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "prototypes check enforce"
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "124411E8-CCAB-4352-A4D2-E3904D4291A6",
+      "title": "Prototypes",
+      "type": "knowledge",
+      "path": "doc/prototypes/index.org",
+      "heading_path": [
+       "Summary"
+      ],
+      "anchor": "summary",
+      "matched": {
+       "heading_path": [
+        "Summary"
+       ],
+       "anchor": "summary",
+       "rank": 0.0015625
+      },
+      "moved_from_weak_section": false,
+      "text": "A prototype answers a question about layout or behaviour that a document\nargues badly. It is kept after the argument is settled, as the design record\nof what was agreed. A prototype is throwaway in spirit and plain in form:\nstatic files, snapshot or mock data, no framework and no backend.\n\ncompass makes its prototypes exactly as ORE Studio's =doc/prototypes/index.org=\nat =main= says, by decision 7 of Build the compass web front end. This\npage names the groups; each group has its own page, which lists its\nprototypes, what each argues, and the Gemini review where one exists.\n\nThis page is the top of the tree and the only inventory. compass's\n=prototypes= check enforces it."
+     },
+     {
+      "source": "compass",
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Decisions",
+       "7. Prototypes as ORE Studio makes them"
+      ],
+      "anchor": "decisions-7-prototypes-as-ore-studio-makes-them",
+      "matched": {
+       "heading_path": [
+        "Decisions",
+        "7. Prototypes as ORE Studio makes them"
+       ],
+       "anchor": "decisions-7-prototypes-as-ore-studio-makes-them",
+       "rank": 0.0011336033
+      },
+      "moved_from_weak_section": false,
+      "text": "Accepted. Every prototype follows ORE Studio's =doc/prototypes/index.org=\nat =main=: =doc/prototypes/<group>/<name>/index.html=, with =prototype.css=\nand =prototype.js= when needed; plain HTML, CSS and JavaScript with no\nframework, no build step and no backend; variants and states switched by\nquery parameters; design tokens copied from ores.web's =styles.css=; a\ndesign note =doc/prototypes/<group>/<name>.org=; a row in the group's\n=index.org= with its review cell =none=; and the group in\n=doc/prototypes/index.org=. compass's own =prototypes= check enforces it.\ncompass has no journey pages to group by, so the four prototypes share one\ngroup, =web=. Two consequences: the agent panel replays a recorded run,\nsince a prototype has no backend, and the shell and graph prototypes ship\nuniorg, sigma.js and graphology as pre-built browser files, since a\nprototype has no build step."
+     },
+     {
+      "source": "compass",
+      "org_id": "5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+      "title": "Investigation: what compass hard-codes to ORE Studio",
+      "type": "investigation",
+      "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/evidence/investigation_ore_specifics.org",
+      "heading_path": [
+       "Detail",
+       "Specifics"
+      ],
+      "anchor": "detail-specifics",
+      "matched": {
+       "heading_path": [
+        "Detail",
+        "Specifics"
+       ],
+       "anchor": "detail-specifics",
+       "rank": 2.0515776e-08
+      },
+      "moved_from_weak_section": false,
+      "text": "One row per ORE Studio specific, by codec. Where is relative to =projects/=.\n\n| Codec | Where | Kind | Specific | Class | Reason |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:40= | path | =doc/agile/product_backlog/= (backlog root) | could be data | ORE's backlog location; a =root= option names it. |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:46= | list | buckets =inbox=, =next=, =deferred=, =discarded= | could be data | ORE's triage buckets; a project table lists them. |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:48= | template | four full index-page headers with ORE IDs (=1B2C3D4E-...= line 49, =9A17E8DF-...= line 81, =C1BF2C4F-...= line 107, =A3F7B201-...= line 133), titles, descriptions, filetags, created dates and prose | could be data | Page text belongs to the project; keep the head of the existing page and …"
+     },
+     {
+      "source": "compass",
+      "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+      "title": "Rule table",
+      "type": "knowledge",
+      "path": "doc/knowledge/compass/rule_table.org",
+      "heading_path": [
+       "Detail",
+       "Rules"
+      ],
+      "anchor": "detail-rules",
+      "matched": {
+       "heading_path": [
+        "Detail",
+        "Rules"
+       ],
+       "anchor": "detail-rules",
+       "rank": 1.1680497e-08
+      },
+      "moved_from_weak_section": false,
+      "text": "| Codec | Rule | Statement | Enforces |\n| =bff_list_requests= | missing_member | A hand-written list request states as_of and its filter when the protocol declares them. |  |\n| =bff_list_requests= | filter_mismatch | A literal filter states exactly the members the filter struct declares. | =7E3659C3-356E-4F0F-B4BA-C54050F39A98= |\n| =bff_list_requests= | wrong_rows | readAll reads the rows a reply carries. |  |\n| =commit_provenance= | missing_trailer | Every commit of the branch, merges aside, carries each trailer the Trailers table of the check document names, unless an exemption lets its subject omit it. |  |\n| =commit_provenance= | malformed_trailer | A trailer that names a document holds an uppercase UUID, and any other trailer's value matches its pattern; so does each value of the pull request's table. |  |\n| =commit_provenance= | unknown_document | A trailer that names a document …"
+     }
+    ],
+    "ms": 44
+   },
+   "answer": {
+    "text": "",
+    "tokens": [],
+    "ttft_ms": null,
+    "total_ms": 32638,
+    "finish_reason": "length",
+    "prompt_tokens": 1069,
+    "prompt_per_second": 162.2,
+    "generated_tokens": 400,
+    "tokens_per_second": 15.33,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 44
+   },
+   "score": {
+    "expected": [
+     "doc/knowledge/compass/check_inventory.org",
+     "doc/prototypes/index.org",
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/knowledge/compass/check_inventory.org",
+     "doc/prototypes/index.org",
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org"
+    ],
+    "hit": [
+     "doc/prototypes/index.org",
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org"
+    ],
+    "any": true
+   }
+  },
+  {
+   "id": "q06",
+   "question": "What is the viable system model and how does compass use it?",
+   "expect": [
+    "doc/meta/viable_system_model.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "viable system model",
+     ""
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Summary"
+      ],
+      "anchor": "summary",
+      "matched": {
+       "heading_path": [
+        "See also"
+       ],
+       "anchor": "see-also",
+       "rank": 0.045454547
+      },
+      "moved_from_weak_section": true,
+      "text": "The Viable System Model (VSM) is Stafford Beer's cybernetic framework\nfor designing organisations that can survive and adapt. A viable system\nis one capable of independent existence in a changing environment; the\nVSM describes the minimum structural conditions for viability. It\nconsists of five interacting systems (S1–S5) and an independent audit\nchannel (S3*), each operating at a different time horizon. The model is\nrecursive: every S1 unit is itself a viable system with its own\ninternal S1–S5 structure. compass-ng uses the VSM's five-level\nseparation of concerns as the basis for its Cybernetic Levels."
+     },
+     {
+      "source": "compass",
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Detail",
+       "Recursion"
+      ],
+      "anchor": "detail-recursion",
+      "matched": {
+       "heading_path": [
+        "Detail",
+        "Recursion"
+       ],
+       "anchor": "detail-recursion",
+       "rank": 0.03424478
+      },
+      "moved_from_weak_section": false,
+      "text": "The VSM is recursive: each S1 unit, if it is non-trivial, is itself a\nviable system with its own internal S1–S5 structure. There is no fixed\nbottom level. The model applies at every scale at which a system needs\nto be self-regulating."
+     },
+     {
+      "source": "compass",
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Detail",
+       "System 2 — Coordination"
+      ],
+      "anchor": "detail-system-2-—-coordination",
+      "matched": {
+       "heading_path": [
+        "Detail",
+        "System 2 — Coordination"
+       ],
+       "anchor": "detail-system-2-—-coordination",
+       "rank": 0.033333335
+      },
+      "moved_from_weak_section": false,
+      "text": "S2 is not a management layer but an anti-oscillation mechanism. It\ncarries scheduling, shared protocols, and coordination signals that\nprevent S1 units from inadvertently disrupting each other. S2 has no\nauthority to direct S1; it only smooths."
+     },
+     {
+      "source": "compass",
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Detail",
+       "Viability"
+      ],
+      "anchor": "detail-viability",
+      "matched": {
+       "heading_path": [
+        "Detail",
+        "Viability"
+       ],
+       "anchor": "detail-viability",
+       "rank": 0.031168832
+      },
+      "moved_from_weak_section": false,
+      "text": "A system is viable if and only if all five systems are present and\nconnected. Missing S4 produces strategic blindness. Missing S3* allows\noperational drift to go undetected. A weak S5 produces identity\nconfusion — the system pursues incoherent goals because it does not\nknow what it is."
+     },
+     {
+      "source": "compass",
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Detail",
+       "System 5 — Policy"
+      ],
+      "anchor": "detail-system-5-—-policy",
+      "matched": {
+       "heading_path": [
+        "Detail",
+        "System 5 — Policy"
+       ],
+       "anchor": "detail-system-5-—-policy",
+       "rank": 0.030303031
+      },
+      "moved_from_weak_section": false,
+      "text": "S5 carries the identity of the whole system — the answer to \"what are\nwe?\". It adjudicates conflicts between S3 (inside, now) and S4\n(outside, future), sets policy, and maintains the values that make the\nsystem coherent over time. S5 is not a chief executive; it is a\nconstitutional function."
+     }
+    ],
+    "ms": 25
+   },
+   "answer": {
+    "text": "",
+    "tokens": [],
+    "ttft_ms": null,
+    "total_ms": 27818,
+    "finish_reason": "length",
+    "prompt_tokens": 557,
+    "prompt_per_second": 154.4,
+    "generated_tokens": 400,
+    "tokens_per_second": 16.49,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 25
+   },
+   "score": {
+    "expected": [
+     "doc/meta/viable_system_model.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/meta/viable_system_model.org"
+    ],
+    "hit": [
+     "doc/meta/viable_system_model.org"
+    ],
+    "any": true
+   }
+  },
+  {
+   "id": "q07",
+   "question": "Which graph library draws compass.web's link graph?",
+   "expect": [
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+    "doc/prototypes/web/link-graph.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "graph library draws compass.web link",
+     "library draws compass.web link",
+     "graph draws compass.web link",
+     "graph library compass.web link",
+     "graph library draws link",
+     "graph library draws compass.web"
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "63DBFF18-33DB-4189-9B84-80E91F8CAA42",
+      "title": "Link graph prototype",
+      "type": "knowledge",
+      "path": "doc/prototypes/web/link-graph.org",
+      "heading_path": [
+       "Summary"
+      ],
+      "anchor": "summary",
+      "matched": {
+       "heading_path": [
+        "See also"
+       ],
+       "anchor": "see-also",
+       "rank": 0.0025609757
+      },
+      "moved_from_weak_section": true,
+      "text": "The Graph screen of compass.web draws the ID-link graph of an environment's\ndocuments in WebGL, as Obsidian's Graph Insight does for a vault. A node is a\ndocument with an =:ID:=; an edge is one or more =id:= links from one\ndocument to another. Nodes are coloured by document type and sized by the\nlinks that reach them. A search lights the documents that match and dims the\nrest. A click on a node selects it, and a slider shows the documents 1 to 4\nlinks away from it. An overlay lights the orphans, the dead ends or the\ndocuments with a broken link. The selected document's card opens it in the\nreader of the shell and reader prototype.\n\nIt runs on two real graphs: compass's own, exported from the live compass,\nand ORE Studio's, 11,854 documents and 46,557 edges, exported from a\nthrowaway copy of ORE Studio's org tree. Both arrive laid out: ForceAtlas2\nran once at export. On the product …"
+     },
+     {
+      "source": "compass",
+      "org_id": "948F6046-EDB2-4ADF-8CCF-396306A817A1",
+      "title": "Task: Prototype the link graph in WebGL",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+      "heading_path": [
+       "Goal"
+      ],
+      "anchor": "goal",
+      "matched": {
+       "heading_path": [
+        "Goal"
+       ],
+       "anchor": "goal",
+       "rank": 5.479452e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "A static prototype at =doc/prototypes/web/link-graph/= draws the real\nID-link graph of compass's documents and of ORE Studio's (about 11,000\ndocuments) in WebGL with sigma.js and graphology, the library the product\nowner accepted on 2026-11-29 (decision 3 of the story). It shows the\ninteractions of Obsidian's Graph Insight that matter here: colour by document\ntype, size by inbound links, search highlight, a local graph of N hops around\none document, and orphans and dead ends as an overlay. cosmos.gl stays the\nmeasured escape hatch: the prototype tries it only if sigma.js misses the\nbudget on ORE Studio's graph."
+     },
+     {
+      "source": "compass",
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Tasks"
+      ],
+      "anchor": "tasks",
+      "matched": {
+       "heading_path": [
+        "Tasks"
+       ],
+       "anchor": "tasks",
+       "rank": 2.474797e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "| Task | State | Start | End | Description |\n| Rename compass.serve to compass.http | DONE | | | Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way. |\n| Serve the OpenAPI document | DONE | | | Build compass.http's OpenAPI document from the route declarations its operation models generate and serve it at /openapi.json with a Swagger page at /swagger, as ores.http serves its own. |\n| Inventory ORE Studio's documentation screens | DONE | | | List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind. |\n| Prototype the shell and the document view | DONE | | | Prototype compass.web's shell, a …"
+     },
+     {
+      "source": "compass",
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Notes",
+       "The product owner's request, 2026-11-29"
+      ],
+      "anchor": "notes-the-product-owner-s-request-2026-11-29",
+      "matched": {
+       "heading_path": [
+        "Notes",
+        "The product owner's request, 2026-11-29"
+       ],
+       "anchor": "notes-the-product-owner-s-request-2026-11-29",
+       "rank": 1.151043e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "do we have a story for a compass web front end. what I am thinking is, we\nshould be able to query documents and even run a local agent much like ORE\nStudio is trying to do, on compass itself. you can have a look at compass to\nsee what we are trying to do for the agent. I think the compass web front end\nhas several responsibilities: 1. provide a search across the documentation 2.\nrender documents into something we can see on the web frontend. we probably\ndon't even need to generate HTML, we could just supply org to type script. see\nwhat we do in ORE Studio for this. 3. we should have a compass agent which is\nbased on llama.cpp so you can run it locally and view it on the web frontend.\n4. we need some kind of graph that looks like obsidian:\nhttps://community.obsidian.md/plugins/graph-insight. let's capture all of this\nas a story and then once all the work in flight has settled, we start …"
+     },
+     {
+      "source": "compass",
+      "org_id": "261253DD-7963-4C8C-AEF0-24B67B554027",
+      "title": "Shell and reader prototype",
+      "type": "knowledge",
+      "path": "doc/prototypes/web/shell-and-reader.org",
+      "heading_path": [
+       "Summary"
+      ],
+      "anchor": "summary",
+      "matched": {
+       "heading_path": [
+        "Summary"
+       ],
+       "anchor": "summary",
+       "rank": 1.01071355e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "compass.web is one shell with a left rail: Search, Documents, Sprint,\nTesting, Graph and Agent. This prototype draws the shell, the search screen\nand the document view. Search is one query box, and below it the documents\nthat match, closest first, each with its title, its type and the snippet\nthat matched; a result opens its document at that section. The document view\nrenders the document's org in the browser with uniorg, as =@ores/org= does in\nORE Studio, from what compass.http would answer for a document under decision\n2 of the story: the org source, the anchor compass stores for each heading,\neach link resolved under the caller's view, and the address of each image.\n\nIt is throwaway. It reads JSON snapshots of the running compass, written by\na script kept with them, and nothing else. Serve the folder with any static\nserver and open it:\n\npython3 -m http.server -d …"
+     }
+    ],
+    "ms": 44
+   },
+   "answer": {
+    "text": "",
+    "tokens": [],
+    "ttft_ms": null,
+    "total_ms": 31244,
+    "finish_reason": "length",
+    "prompt_tokens": 1193,
+    "prompt_per_second": 156.3,
+    "generated_tokens": 400,
+    "tokens_per_second": 16.91,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 44
+   },
+   "score": {
+    "expected": [
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+     "doc/prototypes/web/link-graph.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+     "doc/prototypes/web/link-graph.org"
+    ],
+    "hit": [
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+     "doc/prototypes/web/link-graph.org"
+    ],
+    "any": true
+   }
+  },
+  {
+   "id": "q08",
+   "question": "Does compass.http serve HTML documents?",
+   "expect": [
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "compass.http serve html documents"
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Decisions",
+       "2. compass makes no HTML; compass.web renders org in TypeScript"
+      ],
+      "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+      "matched": {
+       "heading_path": [
+        "Decisions",
+        "2. compass makes no HTML; compass.web renders org in TypeScript"
+       ],
+       "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+       "rank": 0.00015279854
+      },
+      "moved_from_weak_section": false,
+      "text": "The product owner's direction replaces the recommendation (compass's HTML).\ncompass takes over all org handling from ORE Studio; compass.web never reads\norg files, it reads compass.http; compass.http makes no HTML.\n\n*What compass.http serves.* =get_document= answers the org source, not a\nparse tree, with what only the server can know: each heading's stored anchor,\neach =id:= and =file:= link target resolved under the caller's view (the\ndocument's =:ID:=, anchor and title, or nothing when the view does not hold\nit) and each image's address. compass.web parses and renders the org with\nuniorg, as =@ores/org= does in ORE Studio today. The resolution stays on the\nserver for the reason the open decision gave: the browser holds neither the\nview nor the link map, and a heading's anchor must be the one search hits,\nbacklinks and agent citations point at. Prototype the shell and the document\nview …"
+     },
+     {
+      "source": "compass",
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Out of scope"
+      ],
+      "anchor": "out-of-scope",
+      "matched": {
+       "heading_path": [
+        "Out of scope"
+       ],
+       "anchor": "out-of-scope",
+       "rank": 9.920635e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "- Editing org documents in the browser.\n- A server in Node or any language but C++; compass.web is static files.\n- Generating HTML; compass.http serves org and compass.web renders it.\n- Users, sign-in and roles in compass; ORE Studio owns them when compass runs\n  inside it, and compass on its own has none.\n- ORE Studio's own changes (removing its org parsing, decommissioning its\n  screens, forwarding and mapping roles); this story hands them off.\n- Agent writes; the agent reads in this story."
+     },
+     {
+      "source": "compass",
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Acceptance"
+      ],
+      "anchor": "acceptance",
+      "matched": {
+       "heading_path": [
+        "Acceptance"
+       ],
+       "anchor": "acceptance",
+       "rank": 7.6518016e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "- *Incremental.* Every task ends in something the product owner opens in a\n  browser and validates. The four prototype tasks end in prototypes the\n  product owner signs off before the product is built.\n- *Search.* Search as you type over the service's search route, with\n  snippets, facets and filters; a result opens its document at the section\n  that matched.\n- *Documents.* Any document opens by its =:ID:= with its metadata, its body\n  rendered in the browser from its org, =id:= links that compass.http\n  resolved under the caller's view and that open inside compass.web, stable\n  heading anchors and backlinks. Documents are read-only.\n- *No HTML.* compass.http serves org, never HTML; compass.web renders it in\n  TypeScript.\n- *Sprint.* A kanban board of an environment's present or earlier sprint,\n  the backlog, the story view and the task view.\n- *Testing.* What needs testing in the …"
+     },
+     {
+      "source": "compass",
+      "org_id": "8A9A460F-8024-4890-B091-C0D02FD84218",
+      "title": "System Model",
+      "type": "knowledge",
+      "path": "projects/modeling/system_model.org",
+      "heading_path": [
+       "Application layer"
+      ],
+      "anchor": "application-layer",
+      "matched": {
+       "heading_path": [
+        "Application layer"
+       ],
+       "anchor": "application-layer",
+       "rank": 3.4199726e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "| Component     | Role                                                                                                                                 |\n| =compass.cli= | The =compass= executable: loads the corpus, runs codecs, writes outputs or prints diffs, collects the store, and checks one edited file for a Claude Code hook. The one host of the pipeline. |\n| =compass.http= | The document service: HTTP routes and MCP tools over the corpus, the sprint and the test campaigns, on Boost.Beast, with its tests. Its routes, messages and MCP tool list are generated from its operation models; its query functions are written by hand. Build the compass web front end renames it =compass.http=. |\n\n=compass.http= is in the application layer because it is an entry point,\nnot a library the domain calls: it depends on =compass.db= for the queries\nand =compass.html= for a document's HTML, and …"
+     },
+     {
+      "source": "compass",
+      "org_id": "9BDBF276-1240-4001-A9C2-3987CEFFD231",
+      "title": "Task: Retire the HTML document route",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org",
+      "heading_path": [
+       "Acceptance"
+      ],
+      "anchor": "acceptance",
+      "matched": {
+       "heading_path": [
+        "Acceptance"
+       ],
+       "anchor": "acceptance",
+       "rank": 1.9912386e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "- =format= and =document_format= leave =get_document_request= and =get_document_response= in the service's =document_queries= model; the route, the MCP tool =get_document= and the OpenAPI document follow by generation. The MCP tool answers the org source, which a model reads as it reads the files.\n- The service's =link_template= and =image_template= settings go, with the =render_html= path in the service; the link resolution it used (heading =:ID:= to document, =file:= link to document, visibility under the view) serves the org response instead.\n- =compass.html='s =heading_anchors= stays: =compass.db= stores the anchors that a search hit, a backlink, an agent citation and compass.web's headings all use.\n- The system model's rows for =compass.http= and =compass.html= say what each does after the change.\n- =compass check --ratchet origin/main= reports no new finding."
+     }
+    ],
+    "ms": 24
+   },
+   "answer": {
+    "text": "",
+    "tokens": [],
+    "ttft_ms": null,
+    "total_ms": 31422,
+    "finish_reason": "length",
+    "prompt_tokens": 1122,
+    "prompt_per_second": 163.6,
+    "generated_tokens": 400,
+    "tokens_per_second": 16.25,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 24
+   },
+   "score": {
+    "expected": [
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org"
+    ],
+    "hit": [
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+     "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org"
+    ],
+    "any": true
+   }
+  },
+  {
+   "id": "q09",
+   "question": "How are compass's release notes generated?",
+   "expect": [
+    "doc/knowledge/compass/release_notes_pipeline.org",
+    "doc/recipes/agile/how_do_i_generate_release_notes.org",
+    "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "release notes generated"
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+      "title": "Task: Generate release notes as ORE Studio does",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+      "heading_path": [
+       "Goal"
+      ],
+      "anchor": "goal",
+      "matched": {
+       "heading_path": [
+        "Review"
+       ],
+       "anchor": "review",
+       "rank": 0.083333336
+      },
+      "moved_from_weak_section": true,
+      "text": "At sprint close, a maintainer runs five =compass release-notes= verbs and\ngets what ORE Studio gets: the sprint's release notes rendered from its\nstories and merged PRs, health charts, a GitHub-flavoured Markdown body\nwhose images and links resolve on GitHub, and a draft GitHub release\ntitled =<tag>, \"<Codename>\"=. The first compass release, which has no\nearlier tag, works the same way."
+     },
+     {
+      "source": "compass",
+      "org_id": "9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+      "title": "How do I generate release notes?",
+      "type": "recipe",
+      "path": "doc/recipes/agile/how_do_i_generate_release_notes.org",
+      "heading_path": [],
+      "anchor": "",
+      "matched": {
+       "heading_path": [],
+       "anchor": "",
+       "rank": 0.0625
+      },
+      "moved_from_weak_section": false,
+      "text": "This recipe is what the Sprint closure phase calls into. The\ncompanion sprint-opening flow is How do I open a new sprint?."
+     },
+     {
+      "source": "compass",
+      "org_id": "9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+      "title": "How do I generate release notes?",
+      "type": "recipe",
+      "path": "doc/recipes/agile/how_do_i_generate_release_notes.org",
+      "heading_path": [
+       "Question"
+      ],
+      "anchor": "question",
+      "matched": {
+       "heading_path": [
+        "Question"
+       ],
+       "anchor": "question",
+       "rank": 0.055555556
+      },
+      "moved_from_weak_section": false,
+      "text": "I'm closing a sprint. How do I assemble release notes from the\nmerged PRs and the sprint's stories, then cut a draft GitHub\nrelease?"
+     },
+     {
+      "source": "compass",
+      "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+      "title": "Task: Generate release notes as ORE Studio does",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+      "heading_path": [],
+      "anchor": "",
+      "matched": {
+       "heading_path": [],
+       "anchor": "",
+       "rank": 0.05
+      },
+      "moved_from_weak_section": false,
+      "text": "This page documents a task in the Publish installable binaries story. It captures the goal, current status, acceptance, and any notes or results."
+     },
+     {
+      "source": "compass",
+      "org_id": "9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+      "title": "How do I generate release notes?",
+      "type": "recipe",
+      "path": "doc/recipes/agile/how_do_i_generate_release_notes.org",
+      "heading_path": [
+       "Tested by"
+      ],
+      "anchor": "tested-by",
+      "matched": {
+       "heading_path": [
+        "Tested by"
+       ],
+       "anchor": "tested-by",
+       "rank": 0.035714287
+      },
+      "moved_from_weak_section": false,
+      "text": "=test_release_notes.py= runs =draft= against a temporary repository\nwith =gh= stubbed, and checks the first-release PR collection, the\nsprint duration and the section grouping. =create=, =charts= and\n=export= are exercised at every sprint closure."
+     }
+    ],
+    "ms": 18
+   },
+   "answer": {
+    "text": "",
+    "tokens": [],
+    "ttft_ms": null,
+    "total_ms": 27133,
+    "finish_reason": "length",
+    "prompt_tokens": 403,
+    "prompt_per_second": 97.1,
+    "generated_tokens": 400,
+    "tokens_per_second": 17.37,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 18
+   },
+   "score": {
+    "expected": [
+     "doc/knowledge/compass/release_notes_pipeline.org",
+     "doc/recipes/agile/how_do_i_generate_release_notes.org",
+     "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/knowledge/compass/release_notes_pipeline.org",
+     "doc/recipes/agile/how_do_i_generate_release_notes.org",
+     "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org"
+    ],
+    "hit": [
+     "doc/recipes/agile/how_do_i_generate_release_notes.org",
+     "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org"
+    ],
+    "any": true
+   }
+  },
+  {
+   "id": "q10",
+   "question": "What is a facet in MASD?",
+   "expect": [
+    "doc/knowledge/masd/facet.org"
+   ],
+   "retrieval": {
+    "queries": [
+     "facet masd"
+    ],
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "FE5C921E-ADA2-4009-BD96-D66C86AEB207",
+      "title": "Assets facet",
+      "type": "knowledge",
+      "path": "projects/modeling/assets_facet.org",
+      "heading_path": [
+       "Summary"
+      ],
+      "anchor": "summary",
+      "matched": {
+       "heading_path": [
+        "See also"
+       ],
+       "anchor": "see-also",
+       "rank": 0.012708333
+      },
+      "moved_from_weak_section": true,
+      "text": "The assets facet groups the non-code artefacts =ores.codegen= projects\nfor a component: the PlantUML ER diagram and the shell\nenvironment-variable snippet. These supporting files track the logical\nmodel alongside the C++, SQL and build facets rather than drifting."
+     },
+     {
+      "source": "compass",
+      "org_id": "1A82F89B-E7B6-4DDA-8C9B-A144C4DC8F04",
+      "title": "Documentation facet",
+      "type": "knowledge",
+      "path": "projects/modeling/documentation_facet.org",
+      "heading_path": [
+       "Summary"
+      ],
+      "anchor": "summary",
+      "matched": {
+       "heading_path": [
+        "See also"
+       ],
+       "anchor": "see-also",
+       "rank": 0.00968254
+      },
+      "moved_from_weak_section": true,
+      "text": "The documentation facet is the literate-document projection of the\nmodel: the agile and knowledge docs, skills, recipes and runbooks that\n=ores.codegen= scaffolds under =--address ores.doc=. It is the largest facet\nby template count, because ORE Studio's working knowledge is itself a\ngenerated artefact — scaffolded with consistent frontmatter, IDs and\nstructure, then filled in by hand."
+     },
+     {
+      "source": "compass",
+      "org_id": "6B9B593B-5ADF-44A6-8F90-A2FBB1A66F7F",
+      "title": "compass.db.setting",
+      "type": "masd.codegen.entity",
+      "path": "projects/compass.db/modeling/compass.db.setting.org",
+      "heading_path": [
+       "C++"
+      ],
+      "anchor": "c",
+      "matched": {
+       "heading_path": [
+        "C++"
+       ],
+       "anchor": "c",
+       "rank": 0.006666667
+      },
+      "moved_from_weak_section": false,
+      "text": "None: the profile =bookkeeping= switches every MASD facet off.\n=io/schema.cpp= and =io/corpus.cpp= read and write a setting with =exec=."
+     },
+     {
+      "source": "compass",
+      "org_id": "B8F4A8F1-C6A0-4B18-A3B9-42804288B7A4",
+      "title": "compass.db.migration",
+      "type": "masd.codegen.entity",
+      "path": "projects/compass.db/modeling/compass.db.migration.org",
+      "heading_path": [
+       "C++"
+      ],
+      "anchor": "c",
+      "matched": {
+       "heading_path": [
+        "C++"
+       ],
+       "anchor": "c",
+       "rank": 0.0043478264
+      },
+      "moved_from_weak_section": false,
+      "text": "None: the profile =bookkeeping= switches every MASD facet off.\n=schema_status= of =compass.db/io/schema.hpp= reads the version as a\n=std::uint32_t=, and =migrate= inserts =version= and =name= with =exec=."
+     },
+     {
+      "source": "compass",
+      "org_id": "F5CB5A45-6557-410B-9E4F-542957561A16",
+      "title": "Regulatory Functions",
+      "type": "knowledge",
+      "path": "doc/llm/skills/skill_regulatory_functions.org",
+      "heading_path": [
+       "Detail",
+       "The Classification Criterion",
+       "Regulatory Functions and Facets"
+      ],
+      "anchor": "detail-the-classification-criterion-regulatory-functions-and-facets",
+      "matched": {
+       "heading_path": [
+        "Detail",
+        "The Classification Criterion",
+        "Regulatory Functions and Facets"
+       ],
+       "anchor": "detail-the-classification-criterion-regulatory-functions-and-facets",
+       "rank": 0.003872679
+      },
+      "moved_from_weak_section": false,
+      "text": "If a regulatory function is the same kind of object as a MASD facet, the\nframework owes an account of why it does not simply declare six facets and\nstop. There are three reasons, and the first is a matter of fact rather than of\ntheory."
+     }
+    ],
+    "ms": 23
+   },
+   "answer": {
+    "text": "",
+    "tokens": [],
+    "ttft_ms": null,
+    "total_ms": 27778,
+    "finish_reason": "length",
+    "prompt_tokens": 437,
+    "prompt_per_second": 155.9,
+    "generated_tokens": 400,
+    "tokens_per_second": 15.98,
+    "citations": [],
+    "dropped_citations": [],
+    "first_token_after_question_ms": 23
+   },
+   "score": {
+    "expected": [
+     "doc/knowledge/masd/facet.org"
+    ],
+    "hit": [],
+    "any": false
+   },
+   "retrieved_expected": {
+    "expected": [
+     "doc/knowledge/masd/facet.org"
+    ],
+    "hit": [],
+    "any": false
+   }
+  }
+ ],
+ "mixed": [
+  {
+   "id": "m01",
+   "question": "How do I run a report in ORE Studio's web app, and what does compass plan for ORE Studio's help tool?",
+   "expect": [
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org"
+   ],
+   "expect_ore": [
+    "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html"
+   ],
+   "two_agents": {
+    "compass": {
+     "retrieval": {
+      "queries": [
+       "run report ore studio web app",
+       "report ore studio web app",
+       "run ore studio web app",
+       "run report studio web app",
+       "run report ore web app",
+       "run report ore studio app",
+       "run report ore studio web",
+       "plan ore studio help tool",
+       "ore studio help tool",
+       "plan studio help tool",
+       "plan ore help tool",
+       "plan ore studio tool",
+       "plan ore studio help"
+      ],
+      "passages": [
+       {
+        "source": "compass",
+        "org_id": "4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34",
+        "title": "Story: Share documents across projects and environments",
+        "type": "story",
+        "path": "doc/agile/versions/v0/sprint_01/share_documents_across_projects_and_environments/story.org",
+        "heading_path": [
+         "Acceptance"
+        ],
+        "anchor": "acceptance",
+        "matched": {
+         "heading_path": [
+          "Acceptance"
+         ],
+         "anchor": "acceptance",
+         "rank": 1.2284046e-05
+        },
+        "moved_from_weak_section": false,
+        "text": "- Every kind of document compass reads is classified by who writes it, who reads it, and when a change in one environment may be seen in another: at once, at merge into =main=, or never. The classification lists codegen models, agile documents, blame reports, test runs, knowledge pages, the MASD meta model and compass's own manual at least.\n- An architecture is chosen by the product owner, recorded in Decisions, that answers: what a project and an environment are to compass; where each class of document's truth lives (a checkout, =main=, the database, a shared store); how an environment sees its own uncommitted changes to isolated documents while seeing shared documents from everyone; how one project links to another's documents by =:ID:= and what happens when the target is not loaded; and which project and environment a view, a search, the board and MCP show by default.\n- The choice is …"
+       },
+       {
+        "source": "compass",
+        "org_id": "5CDCA97A-9E80-42E9-ABCB-8FFC064617BB",
+        "title": "Task: Move the data ORE Studio's tools share",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_data_ore_studio_tools_share.org",
+        "heading_path": [
+         "Plan"
+        ],
+        "anchor": "plan",
+        "matched": {
+         "heading_path": [
+          "Plan"
+         ],
+         "anchor": "plan",
+         "rank": 0.01010101
+        },
+        "moved_from_weak_section": false,
+        "text": "(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)"
+       },
+       {
+        "source": "compass",
+        "org_id": "38689061-868D-4034-8810-6B0E126F07C1",
+        "title": "Investigation: the link graph prototype's numbers on the product owner's machine",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/link_graph_measurements.org",
+        "heading_path": [
+         "Methodology"
+        ],
+        "anchor": "methodology",
+        "matched": {
+         "heading_path": [
+          "Methodology"
+         ],
+         "anchor": "methodology",
+         "rank": 5.8988862e-06
+        },
+        "moved_from_weak_section": false,
+        "text": "- The machine: an Intel Core i7-9700K (8 cores), 62 GB of memory, Linux\n  7.3.5, an Intel UHD Graphics 630 under Mesa, and a GeForce RTX 2080 Ti\n  whose driver is not loaded, so no browser can use it. Other work ran on the\n  machine at the same time (ORE Studio's HTTP servers of other checkouts);\n  nothing else drove a browser.\n- link_graph_measure.py serves the web prototypes on a free loopback port\n  and opens the prototype in Google Chrome 158.0.8127.88\n  (=/opt/google/chrome/chrome=), headless, through Playwright 1.65.2, at 1440\n  by 900, in a fresh browser for each run. Its docstring defines each column.\n- *GPU.* =--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist\n  --enable-gpu=. WebGL reports =ANGLE (Intel, Mesa Intel(R) UHD Graphics 630\n  (CFL GT2), OpenGL ES 3.2)= on every GPU run below, so the column is dropped.\n- *SwiftShader.* =--use-angle=swiftshader …"
+       },
+       {
+        "source": "compass",
+        "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+        "title": "Task: Inventory ORE Studio's documentation screens",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+        "heading_path": [
+         "Notes",
+         "Gaps"
+        ],
+        "anchor": "notes-gaps",
+        "matched": {
+         "heading_path": [
+          "Notes",
+          "Gaps"
+         ],
+         "anchor": "notes-gaps",
+         "rank": 0.00020374545
+        },
+        "moved_from_weak_section": false,
+        "text": "- *Sprint charts* (rows 7 and 17) are Draw the sprint charts in this story.\n- *Rows 27 to 29.* The API page stays; the published site is decommissioned\n  once compass covers everything; the agent help tool waits on the open\n  decision of how ORE Studio's agent reaches compass.\n- *Partial routes.* The sprint route lacks the board's epic, branch, PR,\n  blocked-on and dates (rows 4 and 16); nothing selects the product backlog\n  (rows 6 and 19); what needs testing answers one sprint (rows 3 and 21);\n  no route says which story an environment is on (rows 5 and 18); a run's\n  steps carry no client, which ORE Studio's multi-client scenarios use (row\n  22). Each\n  task's Acceptance already adds a missing route to the operation models."
+       },
+       {
+        "source": "compass",
+        "org_id": "E4ED7844-339B-49BF-AC48-087C1BED9F46",
+        "title": "Investigation: ORE Studio's documentation screens at main",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org",
+        "heading_path": [
+         "Output"
+        ],
+        "anchor": "output",
+        "matched": {
+         "heading_path": [
+          "Output"
+         ],
+         "anchor": "output",
+         "rank": 2.8875297e-06
+        },
+        "moved_from_weak_section": false,
+        "text": "Run as =bash inventory.sh <scratch>/ore=, with the scratch prefix cut.\n\n## BFF routes registered in agile-routes.ts and qa.ts\nbff/src/agile-routes.ts:96:    server.get('/api/agile/sprints',\nbff/src/agile-routes.ts:101:    server.get('/api/agile/board',\nbff/src/agile-routes.ts:113:    server.get('/api/agile/charts',\nbff/src/agile-routes.ts:124:    server.get('/api/agile/trees',\nbff/src/agile-routes.ts:129:    server.get('/api/agile/backlog',\nbff/src/agile-routes.ts:134:    server.get('/api/agile/docs/:id',\nbff/src/qa.ts:151:    server.get('/api/qa/scenarios',\nbff/src/qa.ts:156:    server.get('/api/qa/scenarios/:id',\nbff/src/qa.ts:163:    server.get('/api/qa/docs/:id',\nbff/src/qa.ts:172:    server.put('/api/qa/scenarios/:id/run',\nbff/src/qa.ts:193:    server.post(\nbff/src/qa.ts:227:    server.get('/api/qa/scenarios/:id/files/:name',\n194-        …"
+       }
+      ],
+      "ms": 121
+     },
+     "answer": {
+      "text": "",
+      "tokens": [],
+      "ttft_ms": null,
+      "total_ms": 31699,
+      "finish_reason": "length",
+      "prompt_tokens": 1215,
+      "prompt_per_second": 155.1,
+      "generated_tokens": 400,
+      "tokens_per_second": 16.73,
+      "citations": [],
+      "dropped_citations": [],
+      "first_token_after_question_ms": 121
+     },
+     "score": {
+      "expected": [
+       "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+       "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+       "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org"
+      ],
+      "hit": [],
+      "any": false
+     }
+    },
+    "ore": {
+     "routed_to_help": true,
+     "calls": [
+      {
+       "query": "How do I run a report in ORE Studio's web app, and what does compass plan for ORE Studio's help tool?",
+       "result": {
+        "tool": "search_help",
+        "status": "not_found",
+        "matches": []
+       }
+      },
+      {
+       "query": "run a report in the web app",
+       "result": {
+        "tool": "search_help",
+        "status": "ok",
+        "matches": [
+         {
+          "title": "Run a report in the web app",
+          "excerpt": "Open **Reporting** and choose the report definition. Check its scope and run configuration, select **Run now**, then confirm. OreStudio opens the new run so you can follow its status.",
+          "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html"
+         }
+        ]
+       }
+      }
+     ],
+     "rephrase_ms": 24751,
+     "result": {
+      "tool": "search_help",
+      "status": "ok",
+      "matches": [
+       {
+        "title": "Run a report in the web app",
+        "excerpt": "Open **Reporting** and choose the report definition. Check its scope and run configuration, select **Run now**, then confirm. OreStudio opens the new run so you can follow its status.",
+        "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html"
+       }
+      ]
+     },
+     "answer": "**Run a report in the web app**\n\nOpen **Reporting** and choose the report definition. Check its scope and run configuration, select **Run now**, then confirm. OreStudio opens the new run so you can follow its status.\n\n[Source](https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html)",
+     "score": {
+      "expected": [
+       "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html"
+      ],
+      "hit": [
+       "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html"
+      ],
+      "any": true
+     }
+    },
+    "ms": 56571
+   },
+   "one_agent": {
+    "retrieval": {
+     "compass_mcp": {
+      "queries": [
+       "run report ore studio web app",
+       "report ore studio web app",
+       "run ore studio web app",
+       "run report studio web app",
+       "run report ore web app",
+       "run report ore studio app",
+       "run report ore studio web",
+       "plan ore studio help tool",
+       "ore studio help tool",
+       "plan studio help tool",
+       "plan ore help tool",
+       "plan ore studio tool",
+       "plan ore studio help"
+      ],
+      "passages": [
+       {
+        "source": "compass",
+        "org_id": "4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34",
+        "title": "Story: Share documents across projects and environments",
+        "type": "story",
+        "path": "doc/agile/versions/v0/sprint_01/share_documents_across_projects_and_environments/story.org",
+        "heading_path": [
+         "Acceptance"
+        ],
+        "anchor": "acceptance",
+        "matched": {
+         "heading_path": [
+          "Acceptance"
+         ],
+         "anchor": "acceptance",
+         "rank": 1.2284046e-05
+        },
+        "moved_from_weak_section": false,
+        "text": "- Every kind of document compass reads is classified by who writes it, who reads it, and when a change in one environment may be seen in another: at once, at merge into =main=, or never. The classification lists codegen models, agile documents, blame reports, test runs, knowledge pages, the MASD meta model and compass's own manual at least.\n- An architecture is chosen by the product owner, recorded in Decisions, that answers: what a project and an environment are to compass; where each class of document's truth lives (a checkout, =main=, the database, a shared store); how an environment sees its own uncommitted changes to isolated documents while seeing shared documents from everyone; how one project links to another's documents by =:ID:= and what happens when the target is not loaded; and which project and environment a view, a search, the board and MCP show by default.\n- The choice is …"
+       },
+       {
+        "source": "compass",
+        "org_id": "5CDCA97A-9E80-42E9-ABCB-8FFC064617BB",
+        "title": "Task: Move the data ORE Studio's tools share",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_data_ore_studio_tools_share.org",
+        "heading_path": [
+         "Plan"
+        ],
+        "anchor": "plan",
+        "matched": {
+         "heading_path": [
+          "Plan"
+         ],
+         "anchor": "plan",
+         "rank": 0.01010101
+        },
+        "moved_from_weak_section": false,
+        "text": "(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)"
+       },
+       {
+        "source": "compass",
+        "org_id": "38689061-868D-4034-8810-6B0E126F07C1",
+        "title": "Investigation: the link graph prototype's numbers on the product owner's machine",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/link_graph_measurements.org",
+        "heading_path": [
+         "Methodology"
+        ],
+        "anchor": "methodology",
+        "matched": {
+         "heading_path": [
+          "Methodology"
+         ],
+         "anchor": "methodology",
+         "rank": 5.8988862e-06
+        },
+        "moved_from_weak_section": false,
+        "text": "- The machine: an Intel Core i7-9700K (8 cores), 62 GB of memory, Linux\n  7.3.5, an Intel UHD Graphics 630 under Mesa, and a GeForce RTX 2080 Ti\n  whose driver is not loaded, so no browser can use it. Other work ran on the\n  machine at the same time (ORE Studio's HTTP servers of other checkouts);\n  nothing else drove a browser.\n- link_graph_measure.py serves the web prototypes on a free loopback port\n  and opens the prototype in Google Chrome 158.0.8127.88\n  (=/opt/google/chrome/chrome=), headless, through Playwright 1.65.2, at 1440\n  by 900, in a fresh browser for each run. Its docstring defines each column.\n- *GPU.* =--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist\n  --enable-gpu=. WebGL reports =ANGLE (Intel, Mesa Intel(R) UHD Graphics 630\n  (CFL GT2), OpenGL ES 3.2)= on every GPU run below, so the column is dropped.\n- *SwiftShader.* =--use-angle=swiftshader …"
+       },
+       {
+        "source": "compass",
+        "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+        "title": "Task: Inventory ORE Studio's documentation screens",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+        "heading_path": [
+         "Notes",
+         "Gaps"
+        ],
+        "anchor": "notes-gaps",
+        "matched": {
+         "heading_path": [
+          "Notes",
+          "Gaps"
+         ],
+         "anchor": "notes-gaps",
+         "rank": 0.00020374545
+        },
+        "moved_from_weak_section": false,
+        "text": "- *Sprint charts* (rows 7 and 17) are Draw the sprint charts in this story.\n- *Rows 27 to 29.* The API page stays; the published site is decommissioned\n  once compass covers everything; the agent help tool waits on the open\n  decision of how ORE Studio's agent reaches compass.\n- *Partial routes.* The sprint route lacks the board's epic, branch, PR,\n  blocked-on and dates (rows 4 and 16); nothing selects the product backlog\n  (rows 6 and 19); what needs testing answers one sprint (rows 3 and 21);\n  no route says which story an environment is on (rows 5 and 18); a run's\n  steps carry no client, which ORE Studio's multi-client scenarios use (row\n  22). Each\n  task's Acceptance already adds a missing route to the operation models."
+       },
+       {
+        "source": "compass",
+        "org_id": "E4ED7844-339B-49BF-AC48-087C1BED9F46",
+        "title": "Investigation: ORE Studio's documentation screens at main",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org",
+        "heading_path": [
+         "Output"
+        ],
+        "anchor": "output",
+        "matched": {
+         "heading_path": [
+          "Output"
+         ],
+         "anchor": "output",
+         "rank": 2.8875297e-06
+        },
+        "moved_from_weak_section": false,
+        "text": "Run as =bash inventory.sh <scratch>/ore=, with the scratch prefix cut.\n\n## BFF routes registered in agile-routes.ts and qa.ts\nbff/src/agile-routes.ts:96:    server.get('/api/agile/sprints',\nbff/src/agile-routes.ts:101:    server.get('/api/agile/board',\nbff/src/agile-routes.ts:113:    server.get('/api/agile/charts',\nbff/src/agile-routes.ts:124:    server.get('/api/agile/trees',\nbff/src/agile-routes.ts:129:    server.get('/api/agile/backlog',\nbff/src/agile-routes.ts:134:    server.get('/api/agile/docs/:id',\nbff/src/qa.ts:151:    server.get('/api/qa/scenarios',\nbff/src/qa.ts:156:    server.get('/api/qa/scenarios/:id',\nbff/src/qa.ts:163:    server.get('/api/qa/docs/:id',\nbff/src/qa.ts:172:    server.put('/api/qa/scenarios/:id/run',\nbff/src/qa.ts:193:    server.post(\nbff/src/qa.ts:227:    server.get('/api/qa/scenarios/:id/files/:name',\n194-        …"
+       }
+      ],
+      "ms": 114
+     },
+     "mcp_requests": [
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp initialize"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp notifications/initialized"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ]
+     ],
+     "ore": {
+      "routed_to_help": true,
+      "calls": [
+       {
+        "query": "How do I run a report in ORE Studio's web app, and what does compass plan for ORE Studio's help tool?",
+        "result": {
+         "tool": "search_help",
+         "status": "not_found",
+         "matches": []
+        }
+       },
+       {
+        "query": "run a report in the web app",
+        "result": {
+         "tool": "search_help",
+         "status": "ok",
+         "matches": [
+          {
+           "title": "Run a report in the web app",
+           "excerpt": "Open **Reporting** and choose the report definition. Check its scope and run configuration, select **Run now**, then confirm. OreStudio opens the new run so you can follow its status.",
+           "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html"
+          }
+         ]
+        }
+       }
+      ],
+      "rephrase_ms": 26658,
+      "result": {
+       "tool": "search_help",
+       "status": "ok",
+       "matches": [
+        {
+         "title": "Run a report in the web app",
+         "excerpt": "Open **Reporting** and choose the report definition. Check its scope and run configuration, select **Run now**, then confirm. OreStudio opens the new run so you can follow its status.",
+         "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html"
+        }
+       ]
+      }
+     }
+    },
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34",
+      "title": "Story: Share documents across projects and environments",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/share_documents_across_projects_and_environments/story.org",
+      "heading_path": [
+       "Acceptance"
+      ],
+      "anchor": "acceptance",
+      "matched": {
+       "heading_path": [
+        "Acceptance"
+       ],
+       "anchor": "acceptance",
+       "rank": 1.2284046e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "- Every kind of document compass reads is classified by who writes it, who reads it, and when a change in one environment may be seen in another: at once, at merge into =main=, or never. The classification lists codegen models, agile documents, blame reports, test runs, knowledge pages, the MASD meta model and compass's own manual at least.\n- An architecture is chosen by the product owner, recorded in Decisions, that answers: what a project and an environment are to compass; where each class of document's truth lives (a checkout, =main=, the database, a shared store); how an environment sees its own uncommitted changes to isolated documents while seeing shared documents from everyone; how one project links to another's documents by =:ID:= and what happens when the target is not loaded; and which project and environment a view, a search, the board and MCP show by default.\n- The choice is …"
+     },
+     {
+      "source": "compass",
+      "org_id": "5CDCA97A-9E80-42E9-ABCB-8FFC064617BB",
+      "title": "Task: Move the data ORE Studio's tools share",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_data_ore_studio_tools_share.org",
+      "heading_path": [
+       "Plan"
+      ],
+      "anchor": "plan",
+      "matched": {
+       "heading_path": [
+        "Plan"
+       ],
+       "anchor": "plan",
+       "rank": 0.01010101
+      },
+      "moved_from_weak_section": false,
+      "text": "(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)"
+     },
+     {
+      "source": "compass",
+      "org_id": "38689061-868D-4034-8810-6B0E126F07C1",
+      "title": "Investigation: the link graph prototype's numbers on the product owner's machine",
+      "type": "investigation",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/link_graph_measurements.org",
+      "heading_path": [
+       "Methodology"
+      ],
+      "anchor": "methodology",
+      "matched": {
+       "heading_path": [
+        "Methodology"
+       ],
+       "anchor": "methodology",
+       "rank": 5.8988862e-06
+      },
+      "moved_from_weak_section": false,
+      "text": "- The machine: an Intel Core i7-9700K (8 cores), 62 GB of memory, Linux\n  7.3.5, an Intel UHD Graphics 630 under Mesa, and a GeForce RTX 2080 Ti\n  whose driver is not loaded, so no browser can use it. Other work ran on the\n  machine at the same time (ORE Studio's HTTP servers of other checkouts);\n  nothing else drove a browser.\n- link_graph_measure.py serves the web prototypes on a free loopback port\n  and opens the prototype in Google Chrome 158.0.8127.88\n  (=/opt/google/chrome/chrome=), headless, through Playwright 1.65.2, at 1440\n  by 900, in a fresh browser for each run. Its docstring defines each column.\n- *GPU.* =--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist\n  --enable-gpu=. WebGL reports =ANGLE (Intel, Mesa Intel(R) UHD Graphics 630\n  (CFL GT2), OpenGL ES 3.2)= on every GPU run below, so the column is dropped.\n- *SwiftShader.* =--use-angle=swiftshader …"
+     },
+     {
+      "source": "compass",
+      "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+      "title": "Task: Inventory ORE Studio's documentation screens",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+      "heading_path": [
+       "Notes",
+       "Gaps"
+      ],
+      "anchor": "notes-gaps",
+      "matched": {
+       "heading_path": [
+        "Notes",
+        "Gaps"
+       ],
+       "anchor": "notes-gaps",
+       "rank": 0.00020374545
+      },
+      "moved_from_weak_section": false,
+      "text": "- *Sprint charts* (rows 7 and 17) are Draw the sprint charts in this story.\n- *Rows 27 to 29.* The API page stays; the published site is decommissioned\n  once compass covers everything; the agent help tool waits on the open\n  decision of how ORE Studio's agent reaches compass.\n- *Partial routes.* The sprint route lacks the board's epic, branch, PR,\n  blocked-on and dates (rows 4 and 16); nothing selects the product backlog\n  (rows 6 and 19); what needs testing answers one sprint (rows 3 and 21);\n  no route says which story an environment is on (rows 5 and 18); a run's\n  steps carry no client, which ORE Studio's multi-client scenarios use (row\n  22). Each\n  task's Acceptance already adds a missing route to the operation models."
+     },
+     {
+      "source": "compass",
+      "org_id": "E4ED7844-339B-49BF-AC48-087C1BED9F46",
+      "title": "Investigation: ORE Studio's documentation screens at main",
+      "type": "investigation",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org",
+      "heading_path": [
+       "Output"
+      ],
+      "anchor": "output",
+      "matched": {
+       "heading_path": [
+        "Output"
+       ],
+       "anchor": "output",
+       "rank": 2.8875297e-06
+      },
+      "moved_from_weak_section": false,
+      "text": "Run as =bash inventory.sh <scratch>/ore=, with the scratch prefix cut.\n\n## BFF routes registered in agile-routes.ts and qa.ts\nbff/src/agile-routes.ts:96:    server.get('/api/agile/sprints',\nbff/src/agile-routes.ts:101:    server.get('/api/agile/board',\nbff/src/agile-routes.ts:113:    server.get('/api/agile/charts',\nbff/src/agile-routes.ts:124:    server.get('/api/agile/trees',\nbff/src/agile-routes.ts:129:    server.get('/api/agile/backlog',\nbff/src/agile-routes.ts:134:    server.get('/api/agile/docs/:id',\nbff/src/qa.ts:151:    server.get('/api/qa/scenarios',\nbff/src/qa.ts:156:    server.get('/api/qa/scenarios/:id',\nbff/src/qa.ts:163:    server.get('/api/qa/docs/:id',\nbff/src/qa.ts:172:    server.put('/api/qa/scenarios/:id/run',\nbff/src/qa.ts:193:    server.post(\nbff/src/qa.ts:227:    server.get('/api/qa/scenarios/:id/files/:name',\n194-        …"
+     },
+     {
+      "source": "ore",
+      "title": "Run a report in the web app",
+      "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html",
+      "text": "Open **Reporting** and choose the report definition. Check its scope and run configuration, select **Run now**, then confirm. OreStudio opens the new run so you can follow its status."
+     }
+    ],
+    "answer": {
+     "text": "",
+     "tokens": [],
+     "ttft_ms": null,
+     "total_ms": 25899,
+     "finish_reason": "length",
+     "prompt_tokens": 571,
+     "prompt_per_second": 166.1,
+     "generated_tokens": 400,
+     "tokens_per_second": 17.77,
+     "citations": [],
+     "dropped_citations": [],
+     "first_token_after_question_ms": 114
+    },
+    "score": {
+     "expected": [
+      "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+      "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org",
+      "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html"
+     ],
+     "hit": [],
+     "any": false
+    },
+    "ms": 52673
+   }
+  },
+  {
+   "id": "m02",
+   "question": "How do I create a book in ORE Studio, and which compass task lists ORE Studio's documentation screens?",
+   "expect": [
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org"
+   ],
+   "expect_ore": [
+    "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html"
+   ],
+   "two_agents": {
+    "compass": {
+     "retrieval": {
+      "queries": [
+       "create book ore studio",
+       "book ore studio",
+       "create ore studio",
+       "create book studio",
+       "create book ore",
+       "task lists ore studio documentation screens"
+      ],
+      "passages": [
+       {
+        "source": "compass",
+        "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+        "title": "Task: Generate release notes as ORE Studio does",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+        "heading_path": [
+         "Acceptance"
+        ],
+        "anchor": "acceptance",
+        "matched": {
+         "heading_path": [
+          "Acceptance"
+         ],
+         "anchor": "acceptance",
+         "rank": 0.0014205851
+        },
+        "moved_from_weak_section": false,
+        "text": "- =./compass.sh release-notes create|charts|export|commit|draft= exist and\n  behave as ORE Studio's do.\n- =create= for sprint 1 renders =release_notes.org= with compass's\n  stories grouped into sections that fit compass.\n- =export= with the real Emacs writes =release_notes.md= in which chart\n  images point at =raw.githubusercontent.com/MASD-Project/compass/main=\n  and =proj:= and =id:= links point at =github.com/MASD-Project/compass=.\n- =draft= is proved without touching GitHub: no tag, release or push.\n- =./compass.sh lint= passes; the Python tests pass.\n- Every departure from ORE Studio is listed under Notes with its reason."
+       },
+       {
+        "source": "compass",
+        "org_id": "E4ED7844-339B-49BF-AC48-087C1BED9F46",
+        "title": "Investigation: ORE Studio's documentation screens at main",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org",
+        "heading_path": [
+         "Context"
+        ],
+        "anchor": "context",
+        "matched": {
+         "heading_path": [
+          "Context"
+         ],
+         "anchor": "context",
+         "rank": 0.0017361111
+        },
+        "moved_from_weak_section": false,
+        "text": "The task lists every screen and route of ores.web that shows or serves\ndocumentation. This page keeps the commands that found them and what the\ncommands printed, so a reviewer can run them again."
+       },
+       {
+        "source": "compass",
+        "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+        "title": "Task: Generate release notes as ORE Studio does",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+        "heading_path": [
+         "Notes",
+         "Proof on sprint 1"
+        ],
+        "anchor": "notes-proof-on-sprint-1",
+        "matched": {
+         "heading_path": [
+          "Notes",
+          "Proof on sprint 1"
+         ],
+         "anchor": "notes-proof-on-sprint-1",
+         "rank": 0.00064102566
+        },
+        "moved_from_weak_section": false,
+        "text": "=create=, =charts= and =export= ran on sprint 1 at its real path. The\ngenerated =release_notes.org=, =release_notes.md=, the four PNGs and the\nlink =create= appends to =sprint.org= were then removed, because sprint 1\nis not closed. The Markdown groups the stories as listed in Measurements;\nits chart images point at\n=https://raw.githubusercontent.com/MASD-Project/compass/main/doc/agile/versions/v0/sprint_01/=;\na =proj:= link and an =id:= link added to the notes by hand exported to\n=github.com/MASD-Project/compass/blob/main/...= URLs; =data_model=\nstayed literal rather than becoming a subscript. =commit= and =draft=\nwere not run against GitHub."
+       },
+       {
+        "source": "compass",
+        "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+        "title": "Story: Build the compass web front end",
+        "type": "story",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+        "heading_path": [
+         "Decisions",
+         "8. Every documentation screen of ORE Studio moves to compass.web"
+        ],
+        "anchor": "decisions-8-every-documentation-screen-of-ore-studio-moves-to-compass-web",
+        "matched": {
+         "heading_path": [
+          "Decisions",
+          "8. Every documentation screen of ORE Studio moves to compass.web"
+         ],
+         "anchor": "decisions-8-every-documentation-screen-of-ore-studio-moves-to-compass-web",
+         "rank": 0.0011777128
+        },
+        "moved_from_weak_section": false,
+        "text": "Accepted, and widened by the product owner: all of ORE Studio's screens\nrelated to documentation move to compass.web and are decommissioned in ORE\nStudio, not only the Development area's board, backlog, charts and QA\nrunner. Task Inventory ORE Studio's documentation screens lists them with\nthe task that replaces each; the sprint and testing prototype starts from\nthat list. The decommissioning itself is ORE Studio's (Dependencies)."
+       },
+       {
+        "source": "compass",
+        "org_id": "080067B0-D941-4D41-9388-24E39AD37E9C",
+        "title": "Investigation: ORE Studio failed builds by day",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/evidence/investigation_failed_builds_by_day.org",
+        "heading_path": [
+         "Paths taken"
+        ],
+        "anchor": "paths-taken",
+        "matched": {
+         "heading_path": [
+          "Paths taken"
+         ],
+         "anchor": "paths-taken",
+         "rank": 0.0006127451
+        },
+        "moved_from_weak_section": false,
+        "text": "The day of a run is the UTC day GitHub created it. A run that a later\nattempt passed is not listed, because GitHub reports the conclusion of the\nlatest attempt."
+       }
+      ],
+      "ms": 39
+     },
+     "answer": {
+      "text": "",
+      "tokens": [],
+      "ttft_ms": null,
+      "total_ms": 27396,
+      "finish_reason": "length",
+      "prompt_tokens": 726,
+      "prompt_per_second": 164.2,
+      "generated_tokens": 400,
+      "tokens_per_second": 17.38,
+      "citations": [],
+      "dropped_citations": [],
+      "first_token_after_question_ms": 39
+     },
+     "score": {
+      "expected": [
+       "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+       "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org"
+      ],
+      "hit": [],
+      "any": false
+     }
+    },
+    "ore": {
+     "routed_to_help": true,
+     "calls": [
+      {
+       "query": "How do I create a book in ORE Studio, and which compass task lists ORE Studio's documentation screens?",
+       "result": {
+        "tool": "search_help",
+        "status": "not_found",
+        "matches": []
+       }
+      },
+      {
+       "query": "create a book in ORE Studio",
+       "result": {
+        "tool": "search_help",
+        "status": "ok",
+        "matches": [
+         {
+          "title": "Create a book in the web app",
+          "excerpt": "As a tenant administrator, open **Shape the book structure**. In the book tree, select the portfolio that will contain the book. Enter the book name and functional currency, complete its classification, then review the changes before confirming.",
+          "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html"
+         }
+        ]
+       }
+      }
+     ],
+     "rephrase_ms": 24904,
+     "result": {
+      "tool": "search_help",
+      "status": "ok",
+      "matches": [
+       {
+        "title": "Create a book in the web app",
+        "excerpt": "As a tenant administrator, open **Shape the book structure**. In the book tree, select the portfolio that will contain the book. Enter the book name and functional currency, complete its classification, then review the changes before confirming.",
+        "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html"
+       }
+      ]
+     },
+     "answer": "**Create a book in the web app**\n\nAs a tenant administrator, open **Shape the book structure**. In the book tree, select the portfolio that will contain the book. Enter the book name and functional currency, complete its classification, then review the changes before confirming.\n\n[Source](https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html)",
+     "score": {
+      "expected": [
+       "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html"
+      ],
+      "hit": [
+       "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html"
+      ],
+      "any": true
+     }
+    },
+    "ms": 52340
+   },
+   "one_agent": {
+    "retrieval": {
+     "compass_mcp": {
+      "queries": [
+       "create book ore studio",
+       "book ore studio",
+       "create ore studio",
+       "create book studio",
+       "create book ore",
+       "task lists ore studio documentation screens"
+      ],
+      "passages": [
+       {
+        "source": "compass",
+        "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+        "title": "Task: Generate release notes as ORE Studio does",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+        "heading_path": [
+         "Acceptance"
+        ],
+        "anchor": "acceptance",
+        "matched": {
+         "heading_path": [
+          "Acceptance"
+         ],
+         "anchor": "acceptance",
+         "rank": 0.0014205851
+        },
+        "moved_from_weak_section": false,
+        "text": "- =./compass.sh release-notes create|charts|export|commit|draft= exist and\n  behave as ORE Studio's do.\n- =create= for sprint 1 renders =release_notes.org= with compass's\n  stories grouped into sections that fit compass.\n- =export= with the real Emacs writes =release_notes.md= in which chart\n  images point at =raw.githubusercontent.com/MASD-Project/compass/main=\n  and =proj:= and =id:= links point at =github.com/MASD-Project/compass=.\n- =draft= is proved without touching GitHub: no tag, release or push.\n- =./compass.sh lint= passes; the Python tests pass.\n- Every departure from ORE Studio is listed under Notes with its reason."
+       },
+       {
+        "source": "compass",
+        "org_id": "E4ED7844-339B-49BF-AC48-087C1BED9F46",
+        "title": "Investigation: ORE Studio's documentation screens at main",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org",
+        "heading_path": [
+         "Context"
+        ],
+        "anchor": "context",
+        "matched": {
+         "heading_path": [
+          "Context"
+         ],
+         "anchor": "context",
+         "rank": 0.0017361111
+        },
+        "moved_from_weak_section": false,
+        "text": "The task lists every screen and route of ores.web that shows or serves\ndocumentation. This page keeps the commands that found them and what the\ncommands printed, so a reviewer can run them again."
+       },
+       {
+        "source": "compass",
+        "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+        "title": "Task: Generate release notes as ORE Studio does",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+        "heading_path": [
+         "Notes",
+         "Proof on sprint 1"
+        ],
+        "anchor": "notes-proof-on-sprint-1",
+        "matched": {
+         "heading_path": [
+          "Notes",
+          "Proof on sprint 1"
+         ],
+         "anchor": "notes-proof-on-sprint-1",
+         "rank": 0.00064102566
+        },
+        "moved_from_weak_section": false,
+        "text": "=create=, =charts= and =export= ran on sprint 1 at its real path. The\ngenerated =release_notes.org=, =release_notes.md=, the four PNGs and the\nlink =create= appends to =sprint.org= were then removed, because sprint 1\nis not closed. The Markdown groups the stories as listed in Measurements;\nits chart images point at\n=https://raw.githubusercontent.com/MASD-Project/compass/main/doc/agile/versions/v0/sprint_01/=;\na =proj:= link and an =id:= link added to the notes by hand exported to\n=github.com/MASD-Project/compass/blob/main/...= URLs; =data_model=\nstayed literal rather than becoming a subscript. =commit= and =draft=\nwere not run against GitHub."
+       },
+       {
+        "source": "compass",
+        "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+        "title": "Story: Build the compass web front end",
+        "type": "story",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+        "heading_path": [
+         "Decisions",
+         "8. Every documentation screen of ORE Studio moves to compass.web"
+        ],
+        "anchor": "decisions-8-every-documentation-screen-of-ore-studio-moves-to-compass-web",
+        "matched": {
+         "heading_path": [
+          "Decisions",
+          "8. Every documentation screen of ORE Studio moves to compass.web"
+         ],
+         "anchor": "decisions-8-every-documentation-screen-of-ore-studio-moves-to-compass-web",
+         "rank": 0.0011777128
+        },
+        "moved_from_weak_section": false,
+        "text": "Accepted, and widened by the product owner: all of ORE Studio's screens\nrelated to documentation move to compass.web and are decommissioned in ORE\nStudio, not only the Development area's board, backlog, charts and QA\nrunner. Task Inventory ORE Studio's documentation screens lists them with\nthe task that replaces each; the sprint and testing prototype starts from\nthat list. The decommissioning itself is ORE Studio's (Dependencies)."
+       },
+       {
+        "source": "compass",
+        "org_id": "080067B0-D941-4D41-9388-24E39AD37E9C",
+        "title": "Investigation: ORE Studio failed builds by day",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/evidence/investigation_failed_builds_by_day.org",
+        "heading_path": [
+         "Paths taken"
+        ],
+        "anchor": "paths-taken",
+        "matched": {
+         "heading_path": [
+          "Paths taken"
+         ],
+         "anchor": "paths-taken",
+         "rank": 0.0006127451
+        },
+        "moved_from_weak_section": false,
+        "text": "The day of a run is the UTC day GitHub created it. A run that a later\nattempt passed is not listed, because GitHub reports the conclusion of the\nlatest attempt."
+       }
+      ],
+      "ms": 54
+     },
+     "mcp_requests": [
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp initialize"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp notifications/initialized"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ]
+     ],
+     "ore": {
+      "routed_to_help": true,
+      "calls": [
+       {
+        "query": "How do I create a book in ORE Studio, and which compass task lists ORE Studio's documentation screens?",
+        "result": {
+         "tool": "search_help",
+         "status": "not_found",
+         "matches": []
+        }
+       },
+       {
+        "query": "create a book in ORE Studio",
+        "result": {
+         "tool": "search_help",
+         "status": "ok",
+         "matches": [
+          {
+           "title": "Create a book in the web app",
+           "excerpt": "As a tenant administrator, open **Shape the book structure**. In the book tree, select the portfolio that will contain the book. Enter the book name and functional currency, complete its classification, then review the changes before confirming.",
+           "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html"
+          }
+         ]
+        }
+       }
+      ],
+      "rephrase_ms": 24751,
+      "result": {
+       "tool": "search_help",
+       "status": "ok",
+       "matches": [
+        {
+         "title": "Create a book in the web app",
+         "excerpt": "As a tenant administrator, open **Shape the book structure**. In the book tree, select the portfolio that will contain the book. Enter the book name and functional currency, complete its classification, then review the changes before confirming.",
+         "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html"
+        }
+       ]
+      }
+     }
+    },
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+      "title": "Task: Generate release notes as ORE Studio does",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+      "heading_path": [
+       "Acceptance"
+      ],
+      "anchor": "acceptance",
+      "matched": {
+       "heading_path": [
+        "Acceptance"
+       ],
+       "anchor": "acceptance",
+       "rank": 0.0014205851
+      },
+      "moved_from_weak_section": false,
+      "text": "- =./compass.sh release-notes create|charts|export|commit|draft= exist and\n  behave as ORE Studio's do.\n- =create= for sprint 1 renders =release_notes.org= with compass's\n  stories grouped into sections that fit compass.\n- =export= with the real Emacs writes =release_notes.md= in which chart\n  images point at =raw.githubusercontent.com/MASD-Project/compass/main=\n  and =proj:= and =id:= links point at =github.com/MASD-Project/compass=.\n- =draft= is proved without touching GitHub: no tag, release or push.\n- =./compass.sh lint= passes; the Python tests pass.\n- Every departure from ORE Studio is listed under Notes with its reason."
+     },
+     {
+      "source": "compass",
+      "org_id": "E4ED7844-339B-49BF-AC48-087C1BED9F46",
+      "title": "Investigation: ORE Studio's documentation screens at main",
+      "type": "investigation",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org",
+      "heading_path": [
+       "Context"
+      ],
+      "anchor": "context",
+      "matched": {
+       "heading_path": [
+        "Context"
+       ],
+       "anchor": "context",
+       "rank": 0.0017361111
+      },
+      "moved_from_weak_section": false,
+      "text": "The task lists every screen and route of ores.web that shows or serves\ndocumentation. This page keeps the commands that found them and what the\ncommands printed, so a reviewer can run them again."
+     },
+     {
+      "source": "compass",
+      "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+      "title": "Task: Generate release notes as ORE Studio does",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+      "heading_path": [
+       "Notes",
+       "Proof on sprint 1"
+      ],
+      "anchor": "notes-proof-on-sprint-1",
+      "matched": {
+       "heading_path": [
+        "Notes",
+        "Proof on sprint 1"
+       ],
+       "anchor": "notes-proof-on-sprint-1",
+       "rank": 0.00064102566
+      },
+      "moved_from_weak_section": false,
+      "text": "=create=, =charts= and =export= ran on sprint 1 at its real path. The\ngenerated =release_notes.org=, =release_notes.md=, the four PNGs and the\nlink =create= appends to =sprint.org= were then removed, because sprint 1\nis not closed. The Markdown groups the stories as listed in Measurements;\nits chart images point at\n=https://raw.githubusercontent.com/MASD-Project/compass/main/doc/agile/versions/v0/sprint_01/=;\na =proj:= link and an =id:= link added to the notes by hand exported to\n=github.com/MASD-Project/compass/blob/main/...= URLs; =data_model=\nstayed literal rather than becoming a subscript. =commit= and =draft=\nwere not run against GitHub."
+     },
+     {
+      "source": "compass",
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Decisions",
+       "8. Every documentation screen of ORE Studio moves to compass.web"
+      ],
+      "anchor": "decisions-8-every-documentation-screen-of-ore-studio-moves-to-compass-web",
+      "matched": {
+       "heading_path": [
+        "Decisions",
+        "8. Every documentation screen of ORE Studio moves to compass.web"
+       ],
+       "anchor": "decisions-8-every-documentation-screen-of-ore-studio-moves-to-compass-web",
+       "rank": 0.0011777128
+      },
+      "moved_from_weak_section": false,
+      "text": "Accepted, and widened by the product owner: all of ORE Studio's screens\nrelated to documentation move to compass.web and are decommissioned in ORE\nStudio, not only the Development area's board, backlog, charts and QA\nrunner. Task Inventory ORE Studio's documentation screens lists them with\nthe task that replaces each; the sprint and testing prototype starts from\nthat list. The decommissioning itself is ORE Studio's (Dependencies)."
+     },
+     {
+      "source": "compass",
+      "org_id": "080067B0-D941-4D41-9388-24E39AD37E9C",
+      "title": "Investigation: ORE Studio failed builds by day",
+      "type": "investigation",
+      "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/evidence/investigation_failed_builds_by_day.org",
+      "heading_path": [
+       "Paths taken"
+      ],
+      "anchor": "paths-taken",
+      "matched": {
+       "heading_path": [
+        "Paths taken"
+       ],
+       "anchor": "paths-taken",
+       "rank": 0.0006127451
+      },
+      "moved_from_weak_section": false,
+      "text": "The day of a run is the UTC day GitHub created it. A run that a later\nattempt passed is not listed, because GitHub reports the conclusion of the\nlatest attempt."
+     },
+     {
+      "source": "ore",
+      "title": "Create a book in the web app",
+      "url": "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html",
+      "text": "As a tenant administrator, open **Shape the book structure**. In the book tree, select the portfolio that will contain the book. Enter the book name and functional currency, complete its classification, then review the changes before confirming."
+     }
+    ],
+    "answer": {
+     "text": "",
+     "tokens": [],
+     "ttft_ms": null,
+     "total_ms": 28114,
+     "finish_reason": "length",
+     "prompt_tokens": 577,
+     "prompt_per_second": 164.5,
+     "generated_tokens": 400,
+     "tokens_per_second": 16.22,
+     "citations": [],
+     "dropped_citations": [],
+     "first_token_after_question_ms": 54
+    },
+    "score": {
+     "expected": [
+      "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+      "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org",
+      "https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html"
+     ],
+     "hit": [],
+     "any": false
+    },
+    "ms": 52922
+   }
+  },
+  {
+   "id": "m03",
+   "question": "Where does ORE Studio's Acme demo market data come from, and how will compass.web render ORE Studio's documents?",
+   "expect": [
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org"
+   ],
+   "expect_ore": [
+    "https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html"
+   ],
+   "two_agents": {
+    "compass": {
+     "retrieval": {
+      "queries": [
+       "ore studio acme demo market data come",
+       "studio acme demo market data come",
+       "ore acme demo market data come",
+       "ore studio demo market data come",
+       "ore studio acme market data come",
+       "ore studio acme demo data come",
+       "ore studio acme demo market come",
+       "ore studio acme demo market data",
+       "acme demo market data come",
+       "ore demo market data come",
+       "ore studio market data come",
+       "ore studio acme data come",
+       "ore studio acme demo come",
+       "ore studio acme demo market",
+       "compass.web render ore studio documents"
+      ],
+      "passages": [
+       {
+        "source": "compass",
+        "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+        "title": "Task: Generate release notes as ORE Studio does",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+        "heading_path": [
+         "Notes",
+         "Departures from ORE Studio"
+        ],
+        "anchor": "notes-departures-from-ore-studio",
+        "matched": {
+         "heading_path": [
+          "Notes",
+          "Departures from ORE Studio"
+         ],
+         "anchor": "notes-departures-from-ore-studio",
+         "rank": 1.7756943e-06
+        },
+        "moved_from_weak_section": false,
+        "text": "- *Location.* The verbs live in =projects/compass.legacy/src/=, the\n  tool =compass.sh= forwards to, not =projects/ores.compass/src/=. The\n  exporter lives in =projects/compass.legacy/lisp/= beside\n  =ores-org-ids.el=, which it loads; compass has no =ores.lisp=. It\n  keeps its ORE name, =ores-build-release-notes.el=, and the =ores/=\n  prefix, as the other files in that directory do.\n- *Sections.* =TAG_SECTIONS= and =KEYWORD_SECTIONS= are replaced by\n  sections drawn from the filetags of sprint 1's stories: Parsing &\n  Data Model, Pipeline & Store, Codegen, Gates & Checks, Documents &\n  Search, CLI & Tooling, Code Analysis, Build, CI & Release, Agile &\n  Documentation. ORE's sections (Financial Features, Market Data, and\n  so on) name nothing compass builds. The scoring is unchanged.\n- *id: links.* ORE Studio exports an =id:= link to its published site.\n  compass publishes no site, so …"
+       },
+       {
+        "source": "compass",
+        "org_id": "44146C3F-FE10-4832-9311-7C2A87D17CDC",
+        "title": "Task: Open compass.web from ores.web",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_open_compass_web_from_ores_web.org",
+        "heading_path": [
+         "Acceptance"
+        ],
+        "anchor": "acceptance",
+        "matched": {
+         "heading_path": [
+          "Acceptance"
+         ],
+         "anchor": "acceptance",
+         "rank": 0.00011849179
+        },
+        "moved_from_weak_section": false,
+        "text": "- ores.web's menu has an entry with =external: true= in =projects/ores.web/packages/web/src/shell/areas.ts= that opens compass.web; this change is an ORE Studio pull request, raised from this task.\n- compass.web's pages package is published where ores.web's npm workspace can depend on it, with its HTTP base, its link builder and its 401 or 403 function as inputs, and one page renders inside ores.web's shell in a spike, reading through ores.http.\n- Each row of Inventory ORE Studio's documentation screens has its compass.web page named, so ORE Studio can decommission the screen, the BFF route and =@ores/org= behind it."
+       },
+       {
+        "source": "compass",
+        "org_id": "5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+        "title": "Investigation: what compass hard-codes to ORE Studio",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/evidence/investigation_ore_specifics.org",
+        "heading_path": [
+         "Detail",
+         "Specifics"
+        ],
+        "anchor": "detail-specifics",
+        "matched": {
+         "heading_path": [
+          "Detail",
+          "Specifics"
+         ],
+         "anchor": "detail-specifics",
+         "rank": 3.8830578e-08
+        },
+        "moved_from_weak_section": false,
+        "text": "One row per ORE Studio specific, by codec. Where is relative to =projects/=.\n\n| Codec | Where | Kind | Specific | Class | Reason |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:40= | path | =doc/agile/product_backlog/= (backlog root) | could be data | ORE's backlog location; a =root= option names it. |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:46= | list | buckets =inbox=, =next=, =deferred=, =discarded= | could be data | ORE's triage buckets; a project table lists them. |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:48= | template | four full index-page headers with ORE IDs (=1B2C3D4E-...= line 49, =9A17E8DF-...= line 81, =C1BF2C4F-...= line 107, =A3F7B201-...= line 133), titles, descriptions, filetags, created dates and prose | could be data | Page text belongs to the project; keep the head of the existing page and …"
+       },
+       {
+        "source": "compass",
+        "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+        "title": "Story: Build the compass web front end",
+        "type": "story",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+        "heading_path": [
+         "Decisions",
+         "2. compass makes no HTML; compass.web renders org in TypeScript"
+        ],
+        "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+        "matched": {
+         "heading_path": [
+          "Decisions",
+          "2. compass makes no HTML; compass.web renders org in TypeScript"
+         ],
+         "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+         "rank": 6.566571e-05
+        },
+        "moved_from_weak_section": false,
+        "text": "The product owner's direction replaces the recommendation (compass's HTML).\ncompass takes over all org handling from ORE Studio; compass.web never reads\norg files, it reads compass.http; compass.http makes no HTML.\n\n*What compass.http serves.* =get_document= answers the org source, not a\nparse tree, with what only the server can know: each heading's stored anchor,\neach =id:= and =file:= link target resolved under the caller's view (the\ndocument's =:ID:=, anchor and title, or nothing when the view does not hold\nit) and each image's address. compass.web parses and renders the org with\nuniorg, as =@ores/org= does in ORE Studio today. The resolution stays on the\nserver for the reason the open decision gave: the browser holds neither the\nview nor the link map, and a heading's anchor must be the one search hits,\nbacklinks and agent citations point at. Prototype the shell and the document\nview …"
+       },
+       {
+        "source": "compass",
+        "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+        "title": "Story: Build the compass web front end",
+        "type": "story",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+        "heading_path": [
+         "Out of scope"
+        ],
+        "anchor": "out-of-scope",
+        "matched": {
+         "heading_path": [
+          "Out of scope"
+         ],
+         "anchor": "out-of-scope",
+         "rank": 5.7603687e-05
+        },
+        "moved_from_weak_section": false,
+        "text": "- Editing org documents in the browser.\n- A server in Node or any language but C++; compass.web is static files.\n- Generating HTML; compass.http serves org and compass.web renders it.\n- Users, sign-in and roles in compass; ORE Studio owns them when compass runs\n  inside it, and compass on its own has none.\n- ORE Studio's own changes (removing its org parsing, decommissioning its\n  screens, forwarding and mapping roles); this story hands them off.\n- Agent writes; the agent reads in this story."
+       }
+      ],
+      "ms": 60
+     },
+     "answer": {
+      "text": "",
+      "tokens": [],
+      "ttft_ms": null,
+      "total_ms": 32334,
+      "finish_reason": "length",
+      "prompt_tokens": 1245,
+      "prompt_per_second": 156.1,
+      "generated_tokens": 400,
+      "tokens_per_second": 16.39,
+      "citations": [],
+      "dropped_citations": [],
+      "first_token_after_question_ms": 60
+     },
+     "score": {
+      "expected": [
+       "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+       "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org"
+      ],
+      "hit": [],
+      "any": false
+     }
+    },
+    "ore": {
+     "routed_to_help": false,
+     "calls": [
+      {
+       "query": "Where does ORE Studio's Acme demo market data come from, and how will compass.web render ORE Studio's documents?",
+       "result": {
+        "tool": "search_help",
+        "status": "not_found",
+        "matches": []
+       }
+      },
+      {
+       "query": "Acme demo market data source OreStudio",
+       "result": {
+        "tool": "search_help",
+        "status": "ok",
+        "matches": [
+         {
+          "title": "Where Acme demo market data comes from",
+          "excerpt": "The Acme demo combines series from subscribed feeds with selected historical inputs imported from ORE example files. Coverage depends on the party and provider. Use a market data lookup to check what is stored for the selected party and observation date.",
+          "url": "https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html"
+         }
+        ]
+       }
+      }
+     ],
+     "rephrase_ms": 16051,
+     "result": {
+      "tool": "search_help",
+      "status": "ok",
+      "matches": [
+       {
+        "title": "Where Acme demo market data comes from",
+        "excerpt": "The Acme demo combines series from subscribed feeds with selected historical inputs imported from ORE example files. Coverage depends on the party and provider. Use a market data lookup to check what is stored for the selected party and observation date.",
+        "url": "https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html"
+       }
+      ]
+     },
+     "answer": "**Where Acme demo market data comes from**\n\nThe Acme demo combines series from subscribed feeds with selected historical inputs imported from ORE example files. Coverage depends on the party and provider. Use a market data lookup to check what is stored for the selected party and observation date.\n\n[Source](https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html)",
+     "score": {
+      "expected": [
+       "https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html"
+      ],
+      "hit": [
+       "https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html"
+      ],
+      "any": true
+     }
+    },
+    "ms": 48445
+   },
+   "one_agent": {
+    "retrieval": {
+     "compass_mcp": {
+      "queries": [
+       "ore studio acme demo market data come",
+       "studio acme demo market data come",
+       "ore acme demo market data come",
+       "ore studio demo market data come",
+       "ore studio acme market data come",
+       "ore studio acme demo data come",
+       "ore studio acme demo market come",
+       "ore studio acme demo market data",
+       "acme demo market data come",
+       "ore demo market data come",
+       "ore studio market data come",
+       "ore studio acme data come",
+       "ore studio acme demo come",
+       "ore studio acme demo market",
+       "compass.web render ore studio documents"
+      ],
+      "passages": [
+       {
+        "source": "compass",
+        "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+        "title": "Task: Generate release notes as ORE Studio does",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+        "heading_path": [
+         "Notes",
+         "Departures from ORE Studio"
+        ],
+        "anchor": "notes-departures-from-ore-studio",
+        "matched": {
+         "heading_path": [
+          "Notes",
+          "Departures from ORE Studio"
+         ],
+         "anchor": "notes-departures-from-ore-studio",
+         "rank": 1.7756943e-06
+        },
+        "moved_from_weak_section": false,
+        "text": "- *Location.* The verbs live in =projects/compass.legacy/src/=, the\n  tool =compass.sh= forwards to, not =projects/ores.compass/src/=. The\n  exporter lives in =projects/compass.legacy/lisp/= beside\n  =ores-org-ids.el=, which it loads; compass has no =ores.lisp=. It\n  keeps its ORE name, =ores-build-release-notes.el=, and the =ores/=\n  prefix, as the other files in that directory do.\n- *Sections.* =TAG_SECTIONS= and =KEYWORD_SECTIONS= are replaced by\n  sections drawn from the filetags of sprint 1's stories: Parsing &\n  Data Model, Pipeline & Store, Codegen, Gates & Checks, Documents &\n  Search, CLI & Tooling, Code Analysis, Build, CI & Release, Agile &\n  Documentation. ORE's sections (Financial Features, Market Data, and\n  so on) name nothing compass builds. The scoring is unchanged.\n- *id: links.* ORE Studio exports an =id:= link to its published site.\n  compass publishes no site, so …"
+       },
+       {
+        "source": "compass",
+        "org_id": "44146C3F-FE10-4832-9311-7C2A87D17CDC",
+        "title": "Task: Open compass.web from ores.web",
+        "type": "task",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_open_compass_web_from_ores_web.org",
+        "heading_path": [
+         "Acceptance"
+        ],
+        "anchor": "acceptance",
+        "matched": {
+         "heading_path": [
+          "Acceptance"
+         ],
+         "anchor": "acceptance",
+         "rank": 0.00011849179
+        },
+        "moved_from_weak_section": false,
+        "text": "- ores.web's menu has an entry with =external: true= in =projects/ores.web/packages/web/src/shell/areas.ts= that opens compass.web; this change is an ORE Studio pull request, raised from this task.\n- compass.web's pages package is published where ores.web's npm workspace can depend on it, with its HTTP base, its link builder and its 401 or 403 function as inputs, and one page renders inside ores.web's shell in a spike, reading through ores.http.\n- Each row of Inventory ORE Studio's documentation screens has its compass.web page named, so ORE Studio can decommission the screen, the BFF route and =@ores/org= behind it."
+       },
+       {
+        "source": "compass",
+        "org_id": "5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+        "title": "Investigation: what compass hard-codes to ORE Studio",
+        "type": "investigation",
+        "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/evidence/investigation_ore_specifics.org",
+        "heading_path": [
+         "Detail",
+         "Specifics"
+        ],
+        "anchor": "detail-specifics",
+        "matched": {
+         "heading_path": [
+          "Detail",
+          "Specifics"
+         ],
+         "anchor": "detail-specifics",
+         "rank": 3.8830578e-08
+        },
+        "moved_from_weak_section": false,
+        "text": "One row per ORE Studio specific, by codec. Where is relative to =projects/=.\n\n| Codec | Where | Kind | Specific | Class | Reason |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:40= | path | =doc/agile/product_backlog/= (backlog root) | could be data | ORE's backlog location; a =root= option names it. |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:46= | list | buckets =inbox=, =next=, =deferred=, =discarded= | could be data | ORE's triage buckets; a project table lists them. |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:48= | template | four full index-page headers with ORE IDs (=1B2C3D4E-...= line 49, =9A17E8DF-...= line 81, =C1BF2C4F-...= line 107, =A3F7B201-...= line 133), titles, descriptions, filetags, created dates and prose | could be data | Page text belongs to the project; keep the head of the existing page and …"
+       },
+       {
+        "source": "compass",
+        "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+        "title": "Story: Build the compass web front end",
+        "type": "story",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+        "heading_path": [
+         "Decisions",
+         "2. compass makes no HTML; compass.web renders org in TypeScript"
+        ],
+        "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+        "matched": {
+         "heading_path": [
+          "Decisions",
+          "2. compass makes no HTML; compass.web renders org in TypeScript"
+         ],
+         "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+         "rank": 6.566571e-05
+        },
+        "moved_from_weak_section": false,
+        "text": "The product owner's direction replaces the recommendation (compass's HTML).\ncompass takes over all org handling from ORE Studio; compass.web never reads\norg files, it reads compass.http; compass.http makes no HTML.\n\n*What compass.http serves.* =get_document= answers the org source, not a\nparse tree, with what only the server can know: each heading's stored anchor,\neach =id:= and =file:= link target resolved under the caller's view (the\ndocument's =:ID:=, anchor and title, or nothing when the view does not hold\nit) and each image's address. compass.web parses and renders the org with\nuniorg, as =@ores/org= does in ORE Studio today. The resolution stays on the\nserver for the reason the open decision gave: the browser holds neither the\nview nor the link map, and a heading's anchor must be the one search hits,\nbacklinks and agent citations point at. Prototype the shell and the document\nview …"
+       },
+       {
+        "source": "compass",
+        "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+        "title": "Story: Build the compass web front end",
+        "type": "story",
+        "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+        "heading_path": [
+         "Out of scope"
+        ],
+        "anchor": "out-of-scope",
+        "matched": {
+         "heading_path": [
+          "Out of scope"
+         ],
+         "anchor": "out-of-scope",
+         "rank": 5.7603687e-05
+        },
+        "moved_from_weak_section": false,
+        "text": "- Editing org documents in the browser.\n- A server in Node or any language but C++; compass.web is static files.\n- Generating HTML; compass.http serves org and compass.web renders it.\n- Users, sign-in and roles in compass; ORE Studio owns them when compass runs\n  inside it, and compass on its own has none.\n- ORE Studio's own changes (removing its org parsing, decommissioning its\n  screens, forwarding and mapping roles); this story hands them off.\n- Agent writes; the agent reads in this story."
+       }
+      ],
+      "ms": 90
+     },
+     "mcp_requests": [
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp initialize"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp notifications/initialized"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call search_documents"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ],
+      [
+       "POST",
+       "http://127.0.0.1:8433/mcp tools/call get_document"
+      ]
+     ],
+     "ore": {
+      "routed_to_help": false,
+      "calls": [
+       {
+        "query": "Where does ORE Studio's Acme demo market data come from, and how will compass.web render ORE Studio's documents?",
+        "result": {
+         "tool": "search_help",
+         "status": "not_found",
+         "matches": []
+        }
+       },
+       {
+        "query": "Acme demo market data source OreStudio",
+        "result": {
+         "tool": "search_help",
+         "status": "ok",
+         "matches": [
+          {
+           "title": "Where Acme demo market data comes from",
+           "excerpt": "The Acme demo combines series from subscribed feeds with selected historical inputs imported from ORE example files. Coverage depends on the party and provider. Use a market data lookup to check what is stored for the selected party and observation date.",
+           "url": "https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html"
+          }
+         ]
+        }
+       }
+      ],
+      "rephrase_ms": 17162,
+      "result": {
+       "tool": "search_help",
+       "status": "ok",
+       "matches": [
+        {
+         "title": "Where Acme demo market data comes from",
+         "excerpt": "The Acme demo combines series from subscribed feeds with selected historical inputs imported from ORE example files. Coverage depends on the party and provider. Use a market data lookup to check what is stored for the selected party and observation date.",
+         "url": "https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html"
+        }
+       ]
+      }
+     }
+    },
+    "passages": [
+     {
+      "source": "compass",
+      "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+      "title": "Task: Generate release notes as ORE Studio does",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+      "heading_path": [
+       "Notes",
+       "Departures from ORE Studio"
+      ],
+      "anchor": "notes-departures-from-ore-studio",
+      "matched": {
+       "heading_path": [
+        "Notes",
+        "Departures from ORE Studio"
+       ],
+       "anchor": "notes-departures-from-ore-studio",
+       "rank": 1.7756943e-06
+      },
+      "moved_from_weak_section": false,
+      "text": "- *Location.* The verbs live in =projects/compass.legacy/src/=, the\n  tool =compass.sh= forwards to, not =projects/ores.compass/src/=. The\n  exporter lives in =projects/compass.legacy/lisp/= beside\n  =ores-org-ids.el=, which it loads; compass has no =ores.lisp=. It\n  keeps its ORE name, =ores-build-release-notes.el=, and the =ores/=\n  prefix, as the other files in that directory do.\n- *Sections.* =TAG_SECTIONS= and =KEYWORD_SECTIONS= are replaced by\n  sections drawn from the filetags of sprint 1's stories: Parsing &\n  Data Model, Pipeline & Store, Codegen, Gates & Checks, Documents &\n  Search, CLI & Tooling, Code Analysis, Build, CI & Release, Agile &\n  Documentation. ORE's sections (Financial Features, Market Data, and\n  so on) name nothing compass builds. The scoring is unchanged.\n- *id: links.* ORE Studio exports an =id:= link to its published site.\n  compass publishes no site, so …"
+     },
+     {
+      "source": "compass",
+      "org_id": "44146C3F-FE10-4832-9311-7C2A87D17CDC",
+      "title": "Task: Open compass.web from ores.web",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_open_compass_web_from_ores_web.org",
+      "heading_path": [
+       "Acceptance"
+      ],
+      "anchor": "acceptance",
+      "matched": {
+       "heading_path": [
+        "Acceptance"
+       ],
+       "anchor": "acceptance",
+       "rank": 0.00011849179
+      },
+      "moved_from_weak_section": false,
+      "text": "- ores.web's menu has an entry with =external: true= in =projects/ores.web/packages/web/src/shell/areas.ts= that opens compass.web; this change is an ORE Studio pull request, raised from this task.\n- compass.web's pages package is published where ores.web's npm workspace can depend on it, with its HTTP base, its link builder and its 401 or 403 function as inputs, and one page renders inside ores.web's shell in a spike, reading through ores.http.\n- Each row of Inventory ORE Studio's documentation screens has its compass.web page named, so ORE Studio can decommission the screen, the BFF route and =@ores/org= behind it."
+     },
+     {
+      "source": "compass",
+      "org_id": "5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+      "title": "Investigation: what compass hard-codes to ORE Studio",
+      "type": "investigation",
+      "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/evidence/investigation_ore_specifics.org",
+      "heading_path": [
+       "Detail",
+       "Specifics"
+      ],
+      "anchor": "detail-specifics",
+      "matched": {
+       "heading_path": [
+        "Detail",
+        "Specifics"
+       ],
+       "anchor": "detail-specifics",
+       "rank": 3.8830578e-08
+      },
+      "moved_from_weak_section": false,
+      "text": "One row per ORE Studio specific, by codec. Where is relative to =projects/=.\n\n| Codec | Where | Kind | Specific | Class | Reason |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:40= | path | =doc/agile/product_backlog/= (backlog root) | could be data | ORE's backlog location; a =root= option names it. |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:46= | list | buckets =inbox=, =next=, =deferred=, =discarded= | could be data | ORE's triage buckets; a project table lists them. |\n| =backlog_indexes= | =compass.docs/src/codecs/backlog_indexes.cpp:48= | template | four full index-page headers with ORE IDs (=1B2C3D4E-...= line 49, =9A17E8DF-...= line 81, =C1BF2C4F-...= line 107, =A3F7B201-...= line 133), titles, descriptions, filetags, created dates and prose | could be data | Page text belongs to the project; keep the head of the existing page and …"
+     },
+     {
+      "source": "compass",
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Decisions",
+       "2. compass makes no HTML; compass.web renders org in TypeScript"
+      ],
+      "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+      "matched": {
+       "heading_path": [
+        "Decisions",
+        "2. compass makes no HTML; compass.web renders org in TypeScript"
+       ],
+       "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+       "rank": 6.566571e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "The product owner's direction replaces the recommendation (compass's HTML).\ncompass takes over all org handling from ORE Studio; compass.web never reads\norg files, it reads compass.http; compass.http makes no HTML.\n\n*What compass.http serves.* =get_document= answers the org source, not a\nparse tree, with what only the server can know: each heading's stored anchor,\neach =id:= and =file:= link target resolved under the caller's view (the\ndocument's =:ID:=, anchor and title, or nothing when the view does not hold\nit) and each image's address. compass.web parses and renders the org with\nuniorg, as =@ores/org= does in ORE Studio today. The resolution stays on the\nserver for the reason the open decision gave: the browser holds neither the\nview nor the link map, and a heading's anchor must be the one search hits,\nbacklinks and agent citations point at. Prototype the shell and the document\nview …"
+     },
+     {
+      "source": "compass",
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Out of scope"
+      ],
+      "anchor": "out-of-scope",
+      "matched": {
+       "heading_path": [
+        "Out of scope"
+       ],
+       "anchor": "out-of-scope",
+       "rank": 5.7603687e-05
+      },
+      "moved_from_weak_section": false,
+      "text": "- Editing org documents in the browser.\n- A server in Node or any language but C++; compass.web is static files.\n- Generating HTML; compass.http serves org and compass.web renders it.\n- Users, sign-in and roles in compass; ORE Studio owns them when compass runs\n  inside it, and compass on its own has none.\n- ORE Studio's own changes (removing its org parsing, decommissioning its\n  screens, forwarding and mapping roles); this story hands them off.\n- Agent writes; the agent reads in this story."
+     },
+     {
+      "source": "ore",
+      "title": "Where Acme demo market data comes from",
+      "url": "https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html",
+      "text": "The Acme demo combines series from subscribed feeds with selected historical inputs imported from ORE example files. Coverage depends on the party and provider. Use a market data lookup to check what is stored for the selected party and observation date."
+     }
+    ],
+    "answer": {
+     "text": "",
+     "tokens": [],
+     "ttft_ms": null,
+     "total_ms": 28361,
+     "finish_reason": "length",
+     "prompt_tokens": 581,
+     "prompt_per_second": 160.3,
+     "generated_tokens": 400,
+     "tokens_per_second": 16.14,
+     "citations": [],
+     "dropped_citations": [],
+     "first_token_after_question_ms": 90
+    },
+    "score": {
+     "expected": [
+      "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org",
+      "https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html"
+     ],
+     "hit": [],
+     "any": false
+    },
+    "ms": 45615
+   }
+  }
+ ]
+}

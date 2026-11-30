@@ -1,0 +1,20 @@
+{
+ "description": "The agent panel's questions about compass's own documents, each with the documents a good answer cites (citing any one of them counts as right), and the decision 9 questions, which need both ORE Studio's help and compass's documents.",
+ "questions": [
+  {"id": "q01", "question": "How do I register compass's MCP server with Claude Code?", "expect": ["doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org"]},
+  {"id": "q02", "question": "How do I build and run compass?", "expect": ["doc/recipes/compass/how_do_i_build_and_run_compass.org"]},
+  {"id": "q03", "question": "Why are C++ builds capped at -j2?", "expect": ["doc/llm/memory/cap_cpp_builds_at_j2.org"]},
+  {"id": "q04", "question": "What is a technical space in MASD?", "expect": ["doc/knowledge/masd/technical_space.org"]},
+  {"id": "q05", "question": "What does the prototypes check enforce?", "expect": ["doc/knowledge/compass/check_inventory.org", "doc/prototypes/index.org", "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org"]},
+  {"id": "q06", "question": "What is the viable system model and how does compass use it?", "expect": ["doc/meta/viable_system_model.org"]},
+  {"id": "q07", "question": "Which graph library draws compass.web's link graph?", "expect": ["doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org", "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org", "doc/prototypes/web/link-graph.org"]},
+  {"id": "q08", "question": "Does compass.http serve HTML documents?", "expect": ["doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org", "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org"]},
+  {"id": "q09", "question": "How are compass's release notes generated?", "expect": ["doc/knowledge/compass/release_notes_pipeline.org", "doc/recipes/agile/how_do_i_generate_release_notes.org", "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org"]},
+  {"id": "q10", "question": "What is a facet in MASD?", "expect": ["doc/knowledge/masd/facet.org"]}
+ ],
+ "mixed": [
+  {"id": "m01", "question": "How do I run a report in ORE Studio's web app, and what does compass plan for ORE Studio's help tool?", "expect": ["doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org", "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org", "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org"], "expect_ore": ["https://orestudio.github.io/OreStudio/doc/knowledge/journeys/reporting/journey_run_a_report_and_watch_it_finish.html"]},
+  {"id": "m02", "question": "How do I create a book in ORE Studio, and which compass task lists ORE Studio's documentation screens?", "expect": ["doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org", "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/inventory_ore_studios_documentation_screens.org"], "expect_ore": ["https://orestudio.github.io/OreStudio/doc/knowledge/journeys/books/journey_shape_the_book_structure.html"]},
+  {"id": "m03", "question": "Where does ORE Studio's Acme demo market data come from, and how will compass.web render ORE Studio's documents?", "expect": ["doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org", "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org"], "expect_ore": ["https://orestudio.github.io/OreStudio/doc/knowledge/demo/acme_demo_market_data_catalogue.html"]}
+ ]
+}
