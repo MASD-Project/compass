@@ -132,11 +132,6 @@ function DocumentPage(): ReactNode {
     );
 }
 
-/**
- * A document's permalink with no environment, /docs/{id}#{anchor}: it opens
- * in the environment the person chose last, else the one synced last.
- */
-/** A test scenario of an environment, by its :ID:, on the testing screen. */
 function ScenarioPage(): ReactNode {
     const { environment = '', id = '' } = useParams();
     useEffect(() => rememberEnvironment(environment), [environment]);
@@ -147,6 +142,10 @@ function ScenarioPage(): ReactNode {
     );
 }
 
+/**
+ * A document's permalink with no environment, /docs/{id}#{anchor}: it opens
+ * in the environment the person chose last, else the one synced last.
+ */
 function DocumentPermalink(): ReactNode {
     const { inputs } = useCompass();
     const { id = '' } = useParams();

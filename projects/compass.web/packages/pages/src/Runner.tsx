@@ -42,7 +42,6 @@ import {
     unsavedSteps,
     writeFor,
     type RunnerEvent,
-    type RunnerState,
 } from './runner.js';
 import { StateTag } from './SprintScreen.js';
 
@@ -61,6 +60,10 @@ const OUTCOME_BUTTON: Readonly<Record<StepOutcome, string>> = {
     skipped: 'aria-pressed:bg-surface-overlay',
 };
 
+function reasonOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
 async function base64Of(file: Blob): Promise<string> {
     const bytes = new Uint8Array(await file.arrayBuffer());
     let binary = '';
@@ -70,10 +73,6 @@ async function base64Of(file: Blob): Promise<string> {
     return btoa(binary);
 }
 
-/**
- * Asks before the page is left while @p unsaved: a link inside compass.web
- * through the router, a reload or a closed tab through the browser.
- */
 function useLeaveGuard(unsaved: boolean) {
     const blocker = useBlocker(
         ({ currentLocation, nextLocation }) =>
@@ -198,14 +197,13 @@ export function Runner({
     const { t } = useTranslation();
     const { inputs, client } = useCompass();
     const queries = useQueryClient();
-    const [state, dispatch] = useReducer(runner, run, startRunner);
-    const latest = useRef<RunnerState>(state);
-    latest.current = state;
-    // A queued write reads the runner as the events so far leave it, before React renders them.
+    const [store] = useState(() => ({ current: startRunner(run) }));
+    const [, rendered] = useReducer((n: number) => n + 1, 0);
     const act = (event: RunnerEvent) => {
-        latest.current = runner(latest.current, event);
-        dispatch(event);
+        store.current = runner(store.current, event);
+        rendered();
     };
+    const state = store.current;
     const queue = useRef<Promise<void>>(Promise.resolve());
     const [sending, setSending] = useState(0);
     const [uploading, setUploading] = useState(0);
@@ -217,7 +215,7 @@ export function Runner({
     const send = (ord: number) => {
         setSending((n) => n + 1);
         queue.current = queue.current.then(async () => {
-            const step = latest.current.steps.find((s) => s.ord === ord);
+            const step = store.current.steps.find((s) => s.ord === ord);
             const write = step === undefined ? undefined : writeFor(step);
             try {
                 if (write?.kind === 'record') {
@@ -227,7 +225,7 @@ export function Runner({
                 }
                 if (write !== undefined) act({ type: 'saved', ord, mark: markAfter(write) });
             } catch (error) {
-                act({ type: 'failed', ord, error: (error as Error).message });
+                act({ type: 'failed', ord, error: reasonOf(error) });
             } finally {
                 setSending((n) => n - 1);
             }
@@ -256,7 +254,7 @@ export function Runner({
             });
             await refresh();
         } catch (error) {
-            setDropError(t('run.attachFailed', { reason: (error as Error).message }));
+            setDropError(t('run.attachFailed', { reason: reasonOf(error) }));
         } finally {
             setUploading((n) => n - 1);
         }

@@ -296,10 +296,6 @@ ALTER TABLE corpus.section ADD COLUMN words integer GENERATED ALWAYS AS (
 ) STORED NOT NULL;
 )sql";
 
-/*
- * A write that clears a step's outcome, the runner's Clear, is recorded as
- * clear_step_result, which the operations the table allows did not name.
- */
 constexpr std::string_view clear_step_result = R"sql(
 ALTER TABLE activity.action DROP CONSTRAINT action_operation_check;
 ALTER TABLE activity.action ADD CONSTRAINT action_operation_check

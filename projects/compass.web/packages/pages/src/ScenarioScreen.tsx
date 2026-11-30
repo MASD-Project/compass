@@ -51,7 +51,6 @@ export function readScenarioPlace(
     return Number.isSafeInteger(run) && run > 0 ? { tab, run } : { tab };
 }
 
-/** Starts a run of @p scenario and opens its runner. */
 function useStartRun(environment: string, scenario: string) {
     const { inputs, client } = useCompass();
     const queries = useQueryClient();

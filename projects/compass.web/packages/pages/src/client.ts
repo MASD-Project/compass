@@ -280,7 +280,6 @@ export const RUN_OUTCOMES = ['passed', 'failed', 'blocked'] as const;
 
 const runFinishSchema = z.object({ at: z.string(), outcome: z.enum(RUN_OUTCOMES) });
 
-/** A screenshot attached to a run, at a step or to the run as a whole. */
 const runAttachmentSchema = z.object({
     attached: z.number().int(),
     step_ord: z.number().int().nullable(),
@@ -652,7 +651,6 @@ export function createClient(
         return parse('GET', path, schema, body);
     }
 
-    /** A write: @p body sent as JSON, the answer parsed by @p schema, or none for a 204. */
     async function write<T>(
         method: 'POST' | 'PUT' | 'DELETE',
         path: string,

@@ -29,8 +29,7 @@ const CHECKOUT = process.env['COMPASS_WEB_CHECKOUT'];
 const SCENARIO = '93E7F7AC-FAD4-43E2-9974-01E55A26C471';
 const STORY_DIRECTORY = 'doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end';
 
-/** A 1x1 PNG, the screenshot the test attaches. */
-const PNG = Buffer.from(
+const ONE_PIXEL_PNG = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
     'base64',
 );
@@ -86,7 +85,7 @@ test('a tester runs a scenario with a screenshot, finishes it, reads its report 
     await page
         .getByTestId('drop-zone')
         .locator('input[type=file]')
-        .setInputFiles({ name: 'smoke.png', mimeType: 'image/png', buffer: PNG });
+        .setInputFiles({ name: 'smoke.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG });
     const shot = page.getByTestId('runner-step').getByTestId('screenshot');
     await expect(shot).toHaveCount(1);
     await expect(shot.locator('img')).toHaveAttribute('src', /^data:image\/png;base64,/);
@@ -165,5 +164,5 @@ test('a tester runs a scenario with a screenshot, finishes it, reads its report 
     expect(existsSync(shots)).toBe(true);
     const files = readdirSync(shots);
     expect(files).toHaveLength(1);
-    expect(readFileSync(join(shots, files[0] ?? '')).equals(PNG)).toBe(true);
+    expect(readFileSync(join(shots, files[0] ?? '')).equals(ONE_PIXEL_PNG)).toBe(true);
 });
