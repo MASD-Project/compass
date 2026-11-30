@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/show-the-sprint-board
-#+pr:
+#+pr: 246
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -192,7 +192,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/246][#246]] | [web] Show the sprint board, its stories and its tasks |
 
 * Review
 
