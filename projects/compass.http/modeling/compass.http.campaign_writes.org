@@ -2,7 +2,7 @@
 :ID: DDEE277B-8F90-49E1-8D17-6A43B990C79E
 :END:
 #+title: compass.http.campaign_writes
-#+description: Codegen operation model for the document service's test campaign writes: start a run, record a step, finish the run, attach a screenshot, add a note and address it.
+#+description: Codegen operation model for the document service's test campaign writes: start a run, record or clear a step, finish the run, attach a screenshot, add a note and address it.
 #+type: masd.codegen.operation
 #+component: http
 #+namespace: compass::http::messages
@@ -10,7 +10,7 @@
 #+brief: The document service's test campaign writes.
 #+filetags: :model:operation:http:
 #+created: 2026-11-23
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 
 How a tester records a test campaign over HTTP and MCP. Every write is made
 by the caller the gateway names in its =Compass-View=, =Compass-Subject= and
@@ -180,6 +180,46 @@ The environment the run is in.
 :END:
 
 What the tester saw.
+
+** clear_step_result_request
+:PROPERTIES:
+:tool:        clear_step_result
+:area:        qa
+:entity:      run
+:writes:      true
+:destructive: true
+:idempotent:  true
+:summary:     Clear a step's outcome
+:http_method: delete
+:http_path:   /v1/{environment}/runs/{run}/steps/{step_ord}
+:caller:      subject
+:END:
+
+Clears the outcome, and the notes with it, recorded for a step of an
+unfinished run, so the step reads as not yet marked. Clearing a step with no
+outcome changes nothing. Its screenshots stay attached.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment the run is in.
+
+*** run
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:http_in:  path
+:END:
+
+*** step_ord
+:PROPERTIES:
+:cpp_type: std::int32_t
+:default:  0
+:http_in:  path
+:END:
 
 ** finish_run_request
 :PROPERTIES:
@@ -433,15 +473,16 @@ The environment the note is in.
 - =step_outcome= and =run_outcome= are the enumerations =:values:= names.
   =query::add_note= answers a bare =std::int64_t=; =add_note_response= wraps
   it so the answer is a JSON object.
-- =step_result_request= and =address_note_request= answer nothing: 204 over
-  HTTP.
+- =step_result_request=, =clear_step_result_request= and
+  =address_note_request= answer nothing: 204 over HTTP.
 - A request that names a run, a campaign or a note in another environment is
   refused as =not_found=, as one naming no row is. =start_run= needs the
   view to see the scenario's story as well as the scenario, so a run never
   opens a campaign its caller could not then add a note to.
-- *Repeating a write.* =record_step_result=, =attach_screenshot= and
-  =address_note= converge: a repeat replaces the step's result, finds the
-  attachment it made, or answers =conflict=. =finish_run= answers
+- *Repeating a write.* =record_step_result=, =clear_step_result=,
+  =attach_screenshot= and =address_note= converge: a repeat replaces the
+  step's result, finds it already cleared, finds the attachment it made, or
+  answers =conflict=. =finish_run= answers
   =conflict= once the run has finished. =start_run= and =add_note= do not:
   each call makes a new run or note. A caller whose =start_run= or
   =add_note= failed with 500, or lost its connection, reads the campaign

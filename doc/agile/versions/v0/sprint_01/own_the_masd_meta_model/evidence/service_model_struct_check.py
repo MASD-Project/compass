@@ -38,6 +38,12 @@ NEW = {
     "version_request", "version_response", "sync_request", "sync_response",
     "get_run_request", "step_result", "get_run_response",
     "list_notes_request", "campaign_note", "list_notes_response",
+    # Run test scenarios with screenshots in the browser reads a run's
+    # screenshots, an attachment's bytes and a scenario with its runs, and
+    # clears a step's outcome, in compass.http's queries alone.
+    "run_attachment", "get_attachment_request", "get_attachment_response",
+    "get_scenario_request", "scenario_run", "get_scenario_response",
+    "clear_step_result_request",
     # The campaign writes take these messages since Serve the documents over
     # HTTP deleted compass.db's request and response structs.
     "start_run_request", "run_step", "start_run_response",

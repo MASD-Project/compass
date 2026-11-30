@@ -147,6 +147,28 @@ struct document_references {
     const messages::get_run_request& r);
 
 /**
+ * @brief The screenshot attached at the place @p r.attached, to a run or a
+ * note of a campaign of @p r's environment; nothing when the environment
+ * has no such place or @p v does not see the run's scenario, or the note's
+ * scenario, or the story of the note's campaign when the note names none.
+ * @throws db::query::unknown_environment when the environment does not exist.
+ */
+[[nodiscard]] std::optional<messages::get_attachment_response> get_attachment(
+    db::io::connection& c, const db::types::view_filter& v,
+    const messages::get_attachment_request& r);
+
+/**
+ * @brief The scenario @p r.id as @p r's environment holds it inside @p v,
+ * with every run of it in the environment, the newest started first, and
+ * its state from the latest finished; nothing when @p v sees no such
+ * scenario there.
+ * @throws db::query::unknown_environment when the environment does not exist.
+ */
+[[nodiscard]] std::optional<messages::get_scenario_response> get_scenario(
+    db::io::connection& c, const db::types::view_filter& v,
+    const messages::get_scenario_request& r);
+
+/**
  * @brief The notes of the campaign @p r.campaign of @p r's environment, in
  * the order they were made, but a note on a scenario @p v does not see;
  * nothing when the environment has no such campaign or @p v does not see

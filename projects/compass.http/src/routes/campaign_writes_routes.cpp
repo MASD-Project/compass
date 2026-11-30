@@ -99,6 +99,40 @@ void add_record_step_result(net::router& r, record_step_result_handler h) {
 
 namespace {
 
+compass::http::messages::clear_step_result_request bind_clear_step_result(const domain::http_request& req) {
+    net::binding b(req);
+    compass::http::messages::clear_step_result_request r;
+    b.path("environment", r.environment);
+    b.path("run", r.run);
+    b.path("step_ord", r.step_ord);
+    b.finish();
+    return r;
+}
+
+}
+
+void add_clear_step_result(net::router& r, clear_step_result_handler h) {
+    r.add_route(r.delete_("/v1/{environment}/runs/{run}/steps/{step_ord}")
+        .summary("Clear a step's outcome")
+        .description("Clears the outcome, and the notes with it, recorded for a step of an unfinished run, so the step reads as not yet marked. Clearing a step with no outcome changes nothing. Its screenshots stay attached.")
+        .catalogue("clear_step_result", "qa", "run", true)
+        .destructive()
+        .idempotent()
+        .caller(domain::caller_need::subject)
+        .no_body()
+        .input<compass::http::messages::clear_step_result_request>()
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::http::messages::clear_step_result_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
+            return net::ready(net::answer(req, domain::caller_need::subject,
+                [&](const domain::caller& c) { return h(c, bind_clear_step_result(req)); }));
+        })
+        .build());
+}
+
+namespace {
+
 compass::http::messages::finish_run_request bind_finish_run(const domain::http_request& req) {
     net::binding b(req);
     compass::http::messages::finish_run_request r;

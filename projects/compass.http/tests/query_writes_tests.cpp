@@ -43,6 +43,7 @@
 #include "compass.db/query/testing.hpp"
 #include "compass.ingest/org/parser.hpp"
 #include "compass.http/app/service.hpp"
+#include "compass.http/messages/testing_queries_protocol.hpp"
 #include "compass.http/net/binding.hpp"
 #include "compass.http/ops/views.hpp"
 #include "compass.store/ops/blob_hash.hpp"
@@ -707,11 +708,11 @@ TEST_CASE("the router's start-up gates accept every write route", "[serve][write
     campaign w;
     CHECK(w.router.uncatalogued().empty());
     const auto catalogue = app::catalogue_json(w.router);
-    for (const auto* tool : {"start_run", "record_step_result", "finish_run",
-                             "attach_screenshot", "add_note", "address_note",
+    for (const auto* tool : {"start_run", "record_step_result", "clear_step_result",
+                             "finish_run", "attach_screenshot", "add_note", "address_note",
                              "sync_environment"})
         CHECK_THAT(catalogue, ContainsSubstring(std::string("\"tool\":\"") + tool + "\""));
-    CHECK(w.router.routes().size() == 23);
+    CHECK(w.router.routes().size() == 26);
 }
 
 TEST_CASE("a sync of the served environment syncs it, so the next read sees it, and "
@@ -787,7 +788,7 @@ TEST_CASE("sync_environment is the nineteenth MCP tool, and a call of it syncs a
         json_document::parse(post(R"({"jsonrpc":"2.0","id":2,"method":"tools/list"})", session).body);
     REQUIRE(listed);
     const auto tools = listed->root().member("result").member("tools").elements();
-    CHECK(tools.size() == 23);
+    CHECK(tools.size() == 26);
     const auto sync = std::ranges::find_if(tools, [](const auto& t) {
         return t.member("name").text_or() == "sync_environment";
     });
@@ -816,4 +817,133 @@ TEST_CASE("sync_environment is the nineteenth MCP tool, and a call of it syncs a
     CHECK(result.member("structuredContent").member("environment").text_or() == "main");
     CHECK(w.syncs == 1);
     CHECK(w.scalar(actions) == "sync_environment ana mcp:probe main");
+}
+
+TEST_CASE("a step's outcome is cleared on an unfinished run, recorded only when there was "
+          "one, and refused once the run has finished", "[serve][writes]") {
+    campaign w;
+    const auto run = w.start("SC-1");
+    const auto clear = [&](std::int32_t ord, const who& by = ana) {
+        return w.call(http_method::delete_,
+                      "/v1/main/runs/" + std::to_string(run.run) + "/steps/" + std::to_string(ord),
+                      "", by);
+    };
+    const auto read = [&] {
+        return w.ok<messages::get_run_response>(
+            w.call(http_method::get, "/v1/main/runs/" + std::to_string(run.run)));
+    };
+    REQUIRE(w.step(run.run, 0, "fail", ana, "The lid sticks.").status == http_status::no_content);
+
+    CHECK(refusal_of(clear(0, {"team", "", std::nullopt})) == "401 no_subject");
+    CHECK(refusal_of(clear(0, {"public", "ana", std::nullopt})) == "404 not_found");
+    CHECK(refusal_of(clear(7)) == "400 invalid");
+    CHECK(read().steps[0].outcome.has_value());
+
+    CHECK(clear(0).status == http_status::no_content);
+    const auto cleared = read();
+    CHECK_FALSE(cleared.steps[0].outcome.has_value());
+    CHECK_FALSE(cleared.steps[0].notes.has_value());
+    CHECK(clear(0).status == http_status::no_content);
+    const auto r = std::to_string(run.run);
+    CHECK(w.scalar(actions) == "start_run ana - " + r + " | record_step_result ana - " + r +
+                                   " 0 | clear_step_result ana - " + r + " 0");
+
+    for (std::int32_t ord = 0; ord < 3; ++ord)
+        REQUIRE(w.step(run.run, ord, "pass").status == http_status::no_content);
+    REQUIRE(w.finish(run.run).status == http_status::ok);
+    CHECK(refusal_of(clear(0)) == "409 conflict");
+    CHECK(read().steps[0].outcome == messages::step_outcome::pass);
+}
+
+TEST_CASE("a run lists its screenshots with the address that reads each back, inside the "
+          "view", "[serve][writes][reads]") {
+    campaign w;
+    const auto run = w.start("SC-1");
+    const std::string gif("GIF89a\x01\0\x01\0", 10);
+    const auto at_step = w.ok<messages::attach_response>(
+        w.attach({.run = run.run, .step_ord = 1, .caption = "The lid"}));
+    const auto whole = w.ok<messages::attach_response>(
+        w.attach({.run = run.run, .media_type = "image/gif", .bytes = gif}));
+    const auto note = w.ok<messages::add_note_response>(w.note(run.campaign));
+    const auto on_note = w.ok<messages::attach_response>(w.attach({.note = note.note}));
+
+    const auto got = w.ok<messages::get_run_response>(
+        w.call(http_method::get, "/v1/main/runs/" + std::to_string(run.run)));
+    REQUIRE(got.attachments.size() == 2);
+    const auto& first = got.attachments[0];
+    CHECK(first.attached == at_step.attached);
+    CHECK(first.step_ord == 1);
+    CHECK(first.caption == "The lid");
+    CHECK(first.media_type == "image/png");
+    CHECK(first.attachment == at_step.attachment);
+    CHECK(first.address == "/v1/main/attachments/" + std::to_string(at_step.attached));
+    CHECK_FALSE(got.attachments[1].step_ord.has_value());
+    CHECK(got.attachments[1].attached == whole.attached);
+
+    const auto bytes = [&](std::int64_t attached, const who& by = ana) {
+        return w.call(http_method::get, "/v1/main/attachments/" + std::to_string(attached), "",
+                      by);
+    };
+    const auto png_back = w.ok<messages::get_attachment_response>(bytes(at_step.attached));
+    CHECK(png_back.media_type == "image/png");
+    CHECK(png_back.bytes.bytes == png);
+    CHECK(png_back.caption == "The lid");
+    CHECK(w.ok<messages::get_attachment_response>(bytes(whole.attached)).bytes.bytes == gif);
+    CHECK(w.ok<messages::get_attachment_response>(bytes(on_note.attached)).bytes.bytes == png);
+
+    const who reader{"public", "ana", std::nullopt};
+    CHECK(refusal_of(bytes(at_step.attached, reader)) == "404 not_found");
+    CHECK(refusal_of(bytes(on_note.attached, reader)) == "404 not_found");
+    CHECK(refusal_of(bytes(on_note.attached + 100)) == "404 not_found");
+    CHECK(refusal_of(w.call(http_method::get, "/v1/elsewhere/attachments/" +
+                                                  std::to_string(at_step.attached))) ==
+          "404 unknown_environment");
+}
+
+TEST_CASE("a scenario answers its story, steps and every run, the newest first, with its "
+          "state from the latest finished", "[serve][writes][reads]") {
+    campaign w;
+    const auto read = [&](const std::string& id, const who& by = ana) {
+        return w.call(http_method::get, "/v1/main/scenarios/" + id, "", by);
+    };
+    const auto fresh_scenario = w.ok<messages::get_scenario_response>(read("SC-1"));
+    CHECK(fresh_scenario.title == "SC-1");
+    CHECK(fresh_scenario.story_id == "STORY-1");
+    CHECK(fresh_scenario.story_title == "STORY-1");
+    CHECK(fresh_scenario.steps == 3);
+    CHECK(fresh_scenario.state == messages::scenario_state::untested);
+    CHECK_FALSE(fresh_scenario.campaign.has_value());
+    CHECK(fresh_scenario.runs.empty());
+
+    const auto passed = w.start("SC-1");
+    for (std::int32_t ord = 0; ord < 3; ++ord)
+        REQUIRE(w.step(passed.run, ord, "pass").status == http_status::no_content);
+    REQUIRE(w.finish(passed.run).status == http_status::ok);
+    REQUIRE(w.note(passed.campaign, {.scenario_id = "SC-1"}).status == http_status::ok);
+    REQUIRE(w.note(passed.campaign, {.scenario_id = "SC-2"}).status == http_status::ok);
+    const auto open = w.start("SC-1", {"team", "ben", std::nullopt});
+
+    const auto two = w.ok<messages::get_scenario_response>(read("SC-1"));
+    CHECK(two.state == messages::scenario_state::passed);
+    CHECK(two.campaign == passed.campaign);
+    CHECK(two.open_notes == 1);
+    REQUIRE(two.runs.size() == 2);
+    CHECK(two.runs[0].id == open.run);
+    CHECK(two.runs[0].tester == "ben");
+    CHECK_FALSE(two.runs[0].finished.has_value());
+    CHECK(two.runs[1].id == passed.run);
+    REQUIRE(two.runs[1].finished.has_value());
+    CHECK(two.runs[1].finished->outcome == messages::run_outcome::passed);
+    CHECK(two.runs[1].current_definition);
+
+    REQUIRE(w.call(http_method::post, "/v1/main/sync").status == http_status::ok);
+    const auto changed = w.ok<messages::get_scenario_response>(read("SC-1"));
+    CHECK(changed.state == messages::scenario_state::changed);
+    CHECK_FALSE(changed.runs[1].current_definition);
+
+    const who reader{"public", "ana", std::nullopt};
+    CHECK(refusal_of(read("SC-1", reader)) == "404 not_found");
+    CHECK(w.ok<messages::get_scenario_response>(read("SC-PUB", reader)).story_title ==
+          "STORY-PUB");
+    CHECK(refusal_of(read("SC-NONE")) == "404 not_found");
 }

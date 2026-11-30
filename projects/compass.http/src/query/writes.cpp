@@ -313,6 +313,26 @@ DO UPDATE SET outcome = excluded.outcome, notes = excluded.notes
     tx.commit();
 }
 
+void clear_step_result(io::connection& c, const db::types::view_filter& v,
+                       const domain::caller& who,
+                       const messages::clear_step_result_request& r) {
+    require_subject(who);
+    io::transaction tx(c);
+    const auto s = scope_of(c, v, r.environment);
+    const auto run = lock_unfinished_run(c, s, r.run);
+    require_step(c, run.scenario_hash, r.step_ord);
+    const auto cleared = c.exec("DELETE FROM activity.step_result "
+                                "WHERE run = $1::bigint AND step_ord = $2::integer RETURNING 1",
+                                {number(r.run), std::to_string(r.step_ord)});
+    if (cleared.rows() != 0) {
+        auto a = action(action_operation::clear_step_result);
+        a.run = r.run;
+        a.step_ord = r.step_ord;
+        record(c, who, std::move(a));
+    }
+    tx.commit();
+}
+
 messages::attach_response attach_screenshot(io::connection& c, const db::types::view_filter& v,
                                             const domain::caller& who,
                                             const messages::attach_request& r) {

@@ -32,6 +32,7 @@
 #include <string_view>
 #include <type_traits>
 #include <vector>
+#include "compass.db/codec/base64.hpp"
 #include "compass.db/codec/text_form.hpp"
 #include "compass.db/codec/wire_fields.hpp"
 #include "compass.db/codec/wire_traits_fwd.hpp"
@@ -743,6 +744,32 @@ struct step_result {
     };
 }
 
+struct run_attachment {
+    std::int64_t attached = 0;
+    std::optional<std::int32_t> step_ord;
+    std::string media_type;
+    std::optional<std::string> caption;
+    std::string attachment;
+    std::string address;
+
+    friend bool operator==(const run_attachment&, const run_attachment&) = default;
+};
+
+/**
+ * @brief The members of run_attachment, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<run_attachment>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"attached", &run_attachment::attached, true},
+        ::compass::db::codec::field{"step_ord", &run_attachment::step_ord},
+        ::compass::db::codec::field{"media_type", &run_attachment::media_type},
+        ::compass::db::codec::field{"caption", &run_attachment::caption},
+        ::compass::db::codec::field{"attachment", &run_attachment::attachment},
+        ::compass::db::codec::field{"address", &run_attachment::address},
+    };
+}
+
 struct get_run_response {
     std::int64_t id = 0;
     std::int64_t campaign = 0;
@@ -752,6 +779,7 @@ struct get_run_response {
     std::string started_at;
     std::optional<run_finish> finished;
     std::vector<step_result> steps;
+    std::vector<run_attachment> attachments;
 
     friend bool operator==(const get_run_response&, const get_run_response&) = default;
 };
@@ -770,6 +798,7 @@ struct get_run_response {
         ::compass::db::codec::field{"started_at", &get_run_response::started_at},
         ::compass::db::codec::field{"finished", &get_run_response::finished},
         ::compass::db::codec::field{"steps", &get_run_response::steps, true},
+        ::compass::db::codec::field{"attachments", &get_run_response::attachments, true},
     };
 }
 
@@ -843,6 +872,7 @@ struct campaign_note {
 
 struct list_notes_response {
     std::vector<campaign_note> notes;
+    std::vector<std::string> kinds;
 
     friend bool operator==(const list_notes_response&, const list_notes_response&) = default;
 };
@@ -854,6 +884,127 @@ struct list_notes_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<list_notes_response>) {
     return ::compass::db::codec::field_list{
         ::compass::db::codec::field{"notes", &list_notes_response::notes, true},
+        ::compass::db::codec::field{"kinds", &list_notes_response::kinds, true},
+    };
+}
+
+struct get_attachment_request {
+    std::string environment;
+    std::int64_t attached = 0;
+
+    friend bool operator==(const get_attachment_request&, const get_attachment_request&) = default;
+};
+
+/**
+ * @brief The members of get_attachment_request, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_attachment_request>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"environment", &get_attachment_request::environment},
+        ::compass::db::codec::field{"attached", &get_attachment_request::attached},
+    };
+}
+
+struct get_attachment_response {
+    std::string media_type;
+    std::optional<std::string> caption;
+    compass::db::codec::base64_bytes bytes;
+
+    friend bool operator==(const get_attachment_response&, const get_attachment_response&) = default;
+};
+
+/**
+ * @brief The members of get_attachment_response, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_attachment_response>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"media_type", &get_attachment_response::media_type},
+        ::compass::db::codec::field{"caption", &get_attachment_response::caption},
+        ::compass::db::codec::field{"bytes", &get_attachment_response::bytes},
+    };
+}
+
+struct get_scenario_request {
+    std::string environment;
+    std::string id;
+
+    friend bool operator==(const get_scenario_request&, const get_scenario_request&) = default;
+};
+
+/**
+ * @brief The members of get_scenario_request, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_scenario_request>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"environment", &get_scenario_request::environment},
+        ::compass::db::codec::field{"id", &get_scenario_request::id},
+    };
+}
+
+struct scenario_run {
+    std::int64_t id = 0;
+    std::string tester;
+    std::string started_at;
+    std::optional<run_finish> finished;
+    bool current_definition = false;
+
+    friend bool operator==(const scenario_run&, const scenario_run&) = default;
+};
+
+/**
+ * @brief The members of scenario_run, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<scenario_run>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"id", &scenario_run::id, true},
+        ::compass::db::codec::field{"tester", &scenario_run::tester},
+        ::compass::db::codec::field{"started_at", &scenario_run::started_at},
+        ::compass::db::codec::field{"finished", &scenario_run::finished},
+        ::compass::db::codec::field{"current_definition", &scenario_run::current_definition, true},
+    };
+}
+
+struct get_scenario_response {
+    std::string org_id;
+    std::string title;
+    std::string path;
+    std::string story_id;
+    std::string story_title;
+    std::string task_id;
+    std::string target;
+    std::uint64_t steps = 0;
+    scenario_state state = scenario_state::untested;
+    std::optional<std::int64_t> campaign;
+    std::uint64_t open_notes = 0;
+    std::vector<scenario_run> runs;
+    std::string synced_at;
+
+    friend bool operator==(const get_scenario_response&, const get_scenario_response&) = default;
+};
+
+/**
+ * @brief The members of get_scenario_response, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_scenario_response>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"org_id", &get_scenario_response::org_id},
+        ::compass::db::codec::field{"title", &get_scenario_response::title},
+        ::compass::db::codec::field{"path", &get_scenario_response::path},
+        ::compass::db::codec::field{"story_id", &get_scenario_response::story_id},
+        ::compass::db::codec::field{"story_title", &get_scenario_response::story_title},
+        ::compass::db::codec::field{"task_id", &get_scenario_response::task_id},
+        ::compass::db::codec::field{"target", &get_scenario_response::target},
+        ::compass::db::codec::field{"steps", &get_scenario_response::steps, true},
+        ::compass::db::codec::field{"state", &get_scenario_response::state, true},
+        ::compass::db::codec::field{"campaign", &get_scenario_response::campaign},
+        ::compass::db::codec::field{"open_notes", &get_scenario_response::open_notes, true},
+        ::compass::db::codec::field{"runs", &get_scenario_response::runs, true},
+        ::compass::db::codec::field{"synced_at", &get_scenario_response::synced_at},
     };
 }
 
@@ -1200,6 +1351,15 @@ struct wire_traits<compass::http::messages::step_result> {
 };
 
 template <>
+struct wire_traits<compass::http::messages::run_attachment> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::run_attachment& v);
+
+    static compass::http::messages::run_attachment read_json(std::string_view text);
+};
+
+template <>
 struct wire_traits<compass::http::messages::get_run_response> {
     static constexpr bool is_generated = true;
 
@@ -1242,6 +1402,51 @@ struct wire_traits<compass::http::messages::list_notes_response> {
     static std::string write_json(const compass::http::messages::list_notes_response& v);
 
     static compass::http::messages::list_notes_response read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::get_attachment_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::get_attachment_request& v);
+
+    static compass::http::messages::get_attachment_request read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::get_attachment_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::get_attachment_response& v);
+
+    static compass::http::messages::get_attachment_response read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::get_scenario_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::get_scenario_request& v);
+
+    static compass::http::messages::get_scenario_request read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::scenario_run> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::scenario_run& v);
+
+    static compass::http::messages::scenario_run read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::get_scenario_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::get_scenario_response& v);
+
+    static compass::http::messages::get_scenario_response read_json(std::string_view text);
 };
 
 }

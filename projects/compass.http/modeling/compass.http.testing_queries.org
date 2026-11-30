@@ -2,7 +2,7 @@
 :ID: F117FAAE-CA74-45EB-8FEB-6F5D82FB7550
 :END:
 #+title: compass.http.testing_queries
-#+description: Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, its four charts, one story or task with its sprint, the product backlog, what needs testing in an environment, a run with its step results and a campaign's notes.
+#+description: Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, its four charts, one story or task with its sprint, the product backlog, what needs testing in an environment, a run with its step results and screenshots, a scenario with its runs, an attached screenshot and a campaign's notes.
 #+type: masd.codegen.operation
 #+component: http
 #+namespace: compass::http::messages
@@ -842,6 +842,49 @@ Absent until a result is recorded.
 :cpp_type: std::optional<std::string>
 :END:
 
+** run_attachment
+
+A screenshot attached to a run, at one of its steps or to the run as a whole.
+
+*** attached
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+The id of the attachment's place, as =attach_screenshot= answers it.
+
+*** step_ord
+:PROPERTIES:
+:cpp_type: std::optional<std::int32_t>
+:END:
+
+The step it is attached to; absent for the run as a whole.
+
+*** media_type
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** caption
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+*** attachment
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The blob ID of the bytes.
+
+*** address
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The route that reads the bytes, =/v1/{environment}/attachments/{attached}=.
+
 ** get_run_response
 
 *** id
@@ -891,6 +934,13 @@ Absent while the run is unfinished.
 :PROPERTIES:
 :cpp_type: std::vector<step_result>
 :END:
+
+*** attachments
+:PROPERTIES:
+:cpp_type: std::vector<run_attachment>
+:END:
+
+The screenshots attached to the run, in the order they were first attached.
 
 ** list_notes_request
 :PROPERTIES:
@@ -997,6 +1047,228 @@ Absent while the note is open.
 :cpp_type: std::vector<campaign_note>
 :END:
 
+*** kinds
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+The note kinds =add_note= takes, the project's =* Note kinds=, so a page
+offers only those.
+
+** get_attachment_request
+:PROPERTIES:
+:tool:        get_attachment
+:area:        qa
+:entity:      attachment
+:writes:      false
+:summary:     Read an attached screenshot
+:response:    get_attachment_response
+:http_method: get
+:http_path:   /v1/{environment}/attachments/{attached}
+:caller:      view
+:END:
+
+A screenshot attached to a run or a note of the environment, inside the
+caller's view: the view must hold the run's scenario, or the note's
+scenario, or the story of the note's campaign.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment the run or the note is in.
+
+*** attached
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:http_in:  path
+:END:
+
+The id of the attachment's place, as =attach_screenshot= answers it and a
+run's =attachments= name it.
+
+** get_attachment_response
+
+*** media_type
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** caption
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+*** bytes
+:PROPERTIES:
+:cpp_type: std::string
+:encoding: base64
+:END:
+
+The screenshot's bytes, as base64, as =attach_screenshot= takes them.
+
+** get_scenario_request
+:PROPERTIES:
+:tool:        get_scenario
+:area:        qa
+:entity:      scenario
+:writes:      false
+:summary:     Show a test scenario and its runs
+:response:    get_scenario_response
+:http_method: get
+:http_path:   /v1/{environment}/scenarios/{id}
+:caller:      view
+:END:
+
+A test scenario as an environment holds it, with its story, its task, its
+target, how many steps its current definition has, its state as
+=list_scenarios_to_test= gives it and every run of it in the environment,
+finished or not, newest first, so a tester finds an earlier run or one to
+resume.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment whose runs count.
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The scenario's =:ID:=.
+
+** scenario_run
+
+A run of a scenario, finished or not.
+
+*** id
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+*** tester
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** started_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** finished
+:PROPERTIES:
+:cpp_type: std::optional<run_finish>
+:END:
+
+Absent while the run is unfinished.
+
+*** current_definition
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+Whether the run tests the scenario's current definition.
+
+** get_scenario_response
+
+*** org_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** path
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** story_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The =:ID:= of the story the scenario belongs to.
+
+*** story_title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The story's title; empty when the view holds no such story.
+
+*** task_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The =:ID:= of the task the scenario verifies; empty when it names none.
+
+*** target
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The scenario page's =#+target_dialog=, what it tests; empty when it has none.
+
+*** steps
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+How many steps the current definition has.
+
+*** state
+:PROPERTIES:
+:cpp_type: scenario_state
+:default:  scenario_state::untested
+:values:   untested failed passed changed
+:END:
+
+As =scenario_status= states it, from the latest finished run.
+
+*** campaign
+:PROPERTIES:
+:cpp_type: std::optional<std::int64_t>
+:END:
+
+The story's campaign in the environment; absent before its first run.
+
+*** open_notes
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+The open notes of the campaign that name the scenario.
+
+*** runs
+:PROPERTIES:
+:cpp_type: std::vector<scenario_run>
+:END:
+
+Every run of the scenario in the environment, the newest first.
+
+*** synced_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
 * Physical space
 
 | Address                | Enabled |
@@ -1029,16 +1301,21 @@ Absent while the note is open.
   the route answers 404 then. The service model check pins that wrap.
 - The backlog's root and its four buckets are the ones compass.docs's
   =backlog_indexes= writes index pages for.
-- The campaign reads are new and no query function answers them yet.
-  =run_finish= and =note_address= match the structs of
+- =run_finish= and =note_address= match the structs of
   =compass.db/types/campaign_export.hpp=, which the export already reads
   from the same rows; =step_result= and =campaign_note= are close to
   =exported_step= and =exported_note= but carry what a tester and a
-  developer need, a step's body and no screenshots.
-- Reading an attachment's bytes back is not modelled. The images a
-  document shows are =get_document_image= of the document queries, which
-  answers the bytes as base64 in JSON, the form an attachment's read can
-  take too.
+  developer need: a step's body, and the run's screenshots as =attachments=
+  with an address to read each from.
+- =get_attachment= answers the bytes as base64 in JSON, as
+  =get_document_image= of the document queries answers an image. It is
+  addressed by the attachment's place, =attached=, not by the blob ID: the
+  place names the run or the note, so the route checks the environment and
+  the view, while the same bytes may be attached elsewhere.
+- =get_scenario= carries the scenario's target and its step count, which
+  the design note of the sprint and testing views prototype asked of
+  =scenario_status=: the scenario page shows them and the signed-off queue
+  does not.
 
 * See also
 

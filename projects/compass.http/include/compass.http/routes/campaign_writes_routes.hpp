@@ -57,6 +57,18 @@ using record_step_result_handler = std::function<void(
 void add_record_step_result(net::router& r, record_step_result_handler h);
 
 /**
+ * @brief What answers clear_step_result: Clear a step's outcome.
+ */
+using clear_step_result_handler = std::function<void(
+    const domain::caller&, const compass::http::messages::clear_step_result_request&)>;
+
+/**
+ * @brief Adds DELETE /v1/{environment}/runs/{run}/steps/{step_ord}, the tool clear_step_result, to @p r, answered by
+ * @p h.
+ */
+void add_clear_step_result(net::router& r, clear_step_result_handler h);
+
+/**
  * @brief What answers finish_run: Finish a test run.
  */
 using finish_run_handler = std::function<compass::http::messages::finish_run_response(

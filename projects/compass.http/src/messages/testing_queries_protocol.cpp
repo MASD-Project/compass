@@ -237,6 +237,14 @@ compass::http::messages::step_result wire_traits<compass::http::messages::step_r
     return object::read_json<compass::http::messages::step_result>(text);
 }
 
+std::string wire_traits<compass::http::messages::run_attachment>::write_json(const compass::http::messages::run_attachment& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::run_attachment wire_traits<compass::http::messages::run_attachment>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::run_attachment>(text);
+}
+
 std::string wire_traits<compass::http::messages::get_run_response>::write_json(const compass::http::messages::get_run_response& v) {
     return object::write_json(v);
 }
@@ -275,6 +283,46 @@ std::string wire_traits<compass::http::messages::list_notes_response>::write_jso
 
 compass::http::messages::list_notes_response wire_traits<compass::http::messages::list_notes_response>::read_json(std::string_view text) {
     return object::read_json<compass::http::messages::list_notes_response>(text);
+}
+
+std::string wire_traits<compass::http::messages::get_attachment_request>::write_json(const compass::http::messages::get_attachment_request& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::get_attachment_request wire_traits<compass::http::messages::get_attachment_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::get_attachment_request>(text);
+}
+
+std::string wire_traits<compass::http::messages::get_attachment_response>::write_json(const compass::http::messages::get_attachment_response& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::get_attachment_response wire_traits<compass::http::messages::get_attachment_response>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::get_attachment_response>(text);
+}
+
+std::string wire_traits<compass::http::messages::get_scenario_request>::write_json(const compass::http::messages::get_scenario_request& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::get_scenario_request wire_traits<compass::http::messages::get_scenario_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::get_scenario_request>(text);
+}
+
+std::string wire_traits<compass::http::messages::scenario_run>::write_json(const compass::http::messages::scenario_run& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::scenario_run wire_traits<compass::http::messages::scenario_run>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::scenario_run>(text);
+}
+
+std::string wire_traits<compass::http::messages::get_scenario_response>::write_json(const compass::http::messages::get_scenario_response& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::get_scenario_response wire_traits<compass::http::messages::get_scenario_response>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::get_scenario_response>(text);
 }
 
 }

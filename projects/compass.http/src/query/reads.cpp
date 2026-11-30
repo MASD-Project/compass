@@ -247,6 +247,18 @@ ORDER BY ho.target_id, p.path, ho.anchor
     return out;
 }
 
+/**
+ * @brief The bytes of @p hex, as PostgreSQL's encode(..., 'hex') writes them.
+ */
+std::string from_hex(std::string_view hex) {
+    const auto digit = [](char ch) { return ch <= '9' ? ch - '0' : ch - 'a' + 10; };
+    std::string out;
+    out.reserve(hex.size() / 2);
+    for (std::size_t i = 0; i + 1 < hex.size(); i += 2)
+        out += static_cast<char>((digit(hex[i]) << 4) | digit(hex[i + 1]));
+    return out;
+}
+
 std::string utc(std::string_view column) {
     return "coalesce(to_char(" + std::string(column) +
         " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), '')";
@@ -520,6 +532,128 @@ ORDER BY st.ord
         s.notes = optional_text(steps, row, 4);
         out.steps.push_back(std::move(s));
     }
+    const auto shots = c.exec(R"sql(
+SELECT at.id, at.step_ord, a.media_type, at.caption, encode(a.hash, 'hex')
+FROM activity.attached at JOIN activity.attachment a ON a.hash = at.attachment
+WHERE at.run = $1::bigint
+ORDER BY at.id
+)sql", {id});
+    for (std::size_t row = 0; row < shots.rows(); ++row) {
+        messages::run_attachment a;
+        a.attached = to_number<std::int64_t>(shots.value(row, 0));
+        if (!shots.is_null(row, 1))
+            a.step_ord = to_number<std::int32_t>(shots.value(row, 1));
+        a.media_type = shots.value(row, 2);
+        a.caption = optional_text(shots, row, 3);
+        a.attachment = shots.value(row, 4);
+        a.address = "/v1/" + path_segment(r.environment) + "/attachments/" +
+            std::to_string(a.attached);
+        out.attachments.push_back(std::move(a));
+    }
+    return out;
+}
+
+std::optional<messages::get_attachment_response> get_attachment(
+    db::io::connection& c, const db::types::view_filter& v,
+    const messages::get_attachment_request& r) {
+    const auto e = db::query::find_environment(c, r.environment);
+    const auto found = c.exec(R"sql(
+SELECT a.media_type, at.caption, encode(a.bytes, 'hex')
+FROM activity.attached at
+JOIN activity.attachment a ON a.hash = at.attachment
+LEFT JOIN activity.run ru ON ru.id = at.run
+LEFT JOIN activity.note n ON n.id = at.note
+JOIN activity.campaign ca ON ca.id = coalesce(ru.campaign, n.campaign)
+WHERE at.id = $1::bigint AND ca.environment = $2
+  AND CASE WHEN ru.id IS NOT NULL THEN )sql" + sees_document(v, "$3", "ru.scenario_id") +
+        "\n      ELSE " + sees_document(v, "$3", "coalesce(n.scenario_id, ca.story_id)") +
+        " END", {std::to_string(r.attached), r.environment, e.id});
+    if (found.rows() == 0)
+        return std::nullopt;
+    messages::get_attachment_response out;
+    out.media_type = found.value(0, 0);
+    out.caption = optional_text(found, 0, 1);
+    out.bytes.bytes = from_hex(found.value(0, 2));
+    return out;
+}
+
+std::optional<messages::get_scenario_response> get_scenario(
+    db::io::connection& c, const db::types::view_filter& v,
+    const messages::get_scenario_request& r) {
+    const auto e = db::query::find_environment(c, r.environment);
+    const auto scenario = c.exec(R"sql(
+SELECT s.org_id, coalesce(s.title, ''), p.path, coalesce(s.story_id, ''),
+       coalesce(s.task_id, ''), coalesce(s.target, ''),
+       (SELECT count(*) FROM test.step st WHERE st.hash = s.hash),
+       coalesce((SELECT d.title FROM corpus.placement sp
+                 JOIN corpus.document d ON d.hash = sp.hash
+                 WHERE sp.environment = $1::bigint AND d.org_id = s.story_id
+                   AND ()sql" + v.condition + R"sql()
+                 ORDER BY sp.path LIMIT 1), ''),
+       encode(s.definition, 'hex')
+FROM test.scenario s
+JOIN corpus.placement p ON p.hash = s.hash AND p.environment = $1::bigint
+JOIN corpus.document d ON d.hash = s.hash
+WHERE s.org_id = $2 AND ()sql" + v.condition + R"sql()
+ORDER BY p.path LIMIT 1
+)sql", {e.id, r.id});
+    if (scenario.rows() == 0)
+        return std::nullopt;
+    messages::get_scenario_response out;
+    out.org_id = scenario.value(0, 0);
+    out.title = scenario.value(0, 1);
+    out.path = scenario.value(0, 2);
+    out.story_id = scenario.value(0, 3);
+    out.task_id = scenario.value(0, 4);
+    out.target = scenario.value(0, 5);
+    out.steps = to_number<std::uint64_t>(scenario.value(0, 6));
+    out.story_title = scenario.value(0, 7);
+    out.synced_at = e.synced_at;
+    const std::string definition(scenario.value(0, 8));
+
+    const auto campaign = c.exec(R"sql(
+SELECT ca.id, (SELECT count(*) FROM activity.note n
+               WHERE n.campaign = ca.id AND n.scenario_id = $3 AND n.state = 'open')
+FROM activity.campaign ca WHERE ca.environment = $1 AND ca.story_id = $2
+)sql", {r.environment, out.story_id, out.org_id});
+    if (campaign.rows() != 0) {
+        out.campaign = to_number<std::int64_t>(campaign.value(0, 0));
+        out.open_notes = to_number<std::uint64_t>(campaign.value(0, 1));
+    }
+
+    const auto runs = c.exec("SELECT r.id, r.tester, " + utc("r.started_at") + ", " +
+        utc("r.finished_at") + ", r.outcome, encode(r.definition, 'hex') = $3\n"
+        "FROM activity.run r JOIN activity.campaign ca ON ca.id = r.campaign\n"
+        "WHERE ca.environment = $1 AND r.scenario_id = $2\n"
+        "ORDER BY r.started_at DESC, r.id DESC", {r.environment, out.org_id, definition});
+    const messages::scenario_run* latest = nullptr;
+    for (std::size_t row = 0; row < runs.rows(); ++row) {
+        messages::scenario_run run;
+        run.id = to_number<std::int64_t>(runs.value(row, 0));
+        run.tester = runs.value(row, 1);
+        run.started_at = runs.value(row, 2);
+        if (!runs.is_null(row, 4)) {
+            messages::run_finish f;
+            f.at = runs.value(row, 3);
+            assign_text(f.outcome, runs.value(row, 4));
+            run.finished = std::move(f);
+        }
+        run.current_definition = runs.value(row, 5) == "t";
+        out.runs.push_back(std::move(run));
+    }
+    for (const auto& run : out.runs) {
+        if (run.finished &&
+            (latest == nullptr ||
+             std::pair(run.finished->at, run.id) > std::pair(latest->finished->at, latest->id)))
+            latest = &run;
+    }
+    using enum messages::scenario_state;
+    if (latest == nullptr)
+        out.state = untested;
+    else if (latest->finished->outcome != messages::run_outcome::passed)
+        out.state = failed;
+    else
+        out.state = latest->current_definition ? passed : changed;
     return out;
 }
 
