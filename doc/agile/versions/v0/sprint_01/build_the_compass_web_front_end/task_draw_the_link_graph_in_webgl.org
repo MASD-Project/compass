@@ -39,7 +39,10 @@ around the open document, and orphans, dead ends and broken links as overlays.
 
 - A new route, =GET /v1/{environment}/graph=, is added to compass's operation models and generated; it answers the nodes and edges under the caller's view.
 - The graph draws with sigma.js and graphology (decision 3 of the story), or with cosmos.gl if Prototype the link graph in WebGL measured sigma.js short of the budget, its layout off the main thread.
-- On ORE Studio's corpus the frame rate and time to settle meet the numbers recorded at sign-off.
+- compass computes the layout's positions once per sync and the route answers them with the graph, as the signed-off prototype computes them at export; the browser runs no layout on load.
+- Hover, selection, search and overlays repaint only the items whose look changes, as the prototype does; the graph warns when the browser draws WebGL without the GPU.
+- On ORE Studio's corpus the numbers meet the budget recorded at sign-off in [[file:../../../../../prototypes/web/link-graph.org][the prototype's design note]]: first frame at most 1.5 s laid out; pan and zoom at least 55 fps with a p95 frame at most 20 ms; hover at most 16 ms on a median node and 60 ms on the largest hub; a click at most 50 ms; a search keystroke at most 80 ms; an overlay at most 150 ms.
+- sigma.js 4 is retested on ORE Studio's graph before the build moves to it: 4.0.6 lost the WebGL context at 4,000 nodes on the product owner's GPU, and the speed rests on sigma 3's partial refresh.
 - The document view has a local graph of the open document.
 - A Playwright test opens the graph and opens a document by clicking its node.
 

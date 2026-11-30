@@ -1,0 +1,166 @@
+:PROPERTIES:
+:ID: 38689061-868D-4034-8810-6B0E126F07C1
+:END:
+#+title: Investigation: the link graph prototype's numbers on the product owner's machine
+#+description: The link graph prototype's first frame, frame rate and interaction times on compass's graph and ORE Studio's, before and after laying the graph out at export and repainting only what changes, against the product owner's budget, on the GPU and in SwiftShader, measured on 2026-11-30.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:prototype:performance:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that measures the prototype of
+[[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]]. It was written on 2026-11-30, before
+the pull request was reviewed.
+
+* Context
+
+The task asks for the time to the first frame, the frame rate while panning
+and zooming, and the time for the layout to settle, on compass's graph and on
+ORE Studio's, measured on the product owner's machine. The first review found
+the whole of ORE Studio's graph struggling, and the product owner set a
+budget on its interactions: the first frame within 1.5 s, laid out; pan and
+zoom at 55 frames a second or better with a 95th percentile frame within
+20 ms, from the first second; hover and leave within 16 ms on a node of
+median degree and 60 ms on the hub; a click that selects within 50 ms; a
+search keystroke within 80 ms after the debounce; an overlay toggle within
+150 ms. This page measures the prototype before and after the changes made
+to meet it.
+
+* Methodology
+
+- The machine: an Intel Core i7-9700K (8 cores), 62 GB of memory, Linux
+  7.3.5, an Intel UHD Graphics 630 under Mesa, and a GeForce RTX 2080 Ti
+  whose driver is not loaded, so no browser can use it. Other work ran on the
+  machine at the same time (ORE Studio's HTTP servers of other checkouts);
+  nothing else drove a browser.
+- [[file:link_graph_measure.py][link_graph_measure.py]] serves the web prototypes on a free loopback port
+  and opens the prototype in Google Chrome 158.0.8127.88
+  (=/opt/google/chrome/chrome=), headless, through Playwright 1.65.2, at 1440
+  by 900, in a fresh browser for each run. Its docstring defines each column.
+- *GPU.* =--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist
+  --enable-gpu=. WebGL reports =ANGLE (Intel, Mesa Intel(R) UHD Graphics 630
+  (CFL GT2), OpenGL ES 3.2)= on every GPU run below, so the column is dropped.
+- *SwiftShader.* =--use-angle=swiftshader --enable-unsafe-swiftshader=, one
+  run, for comparison.
+- *Pan and zoom.* The camera follows a fixed five-second path, panning and
+  zooming between ratios 0.35 and 1, set on every frame as a drag or a wheel
+  would, from the first animation frame after the first frame; =pan_starts_s=
+  is when it started. Headless Chrome paces frames at 60 a second, the
+  ceiling.
+- *Interactions.* Real input from Playwright's mouse and keyboard, after any
+  layout running on load has stopped. The camera centres the node first, and
+  the script hovers a pixel that sigma's picking maps to it, then leaves for
+  an empty pixel near it. The median-degree node is the first of that degree
+  the mouse can reach alone; the hub is the node of highest degree. =*_ms= is
+  the main thread's work, from the input event's first listener to the end
+  of the page's handler, sigma's render included; =*_frame_ms= is from the
+  input to the next animation frame after the handler. Hover, leave and
+  click are the median of five tries in a run; search is the slowest of
+  seven keystrokes (/sprint/ typed a key at a time, then cleared) and
+  overlay the slowest of four toggles.
+- *Before* is =b9763410=, the head the product owner reviewed, extracted
+  with =git archive= and served with =--web=; ForceAtlas2 ran on load, so
+  the pan path ran while it laid out and the interactions waited 36 s for it
+  to settle. *After* is =a331c11a=.
+
+#+begin_src sh
+export CHROMIUM=/opt/google/chrome/chrome
+E=doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence
+git archive b9763410 doc/prototypes/web | tar -x -C /tmp/before
+python3 $E/link_graph_measure.py --runs 3 --graphs ore --web /tmp/before/doc/prototypes/web
+python3 $E/link_graph_measure.py --runs 3
+python3 $E/link_graph_measure.py --renderer swiftshader --runs 1 --cap 600
+#+end_src
+
+* Findings
+
+Before, at =b9763410=, on the GPU:
+
+#+begin_example
+graph	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+ore	1	11854	46557	1135.6	1.3	34.7	116.7	3	8136	133.4	133.5	149.4	149.4	167.4	167.6	149.5	149.6	153.3	153.7	173.6	180.1	151.5	152.2
+ore	2	11854	46557	1434.8	1.6	32.1	116.7	3	8136	129.4	129.9	126.9	127.7	167.5	167.5	151.8	151.8	179.9	180.4	178.9	179	197.2	197.6
+ore	3	11854	46557	1297	1.5	36.9	100	3	8136	135.4	135.5	123.2	123.3	167	167.1	146.4	146.5	170.7	171.2	181.8	184.1	161.7	162.1
+ore	median	11854	46557	1297	1.5	34.7	116.7	3	8136	133.4	133.5	126.9	127.7	167.4	167.5	149.5	149.6	170.7	171.2	178.9	180.1	161.7	162.1
+#+end_example
+
+After, at =a331c11a=, on the GPU:
+
+#+begin_example
+graph	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+compass	1	741	2933	394.2	0.4	60.0	16.8	4	330	1.7	1.8	2	2	2.4	2.5	4.8	4.9	3.3	6.7	6.6	19.5	6.1	13.5
+compass	2	741	2933	385.8	0.4	60.0	16.7	4	330	2.7	2.8	2.4	2.5	2.9	3	4.9	5	4.1	5.9	9.4	22.1	2.7	12.8
+compass	3	741	2933	222.1	0.2	60.0	16.8	4	330	1.5	1.6	1.5	1.5	2.2	2.3	2.4	2.4	2.8	3.2	3.7	15.1	3.2	14.2
+ore	1	11854	46557	779.5	0.8	59.6	16.8	3	8136	3.1	3.2	5.3	5.4	38.3	38.4	36.2	36.4	14.5	15	35.1	37.3	35.6	36.2
+ore	2	11854	46557	857	0.9	60.0	16.7	3	8136	4.4	4.5	5.1	5.1	45.6	45.6	41.7	42.9	17.6	18	31.3	32	31.9	32.3
+ore	3	11854	46557	1006.2	1.1	60.0	16.8	3	8136	8.1	8.2	4.4	4.5	50.1	50.1	39.1	39.2	19.8	20.4	45.3	45.4	36.4	36.7
+compass	median	741	2933	385.8	0.4	60.0	16.8	4	330	1.7	1.8	2	2	2.4	2.5	4.8	4.9	3.3	5.9	6.6	19.5	3.2	13.5
+ore	median	11854	46557	857	0.9	60.0	16.8	3	8136	4.4	4.5	5.1	5.1	45.6	45.6	39.1	39.2	17.6	18	35.1	37.3	35.6	36.2
+#+end_example
+
+After, in SwiftShader, whose renderer reads =ANGLE (Google, Vulkan 1.3.0
+(SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)=:
+
+#+begin_example
+graph	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+compass	1	741	2933	753.3	1.0	6.7	350	4	330	3.6	3.6	2.5	2.6	4.4	4.6	4.6	6.3	5.2	5.9	16.6	90.4	4.2	16.9
+ore	1	11854	46557	1209.3	3.4	1.0	1650.0	3	8136	307.7	309.1	448.4	448.7	534.8	534.9	770.4	771.3	17.3	17.9	39.1	325.8	31.5	31.9
+compass	median	741	2933	753.3	1.0	6.7	350	4	330	3.6	3.6	2.5	2.6	4.4	4.6	4.6	6.3	5.2	5.9	16.6	90.4	4.2	16.9
+ore	median	11854	46557	1209.3	3.4	1.0	1650.0	3	8136	307.7	309.1	448.4	448.7	534.8	534.9	770.4	771.3	17.3	17.9	39.1	325.8	31.5	31.9
+#+end_example
+
+- *First frame.* 1.30 s before, with the graph drawn at random positions and
+  ForceAtlas2 starting; 0.86 s after, laid out. The export is larger by its
+  positions (955 KB gzipped against 864 KB) and the first frame is still
+  faster; why was not profiled.
+- *Pan and zoom.* Before, 34.7 frames a second with a 95th percentile frame
+  of 117 ms, because the layout's positions reached the graph every 200 ms
+  and sigma reprocessed all 58,411 items each time. After, 60 frames a
+  second with a 95th percentile of 16.8 ms, from 0.9 s after load.
+- *Interactions.* Before, every one took 127 to 179 ms: each called sigma's
+  full refresh. After, a hover or leave on a node of median degree takes
+  4 to 5 ms, on the hub 39 to 46 ms, a click 18 ms, the slowest search
+  keystroke 35 ms and the slowest overlay toggle 36 ms. The frame time is
+  within 2.5 ms of the work on ORE Studio's graph.
+- *The hub sets the hover's ceiling.* Its 8,136 neighbours and links are the
+  items a hover repaints; the three runs gave 38 to 50 ms, under the 60 ms
+  budget with about 10 ms to spare.
+- *SwiftShader.* Without the GPU, ORE Studio's graph pans at one frame a
+  second and a hover takes 308 to 770 ms, most of it outside the page's
+  handlers (the search and overlay handlers, which do not pick or draw a
+  hover, take 39 and 32 ms). The page now warns.
+
+** The first measurement, at =b50a0755=
+
+Before the budget, in Chrome for Testing 156.0.8078.4, the earlier version of
+the script measured the first frame, pan and zoom while the layout ran and
+after it settled, and the settle time:
+
+| Measure | compass | ORE Studio |
+|---------+---------+------------|
+| First frame, cold | 0.56 s | 1.37 s |
+| Pan and zoom while the layout runs | 60 fps | 35.7 fps; p95 frame 117 ms |
+| Layout settle | 11.3 s (2,091 iterations) | 35.3 s (289 iterations) |
+| Pan and zoom, laid out | 60 fps; p95 16.8 ms | 60 fps; p95 16.8 ms |
+| The same in SwiftShader | 5.7 fps laid out | 1.0 fps laid out |
+
+The layout's pace was the worker's: each Barnes-Hut iteration on ORE
+Studio's graph took about 120 ms.
+
+* Conclusions
+
+On this machine's integrated GPU, the prototype meets every line of the
+product owner's budget on ORE Studio's graph, with the hub's hover the
+tightest at 46 ms of 60. Laying the graph out at export removed the slow
+start, and repainting only what an interaction changes removed the 130 to
+180 ms each interaction cost. In software rendering the page is still a
+slide show, and now says so.
+
+* Recommendations
+
+- Draw the link graph in WebGL should lay the graph out once per sync and
+  serve the positions with it, and repaint only what an interaction changes,
+  as the design note describes.
+- Keep this script's interactions as the graph screen's performance check,
+  and run it on ORE Studio's graph when sigma.js moves.

@@ -1,0 +1,117 @@
+:PROPERTIES:
+:ID: 2CF164CD-41DD-480C-99BD-84883F17CFF6
+:END:
+#+title: Investigation: the link graph prototype in headless Chromium
+#+description: What the link graph prototype did in headless Chrome on 2026-11-30: both real graphs drawn at their exported positions, colour by type, size by inbound links, search, the local graph at 1 to 4 hops, the overlays, hover, laying out again, a click that opens the reader, the software-renderer warning, and every request it made.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:prototype:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]] task in a real browser. It was
+written on 2026-11-30, before the pull request was reviewed.
+
+* Context
+
+The prototype is static: =doc/prototypes/web/link-graph/= with its two
+exported graphs. This page records what a browser does with it, so the
+product owner signs off what was seen working, not what was described.
+
+* Methodology
+
+- [[file:link_graph_browser_check.py][link_graph_browser_check.py]] serves =doc/prototypes/web/= with Python's
+  =http.server= on a free loopback port it starts and stops itself, so the
+  graph can open the shell and reader prototype beside it. It drives
+  Playwright 1.65.2's headless Google Chrome 158.0.8127.88 (named by
+  =CHROMIUM=) at 1440 by 900, on the GPU with
+  =--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist --enable-gpu=.
+  =GPU=0= runs it without those flags. G14 opens the graph once more in a
+  second browser that draws WebGL in SwiftShader
+  (=--use-angle=swiftshader --enable-unsafe-swiftshader=).
+- Every expected count (types, inbound links, breadth-first reach, orphans,
+  dead ends, broken links) is computed by the script from the exported JSON,
+  not read from the page. The page's own state is read through
+  =window.linkGraph= and sigma's display data, so "lit" means the colour
+  sigma draws a node with.
+- It records every request of the browser context, the layout worker's
+  included, every page error, every console error and every response of 400
+  or more across all the pages it opens.
+- It ran on =feature/prototype-the-link-graph-in-webgl= at =a331c11a=.
+
+#+begin_src sh
+CHROMIUM=/opt/google/chrome/chrome \
+  python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/link_graph_browser_check.py
+#+end_src
+
+* Findings
+
+#+begin_example
+PASS	G01	the graph opens in compass.web's shell	rail ['Search', 'Documents', 'Sprint', 'Testing', 'Graph', 'Agent'], Graph current, environments ['compass', 'ore · ORE Studio'], WebGL renderer 'ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2), OpenGL ES 3.2)', no warning
+PASS	G02	both exported graphs draw with every node and edge	compass 741 nodes, 2933 edges; ORE Studio 11854 nodes, 46557 edges
+PASS	G03	nodes are coloured by document type	34 types, each in one colour; 11 colours, ten named in the legend and one for the rest: ['task', 'knowledge', 'recipe', 'memory']…
+PASS	G04	nodes are sized by inbound links	the hub (301 inbound links) is size 11.4, an orphan 1.5; size rises with inbound links; uniform gives one size
+PASS	G05	a search highlights the matching nodes	'sprint' lights 273 documents and dims 468; 273 documents match; a match selects 'Sprint 1'
+PASS	G06	a slider shows the local graph 1 to 4 hops from a chosen document	around the story, documents shown by hops 1: 51, 2: 367, 3: 705, 4: 724, each the breadth-first reach; the address restores it
+PASS	G07	orphans, dead ends and broken links show as an overlay	compass 14 orphans; compass 65 deadends; compass 1 broken; ORE Studio 197 orphans; ORE Studio 969 deadends; ORE Studio 0 broken
+PASS	G08	clicking a node opens its document, or shows its title and path	the story opens in the reader with its title; a compass recipe with no snapshot and ORE Studio's hub show their title and path: 'Glossary / doc/meta/glossary.org'
+PASS	G09	the light palette applies	light palette
+PASS	G12	the graph draws the positions laid out at export, with no layout on load	compass 741 nodes at the export's positions; ORE Studio 11854 nodes at the export's positions; no layout runs on load
+PASS	G13	hover lights a node's links without dimming the graph; Lay out again runs and stops	hovering the hub lights its 330 edges in #58a6ff and leaves the other 423 nodes as they were; leaving restores every node; Lay out again: 'ForceAtlas2 settled in 8.8 s and stopped.'
+PASS	G10	no request leaves the page's own origin	151 requests, all to http://127.0.0.1:44293 (1 the layout worker's blob: script of the same origin)
+PASS	G11	the pages raise no errors	no page error, no console error, no response of 400 or more
+PASS	G14	a software WebGL renderer shows a warning that points to chrome://gpu	renderer 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)': 'The graph is drawing without the GPU. The browser gave WebGL a software renderer, ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver), so panning, zooming and hovering will be slow. Open chrome://gpu in a new tab to see why: it lists whether WebGL is hardware accelerated and the problems that turned it off.'
+PASS: 0 failed
+#+end_example
+
+- G06 and G08 click the story's node with the mouse at the point sigma maps
+  it to. No layout runs on load any more (G12 compares every node's position
+  with the export's); G13 runs /Lay out again/ and checks that every
+  position is a number when it stops, the check that caught an earlier
+  paced layout leaving them =NaN=.
+- G13 hovers compass's hub and compares every node's display data with
+  before: only the hub's neighbourhood may change, and leaving restores all
+  of it.
+- G10 counts the layout worker's script, started by G13: the page makes it as
+  a =blob:= address of its own origin, so nothing is fetched for it.
+- G14's renderer is SwiftShader, and the warning names it and points to
+  =chrome://gpu=; G01 checks the warning stays hidden on the GPU.
+- G08 opens the reader through the selected document's /Open in the
+  reader/ link and finds the story's title there. A compass recipe the
+  reader's snapshot lacks, and ORE Studio's most-linked document, the
+  glossary, offer no link and show their title and path.
+
+The screenshots are in =link_graph/=:
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:link_graph/01_compass_graph.png][01_compass_graph]] | compass's graph, laid out, in the shell with Graph current |
+| [[file:link_graph/02_ore_graph.png][02_ore_graph]] | ORE Studio's 11,854 documents, laid out at export |
+| [[file:link_graph/03_search_highlight.png][03_search_highlight]] | /sprint/ lighting 273 documents, with the best-linked matches listed |
+| [[file:link_graph/04_local_graph_1_hops.png][04_local_graph_1_hops]] | The story's local graph, one link deep |
+| [[file:link_graph/04_local_graph_3_hops.png][04_local_graph_3_hops]] | The same, three links deep |
+| [[file:link_graph/05_overlay_orphans.png][05_overlay_orphans]] | compass's 14 orphans lit |
+| [[file:link_graph/05_overlay_deadends.png][05_overlay_deadends]] | compass's 65 dead ends lit |
+| [[file:link_graph/05_overlay_broken.png][05_overlay_broken]] | compass's one document with a broken link lit |
+| [[file:link_graph/06_node_selected.png][06_node_selected]] | The story selected and hovered: its links lit, the rest of the graph as it was, and its card open |
+| [[file:link_graph/07_opened_in_reader.png][07_opened_in_reader]] | The story opened from the graph in the shell and reader prototype |
+| [[file:link_graph/08_ore_node_without_snapshot.png][08_ore_node_without_snapshot]] | ORE Studio's glossary selected: its title and path, no link |
+| [[file:link_graph/09_light.png][09_light]] | compass's graph in the light palette |
+| [[file:link_graph/10_software_renderer_warning.png][10_software_renderer_warning]] | compass's graph in SwiftShader, with the warning that it draws without the GPU |
+
+* Conclusions
+
+Every interaction the task asks for works on both real graphs: colour by
+type, size by inbound links, search highlight, the local graph at 1 to 4
+links, orphans and dead ends (and broken links) as overlays, and a click
+that opens the document or shows its title and path. Both graphs draw at the
+positions laid out at export with no layout on load, hover lights a node's
+links without dimming the rest, /Lay out again/ still runs and stops, and a
+software renderer brings up the warning. The page asks nothing of any host
+but its own.
+
+* Recommendations
+
+None for the prototype. The task's Measurements and the design note give
+the numbers against the product owner's budget.
