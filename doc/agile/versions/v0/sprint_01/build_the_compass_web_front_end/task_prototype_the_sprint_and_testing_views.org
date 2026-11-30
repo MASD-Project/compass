@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/prototype-the-sprint-and-testing-views
-#+pr:
+#+pr: 239
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -38,7 +38,7 @@ again.
 | State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
 | Now          | Built and checked in Chrome: [[file:../../../../../prototypes/web/sprint-and-testing/][the prototype]] draws the board, the four sprint charts, the backlog, the story and task views, what needs testing, and a scenario's report and runner with pasted screenshots, from snapshots of compass.http; 13 of 13 browser checks pass. [[id:DDA0DC67-50D3-423E-9F14-2497E035975D][The design note]] lists every difference from ores.web and the routes still missing. |
-| Waiting on   | The product owner's sign-off. |
+| Waiting on   | The product owner's sign-off of #239. |
 | Next         | The product owner opens the prototype and signs off the views, or names what to change. |
 | Last touched | 2026-11-30                               |
 
@@ -130,7 +130,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| (opened with this branch) | Prototype the sprint and testing views |
+| [[https://github.com/MASD-Project/compass/pull/239][#239]] | [web] Prototype the sprint and testing views |
 
 * Review
 
