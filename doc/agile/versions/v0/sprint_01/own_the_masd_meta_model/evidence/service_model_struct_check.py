@@ -47,7 +47,7 @@ NEW = {
 }
 
 UNMODELLED = {
-    "view_filter", "ranking", "environment", "placement",
+    "view_filter", "ranking", "weight", "environment", "placement",
     "exported_screenshot", "exported_step", "exported_run",
     "exported_scenario", "exported_note", "exported_image", "page_ref",
     "campaign_rows", "exported_file", "corpus_document", "campaign_snapshot",
@@ -60,6 +60,7 @@ UNMODELLED = {
 # the members, and every other member must still match.
 TEXT_IN_STRUCT = {
     "environment_summary": {"kind"},
+    "search_hit": {"kind"},
     "run_summary": {"outcome"},
     "run_finish": {"outcome"},
 }
