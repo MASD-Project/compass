@@ -34,11 +34,11 @@ budget on ORE Studio's graph.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | In review, awaiting the product owner's sign-off. After the first review found ORE Studio's graph slow, the graph is laid out at export and interactions repaint only what they change: on the GPU ORE Studio's graph shows in 0.86 s, pans at 60 fps from the first second, and every interaction meets the product owner's budget (the hub's hover, the tightest, 46 ms of 60). |
-| Waiting on   | The product owner's sign-off of the interactions and the numbers against the budget. |
-| Next         | Record the sign-off and the budget in the story's Decisions; Draw the link graph in WebGL builds from it. |
+| Now          | Signed off by the product owner on 2026-11-30 once ORE Studio's graph met the budget below, and merged in #236. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Draw the link graph in WebGL builds from it. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -228,3 +228,17 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The product owner reviewed the first version on 2026-11-30 and found ORE
+Studio's whole graph struggling; Playwright showed every hover, click and
+keystroke costing 130 to 200 ms in sigma's full refresh, and the layout taking
+36 s in the browser. The product owner then set the condition: /once you get
+speed to work, this is signed off/. The graph is now laid out at export and
+interactions repaint only what they change. On ORE Studio's graph (11,854
+nodes, 46,557 edges), GPU on, medians of three runs at a331c11a: first frame
+0.86 s laid out, pan and zoom 60 fps from the first second, hover 4.4 ms on a
+median node and 45.6 ms on the 8,136-link hub, a click 17.6 ms, a search
+keystroke 35.1 ms, an overlay 35.6 ms. An independent probe agreed (first
+frame 0.85 s, pan 59.8 fps, hub hover 53.5 ms to the next frame). The budget
+in the design note stands as the product owner's; sigma.js met it, so
+cosmos.gl was not needed.

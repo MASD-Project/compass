@@ -52,7 +52,7 @@ Then browse =http://127.0.0.1:8000/link-graph/=.
 
 ** The verdict
 
-Awaiting the product owner's sign-off of the interactions and the numbers.
+Signed off by the product owner on 2026-11-30, once ORE Studio's graph met the budget under Measurements and the budget: positions computed at export, interactions that repaint only what they change, and a warning when the browser draws without the GPU. sigma.js met the budget, so cosmos.gl was not needed.
 
 ** The screen
 

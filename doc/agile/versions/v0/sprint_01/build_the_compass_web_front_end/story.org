@@ -39,9 +39,9 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view was signed off on 2026-11-30 and merged in #234. Prototype the link graph in WebGL is in review, awaiting the product owner's sign-off of its interactions, numbers and proposed budget. Open decisions 4 and 9 (the agent) wait on the agent panel prototype. |
+| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234) and Prototype the link graph in WebGL (#236) are signed off. Open decisions 4 and 9 (the agent) wait on the agent panel prototype. |
 | Waiting on    | Work in flight to settle; product owner direction: start once it has. |
-| Next          | Sign off the link graph, then prototype the agent panel and the sprint and testing views. |
+| Next          | Prototype the agent panel on llama.cpp, then the sprint and testing views. |
 | Last touched  | 2026-11-30 |
 
 * Acceptance
@@ -95,7 +95,7 @@ its own documentation screens in its favour.
 | [[id:E0812EF2-D653-4979-A6D1-79D31D89B1CC][Serve the OpenAPI document]] | DONE | | | Build compass.http's OpenAPI document from the route declarations its operation models generate and serve it at /openapi.json with a Swagger page at /swagger, as ores.http serves its own. |
 | [[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's documentation screens]] | DONE | | | List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind. |
 | [[id:035104F6-EF08-4889-84DF-F74B1EBBA979][Prototype the shell and the document view]] | DONE | | | Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response. |
-| [[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]] | STARTED | | | Prototype the ID-link graph in WebGL with sigma.js and graphology on compass's and ORE Studio's real link graphs, measuring it against the budget with cosmos.gl as the fallback, for the product owner to sign off the interactions and the numbers. |
+| [[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]] | DONE | | | Prototype the ID-link graph in WebGL with sigma.js and graphology on compass's and ORE Studio's real link graphs, measuring it against the budget with cosmos.gl as the fallback, for the product owner to sign off the interactions and the numbers. |
 | [[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] | BACKLOG | | | Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel. |
 | [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]] | BACKLOG | | | Prototype the sprint board, the backlog, the story and task views and a test scenario run with screenshots as static pages, starting from the inventory of ORE Studio's documentation screens, for the product owner to sign off the views compass.web builds. |
 | [[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]] | BACKLOG | | | Create projects/compass.web on ores.web's stack as an npm workspace whose pages are a package, build it in CI, and have compass.http serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it and no sign-in. |
@@ -371,6 +371,21 @@ ore studio agent needs to have access to both ORE Studio MCP and compass MCP.
 - ORE Studio's published site is decommissioned once compass covers
   everything.
 - How ORE Studio's agent reaches compass is open decision 9.
+
+** The product owner's sign-off of the link graph, 2026-11-30
+
+[[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]]: /ok overall looks good but even with webgl it seems we struggle with the
+entire ORE graph/, then /once you get speed to work, this is signed off/.
+
+- sigma.js with graphology stays (decision 3); cosmos.gl was not needed.
+- compass computes the graph's layout once per sync and serves positions
+  with the graph; the browser runs no layout on load.
+- Interactions repaint only what they change, and the page warns when the
+  browser draws without the GPU.
+- The budget on ORE Studio's graph is the design note's: first frame at most
+  1.5 s, pan and zoom at least 55 fps, hover at most 16 ms (60 ms on the
+  largest hub), a click at most 50 ms, a search keystroke at most 80 ms, an
+  overlay at most 150 ms.
 
 ** The product owner's sign-off of the shell and the document view, 2026-11-30
 
