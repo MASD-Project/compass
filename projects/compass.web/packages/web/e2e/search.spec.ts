@@ -67,6 +67,40 @@ test('a search is a link, with its filters, and labels work history', async ({ p
     await expect(results.first()).toHaveAttribute('data-kind', 'knowledge');
 });
 
+test('a page past the last opens the last page', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('search-home')).toBeVisible();
+    const environment = new URL(page.url()).pathname.split('/')[1];
+
+    await page.goto(`/${environment}/search?q=lighthouse&page=999`);
+    await expect(page).toHaveURL(`/${environment}/search?q=lighthouse`);
+    await expect(page.getByTestId('result-count')).toContainText('showing 1 to 2');
+    await expect(page.getByTestId('result')).toHaveCount(2);
+});
+
+test('typing keeps one history entry, and a filter adds one', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('search-home')).toBeVisible();
+    const environment = new URL(page.url()).pathname.split('/')[1];
+    const box = page.getByRole('searchbox');
+
+    await page.goto(`/${environment}/search?q=lighthouse&type=task`);
+    await expect(page.getByTestId('result')).toHaveCount(1);
+    await box.fill('lighthouse lamp');
+    await expect(page).toHaveURL(`/${environment}/search?q=lighthouse+lamp&type=task`);
+    await box.fill('lighthouse lamp dusk');
+    await expect(page).toHaveURL(`/${environment}/search?q=lighthouse+lamp+dusk&type=task`);
+
+    await page.getByRole('combobox', { name: 'Type' }).selectOption('');
+    await expect(page).toHaveURL(`/${environment}/search?q=lighthouse+lamp+dusk`);
+
+    await page.goBack();
+    await expect(page).toHaveURL(`/${environment}/search?q=lighthouse+lamp+dusk&type=task`);
+    await page.goBack();
+    await expect(page).toHaveURL(`/${environment}/search?q=lighthouse&type=task`);
+    await expect(box).toHaveValue('lighthouse');
+});
+
 test('the language and the theme switch, and stay switched', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/');

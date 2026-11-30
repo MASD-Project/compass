@@ -114,6 +114,24 @@ describe('the client', () => {
         ]);
     });
 
+    it('hands the signal of a search and of its facets to fetch, so a superseded one is abandoned', async () => {
+        const signals: (AbortSignal | null | undefined)[] = [];
+        const client = createClient({ httpBase: '/', onDenied: () => undefined }, (_, init) => {
+            signals.push(init?.signal);
+            return Promise.reject(new DOMException('superseded', 'AbortError'));
+        });
+        const search = new AbortController();
+        const facets = new AbortController();
+        const query = { environment: 'e', q: 'q', filter: { tags: [] } };
+        await expect(
+            client.search({ ...query, limit: 1, offset: 0 }, search.signal),
+        ).rejects.toMatchObject({ name: 'AbortError' });
+        await expect(client.facets(query, facets.signal)).rejects.toMatchObject({
+            name: 'AbortError',
+        });
+        expect(signals).toEqual([search.signal, facets.signal]);
+    });
+
     it('refuses a hit whose kind compass.http does not state', async () => {
         const client = createClient({ httpBase: '/', onDenied: () => undefined }, () =>
             Promise.resolve(

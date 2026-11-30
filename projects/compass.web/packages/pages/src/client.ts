@@ -184,8 +184,12 @@ export class CompassRequestError extends Error {
 
 export interface CompassClient {
     readonly environments: () => Promise<Environment[]>;
-    readonly search: (query: SearchQuery) => Promise<SearchResponse>;
-    readonly facets: (query: Omit<SearchQuery, 'limit' | 'offset'>) => Promise<FacetsResponse>;
+    /** A search; @p signal abandons it, as when a newer keystroke supersedes it. */
+    readonly search: (query: SearchQuery, signal?: AbortSignal) => Promise<SearchResponse>;
+    readonly facets: (
+        query: Omit<SearchQuery, 'limit' | 'offset'>,
+        signal?: AbortSignal,
+    ) => Promise<FacetsResponse>;
     readonly document: (environment: string, id: string) => Promise<DocumentSummary>;
 }
 
@@ -216,9 +220,10 @@ export function createClient(
     inputs: Pick<CompassInputs, 'httpBase' | 'onDenied'>,
     fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init),
 ): CompassClient {
-    async function read<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+    async function read<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
         const response = await fetchImpl(inputs.httpBase + path, {
             headers: { Accept: 'application/json' },
+            ...(signal === undefined ? {} : { signal }),
         });
         const body: unknown = await response.json().catch(() => undefined);
         if (!response.ok) {
@@ -247,7 +252,7 @@ export function createClient(
 
     return {
         environments: async () => (await read('v1/environments', environmentsSchema)).environments,
-        search: (query) => {
+        search: (query, signal) => {
             const params = filterParameters(query.filter);
             params.set('q', query.q);
             params.set('limit', String(query.limit));
@@ -255,14 +260,16 @@ export function createClient(
             return read(
                 `${environmentPath(query.environment)}/search?${params}`,
                 searchResponseSchema,
+                signal,
             );
         },
-        facets: (query) => {
+        facets: (query, signal) => {
             const params = filterParameters(query.filter);
             params.set('q', query.q);
             return read(
                 `${environmentPath(query.environment)}/facets?${params}`,
                 facetsResponseSchema,
+                signal,
             );
         },
         document: async (environment, id) =>

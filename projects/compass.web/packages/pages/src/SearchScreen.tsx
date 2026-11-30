@@ -49,6 +49,17 @@ import {
 /** How long typing pauses before the search follows it. */
 const TYPING_PAUSE_MS = 200;
 
+/**
+ * How a change of the search reaches the address. `push` adds a history entry,
+ * as Enter, a filter and a page do. `type` is a pause in typing: the first adds
+ * an entry, and the next ones replace it, so Back leaves the query being typed
+ * rather than each letter of it, and returns to the page or filter typing
+ * started from. `replace` corrects the address in place.
+ */
+type Move = 'push' | 'type' | 'replace';
+
+type Go = (next: SearchAddress, move: Move) => void;
+
 const FACET_OF: Readonly<Record<SingleFilter, keyof Omit<FacetsResponse, 'documents'>>> = {
     type: 'types',
     state: 'states',
@@ -69,11 +80,27 @@ export function SearchScreen({ environment }: { readonly environment: string }):
     const search = readSearch(params);
     const [draft, setDraft] = useState(search.q);
     const typed = useRef(search.q);
+    const written = useRef<string | null>(null);
+    const typingEntry = useRef(false);
 
-    const go = (next: SearchAddress, replace: boolean): void => {
+    const go: Go = (next, move) => {
+        const replace = move === 'replace' || (move === 'type' && typingEntry.current);
+        if (move !== 'replace') {
+            typingEntry.current = move === 'type';
+        }
         typed.current = next.q;
-        setParams(writeSearch(next), { replace });
+        const address = writeSearch(next);
+        written.current = address.toString();
+        setParams(address, { replace });
     };
+
+    // An address the page did not write, by Back or a link, is an entry typing
+    // must not overwrite.
+    useEffect(() => {
+        if (params.toString() !== written.current) {
+            typingEntry.current = false;
+        }
+    }, [params]);
 
     // The address changed under the box, by Back or a link: the box follows it.
     // A query the box wrote itself is left alone, so typing is never undone.
@@ -89,7 +116,7 @@ export function SearchScreen({ environment }: { readonly environment: string }):
             return undefined;
         }
         const timer = setTimeout(() => {
-            go({ ...search, q: draft, page: 1 }, true);
+            go({ ...search, q: draft, page: 1 }, 'type');
         }, TYPING_PAUSE_MS);
         return () => {
             clearTimeout(timer);
@@ -102,7 +129,7 @@ export function SearchScreen({ environment }: { readonly environment: string }):
             className="flex w-full max-w-160 items-center gap-2 rounded-full border border-line bg-surface-raised px-4 py-2 focus-within:border-accent-line focus-within:shadow-glow"
             onSubmit={(event) => {
                 event.preventDefault();
-                go({ ...search, q: draft, page: 1 }, false);
+                go({ ...search, q: draft, page: 1 }, 'push');
             }}
         >
             <svg
@@ -164,26 +191,41 @@ function Results({
 }: {
     readonly environment: string;
     readonly search: SearchAddress;
-    readonly go: (next: SearchAddress, replace: boolean) => void;
+    readonly go: Go;
 }): ReactNode {
     const { t, plural } = useTranslation();
     const { inputs, client } = useCompass();
     const offset = (search.page - 1) * PAGE_SIZE;
     const results = useQuery({
         queryKey: searchKey(inputs.httpBase, environment, search),
-        queryFn: () =>
-            client.search({
-                environment,
-                q: search.q,
-                filter: search.filter,
-                limit: PAGE_SIZE,
-                offset,
-            }),
+        queryFn: ({ signal }) =>
+            client.search(
+                {
+                    environment,
+                    q: search.q,
+                    filter: search.filter,
+                    limit: PAGE_SIZE,
+                    offset,
+                },
+                signal,
+            ),
         placeholderData: keepPreviousData,
         retry: retryable,
     });
+    const known = results.data?.total;
+    const pages = Math.max(1, Math.ceil((known ?? 0) / PAGE_SIZE));
+    const beyond = known !== undefined && known > 0 && search.page > pages;
+    const settledBeyond = beyond && !results.isPlaceholderData;
 
-    if (results.isPending) {
+    // A page past the last, as an old link or an edited address names, becomes
+    // the last page.
+    useEffect(() => {
+        if (settledBeyond) {
+            go({ ...search, page: pages }, 'replace');
+        }
+    }, [settledBeyond, pages]);
+
+    if (results.isPending || beyond) {
         return <p className="text-xs text-ink-faint">{t('search.searching')}</p>;
     }
     if (results.isError) {
@@ -204,7 +246,6 @@ function Results({
             </div>
         );
     }
-    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     return (
         <>
             <p className="text-xs text-ink-faint" data-testid="result-count">
@@ -259,7 +300,7 @@ function PageLink({
     readonly to: number;
     readonly disabled: boolean;
     readonly search: SearchAddress;
-    readonly go: (next: SearchAddress, replace: boolean) => void;
+    readonly go: Go;
     readonly children: ReactNode;
 }): ReactNode {
     return (
@@ -268,7 +309,7 @@ function PageLink({
             disabled={disabled}
             className="rounded-md border border-line px-3 py-1 text-ink-muted hover:text-ink disabled:opacity-40"
             onClick={() => {
-                go({ ...search, page: to }, false);
+                go({ ...search, page: to }, 'push');
                 globalThis.scrollTo?.({ top: 0 });
             }}
         >
@@ -372,19 +413,20 @@ function Facets({
 }: {
     readonly environment: string;
     readonly search: SearchAddress;
-    readonly go: (next: SearchAddress, replace: boolean) => void;
+    readonly go: Go;
 }): ReactNode {
     const { t } = useTranslation();
     const { inputs, client } = useCompass();
     const facets = useQuery({
         queryKey: facetsKey(inputs.httpBase, environment, search),
-        queryFn: () => client.facets({ environment, q: search.q, filter: search.filter }),
+        queryFn: ({ signal }) =>
+            client.facets({ environment, q: search.q, filter: search.filter }, signal),
         placeholderData: keepPreviousData,
         retry: retryable,
     });
     const filter = search.filter;
     const set = (next: SearchFilter): void => {
-        go({ ...search, filter: next, page: 1 }, false);
+        go({ ...search, filter: next, page: 1 }, 'push');
     };
     const filtered =
         SINGLE_FILTERS.some((name) => filter[name] !== undefined) || filter.tags.length > 0;

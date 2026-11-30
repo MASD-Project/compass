@@ -206,6 +206,24 @@ describe('the search screen', () => {
         expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     });
 
+    it('draws no page past the last while it moves to the last', () => {
+        const address = '/docs/compass/search?q=lantern&page=999';
+        const html = draw(address, undefined, (queries) => {
+            queries.setQueryData(
+                searchKey(
+                    inputs.httpBase,
+                    'compass',
+                    readSearch(new URL(address, 'http://t').searchParams),
+                ),
+                { hits: [], total: 712, synced_at: '' },
+            );
+        });
+        expect(html).toContain(enFlat['search.searching']);
+        expect(html).not.toContain('19961');
+        expect(html).not.toContain('Page 999');
+        expect(html).not.toContain('data-testid="no-results"');
+    });
+
     it('offers each facet with its counts, the filter of the address chosen', () => {
         const address = '/docs/compass/search?q=lantern&type=task';
         const html = draw(address, undefined, answered(address));
