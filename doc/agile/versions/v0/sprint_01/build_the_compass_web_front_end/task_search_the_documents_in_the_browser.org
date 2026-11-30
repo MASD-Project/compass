@@ -123,6 +123,7 @@ task and name that file in the Command column.
 | Search over 32 probes, text rank alone | top-1 21/32, top-3 28/32, MRR 0.787 | =search_ranking_measure.py= on compass serve; [[file:evidence/search_ranking.org][search_ranking.org]] | =92aa226c= |
 | Search over 32 probes, weighted | top-1 27/32, top-3 30/32, MRR 0.895 | =search_ranking_measure.py= on compass serve; [[file:evidence/search_ranking.org][search_ranking.org]] | =ae10a922= |
 | First hits on an empty section or a See also list | 9 of 32 before, 0 after | the /its section/ column of the two runs in [[file:evidence/search_ranking.org][search_ranking.org]] | =92aa226c=, =ae10a922= |
+| ORE Studio's 25 recorded questions, text rank alone and weighted | top-1 4/25 to 6/25, top-3 10/25 to 12/25, MRR 0.307 to 0.374, at ORE Studio main =30c04410= | =search_ranking_replica.py= on a throwaway cluster; [[file:evidence/search_ranking.org][search_ranking.org]] | =78af2c56= |
 | compass.db's search tests | 15 test cases, 109 assertions, passing | =publish/bin/compass.db.tests "[search]"= | =64fab6ec= |
 | compass.db's whole suite | 120 test cases, 817 assertions, passing | =publish/bin/compass.db.tests= | =64fab6ec= |
 | compass.http's whole suite | 219 test cases, 5581 assertions, passing | =publish/bin/compass.http.tests= | =ae10a922= |

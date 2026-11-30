@@ -4,7 +4,9 @@
 Runs, through psql, a copy of the ORDER BY of compass.db's search over the
 database compass syncs into, with the weights given on the command line, and
 prints top-1, top-3 and MRR over search_ranking_probes.tsv as
-search_ranking_measure.py does over HTTP. With --text-only it ranks by the
+search_ranking_measure.py does over HTTP; a probe's answer may also be one or
+more :ID:s, space-separated, as ORE Studio's recorded questions name them
+(serve_the_documents/evidence/search_questions.tsv). With --text-only it ranks by the
 text alone, as compass did before decision 10. It is a copy: when it and
 search_ranking_measure.py disagree on the same weights, compass's query is
 the truth and this copy is stale.
@@ -37,7 +39,7 @@ def statement(args, query, doc_type):
  * CASE WHEN heading = 'See also' THEN {args.see_also} ELSE 1 END"""
     first = "text = '', " if args.text_only else ""
     return f"""WITH q AS (SELECT websearch_to_tsquery('english', {literal(query)}) AS query),
-matched AS (SELECT p.path, d.type, d.state, sc.ord, sc.text,
+matched AS (SELECT p.path, d.org_id, d.type, d.state, sc.ord, sc.text,
     ts_rank_cd('{{0.1,0.2,0.4,1.0}}', sc.tsv, q.query, 2) AS rank,
     length(to_tsvector('simple', sc.text)) AS words, h.title AS heading
   FROM q, corpus.placement p
@@ -46,7 +48,7 @@ matched AS (SELECT p.path, d.type, d.state, sc.ord, sc.text,
   JOIN corpus.section sc ON sc.hash = d.hash
   LEFT JOIN corpus.heading h ON h.hash = sc.hash AND h.ord = sc.heading_ord
   WHERE e.name = {literal(args.environment)} AND sc.tsv @@ q.query {filtered})
-SELECT path FROM matched ORDER BY {first}rank{weight} DESC, type, path, ord LIMIT 100"""
+SELECT path || '|' || coalesce(org_id, '') FROM matched ORDER BY {first}rank{weight} DESC, type, path, ord LIMIT 100"""
 
 
 def main():
@@ -71,7 +73,9 @@ def main():
                                statement(args, probe["query"], probe["type"])],
                               capture_output=True, text=True, check=True).stdout.splitlines()
         documents = list(dict.fromkeys(rows))
-        ranks.append(documents.index(probe["answer"]) + 1 if probe["answer"] in documents else 0)
+        answers = set(probe["answer"].split())
+        found = [n for n, row in enumerate(documents, 1) if answers & set(row.split("|"))]
+        ranks.append(found[0] if found else 0)
     count = len(ranks)
     top1 = sum(r == 1 for r in ranks)
     top3 = sum(1 <= r <= 3 for r in ranks)

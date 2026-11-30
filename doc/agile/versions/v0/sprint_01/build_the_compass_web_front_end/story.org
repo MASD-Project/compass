@@ -190,8 +190,10 @@ to 9; see Decisions.
     or knowledge. Over 32 probe queries on compass's own documents, the
     answer is first for 27 rather than 21, in the first three for 30 rather
     than 28, and the mean reciprocal rank goes from 0.787 to 0.895; no
-    first hit is an empty section or a See also list, against 9 before.
-    Three work-history answers now fall behind knowledge (/MCP conformance
+    first hit is an empty section or a See also list, against 9 before. On
+    ORE Studio's 25 recorded questions, which the weights were not chosen
+    on, top-1 goes from 4 to 6 and the mean reciprocal rank from 0.307 to
+    0.374. Three work-history answers now fall behind knowledge (/MCP conformance
     runner/ third, /uniorg/ sixth, /load documents by content hash/
     seventh). Awaiting the product owner's sign-off with Search the
     documents in the browser.
