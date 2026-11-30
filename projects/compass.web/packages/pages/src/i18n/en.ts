@@ -118,6 +118,7 @@ export const en: Catalogue = {
         headingLink: 'Link to this heading',
         unresolved: '{link} is not a document this view holds.',
         noImage: 'No image at {path}',
+        imageLink: 'Downloads the image {path}',
         imageFailed: 'compass.http did not answer the image {path}: {reason}',
     },
     screens: {
