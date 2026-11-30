@@ -175,7 +175,8 @@ git -C "$repo" worktree add -q "$root/shell-test-other" || fail "git worktree ad
 
 git -C "$repo" worktree add -q "$root/compass" || fail "git worktree add of compass failed"
 rm -rf "$root/compass/doc"
-git -C "$workspace/../.." archive HEAD doc | tar -x -C "$root/compass" ||
+repository="$(cd "$workspace/../.." && pwd)"
+git -c safe.directory="$repository" -C "$repository" archive HEAD doc | tar -x -C "$root/compass" ||
     fail "this repository's documents could not be archived"
 git -C "$root/compass" add -A && git -C "$root/compass" commit -q -m "compass's documents" ||
     fail "git failed in the compass worktree"
