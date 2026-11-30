@@ -82,6 +82,7 @@ CHANGED = {
 RESPONSE_WRAPS = {
     "work_item_request": ("std::optional<work_item_response>",
                           "work_item_response"),
+    "graph_request": ("std::optional<graph_response>", "graph_response"),
 }
 
 

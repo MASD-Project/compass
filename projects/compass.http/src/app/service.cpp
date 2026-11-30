@@ -28,6 +28,7 @@
 #include <utility>
 #include <boost/asio/ip/address.hpp>
 #include "compass.db/codec/json_document.hpp"
+#include "compass.db/query/graph.hpp"
 #include "compass.db/query/search.hpp"
 #include "compass.db/query/testing.hpp"
 #include "compass.http/domain/refusal.hpp"
@@ -84,6 +85,9 @@ auto refusing(Query&& query) {
 }
 
 constexpr std::uint32_t max_limit = 100;
+
+// The furthest a local graph reaches from its document.
+constexpr std::int32_t max_hops = 4;
 
 /// @throws refusal invalid when @p limit is above max_limit.
 std::uint32_t within_ceiling(std::uint32_t limit) {
@@ -334,6 +338,21 @@ void service::add_read_routes(net::router& r) {
                 });
             });
         });
+    routes::add_get_graph(r, [this](const domain::caller& c, const m::graph_request& q) {
+        if (q.hops < 1 || q.hops > max_hops)
+            throw refusal::invalid("hops is " + std::to_string(q.hops) + "; it is 1 to " +
+                                   std::to_string(max_hops) + ".");
+        return refusing([&] {
+            auto out = pool_.read([&](connection& conn) {
+                return db::query::graph(conn, view_of(c), query::to_db(q));
+            });
+            if (!out)
+                throw refusal::not_found("The environment " + q.environment +
+                                         " has no document " + q.around.value_or("") +
+                                         " in this view.");
+            return query::to_message(*out);
+        });
+    });
     routes::add_list_scenarios_to_test(
         r, [this](const domain::caller& c, const m::what_needs_testing_request& q) {
             return refusing([&] {

@@ -102,6 +102,10 @@ db::types::backlog_request to_db(const messages::backlog_request& r) {
     return {r.environment};
 }
 
+db::types::graph_request to_db(const messages::graph_request& r) {
+    return {r.environment, r.around, r.hops};
+}
+
 messages::search_response to_message(const db::types::search_response& r) {
     messages::search_response out;
     out.total = r.total;
@@ -217,6 +221,21 @@ messages::sprint_charts_response to_message(const db::types::sprint_charts_respo
         out.disagreements.push_back(std::move(m));
     }
     out.synced_at = r.synced_at;
+    return out;
+}
+
+messages::graph_response to_message(const db::types::graph_response& r) {
+    messages::graph_response out;
+    out.nodes.reserve(r.nodes.size());
+    for (const auto& n : r.nodes)
+        out.nodes.push_back(
+            {n.id, n.title, n.type, n.state, n.tags, n.path, n.broken_links, n.x, n.y});
+    out.edges.reserve(r.edges.size());
+    for (const auto& e : r.edges)
+        out.edges.push_back({e.source, e.target, e.links});
+    if (r.layout)
+        out.layout = messages::graph_layout{r.layout->iterations, r.layout->settled,
+                                            r.layout->laid_out_at};
     return out;
 }
 

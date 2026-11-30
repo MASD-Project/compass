@@ -826,6 +826,196 @@ The link's description, or its path when it has none.
 :cpp_type: std::string
 :END:
 
+** graph_request
+:PROPERTIES:
+:tool:        get_graph
+:area:        documents
+:entity:      document
+:writes:      false
+:summary:     Read the link graph
+:response:    graph_response
+:http_method: get
+:http_path:   /v1/{environment}/graph
+:caller:      view
+:END:
+
+The link graph of an environment inside the caller's view: its documents
+that have an =:ID:=, the =id:= links between them, and where the layout the
+last sync computed put each. With =around=, only the documents within =hops=
+links of that document, in either direction: the local graph of one document.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment to read: a worktree, branch or release name.
+
+*** around
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:http_in:  query
+:END:
+
+The =:ID:= of the document whose neighbourhood to answer; the whole graph
+when absent. A document the environment does not hold in the view is refused
+as =not_found=.
+
+*** hops
+:PROPERTIES:
+:cpp_type: std::int32_t
+:http_in:  query
+:default:  1
+:required: false
+:END:
+
+How many links from =around= a document may be, 1 to 4; another number is
+refused as =invalid=. Read only with =around=.
+
+** graph_node
+
+A document with an =:ID:=. When several documents of the environment share
+an =:ID:=, the first by path in the view is the node.
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The document's =:ID:=.
+
+*** title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** type
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The document's =#+type:=; empty when it has none.
+
+*** state
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+The document's work state; absent when it has none.
+
+*** tags
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+*** path
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** broken_links
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+The document's =id:= links whose target no document of the environment
+holds. A link to a document outside the view is not broken.
+
+*** x
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+
+Where the layout put the document, in the layout's own units; absent, with
+=y=, until a sync has laid the environment out with the document in it.
+
+*** y
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+
+Grows downwards, as on a screen.
+
+** graph_edge
+
+The =id:= links of one document that name another, by its =:ID:= or the
+=:ID:= of one of its headings. A link from a document to itself is no edge.
+
+*** source
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+The linking document: an index into =nodes=.
+
+*** target
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+The document linked to: an index into =nodes=.
+
+*** links
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+How many links the edge stands for.
+
+** graph_layout
+
+The environment's last layout.
+
+*** iterations
+:PROPERTIES:
+:cpp_type: std::int32_t
+:default:  0
+:END:
+
+The ForceAtlas2 iterations it ran.
+
+*** settled
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+Whether it stopped because the documents came to rest, not at its cap.
+
+*** laid_out_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** graph_response
+
+*** nodes
+:PROPERTIES:
+:cpp_type: std::vector<graph_node>
+:END:
+
+The documents, by path.
+
+*** edges
+:PROPERTIES:
+:cpp_type: std::vector<graph_edge>
+:END:
+
+The links between them, by source then target. Both ends of an edge are in
+=nodes=.
+
+*** layout
+:PROPERTIES:
+:cpp_type: std::optional<graph_layout>
+:END:
+
+Absent until a sync has laid the environment out.
+
 ** list_environments_request
 :PROPERTIES:
 :tool:        list_environments
@@ -1046,6 +1236,16 @@ is inside it; such a caller sees only how many there were, in unreadable.
   for a response that is a file. A reader turns the bytes into an image
   itself; inside ORE Studio a plain image request could not carry the
   gateway's headers either.
+- =graph_request=, =graph_node=, =graph_edge=, =graph_layout= and
+  =graph_response= match the structs of =compass.db/types/graph.hpp=.
+  =graph_request= is answered by =db::query::graph=, which returns nothing
+  when =around= names no document of the view; the route answers 404 then,
+  and the service model check pins that wrap. An edge names its ends by
+  their index in =nodes=, as the link graph prototype's export does, so
+  ORE Studio's 46,557 edges cost two small numbers each and not two
+  =:ID:=s. The generated codec writes an empty optional as =null=: a node
+  not yet laid out has ='"x":null,"y":null'=, and an environment never laid
+  out ='"layout":null'=.
 - =GET /v1/catalogue= (=get_catalogue=) is not modelled here as a route. Its
   answer is the copied =route_catalogue= of every route, which the copied
   route family writes with its own codec. Its input, =catalogue_request=, is

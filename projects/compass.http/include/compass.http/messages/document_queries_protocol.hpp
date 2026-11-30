@@ -586,6 +586,118 @@ struct backlinks_response {
     };
 }
 
+struct graph_request {
+    std::string environment;
+    std::optional<std::string> around;
+    std::int32_t hops = 1;
+
+    friend bool operator==(const graph_request&, const graph_request&) = default;
+};
+
+/**
+ * @brief The members of graph_request, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<graph_request>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"environment", &graph_request::environment},
+        ::compass::db::codec::field{"around", &graph_request::around},
+        ::compass::db::codec::field{"hops", &graph_request::hops, true},
+    };
+}
+
+struct graph_node {
+    std::string id;
+    std::string title;
+    std::string type;
+    std::optional<std::string> state;
+    std::vector<std::string> tags;
+    std::string path;
+    std::int64_t broken_links = 0;
+    std::optional<double> x;
+    std::optional<double> y;
+
+    friend bool operator==(const graph_node&, const graph_node&) = default;
+};
+
+/**
+ * @brief The members of graph_node, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<graph_node>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"id", &graph_node::id},
+        ::compass::db::codec::field{"title", &graph_node::title},
+        ::compass::db::codec::field{"type", &graph_node::type},
+        ::compass::db::codec::field{"state", &graph_node::state},
+        ::compass::db::codec::field{"tags", &graph_node::tags, true},
+        ::compass::db::codec::field{"path", &graph_node::path},
+        ::compass::db::codec::field{"broken_links", &graph_node::broken_links, true},
+        ::compass::db::codec::field{"x", &graph_node::x},
+        ::compass::db::codec::field{"y", &graph_node::y},
+    };
+}
+
+struct graph_edge {
+    std::uint64_t source = 0;
+    std::uint64_t target = 0;
+    std::int64_t links = 0;
+
+    friend bool operator==(const graph_edge&, const graph_edge&) = default;
+};
+
+/**
+ * @brief The members of graph_edge, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<graph_edge>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"source", &graph_edge::source, true},
+        ::compass::db::codec::field{"target", &graph_edge::target, true},
+        ::compass::db::codec::field{"links", &graph_edge::links, true},
+    };
+}
+
+struct graph_layout {
+    std::int32_t iterations = 0;
+    bool settled = false;
+    std::string laid_out_at;
+
+    friend bool operator==(const graph_layout&, const graph_layout&) = default;
+};
+
+/**
+ * @brief The members of graph_layout, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<graph_layout>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"iterations", &graph_layout::iterations, true},
+        ::compass::db::codec::field{"settled", &graph_layout::settled, true},
+        ::compass::db::codec::field{"laid_out_at", &graph_layout::laid_out_at},
+    };
+}
+
+struct graph_response {
+    std::vector<graph_node> nodes;
+    std::vector<graph_edge> edges;
+    std::optional<graph_layout> layout;
+
+    friend bool operator==(const graph_response&, const graph_response&) = default;
+};
+
+/**
+ * @brief The members of graph_response, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<graph_response>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"nodes", &graph_response::nodes, true},
+        ::compass::db::codec::field{"edges", &graph_response::edges, true},
+        ::compass::db::codec::field{"layout", &graph_response::layout},
+    };
+}
+
 struct list_environments_request {
 
     friend bool operator==(const list_environments_request&, const list_environments_request&) = default;
@@ -980,6 +1092,51 @@ struct wire_traits<compass::http::messages::backlinks_response> {
     static std::string write_json(const compass::http::messages::backlinks_response& v);
 
     static compass::http::messages::backlinks_response read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::graph_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::graph_request& v);
+
+    static compass::http::messages::graph_request read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::graph_node> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::graph_node& v);
+
+    static compass::http::messages::graph_node read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::graph_edge> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::graph_edge& v);
+
+    static compass::http::messages::graph_edge read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::graph_layout> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::graph_layout& v);
+
+    static compass::http::messages::graph_layout read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::graph_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::graph_response& v);
+
+    static compass::http::messages::graph_response read_json(std::string_view text);
 };
 
 template <>
