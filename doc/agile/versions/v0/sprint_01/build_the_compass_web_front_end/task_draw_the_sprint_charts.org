@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/draw-the-sprint-charts
-#+pr:
+#+pr: 247
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -196,13 +196,13 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+| none | | The Playwright test =charts.spec.ts= and the browser check stand in; the product owner signs off on the Charts view itself. |
 
 * PRs
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/247][#247]] | Draw the sprint charts |
 
 * Review
 
