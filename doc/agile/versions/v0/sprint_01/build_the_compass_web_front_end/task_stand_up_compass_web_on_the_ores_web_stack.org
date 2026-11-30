@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/stand-up-compass-web
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -32,12 +32,12 @@ workspace, so ores.web later adds it as a dependency and mounts its pages
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | The four prototypes' sign-off; Rename compass.serve to compass.http. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Planned: the built files served from share/compass/web beside the binary, two workspace packages, CI building and testing them. Building. |
+| Waiting on   | Nothing. |
+| Next         | compass.http's web routes, then the workspace. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -51,9 +51,117 @@ workspace, so ores.web later adds it as a dependency and mounts its pages
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read at ORE Studio's =main= on 2026-11-30: =projects/ores.web/= (its
+=package.json= files, =vite.config.ts=, =styles.css=, =src/i18n/=,
+=packages/org/=, =packages/harness/=, =CMakeLists.txt=),
+=projects/ores.http/core/src/routes/web_bundle_routes.cpp= and
+=.github/workflows/typescript.yml=.
+
+** The workspace
+
+=projects/compass.web/= is an npm workspace with two packages, as ores.web
+has =@ores/org= beside =@ores/web=:
+
+| Package | Directory | Holds |
+|---------+-----------+-------|
+| =@compass/pages= | =packages/pages/= | compass's pages and what they need: the HTTP client with a zod schema for every response, the English catalogue, the environment picker, the six screens and their routes. It takes three inputs, =httpBase=, =linkTo= and =onDenied= (called on a 401 or a 403), and holds no shell. Built with =tsc --build= into =dist/=, as =@ores/org= is. |
+| =@compass/web= | =packages/web/= | The application =compass serve= serves: the shell (top bar with the logo, the environment picker and the last sync, the rail of six screens), the router, the Tailwind tokens and =index.html=. It passes =/= as the HTTP base and a link builder over its own routes. |
+
+ores.web later adds =@compass/pages= to its dependencies and mounts its
+routes in its own shell (decision 5), passing ores.http's prefix and its own
+sign-in handler. The versions are ores.web's on the day: TypeScript 5.9.3,
+React 19.3.0, react-router 8.4.0, TanStack Query 5.103.1, zod 4.6.6, Vite
+8.3.4 with =@vitejs/plugin-react= 6.1.1, Tailwind and =@tailwindcss/vite=
+^4.3.3, vitest 5.0.1, =@playwright/test= 1.64.1 (=@ores/harness='s) and
+prettier 3.9.8 with ORE Studio's =.prettierrc.yaml=. Tests render with
+=react-dom/server= in vitest's node environment, as ores.web's do. The i18n
+is ores.web's =translate.ts= and provider, English only: the story puts every
+string in an English catalogue and leaves translations to a later story.
+
+Each screen is a row of one table in =@compass/pages= (its key, its icon and
+the task that builds it), and the rail, the routes and the placeholders all
+read that table. A screen's address carries the environment,
+=/{environment}/{screen}=, so every page names the environment it shows, and
+=/= opens the environment the browser chose last, else the one synced most
+recently.
+
+** How the built files reach compass.http: a directory beside the binary
+
+compass.http serves the files Vite wrote from =share/compass/web= beside the
+directory of the running =compass=, the way =@compass= finds the MASD library
+at =share/compass/masd=. The build stages them at
+=publish/share/compass/web=, =install()= puts them in the package at the
+same place, and =compass serve= reads them once when it starts, into memory.
+No Node runs at run time.
+
+Embedding them in =compass.http.lib=, as Swagger UI is, was the other
+choice. It is rejected because:
+
+- Swagger UI's files are vendored, so embedding them adds no tool to the C++
+  build. compass.web's are built, so embedding them would make every C++
+  build, including the Windows and macOS nightlies and every developer's,
+  need Node and npm before =compass.http.lib= could compile.
+- ORE Studio serves ores.web's bundle from a directory in its publish tree
+  (=web_bundle_routes.cpp=), and compass already ships a directory of data
+  beside its binary. The package lays out the same tree either way.
+- A build with no npm still builds compass and its tests; =compass serve=
+  then says compass.web is not installed and serves the API as before.
+
+The routes are =GET /= and =GET /{path}=, added last by
+=service::add_web_routes= beside =/swagger=, as ores.http adds its bundle's:
+a file of the bundle by its path, a path under any other route's first
+segment (=/v1=, =/mcp=, =/swagger=) a 404 rather than the page, an
+=assets/= file the build did not write a 404, and any other path
+=index.html=, so a screen's address opens the application. They pass the
+same admission as every route (loopback =Host=, no page of another site),
+answer no MCP tool and appear in =/openapi.json=.
+
+** How CMake and CI build it
+
+=projects/compass.web/CMakeLists.txt= follows ores.web's: an option
+=COMPASS_WEB_ENABLED=, on by default; with no npm it warns and skips. It runs
+=npm ci= when the lockfile changes, =npm run build= in =ALL= and stages
+=packages/web/dist= at =publish/share/compass/web=. Three ctest entries carry
+the =web= label: =compass.web.typecheck= (with the format check),
+=compass.web.tests= (vitest) and =compass.web.shell=, the Playwright test.
+The Playwright test starts its own =compass serve=: a script makes a
+throwaway PostgreSQL cluster as =compass.testing= does (=runuser -u postgres=
+when root), a throwaway repository with one document, runs =compass db init=
+and =compass sync= in it and serves on a free port, so it never touches a
+developer's database or settings. It skips (exit 77) when there is no
+=initdb= or no browser.
+
+CI already installs Node 22 with =actions/setup-node= in the build job, for
+the MCP conformance runner, and the CI image has no Node. The image is
+published from =main= only, and a pull request builds in the image of its
+own inputs' hash, so a pull request that changed the image would build in
+an image no one had published. Node stays where the workflow puts it. One
+step is added before the build: =npm ci= and =npx playwright install
+--with-deps chromium= in =projects/compass.web=. The memcheck run excludes
+the =web= label, as ORE Studio's does, since valgrind cannot check Node.
+
+** The logo
+
+=@compass/web= imports =assets/images/compass_rose.svg= through a Vite alias
+for the repository's =assets/images/=, for the top bar, and =index.html=
+names it as the page's icon through the same alias. Vite copies the file
+into the build with a hashed name; the repository keeps one copy.
+
+** Steps
+
+1. Record this plan and the task's STARTED state.
+2. compass.http: =web_bundle= (read a directory into memory, find a file,
+   the content type) and =add_web_routes=, with tests against a bundle in a
+   temporary directory; =compass serve= reads the bundle beside its binary
+   and prints its address.
+3. compass.web: the workspace, both packages, unit tests.
+4. CMake: build, stage, install, ctest entries; the Playwright test and its
+   serve script.
+5. CI: the browser install step; the memcheck exclusion.
+6. Prove it: build at =-j2=, run =compass serve= on this checkout on a free
+   port, open it with Playwright and keep screenshots and an evidence file.
+7. Component overview for compass.web, the system model and the component
+   architecture for a TypeScript component, the story's table.
 
 * Measurements
 
