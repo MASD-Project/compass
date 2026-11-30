@@ -148,6 +148,12 @@ this story. To check every document, run
   environment's checkout only when its real path is inside the real root,
   is a regular file and is at most 16 MiB; a symbolic link out of the
   checkout answers 404.
+- *The service model checks learn the new messages.* CI's
+  =service_model_struct_check.py= pins =link_target=, =document_link=,
+  =document_image= and =get_image_*= as new messages, and
+  =service_model_binding_check.py= and compass.http's component overview
+  allow =:encoding: base64= on a response field, as =get_image_response=
+  needs; it stays refused on a query or path field.
 - *Headings uniorg leaves out keep their anchors.* uniorg draws no
   commented or =:noexport:= heading nor any heading under it, while
   compass stores an anchor for each; the page skips those anchors, so the
