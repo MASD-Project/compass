@@ -35,11 +35,13 @@ import { environmentsKey } from './environments.js';
 import { compassRoutes } from './pages.js';
 import {
     canFinish,
+    failedSteps,
     markAfter,
     runner,
     runOutcomeOf,
     startRunner,
     unsavedSteps,
+    withMark,
     writeFor,
     type RunnerState,
 } from './runner.js';
@@ -266,6 +268,24 @@ describe('the runner', () => {
         const failed = runner(marked, { type: 'failed', ord: 1, error: 'conflict' });
         expect(failed.steps[1]?.error).toBe('conflict');
         expect(unsavedSteps(failed).map((s) => s.ord)).toEqual([1]);
+        expect(failedSteps(failed).map((s) => s.ord)).toEqual([1]);
+        const retried = runner(failed, {
+            type: 'saved',
+            ord: 1,
+            mark: { outcome: 'fail', notes: '' },
+        });
+        expect(failedSteps(retried)).toEqual([]);
+    });
+
+    it('gives the run as compass.http answers it once it holds a mark, so a runner started from it resumes there', () => {
+        const run = withMark(runOf(false), 1, { outcome: 'fail', notes: 'It smokes.' });
+        expect(run.steps[1]).toMatchObject({ outcome: 'fail', notes: 'It smokes.' });
+        expect(run.steps[0]).toEqual(runOf(false).steps[0]);
+        const resumed = startRunner(run);
+        expect(resumed.steps[1]?.shown).toEqual({ outcome: 'fail', notes: 'It smokes.' });
+        expect(resumed.at).toBe(2);
+        const cleared = withMark(run, 1, { outcome: null, notes: '' });
+        expect(cleared.steps[1]).toMatchObject({ outcome: null, notes: null });
     });
 
     it('finishes only when every step has an outcome compass.http holds', () => {

@@ -317,6 +317,13 @@ export const en: Catalogue = {
         notePlaceholder: 'What did you see?',
         noteNeedsMark: "A note is saved with the step's mark: mark the step to save it.",
         saveFailed: 'compass.http did not save this step: {reason}',
+        notSaved: { one: '{count} step is not saved.', other: '{count} steps are not saved.' },
+        failedSteps: {
+            one: 'compass.http refused the mark of {count} step. The run cannot finish until it is saved.',
+            other: 'compass.http refused the marks of {count} steps. The run cannot finish until they are saved.',
+        },
+        retry: 'Retry',
+        goToFailed: 'Step {step}: {title}, not saved',
         dropHint:
             'Paste a screenshot here, drop one, or choose a file to attach it to this step. PNG, JPEG, GIF or WebP.',
         chooseFile: 'Choose a file',

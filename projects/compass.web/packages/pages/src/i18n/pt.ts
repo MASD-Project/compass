@@ -318,6 +318,16 @@ const pt: Catalogue = {
         notePlaceholder: 'O que viu?',
         noteNeedsMark: 'Uma nota é gravada com a marca do passo: marque o passo para a gravar.',
         saveFailed: 'O compass.http não gravou este passo: {reason}',
+        notSaved: {
+            one: '{count} passo não está gravado.',
+            other: '{count} passos não estão gravados.',
+        },
+        failedSteps: {
+            one: 'O compass.http recusou a marca de {count} passo. A execução só termina depois de a gravar.',
+            other: 'O compass.http recusou as marcas de {count} passos. A execução só termina depois de as gravar.',
+        },
+        retry: 'Tentar de novo',
+        goToFailed: 'Passo {step}: {title}, não gravado',
         dropHint:
             'Cole aqui uma captura de ecrã, largue-a aqui ou escolha um ficheiro para a anexar a este passo. PNG, JPEG, GIF ou WebP.',
         chooseFile: 'Escolher um ficheiro',

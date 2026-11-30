@@ -19,11 +19,12 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
     retryable,
     STEP_OUTCOMES,
+    type AttachmentResponse,
     type RunAttachment,
     type RunResponse,
     type ScenarioResponse,
@@ -32,6 +33,19 @@ import { useCompass } from './context.js';
 import { OrgFragment } from './DocumentScreen.js';
 import { useTranslation } from './i18n/Provider.js';
 import { StateTag } from './SprintScreen.js';
+
+/** A blob URL of @p image's bytes: Chrome refuses to open a data: URL in a new tab. */
+function useBlobUrl(image: AttachmentResponse | undefined): string | undefined {
+    const [url, setUrl] = useState<string>();
+    useEffect(() => {
+        if (image === undefined) return undefined;
+        const bytes = Uint8Array.from(atob(image.bytes), (c) => c.charCodeAt(0));
+        const made = URL.createObjectURL(new Blob([bytes], { type: image.media_type }));
+        setUrl(made);
+        return () => URL.revokeObjectURL(made);
+    }, [image]);
+    return url;
+}
 
 /** An attached screenshot, read from compass.http by its address. */
 export function Shot({
@@ -49,6 +63,7 @@ export function Shot({
         retry: retryable,
         staleTime: Infinity,
     });
+    const url = useBlobUrl(image.data);
     const caption = attachment.caption ?? attachment.attachment.slice(0, 12);
     return (
         <figure
@@ -56,21 +71,17 @@ export function Shot({
             data-testid="screenshot"
             data-attached={attachment.attached}
         >
-            {image.isPending ? (
-                <span className="text-xs text-ink-faint">{t('run.shotLoading')}</span>
-            ) : image.isError ? (
+            {image.isError ? (
                 <span role="alert" className="text-xs">
                     {t('run.shotFailed', { reason: image.error.message })}
                 </span>
+            ) : url === undefined ? (
+                <span className="text-xs text-ink-faint">{t('run.shotLoading')}</span>
             ) : (
-                <a
-                    href={`data:${image.data.media_type};base64,${image.data.bytes}`}
-                    target="_blank"
-                    rel="noopener"
-                >
+                <a href={url} target="_blank" rel="noopener">
                     <img
                         className="max-w-full rounded-chip border border-line"
-                        src={`data:${image.data.media_type};base64,${image.data.bytes}`}
+                        src={url}
                         alt={caption}
                     />
                 </a>

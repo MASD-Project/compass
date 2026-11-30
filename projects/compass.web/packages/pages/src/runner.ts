@@ -136,6 +136,21 @@ export function markAfter(write: StepWrite): Mark {
         : { outcome: write.outcome, notes: write.notes ?? '' };
 }
 
+export function withMark(run: RunResponse, ord: number, mark: Mark): RunResponse {
+    return {
+        ...run,
+        steps: run.steps.map((s) =>
+            s.ord === ord
+                ? { ...s, outcome: mark.outcome, notes: mark.notes === '' ? null : mark.notes }
+                : s,
+        ),
+    };
+}
+
+export function failedSteps(state: RunnerState): readonly RunnerStep[] {
+    return state.steps.filter((s) => s.error !== null);
+}
+
 /** The steps whose shown mark compass.http does not hold yet, so leaving would lose it. */
 export function unsavedSteps(state: RunnerState): readonly RunnerStep[] {
     return state.steps.filter((s) => !sameMark(s.saved, s.shown));

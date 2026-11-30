@@ -322,6 +322,16 @@ const fr: Catalogue = {
         noteNeedsMark:
             'Une note est enregistrée avec la marque de l’étape : marquez l’étape pour l’enregistrer.',
         saveFailed: 'compass.http n’a pas enregistré cette étape : {reason}',
+        notSaved: {
+            one: '{count} étape n’est pas enregistrée.',
+            other: '{count} étapes ne sont pas enregistrées.',
+        },
+        failedSteps: {
+            one: 'compass.http a refusé la marque de {count} étape. L’exécution ne se termine qu’une fois celle-ci enregistrée.',
+            other: 'compass.http a refusé les marques de {count} étapes. L’exécution ne se termine qu’une fois celles-ci enregistrées.',
+        },
+        retry: 'Réessayer',
+        goToFailed: 'Étape {step} : {title}, non enregistrée',
         dropHint:
             'Collez une capture d’écran ici, déposez-en une ou choisissez un fichier pour la joindre à cette étape. PNG, JPEG, GIF ou WebP.',
         chooseFile: 'Choisir un fichier',
