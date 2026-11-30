@@ -1,0 +1,145 @@
+:PROPERTIES:
+:ID: E0410B93-55F6-4439-9204-5086447D7339
+:END:
+#+title: Investigation: the document route answers org only
+#+description: What compass serve answered on 2026-11-30 once Retire the HTML document route removed the html format: every document of this repository read over HTTP and MCP as its org source, the retired format refused, the OpenAPI document and the MCP tool naming no format, the same check failing against main's service, and compass.web's document view still passing in Chrome.
+#+type: investigation
+#+level: s1
+#+filetags: :service:web:documents:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:9BDBF276-1240-4001-A9C2-3987CEFFD231][Retire the HTML document route]] task on this repository's own documents,
+before the pull request was reviewed.
+
+* Context
+
+=GET /v1/{environment}/documents/{id}= lost its =format= parameter and its
+answer's =format= member. Three questions need a running service rather than
+the unit tests' fixtures: does every real document still read, as the org
+its file holds, with its stored anchors; is the retired parameter refused on
+both doors; and does compass.web, which renders that answer, still work.
+
+* Methodology
+
+- A throwaway PostgreSQL 18 cluster on port 5452, =compass db init= and
+  =compass sync= of the worktree at =feature/retire-the-html-document-route=
+  =6ea7e4e5= (environment =retire-html=, 762 documents), and =compass serve
+  --listen 127.0.0.1:8452= from the build tree.
+- [[file:retire_the_html_document_route_check.py][retire_the_html_document_route_check.py]] reads every document with an
+  =:ID:= over HTTP, sends =format= on HTTP and MCP, and reads the OpenAPI
+  document and the MCP tool list. Run a second time, read only, against the
+  shared dev service on 127.0.0.1:8433, a build of =main= that still renders
+  HTML, as the control.
+- [[file:read_a_document_measure.mjs][read_a_document_measure.mjs]] and a copy of
+  [[file:read_a_document_browser_check.mjs][read_a_document_browser_check.mjs]] writing its screenshots outside the
+  repository, Playwright driving Google Chrome 158.0.8127.88 headless.
+
+#+begin_src sh
+E=doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence
+python3 -I $E/retire_the_html_document_route_check.py . --environment retire-html --base http://127.0.0.1:8452
+python3 -I $E/retire_the_html_document_route_check.py ~/Vault/Development/masd/compass --environment compass --base http://127.0.0.1:8433
+node $E/read_a_document_measure.mjs projects/compass.web --base http://127.0.0.1:8452 --environment retire-html
+node read_a_document_browser_check.mjs projects/compass.web --base http://127.0.0.1:8452
+#+end_src
+
+* Findings
+
+** The route on this branch
+
+#+begin_example
+ok   the environment lists 762 documents, 761 with an :ID:
+ok   every one of the 761 :ID:s reads with 200
+ok   no answer has a format member
+ok   every body is the file in the checkout, byte for byte
+ok   every answer has one stored anchor per heading of the file
+ok   GET ?format=html is refused with 400 naming format
+ok   GET ?format=org is refused with 400 naming format
+ok   the OpenAPI document's get_document takes environment and id only
+ok   no schema of the OpenAPI document names document_format
+ok   the MCP tool get_document takes environment and id only
+ok   the MCP tool answers the org source, with no format
+ok   the MCP tool refuses a format argument as invalid
+every check holds
+#+end_example
+
+The anchors check counts a heading as org does, on every line of stars and a
+space: a first draft skipped headings inside blocks and miscounted one recipe
+whose example block holds a heading line, which org, and compass, read as a
+heading.
+
+** The same check against main's service
+
+#+begin_example
+ok   the environment lists 761 documents, 760 with an :ID:
+ok   every one of the 760 :ID:s reads with 200
+FAIL no answer has a format member
+     ['404.org', 'doc/agile/agile.org', 'doc/agile/definition_of_done.org', 'doc/agile/process.org', 'doc/agile/product_backlog/inbox/capture_scaffold_fails_req
+FAIL every body is the file in the checkout, byte for byte
+     ['404.org', 'doc/agile/agile.org', 'doc/agile/definition_of_done.org', 'doc/agile/process.org', 'doc/agile/product_backlog/inbox/capture_scaffold_fails_req
+FAIL every answer has one stored anchor per heading of the file
+     [('404.org', 0, 2), ('doc/agile/agile.org', 0, 2), ('doc/agile/definition_of_done.org', 0, 6), ('doc/agile/process.org', 0, 6), ('doc/agile/product_backlog
+FAIL GET ?format=html is refused with 400 naming format
+     200 {'document': {'org_id': '4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D', 'title': 'Page Not Found', 'type': 'meta', 'description': 'The target of a link that do
+FAIL GET ?format=org is refused with 400 naming format
+     200 {'document': {'org_id': '4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D', 'title': 'Page Not Found', 'type': 'meta', 'description': 'The target of a link that do
+FAIL the OpenAPI document's get_document takes environment and id only
+     ['environment', 'id', 'format']
+FAIL no schema of the OpenAPI document names document_format
+FAIL the MCP tool get_document takes environment and id only
+     ['environment', 'format', 'id']
+FAIL the MCP tool answers the org source, with no format
+FAIL the MCP tool refuses a format argument as invalid
+     {"document": {"org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D", "title": "Page Not Found", "type": "meta", "description": "The target of a link that does n
+10 of the checks failed
+#+end_example
+
+10 of the 12 checks fail on a service that still answers HTML, so the check
+tells the two apart.
+
+** compass.web's document measure
+
+#+begin_example
+{"documents":761,"headingsCounted":761,"headingsDrawn":5882,"headingsFit":5882,"links":5011,"linksListed":4942,"linksResolved":4613,"images":28,"imagesListed":28,"imagesAddressed":5,"imagesRead":5}
+render ms: median 7.5, p95 37.7, max 1788.2 (doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/evidence/investigation_failed_builds_by_day.org)
+#+end_example
+
+761 of 761 documents have as many headings as stored anchors, and 5,882 of
+5,882 headings drawn take an anchor that fits them, as at Read a document in
+the browser.
+
+** compass.web's document view in Chrome
+
+#+begin_example
+ok   /docs/{id} opens the story in the environment synced last, retire-html
+     Story: Build the compass web front end; 32 headings drawn
+ok   the story's link to the task opens it inside compass.web
+     http://127.0.0.1:8452/retire-html/docs/281DE720-C8FB-4437-8566-B70FE068FB7C
+ok   the task's backlink returns to the story at the heading the link sits under
+     http://127.0.0.1:8452/retire-html/docs/D8019709-7EF9-43E0-AC64-85DB34A078BE#tasks
+ok   a recipe from the documents screen draws its source blocks
+     How do I generate code with compass?: 3 blocks
+ok   a design page draws its tables
+     Design: the document service: 11 tables
+ok   the release notes draw every image from compass.http
+     4 images, natural widths 800, 800, 800, 800
+ok   through the knowledge view the rule table's links to documents outside it are plain text
+     74 plain through knowledge, 0 through team; first: Document type: component; Document type: component; Document type: component
+ok   a search result opens its document at the section that matched
+     http://127.0.0.1:8452/retire-html/docs/261253DD-7963-4C8C-AEF0-24B67B554027#detail-uniorg
+ok   the light theme draws the document
+ok   at 375px wide the document is 375px wide, with no sideways scroll
+     375px
+ok   no request left the page's origin
+#+end_example
+
+* Conclusions
+
+- Every document of the repository reads as its org source, byte for byte,
+  with one stored anchor per heading; no answer carries =format=.
+- =?format=html= and =?format=org= answer 400 =invalid=, and a =format=
+  argument to the MCP tool =get_document= answers =invalid=; neither door
+  describes the parameter any more.
+- compass.web's document view passes the same 11 checks it passed on Read a
+  document in the browser, now on a service that makes no HTML.

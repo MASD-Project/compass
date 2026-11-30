@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/retire-the-html-document-route
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -32,12 +32,12 @@ anchors and link targets that task adds. The service no longer calls
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Read a document in the browser; the product owner's call on Export HTML identical to Emacs. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Built on Read a document in the browser's branch: get_document answers org only, the service no longer calls the renderer, compass.html keeps the anchors. |
+| Waiting on   | The product owner's sign-off, and the call on Export HTML identical to Emacs for the renderer (Notes). |
+| Next         | Sign-off; then merge after Read a document in the browser. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -49,9 +49,42 @@ anchors and link targets that task adds. The service no longer calls
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: =get_document='s model, its route and =render_html= in
+=compass.http='s =service.cpp=, =compass.cli='s serve settings, compass.html's
+overview, Read a document in the browser's Notes, and every caller of the
+=format= parameter in the repository (=git grep 'format=org'= and
+=\"format\"=).
+
+** The change
+
+| Before | After |
+|--------+-------|
+| =get_document_request.format=, =document_format= =html= (default) or =org= | Gone. =?format== is refused as any parameter a route does not take, 400 over HTTP and =invalid= over MCP |
+| =get_document_response.format= and =body= as HTML or org | =body= is the org source; =format= is gone |
+| =render_html= in the service: parse, resolve links, =compass.html::ops::render= | Gone, with =query::document_at=, its only helper |
+| =settings::render=, from =link_template= and =image_template= of =* Serve= | Gone; a =* Serve= row naming either is refused as any unknown setting |
+| =compass.http.lib= links =compass.html.lib= and =compass.ingest.lib= | It links neither; its tests link =compass.ingest.lib= to parse what they seed |
+| =compass.html=: anchors and renderer | Unchanged. =compass.db= calls =heading_anchors= at sync |
+
+** Callers
+
+- compass.web's client sends no =format= and its schema expects none.
+- =prove_compass_on_compass.py= (R06, R07, R08, the MCP checks) and the
+  step of [[id:DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66][Use compass on compass]] it plays read the stored anchors and
+  link targets instead of the HTML.
+- =read_a_document_measure.mjs= and =agent_panel_run.py= drop the parameter.
+- Left as they are: =serve_reads_ore_studio.sh=, =serve_reads_autoanalyze.sh=
+  and =sync_analyze_ore_studio.sh= measured the HTML answer against the org
+  one, and the shell prototype's =snapshot.py= read anchors from the HTML;
+  each records a route that no longer exists.
+
+** Steps
+
+1. The model, its generated code, the service, the settings and the tests.
+2. The callers and the documents: the system model, the two component
+   overviews, the design's HTML section.
+3. Prove it: the touched suites, compass.web's unit and Playwright tests,
+   the route and the MCP tool on a throwaway database, compass.web in Chrome.
 
 * Measurements
 
@@ -65,9 +98,65 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Documents read as their org source, byte for byte, with one stored anchor per heading and no =format= | 761 of 761 | =retire_the_html_document_route_check.py= on compass serve over a throwaway database; [[file:evidence/retire_the_html_document_route_check.org][retire_the_html_document_route_check.org]] | =6ea7e4e5= |
+| =?format=html= and =?format=org=, and a =format= MCP argument, refused | 3 of 3 | the same | =6ea7e4e5= |
+| The same check against main's dev service, which still answers HTML | 10 of 12 fail | the same, read only, on 127.0.0.1:8433 | =68065270= |
+| Headings compass.web draws whose stored anchor fits | 5,882 of 5,882 | =read_a_document_measure.mjs=; [[file:evidence/retire_the_html_document_route_check.org][retire_the_html_document_route_check.org]] | =6ea7e4e5= |
+| Checks of the document view in Chrome | 11 of 11 pass | =read_a_document_browser_check.mjs=; [[file:evidence/retire_the_html_document_route_check.org][retire_the_html_document_route_check.org]] | =6ea7e4e5= |
+| ctest entries of compass.http, compass.cli, compass.html and compass.db | 649 of 649 pass | =ctest -L '^compass\.(http\|cli\|html\|db)$'= in the build tree | =6ea7e4e5= |
+| compass.web's ctest entries | 4 of 4 pass; =compass.web.shell= fails with the client sending =?format=org= again | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= | =6ea7e4e5= |
+| compass.web's unit tests | 54 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =6ea7e4e5= |
+| The service model checks CI runs | 0 failures each | =service_model_struct_check.py= and =service_model_binding_check.py= | =450b6518= |
+| New diagnostics | 0 | =compass check --ratchet origin/main= | =450b6518= |
 
 * Notes
+
+** How to run it
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8452
+evidence/retire_the_html_document_route_check.py . --environment <worktree> --base http://127.0.0.1:8452
+#+end_src
+
+** Decisions taken while building
+
+- *The renderer stays.* [[id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2][Export HTML identical to Emacs]] is still BACKLOG, and
+  decision 2 of the story deletes the renderer only once the product owner
+  abandons it. This task removes every call to it from the service and
+  leaves =compass.html= whole; its overview and the system model say the
+  service no longer calls =render=.
+- *A retired parameter is refused, not ignored.* The route's binding refuses
+  any parameter it does not take, and an MCP tool any argument, so
+  =?format=org= answers 400 and a =format= argument =invalid=. No caller is
+  left sending it: compass.web, the proof of Use compass on compass, the
+  document measure and the agent panel's harness were moved off it.
+- *=body= keeps its name.* The acceptance removes =format= alone; =body= now
+  only ever holds the org source.
+- *The two templates go from =.compass.org=.* =link_template= and
+  =image_template= fed only the renderer. A =* Serve= row that still names
+  one is refused as an unknown setting, so a stale configuration fails at
+  start with the setting's name rather than silently doing nothing.
+- *=compass.http= links neither =compass.html= nor =compass.ingest=.* Its
+  tests and =compass.cli='s tests, which parse what they seed, link
+  =compass.ingest= themselves.
+- *The scenario's step is redefined.* [[id:DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66][Use compass on compass]]'s step
+  /Read the story as HTML/ becomes /Read the story/, passing on the stored
+  anchors and resolved link targets; its notes say run 2 passed the
+  earlier step.
+- *Records of the HTML route stay as they are.* =serve_reads_ore_studio.sh=,
+  =serve_reads_autoanalyze.sh= and =sync_analyze_ore_studio.sh= timed the
+  HTML answer against the org one, and the shell prototype's =snapshot.py=
+  read anchors from the HTML; each records a route this task removes and
+  will not rerun against a later build. The document service's design
+  marks its HTML section superseded.
+
+** Open questions for the product owner
+
+- *Abandon Export HTML identical to Emacs?* If so, a follow-up deletes
+  =compass.html='s renderer, its tests and =compass-bench='s =html= stage,
+  leaving the anchors; until then the renderer is code nothing in the
+  service calls.
 
 *Recommendation on the renderer.* After this task nothing in the service
 calls =compass.html::ops::render=; its other callers are its tests and the
@@ -86,7 +175,7 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+|          |       | None new: the route check, the Playwright tests and the Chrome check cover the acceptance. The step Read the story of [[id:DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66][Use compass on compass]] is redefined for the org answer. |
 
 * PRs
 
