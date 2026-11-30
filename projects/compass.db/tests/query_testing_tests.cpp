@@ -23,6 +23,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 #include <catch2/catch_test_macros.hpp>
 #include "compass.db/io/corpus.hpp"
@@ -454,6 +455,187 @@ TEST_CASE("sprint state lists each story's tasks and their states",
     REQUIRE(old.stories.size() == 1);
     CHECK(old.stories[0].story.org_id == "STORY-OLD");
     CHECK(old.stories[0].tasks.empty());
+}
+
+namespace {
+
+/**
+ * @brief Places each page of @p pages at the path paired with it in the
+ * environment @p environment.
+ */
+void place_at(io::connection& c, const std::string& environment,
+    const std::vector<std::pair<std::string, types::corpus_document>>& pages) {
+    std::vector<types::corpus_document> docs;
+    std::vector<types::placement> placed;
+    for (const auto& [path, doc] : pages) {
+        docs.push_back(doc);
+        placed.push_back({path, doc.hash});
+    }
+    io::write_environment(c, worktree(environment), docs, placed);
+}
+
+/*
+ * Sprint 3 runs 2026-11-01 to 2026-11-14 and lists STORY-3 in its
+ * Stories table. STORY-3 lists TASK-3, by a lower-case :ID:, in its Tasks
+ * table; TASK-4 has no row. TASK-3 names its branch and pull request.
+ */
+std::vector<types::corpus_document> dated_corpus(documents& docs) {
+    return {
+        docs.add(":PROPERTIES:\n:ID: SPRINT-3\n:END:\n#+title: Sprint 3\n"
+            "#+type: sprint\n#+created: 2026-11-01\n#+start_date: 2026-11-01\n"
+            "#+end_date: 2026-11-14\n\nThis page documents a sprint.\n\n"
+            "* Status\n\n| Field | Value |\n|-------+-------|\n"
+            "| State | STARTED |\n\n* Stories\n\n"
+            "| Story | State | Start | End | Description |\n"
+            "|-------+-------+-------+-----+-------------|\n"
+            "| [[id:STORY-3][Dated]] | STARTED | 2026-11-02 |  | Dated. |\n"),
+        docs.add(":PROPERTIES:\n:ID: STORY-3\n:END:\n#+title: Dated\n"
+            "#+type: story\n\nThis page documents a story in "
+            "[[id:SPRINT-3][Sprint 3]].\n\n* Status\n\n| Field | Value |\n"
+            "|-------+-------|\n| State | STARTED |\n\n* Tasks\n\n"
+            "| Task | State | Start | End | Description |\n"
+            "|------+-------+-------+-----+-------------|\n"
+            "| [[id:task-3][Paint]] | DONE | 2026-11-03 | 2026-11-05 | P. |\n"),
+        docs.add(":PROPERTIES:\n:ID: TASK-3\n:END:\n#+title: Paint\n"
+            "#+type: task\n#+branch: feature/paint\n#+pr: 12\n#+blocked_on:\n\n"
+            "This page documents a task in [[id:STORY-3][Dated]].\n\n"
+            "* Status\n\n| Field | Value |\n|-------+-------|\n"
+            "| State | DONE |\n"),
+        docs.add(work_page("TASK-4", "task", "Oil", "STORY-3", "BLOCKED")),
+    };
+}
+
+types::work_item_request item(std::string id,
+    std::string environment = "main") {
+    return {std::move(environment), std::move(id)};
+}
+
+}
+
+TEST_CASE("a sprint carries its dates, and a work item its branch, pull "
+    "request and the dates of its row in its parent's table",
+    "[query][testing]") {
+    auto c = fresh();
+    documents docs;
+    place(c, "main", dated_corpus(docs));
+    const auto r = query::sprint_state(c, everything, present());
+    CHECK(r.sprint.start_date == "2026-11-01");
+    CHECK(r.sprint.end_date == "2026-11-14");
+    REQUIRE(r.stories.size() == 1);
+    const auto& story = r.stories[0].story;
+    CHECK(story.start_date == "2026-11-02");
+    CHECK(story.end_date.empty());
+    REQUIRE(r.stories[0].tasks.size() == 2);
+    const auto& paint = r.stories[0].tasks[0];
+    CHECK(paint.org_id == "TASK-3");
+    CHECK(paint.branch == "feature/paint");
+    CHECK(paint.pr == "12");
+    CHECK(paint.blocked_on.empty());
+    CHECK(paint.start_date == "2026-11-03");
+    CHECK(paint.end_date == "2026-11-05");
+    const auto& oil = r.stories[0].tasks[1];
+    CHECK(oil.org_id == "TASK-4");
+    CHECK(oil.start_date.empty());
+    CHECK(oil.end_date.empty());
+    CHECK(oil.branch.empty());
+
+    CHECK(query::what_needs_testing(c, everything, present()).sprint.end_date ==
+        "2026-11-14");
+}
+
+TEST_CASE("a work item is its story with its tasks and the sprint the "
+    "story names", "[query][testing]") {
+    auto c = fresh();
+    documents docs;
+    place(c, "main", sprint_corpus(docs));
+
+    const auto story = query::work_item(c, everything, item("STORY-1"));
+    REQUIRE(story);
+    REQUIRE(story->sprint);
+    CHECK(story->sprint->org_id == "SPRINT-2");
+    CHECK(story->story.story.org_id == "STORY-1");
+    REQUIRE(story->story.tasks.size() == 2);
+    CHECK(story->story.tasks[1].state == "STARTED");
+
+    const auto task = query::work_item(c, everything, item("TASK-2"));
+    REQUIRE(task);
+    CHECK(task->story.story.org_id == "STORY-1");
+    CHECK(task->sprint->org_id == "SPRINT-2");
+
+    const auto old = query::work_item(c, everything, item("STORY-OLD"));
+    REQUIRE(old);
+    CHECK(old->sprint->org_id == "SPRINT-1");
+    CHECK(old->sprint->state == "DONE");
+
+    CHECK_FALSE(query::work_item(c, everything, item("SPRINT-2")));
+    CHECK_FALSE(query::work_item(c, everything, item("SC-1")));
+    CHECK_FALSE(query::work_item(c, everything, item("NOTHING")));
+    CHECK_THROWS_AS(
+        query::work_item(c, everything, item("STORY-1", "nowhere")),
+        query::unknown_environment);
+
+    const types::view_filter no_tasks{"d.type <> 'task'"};
+    CHECK_FALSE(query::work_item(c, no_tasks, item("TASK-1")));
+    const auto bare = query::work_item(c, no_tasks, item("STORY-1"));
+    REQUIRE(bare);
+    CHECK(bare->story.tasks.empty());
+    const types::view_filter no_sprints{"d.type <> 'sprint'"};
+    const auto unplanned = query::work_item(c, no_sprints, item("STORY-1"));
+    REQUIRE(unplanned);
+    CHECK_FALSE(unplanned->sprint);
+}
+
+TEST_CASE("the backlog is its four buckets' captures and stories, last "
+    "updated first", "[query][testing]") {
+    auto c = fresh();
+    documents docs;
+    const auto capture = [&](std::string id, std::string updated) {
+        return docs.add(":PROPERTIES:\n:ID: " + id + "\n:END:\n#+title: " +
+            id + "\n#+type: capture\n#+description: About " + id +
+            ".\n#+updated: " + updated + "\n\nA capture.\n");
+    };
+    const std::string root = "doc/agile/product_backlog/";
+    place_at(c, "main", {
+        {root + "inbox/old.org", capture("CAP-OLD", "2026-10-01")},
+        {root + "inbox/new.org", capture("CAP-NEW", "2026-11-01")},
+        {root + "deferred/later.org", capture("CAP-LATER", "2026-09-01")},
+        {root + "inbox/big/story.org", docs.add(":PROPERTIES:\n:ID: BIG\n"
+            ":END:\n#+title: Big\n#+type: story\n#+updated: 2026-10-15\n\n"
+            "A story.\n")},
+        {root + "inbox/big/task_one.org",
+            docs.add(work_page("BIG-1", "task", "One", "BIG", "BACKLOG"))},
+        {root + "inbox/big/task_two.org",
+            docs.add(work_page("BIG-2", "task", "Two", "BIG", "BACKLOG"))},
+        {root + "inbox/big/notes.org", capture("CAP-DEEP", "2026-11-02")},
+        {root + "inbox.org", docs.add(":PROPERTIES:\n:ID: INBOX\n:END:\n"
+            "#+title: Inbox\n#+type: capture\n\nThe index.\n")},
+        {root + "someday/odd.org", capture("CAP-ODD", "2026-11-03")},
+        {"doc/elsewhere/stray.org", capture("CAP-STRAY", "2026-11-04")},
+    });
+    const auto r = query::backlog(c, everything, {"main"});
+    REQUIRE(r.buckets.size() == 4);
+    CHECK(r.buckets[0].name == "inbox");
+    CHECK(r.buckets[1].name == "next");
+    CHECK(r.buckets[2].name == "deferred");
+    CHECK(r.buckets[3].name == "discarded");
+    const auto& inbox = r.buckets[0].items;
+    REQUIRE(inbox.size() == 3);
+    CHECK(inbox[0].org_id == "CAP-NEW");
+    CHECK(inbox[0].description == "About CAP-NEW.");
+    CHECK(inbox[0].tasks == 0);
+    CHECK(inbox[1].org_id == "BIG");
+    CHECK(inbox[1].type == "story");
+    CHECK(inbox[1].tasks == 2);
+    CHECK(inbox[2].org_id == "CAP-OLD");
+    CHECK(r.buckets[1].items.empty());
+    REQUIRE(r.buckets[2].items.size() == 1);
+    CHECK(r.buckets[2].items[0].path == root + "deferred/later.org");
+    CHECK(r.buckets[3].items.empty());
+
+    const types::view_filter no_tasks{"d.type <> 'task'"};
+    CHECK(query::backlog(c, no_tasks, {"main"}).buckets[0].items[1].tasks == 0);
+    CHECK_THROWS_AS(query::backlog(c, everything, {"nowhere"}),
+        query::unknown_environment);
 }
 
 TEST_CASE("each scenario state has its name", "[query][testing]") {
