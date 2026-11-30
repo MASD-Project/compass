@@ -306,6 +306,7 @@ async function searchScreen() {
     const searches = await load('search/index.json');
     if (!state.q) {
         pane.innerHTML = html`<div class="search-home">
+            <img class="logo" src="compass_rose.svg" alt="">
             <div class="wordmark">com<span>pass</span></div>
             ${raw(queryBox(true))}
             <p class="faint">The snapshot holds the answers to these queries:</p>

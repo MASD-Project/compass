@@ -42,11 +42,11 @@ section. Search the documents in the browser then builds it.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                 |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | In review, awaiting the product owner's sign-off of the shell, the search screen and its result order, and the document response, in #234. |
-| Waiting on   | The product owner's sign-off.          |
-| Next         | Record the sign-off in the story's Decisions; Read a document in the browser and Search the documents in the browser build from it. |
+| Now          | Signed off by the product owner on 2026-11-30 and merged in #234; the shell carries compass's logo, as the product owner asked at sign-off. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing; Read a document in the browser and Search the documents in the browser build from it. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -169,3 +169,10 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The product owner signed off the shell, the search screen and its result
+order, and the document response on 2026-11-30 (/signed off/), and asked that
+compass.web carry compass's logo: the compass rose of
+=assets/images/compass_rose.svg=, which the prototype now shows in the top
+bar, on the search home and as the page's icon. The story's Decisions record
+both.

@@ -42,9 +42,12 @@ Then browse =http://127.0.0.1:8000/=.
 
 ** The verdict
 
-Awaiting the product owner's sign-off of three things: the shell's layout and
-navigation, the search screen and its result order, and the document
-response below. Each goes into the story's Decisions when signed off.
+Signed off by the product owner on 2026-11-30: the shell's layout and
+navigation, the search screen and its result order, and the document response
+below. At sign-off the product owner asked that compass.web carry compass's
+logo, the compass rose of =assets/images/compass_rose.svg=; the prototype
+shows it in the top bar, on the search home and as the page's icon, from a
+copy beside the prototype.
 
 ** The shell
 
