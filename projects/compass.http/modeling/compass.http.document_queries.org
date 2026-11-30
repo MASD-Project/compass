@@ -568,12 +568,10 @@ How many documents match in all.
 :caller:      view
 :END:
 
-One document of an environment: its metadata and its body, as HTML or as its
-org source, with what only the server knows for a reader that renders the
-org: each heading's stored anchor, each =id:=, =file:= and =proj:= link
-resolved inside the caller's view, and the address of each image. The HTML
-is compass.html's rendering, with links to documents outside the caller's
-view as plain text.
+One document of an environment: its metadata and its org source, with what
+only the server knows for a reader that renders the org: each heading's
+stored anchor, each =id:=, =file:= and =proj:= link resolved inside the
+caller's view, and the address of each image.
 
 *** environment
 :PROPERTIES:
@@ -591,16 +589,6 @@ The environment to read from.
 
 The document's =:ID:=.
 
-*** format
-:PROPERTIES:
-:cpp_type: document_format
-:default:  document_format::html
-:values:   html org
-:http_in:  query
-:END:
-
-The body's form: =html= or the =org= source.
-
 ** get_document_response
 
 *** document
@@ -608,20 +596,12 @@ The body's form: =html= or the =org= source.
 :cpp_type: document_summary
 :END:
 
-*** format
-:PROPERTIES:
-:cpp_type: document_format
-:values:   html org
-:END:
-
-The body's form.
-
 *** body
 :PROPERTIES:
 :cpp_type: std::string
 :END:
 
-The HTML body without its title, or the org source.
+The document's org source, as the last sync stored it.
 
 *** anchors
 :PROPERTIES:

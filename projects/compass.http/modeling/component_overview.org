@@ -84,9 +84,11 @@ it writes and that its schema allows it.
 
 * Dependencies
 
-Planned: =compass.db= for the queries and the campaign writes, =compass.html=
-for a document's HTML, Boost.Beast for the HTTP server, and yyjson under ORE
-Studio's codec runtime, which compass copies into a MASD template family.
+=compass.db= for the queries, the campaign writes and the heading anchors
+sync stored, Boost.Beast for the HTTP server, and yyjson under ORE Studio's
+codec runtime, which compass copies into a MASD template family. It makes no
+HTML and does not depend on =compass.html=; =compass.ingest= is a dependency
+of its tests only, which parse the documents they seed.
 
 * Models
 

@@ -65,7 +65,7 @@ beside it, it reads one of git's formats and keeps nothing.
 |-------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | =compass.org=     | The tables an org-mode document becomes: element tree, objects, headings, keywords, properties, blocks, lists, links and interned names, with byte ranges into the source; and the document type registry.                               |
 | =compass.ingest=  | Readers that fill the =compass.org= tables: the org-mode parser and the type registry builder first, then the C++ and SQL fact extractors.                                                                                               |
-| =compass.html=    | A parsed document rendered as HTML for the document service: heading anchors, links through the project's URL templates and the caller's view, every byte escaped so no sanitiser is needed. |
+| =compass.html=    | The heading anchors compass stores for each document at sync, which search hits, backlinks, citations and compass.web's headings name; and an HTML renderer that nothing in the service calls, kept until the product owner rules on Export HTML identical to Emacs. |
 | =compass.model=   | The codegen models of ORE Studio as tables: one value row per object, list or scalar, linked by handles, loaded from the =compass.org= tables of a model document with the values ores.codegen's loader builds.                          |
 | =compass.codec=   | The codec runtime: descriptors, the recorded view of the corpus, file and diagnostic tables, the registry and runner, dependency records indexed so one unit loads alone, the output sink, diff mode and the result cache; and the codecs that need only the org tables. |
 | =compass.db=      | compass's PostgreSQL database: the libpq connection, the migrations of the corpus, test and activity schemas, the corpus rows a parsed document becomes, the transaction that writes an environment, collection, and the search and facet queries. |
@@ -85,15 +85,15 @@ the blobs of a past commit. A component that adds codecs, such as code
 generation or the HTML export, depends on =compass.codec= and nothing depends
 on it in return; each is added by the story that needs it.
 
-=compass.html= depends on =compass.org= alone. It is a pure library, a
-document in and an HTML string out, so the document service, a static export
-and a test call it the same way, and it never touches the database or the
-network. It is a component of its own, not part of the service, because the
-anchors it gives headings are also what the corpus stores, so a search hit
-links to the =id= the rendered page carries. =compass.db= calls its
-=heading_anchors= when it extracts a document; =compass.html= depends on
-neither the database nor =compass.db=, so the two stay in the domain layer
-with no cycle.
+=compass.html= depends on =compass.org= alone. It is a pure library that
+never touches the database or the network. Its =heading_anchors= is the one
+place a heading's anchor is made: =compass.db= calls it when it extracts a
+document, and the corpus stores the result, so a search hit, a backlink, an
+agent's citation and the heading compass.web draws name the same anchor.
+=compass.html= depends on neither the database nor =compass.db=, so the two
+stay in the domain layer with no cycle. compass makes no HTML for a reader:
+=get_document= answers the org and compass.web renders it. The renderer's
+remaining callers are its tests and =compass-bench='s =html= stage.
 
 =compass.model= is a component of its own, not a facet of =compass.codec=,
 because a model is document data, not codec machinery. Its loader reads the
@@ -199,13 +199,12 @@ of work is a document with a lifecycle state, read through the same tables.
 | Component     | Role                                                                                                                                 |
 |---------------+--------------------------------------------------------------------------------------------------------------------------------------|
 | =compass.cli= | The =compass= executable: loads the corpus, runs codecs, writes outputs or prints diffs, collects the store, and checks one edited file for a Claude Code hook. The one host of the pipeline. |
-| =compass.http= | The document service: HTTP routes and MCP tools over the corpus, the sprint and the test campaigns, on Boost.Beast, with its tests. Its routes, messages and MCP tool list are generated from its operation models; its query functions are written by hand. Build the compass web front end renames it =compass.http=. |
+| =compass.http= | The document service: HTTP routes and MCP tools over the corpus, the sprint and the test campaigns, on Boost.Beast, with its tests. A document is answered as its org source with each heading's stored anchor and each link resolved under the caller's view, never as HTML. Its routes, messages and MCP tool list are generated from its operation models; its query functions are written by hand. Build the compass web front end renames it =compass.http=. |
 | [[id:4F89D755-7F8C-478B-BDB9-BEAE603A8748][=compass.web=]] | The web front end over compass.http, in TypeScript on ores.web's stack: an npm workspace whose pages are a package ores.web mounts, and the shell =compass serve= serves from =share/compass/web= with no sign-in. |
 
 =compass.http= is in the application layer because it is an entry point,
 not a library the domain calls: it depends on =compass.db= for the queries
-and =compass.html= for a document's HTML, and =compass.cli='s =compass serve=
-hosts it. The HTTP server's libraries stay in it, so =compass.db= never
+and the stored anchors, and =compass.cli='s =compass serve= hosts it. The HTTP server's libraries stay in it, so =compass.db= never
 depends on them.
 
 =compass.web= is in the application layer because it is an entry point too,

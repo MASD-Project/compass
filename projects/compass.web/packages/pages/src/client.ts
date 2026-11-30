@@ -110,7 +110,6 @@ const linkTargetSchema = z.object({
  */
 export const documentResponseSchema = z.object({
     document: documentSummarySchema,
-    format: z.literal('org'),
     body: z.string(),
     anchors: z.array(z.string()),
     links: z.array(z.object({ written: z.string(), target: linkTargetSchema.nullable() })),
@@ -343,7 +342,7 @@ export function createClient(
         },
         document: (environment, id) =>
             read(
-                `${environmentPath(environment)}/documents/${encodeURIComponent(id)}?format=org`,
+                `${environmentPath(environment)}/documents/${encodeURIComponent(id)}`,
                 documentResponseSchema,
             ),
         backlinks: async (environment, id) =>

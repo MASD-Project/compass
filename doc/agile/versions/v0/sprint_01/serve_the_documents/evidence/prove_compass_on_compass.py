@@ -403,26 +403,29 @@ def prove_reads(p, live, env, checkout, compass):
     p.check("R05", "search filters by type and tag, highlights and pages", search_shape)
 
     def read_org():
-        r = live.get(f"{base}/documents/{STORY_ID}", tool="get_document", format="org")
+        r = live.get(f"{base}/documents/{STORY_ID}", tool="get_document")
         expect(r.status == 200, r)
         on_disk = pages[STORY_DIR + "/story.org"]["text"]
         expect(r.json["body"] == on_disk, "the org body differs from the file on disk")
         return f"{len(on_disk)} bytes, identical to the file"
     p.check("R06", "GET a document as org gives the file's bytes", read_org)
 
-    def read_html():
+    def read_references():
         r = live.get(f"{base}/documents/{STORY_ID}")
-        expect(r.status == 200 and r.json["format"] == "html", r)
-        body = r.json["body"]
+        expect(r.status == 200 and "format" not in r.json, r)
         for anchor in ("goal", "status", "acceptance", "tasks", "decisions"):
-            expect(f'id="{anchor}"' in body, f"no anchor {anchor}")
+            expect(anchor in r.json["anchors"], f"no anchor {anchor}")
+        targets = {link["written"]: link["target"] for link in r.json["links"]}
         story = pages[STORY_DIR + "/story.org"]["text"]
         task_ids = re.findall(r"^\| \[\[id:([0-9A-F-]+)\]", story.split("* Tasks", 1)[1], re.M)
         for t in task_ids:
-            expect(f'href="/docs/{t}' in body, f"task {t} not linked through /docs/")
-        expect("<script" not in body.lower(), "a script in the body")
-        return f"anchors on every heading, {len(task_ids)} task links through /docs/{{id}}"
-    p.check("R07", "GET a document as HTML: anchors and id links", read_html)
+            target = targets.get(f"id:{t}")
+            expect(target and target["org_id"] == t, f"task {t} not resolved")
+        refused = live.get(f"{base}/documents/{STORY_ID}", format="html")
+        expect(refused.status == 400, refused)
+        return f"anchors on every heading, {len(task_ids)} task links resolved, format=html refused"
+    p.check("R07", "GET a document: stored anchors and id links resolved, no HTML",
+            read_references)
 
     def sections():
         r = live.get(f"{base}/search", q="websearch_to_tsquery", limit=20)
@@ -432,12 +435,12 @@ def prove_reads(p, live, env, checkout, compass):
             if not hit["anchor"]:
                 continue
             d = live.get(f"{base}/documents/{hit['org_id']}")
-            expect(f'id="{hit["anchor"]}"' in d.json["body"],
-                   f"{hit['path']}#{hit['anchor']} is no anchor of its HTML")
+            expect(hit["anchor"] in d.json["anchors"],
+                   f"{hit['path']}#{hit['anchor']} is no anchor of its page")
             checked += 1
         expect(checked, "no hit had an anchor")
-        return f"{checked} section hits each land on an anchor of their page's HTML"
-    p.check("R08", "a section hit's anchor is a heading of the rendered page", sections)
+        return f"{checked} section hits each land on an anchor of their page"
+    p.check("R08", "a section hit's anchor is a heading of the page", sections)
 
     def backlinks():
         r = live.get(f"{base}/documents/{STORY_ID}/backlinks", tool="list_backlinks")
@@ -672,7 +675,7 @@ def invalid_calls(env):
         ("list_facets", {"environment": "nope"}),
         ("list_documents", {"environment": env, "limit": "ten"}),
         ("get_document", {"environment": env, "id": "NOPE"}),
-        ("get_document", {"environment": env, "id": STORY_ID, "format": "pdf"}),
+        ("get_document", {"environment": env, "id": STORY_ID, "format": "html"}),
         ("list_backlinks", {"environment": env, "id": "NOPE"}),
         ("list_environments", {"extra": 1}),
         ("get_version", {"extra": 1}),
@@ -734,8 +737,8 @@ def prove_mcp_reads(p, live, env):
         ("list_facets", {"environment": env}, f"/v1/{env}/facets", {}),
         ("list_documents", {"environment": env, "filter": {"type": "story"}, "limit": 50},
          f"/v1/{env}/documents", {"type": "story", "limit": 50}),
-        ("get_document", {"environment": env, "id": STORY_ID, "format": "org"},
-         f"/v1/{env}/documents/{STORY_ID}", {"format": "org"}),
+        ("get_document", {"environment": env, "id": STORY_ID},
+         f"/v1/{env}/documents/{STORY_ID}", {}),
         ("list_backlinks", {"environment": env, "id": STORY_ID},
          f"/v1/{env}/documents/{STORY_ID}/backlinks", {}),
         ("list_environments", {}, "/v1/environments", {}),
@@ -1395,14 +1398,16 @@ def record_scenario(p, live, env, checkout, compass, timings):
     step("Find the story by searching", find)
 
     def read():
-        body = live.get(f"{base}/documents/{STORY_ID}").json["body"]
-        expect('id="tasks"' in body, "no tasks anchor")
+        d = live.get(f"{base}/documents/{STORY_ID}").json
         story = pages[STORY_DIR + "/story.org"]["text"]
+        expect(d["body"] == story, "the body is not the story's org")
+        expect("tasks" in d["anchors"], "no tasks anchor")
+        targets = {link["written"]: link["target"] for link in d["links"]}
         task_ids = re.findall(r"^\| \[\[id:([0-9A-F-]+)\]", story.split("* Tasks", 1)[1], re.M)
-        unlinked = [x for x in task_ids if f'href="/docs/{x}' not in body]
-        expect(task_ids and not unlinked, f"tasks not linked through /docs/: {unlinked}")
-        return f"anchors on the headings; the {len(task_ids)} task links through /docs/{{id}}"
-    step("Read the story as HTML", read)
+        unresolved = [x for x in task_ids if (targets.get(f"id:{x}") or {}).get("org_id") != x]
+        expect(task_ids and not unresolved, f"task links not resolved: {unresolved}")
+        return f"the org, anchors on the headings; the {len(task_ids)} task links resolved"
+    step("Read the story", read)
 
     def sprint():
         r = live.get(f"{base}/sprint").json

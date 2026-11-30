@@ -80,14 +80,9 @@ std::expected<serve_settings, std::string> read_serve_settings(
             const auto value = std::string(verbatim(c[1]));
             if (c[0] == "listen")
                 page_listen = value;
-            else if (c[0] == "link_template")
-                out.service.render.link_template = value;
-            else if (c[0] == "image_template")
-                out.service.render.image_template = value;
             else
                 return std::unexpected(std::format("* Serve sets '{}', which "
-                    "compass serve does not read; it reads listen, "
-                    "link_template and image_template", c[0]));
+                    "compass serve does not read; it reads listen", c[0]));
         }
     if (const auto table = r.table_under("Views"); !table.is_none())
         for (const auto row : r.rows(table, "view")) {

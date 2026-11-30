@@ -44,10 +44,10 @@ struct serve_settings {
  * @p repository_text and this machine's @p local settings, with
  * @p listen, the --listen flag, over both.
  *
- * The page's =* Serve= table, | setting | value |, may set listen,
- * link_template and image_template, its =* Views= table,
- * | view | documents |, the views, else the default views, and its
- * =* Note kinds= table, | kind | meaning |, the kinds a note may have. The local
+ * The page's =* Serve= table, | setting | value |, may set listen, its
+ * =* Views= table, | view | documents |, the views, else the default views,
+ * and its =* Note kinds= table, | kind | meaning |, the kinds a note may
+ * have. The local
  * settings give the database, the gateway's secret, and a listen address
  * over the page's. With no secret there is no gateway, and a request that
  * names no view reads as @p local_subject through the team view.

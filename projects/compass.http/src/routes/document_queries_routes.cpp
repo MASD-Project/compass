@@ -191,7 +191,6 @@ compass::http::messages::get_document_request bind_get_document(const domain::ht
     compass::http::messages::get_document_request r;
     b.path("environment", r.environment);
     b.path("id", r.id);
-    b.query("format", r.format, false);
     b.finish();
     return r;
 }
@@ -201,10 +200,9 @@ compass::http::messages::get_document_request bind_get_document(const domain::ht
 void add_get_document(net::router& r, get_document_handler h) {
     r.add_route(r.get("/v1/{environment}/documents/{id}")
         .summary("Read a document")
-        .description("One document of an environment: its metadata and its body, as HTML or as its org source, with what only the server knows for a reader that renders the org: each heading's stored anchor, each id:, file: and proj: link resolved inside the caller's view, and the address of each image. The HTML is compass.html's rendering, with links to documents outside the caller's view as plain text.")
+        .description("One document of an environment: its metadata and its org source, with what only the server knows for a reader that renders the org: each heading's stored anchor, each id:, file: and proj: link resolved inside the caller's view, and the address of each image.")
         .catalogue("get_document", "documents", "document", false)
         .caller(domain::caller_need::view)
-        .query_param("format", "string", "", false, "The body's form: html or the org source.")
         .input<compass::http::messages::get_document_request>()
         .response<compass::http::messages::get_document_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {

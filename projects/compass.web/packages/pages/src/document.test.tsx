@@ -52,7 +52,6 @@ const story: DocumentResponse = {
         tags: ['lamp'],
         updated: '2026-11-30',
     },
-    format: 'org',
     body: [
         ':PROPERTIES:',
         ':ID: STORY-1',

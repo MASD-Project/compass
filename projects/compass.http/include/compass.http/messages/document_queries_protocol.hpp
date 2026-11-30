@@ -39,36 +39,6 @@
 
 namespace compass::http::messages {
 
-#ifndef COMPASS_HTTP_MESSAGES_DOCUMENT_FORMAT_ENUM
-/**
- * @brief The values :values: lists for document_format.
- */
-enum class document_format { html, org };
-
-/**
- * @brief Each value of document_format as the wire names it.
- */
-[[nodiscard]] constexpr std::string_view to_string(document_format v) {
-    switch (v) {
-    case document_format::html: return "html";
-    case document_format::org: return "org";
-    }
-    throw std::invalid_argument("Not a document_format: the value is not one of html, org");
-}
-
-/**
- * @brief The document_format @p text names, or none for any other text.
- */
-[[nodiscard]] constexpr std::optional<document_format> document_format_of(
-    std::string_view text) noexcept {
-    if (text == "html")
-        return document_format::html;
-    if (text == "org")
-        return document_format::org;
-    return std::nullopt;
-}
-#endif
-
 #ifndef COMPASS_HTTP_MESSAGES_ENVIRONMENT_KIND_ENUM
 /**
  * @brief The values :values: lists for environment_kind.
@@ -425,7 +395,6 @@ struct list_documents_response {
 struct get_document_request {
     std::string environment;
     std::string id;
-    document_format format = document_format::html;
 
     friend bool operator==(const get_document_request&, const get_document_request&) = default;
 };
@@ -438,7 +407,6 @@ struct get_document_request {
     return ::compass::db::codec::field_list{
         ::compass::db::codec::field{"environment", &get_document_request::environment},
         ::compass::db::codec::field{"id", &get_document_request::id},
-        ::compass::db::codec::field{"format", &get_document_request::format, true},
     };
 }
 
@@ -500,7 +468,6 @@ struct document_image {
 
 struct get_document_response {
     document_summary document;
-    document_format format{};
     std::string body;
     std::vector<std::string> anchors;
     std::vector<document_link> links;
@@ -517,7 +484,6 @@ struct get_document_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<get_document_response>) {
     return ::compass::db::codec::field_list{
         ::compass::db::codec::field{"document", &get_document_response::document, true},
-        ::compass::db::codec::field{"format", &get_document_response::format},
         ::compass::db::codec::field{"body", &get_document_response::body},
         ::compass::db::codec::field{"anchors", &get_document_response::anchors, true},
         ::compass::db::codec::field{"links", &get_document_response::links, true},
@@ -765,32 +731,6 @@ struct sync_response {
 }
 
 namespace compass::db::codec {
-
-#ifndef COMPASS_HTTP_MESSAGES_DOCUMENT_FORMAT_ENUM
-#define COMPASS_HTTP_MESSAGES_DOCUMENT_FORMAT_ENUM
-/**
- * @brief document_format travels as the name of its value.
- */
-template <>
-struct text_form<compass::http::messages::document_format> {
-    static constexpr std::string_view wire_name = "a document_format";
-
-    static constexpr std::string_view names[] = { "html", "org" };
-
-    static constexpr compass::http::messages::document_format values[] = { compass::http::messages::document_format::html, compass::http::messages::document_format::org };
-
-    static std::string to_text(compass::http::messages::document_format v) {
-        return std::string(to_string(v));
-    }
-
-    static compass::http::messages::document_format from_text(std::string_view text) {
-        if (const auto v = compass::http::messages::document_format_of(text))
-            return *v;
-        throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
-                                    std::string(text) + "' is not one of html, org");
-    }
-};
-#endif
 
 #ifndef COMPASS_HTTP_MESSAGES_ENVIRONMENT_KIND_ENUM
 #define COMPASS_HTTP_MESSAGES_ENVIRONMENT_KIND_ENUM
