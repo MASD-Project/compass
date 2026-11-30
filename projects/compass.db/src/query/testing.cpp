@@ -215,27 +215,30 @@ std::string calendar_day_or_empty(std::string_view text) {
         FROM (SELECT btrim({0}) AS x) c), ''))sql", text, day_of("c.x"));
 }
 
-std::string row_cell(std::string_view source, std::string_view section,
-    section_reach reach, std::string_view id, row_column column) {
+std::string row_cell(std::string_view rows, std::string_view id,
+    row_column column) {
     return calendar_day_or_empty(std::format("split_part({0}, '|', {1})",
-        first_row_linking(section_body(source, section, reach), id),
-        std::to_underlying(column)));
+        first_row_linking(rows, id), std::to_underlying(column)));
 }
 
-std::string item_columns(std::string_view parent_source,
-    std::string_view section, section_reach reach) {
+std::string item_columns(std::string_view parent_rows) {
     return std::format(R"sql(d.org_id, coalesce(d.title, '') AS title,
            coalesce(d.state, '') AS state, p.path,
            coalesce(d.keywords->'branch'->>0, '') AS branch,
            coalesce(d.keywords->'pr'->>0, '') AS pr,
            coalesce(d.keywords->'blocked_on'->>0, '') AS blocked_on,
            {0} AS start_date, {1} AS end_date)sql",
-        row_cell(parent_source, section, reach, "d.org_id", row_column::start),
-        row_cell(parent_source, section, reach, "d.org_id", row_column::end));
+        row_cell(parent_rows, "d.org_id", row_column::start),
+        row_cell(parent_rows, "d.org_id", row_column::end));
 }
 
 constexpr std::size_t item_width = 9;
 
+/**
+ * @brief The WITH clauses story and task. Each parent's section is read
+ * once: the sprint's Stories in sprint_rows, a story's Tasks in its
+ * tasks_rows.
+ */
 std::string stories_and_tasks(const types::view_filter& v,
     std::string_view which) {
     const std::string sprint_source = R"sql((SELECT sd.source
@@ -243,25 +246,31 @@ std::string stories_and_tasks(const types::view_filter& v,
         WHERE sp.environment = $1::bigint AND sd.org_id = $2
           AND sd.type = 'sprint' ORDER BY sp.path LIMIT 1))sql";
     return std::format(R"sql(
+sprint_rows AS (
+    SELECT {0} AS rows
+),
 story AS (
-    SELECT DISTINCT ON (d.org_id) {0}, d.source
+    SELECT DISTINCT ON (d.org_id) {1}, {2} AS tasks_rows
     FROM corpus.document d
     JOIN corpus.placement p ON p.hash = d.hash AND p.environment = $1::bigint
-    WHERE d.type = 'story' AND d.org_id IS NOT NULL AND ({1}) AND ({2})
+    CROSS JOIN sprint_rows sr
+    WHERE d.type = 'story' AND d.org_id IS NOT NULL AND ({3}) AND ({4})
     ORDER BY d.org_id, p.path
 ),
 task AS (
-    SELECT DISTINCT ON (d.org_id) {3}, st.org_id AS story_id
+    SELECT DISTINCT ON (d.org_id) {5}, st.org_id AS story_id
     FROM corpus.link l
     JOIN story st ON st.org_id = l.target_id
     JOIN corpus.document d ON d.hash = l.hash
     JOIN corpus.placement p ON p.hash = d.hash AND p.environment = $1::bigint
     WHERE l.heading_ord IS NULL AND d.type = 'task' AND d.org_id IS NOT NULL
-      AND ({1})
+      AND ({3})
     ORDER BY d.org_id, p.path, l.ord
-))sql", item_columns(sprint_source, "Stories",
-        section_reach::through_groups), v.condition, which,
-        item_columns("st.source", "Tasks", section_reach::own_body));
+))sql",
+        section_body(sprint_source, "Stories", section_reach::through_groups),
+        item_columns("sr.rows"),
+        section_body("d.source", "Tasks", section_reach::own_body),
+        v.condition, which, item_columns("st.tasks_rows"));
 }
 
 std::vector<types::story_state> read_stories(const io::result& rows) {
@@ -581,9 +590,7 @@ table_line AS (
            l.n - row_number() OVER (PARTITION BY st.org_id ORDER BY l.n)
                AS table_of
     FROM story st,
-         regexp_split_to_table()sql" + section_body("st.source", "Tasks",
-             section_reach::own_body) +
-        R"sql(, '\n') WITH ORDINALITY l(line, n)
+         regexp_split_to_table(st.tasks_rows, '\n') WITH ORDINALITY l(line, n)
     WHERE l.line ~ '^[ \t]*\|'
 ),
 table_cell AS (
