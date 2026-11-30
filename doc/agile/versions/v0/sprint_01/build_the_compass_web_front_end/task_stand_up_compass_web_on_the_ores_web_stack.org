@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/stand-up-compass-web
-#+pr:
+#+pr: 241
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -35,7 +35,7 @@ workspace, so ores.web later adds it as a dependency and mounts its pages
 | State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
 | Now          | Built: compass serve serves compass.web from share/compass/web, with the shell, the environment picker and the logo; CI builds it, runs its unit tests and opens the shell with Playwright. Seen working in Chrome on this checkout. |
-| Waiting on   | CI on the pull request, then the product owner's sign-off in a browser. |
+| Waiting on   | CI on #241, then the product owner's sign-off in a browser. |
 | Next         | The product owner opens the address compass serve prints and signs off the shell. |
 | Last touched | 2026-11-30                               |
 
@@ -236,7 +236,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/241][#241]] | [web] Stand up compass.web on the ores.web stack |
 
 * Review
 
