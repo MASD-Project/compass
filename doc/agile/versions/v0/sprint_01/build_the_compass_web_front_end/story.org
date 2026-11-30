@@ -39,9 +39,9 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234) and Prototype the link graph in WebGL (#236) are signed off. Open decisions 4 and 9 (the agent) wait on the agent panel prototype. |
-| Waiting on    | Work in flight to settle; product owner direction: start once it has. |
-| Next          | Prototype the agent panel on llama.cpp, then the sprint and testing views. |
+| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234) and Prototype the link graph in WebGL (#236) are signed off. Prototype the agent panel on llama.cpp (#237) is in review: it recommends LFM3-1.7B, decision 4 (a) and decision 9 (b), for the product owner to decide at its sign-off. |
+| Waiting on    | The product owner's sign-off of the agent panel and decisions 4 and 9. |
+| Next          | The sprint and testing views. |
 | Last touched  | 2026-11-30 |
 
 * Acceptance

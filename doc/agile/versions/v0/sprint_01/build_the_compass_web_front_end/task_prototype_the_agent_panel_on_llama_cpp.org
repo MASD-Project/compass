@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/prototype-the-agent-panel-on-llama-cpp
-#+pr:
+#+pr: 237
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -193,7 +193,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/237][#237]] | [web] Prototype the agent panel on llama.cpp |
 
 * Review
 
