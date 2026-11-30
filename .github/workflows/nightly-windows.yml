@@ -150,9 +150,11 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/vcpkg-cache
-          key: vcpkg-${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja-${{ hashFiles('vcpkg.json', 'CMakePresets.json') }}
+          # The key names the triplet CMakePresets.json sets, so packages of
+          # another triplet are never restored. Change the two together.
+          key: vcpkg-x64-windows-static-${{matrix.compiler}}-${{matrix.buildtype}}-ninja-${{ hashFiles('vcpkg.json') }}
           restore-keys: |
-            vcpkg-${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja-
+            vcpkg-x64-windows-static-${{matrix.compiler}}-${{matrix.buildtype}}-ninja-
 
       - name: run-vcpkg
         uses: lukka/run-vcpkg@v11
