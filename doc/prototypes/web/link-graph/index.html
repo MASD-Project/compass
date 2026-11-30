@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+  PROTOTYPE. Throwaway. Exported link graphs, no backend, no build step.
+
+  "Link graph": compass.web's Graph screen, the ID-link graph of an environment's
+  documents drawn in WebGL with sigma.js and graphology, inside the shell of the
+  shell-and-reader prototype. States switch from the panel, the bar at the foot
+  of the page and the address.
+-->
+<title>compass · Link graph</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="compass_rose.svg">
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="brand-mark" src="compass_rose.svg" alt="">compass</div>
+  <label class="env">
+    <span class="micro">Environment</span>
+    <select id="env" aria-label="Environment"></select>
+  </label>
+  <span class="synced faint" id="synced"></span>
+</header>
+
+<nav class="rail" aria-label="Main" id="rail"></nav>
+
+<main id="pane">
+  <div class="stage" id="stage" aria-label="Link graph"></div>
+  <div class="loading" id="loading">Loading the graph…</div>
+  <aside class="panel" id="panel">
+    <section>
+      <label class="micro" for="search">Search</label>
+      <div class="query small">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="search" type="search" placeholder="Title, path, tag or :ID:" autocomplete="off">
+      </div>
+      <p class="hint" id="search-count"></p>
+      <ol class="matches" id="matches"></ol>
+    </section>
+    <section>
+      <h2 class="micro">Local graph</h2>
+      <p class="hint" id="local-centre">Click a node to centre the local graph on it.</p>
+      <div class="hops">
+        <input id="hops" type="range" min="1" max="4" step="1" value="1" aria-label="Hops from the centre">
+        <output id="hops-out">1 hop</output>
+      </div>
+      <div class="seg" id="local-seg">
+        <a href="#" data-local="whole" aria-pressed="true">whole graph</a>
+        <a href="#" data-local="local" aria-pressed="false">local graph</a>
+      </div>
+    </section>
+    <section>
+      <h2 class="micro">Overlay</h2>
+      <div class="seg" id="overlay-seg">
+        <a href="#" data-overlay="none" aria-pressed="true">none</a>
+        <a href="#" data-overlay="orphans" aria-pressed="false">orphans</a>
+        <a href="#" data-overlay="deadends" aria-pressed="false">dead ends</a>
+      </div>
+      <p class="hint" id="overlay-count"></p>
+    </section>
+    <section>
+      <h2 class="micro">Size</h2>
+      <div class="seg" id="size-seg">
+        <a href="#" data-size="inbound" aria-pressed="true">inbound links</a>
+        <a href="#" data-size="uniform" aria-pressed="false">uniform</a>
+      </div>
+    </section>
+    <section id="selected" hidden></section>
+    <section>
+      <h2 class="micro">Colour by type</h2>
+      <ul class="legend" id="legend"></ul>
+    </section>
+    <section>
+      <h2 class="micro">Layout</h2>
+      <p class="hint" id="layout-state"></p>
+      <button type="button" class="btn" id="relayout">Lay out again</button>
+    </section>
+  </aside>
+</main>
+
+<footer class="proto-bar" id="proto-bar"></footer>
+
+<script src="vendor/sigma.js"></script>
+<script src="prototype.js"></script>
+</body>
+</html>
