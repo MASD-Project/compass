@@ -176,6 +176,29 @@ jobs:
           $cmake_args="build_group=Nightly,preset=$preset"
           ctest -VV --preset $preset --script "CTest.cmake,$cmake_args"
 
+      # The runner carries PostgreSQL, Git and Strawberry Perl, whose DLLs on
+      # PATH would stand in for one the archive forgot. A user's machine has
+      # none of them, so the binary runs with Windows' own directories alone.
+      - name: Run the packaged compass with only Windows on PATH
+        timeout-minutes: 5
+        run: |
+          $preset="${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja"
+          $archive=Get-Item "build/output/$preset/packages/compass-*-Windows-*.zip"
+          $extracted=Join-Path $env:RUNNER_TEMP "packaged-compass"
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $extracted
+          $compass=Get-Item "$extracted/*/bin/compass.exe"
+          Get-ChildItem $compass.DirectoryName | Format-Table Name, Length
+          Set-Location $extracted
+          $env:PATH="$env:SystemRoot\System32;$env:SystemRoot"
+          $version=& $compass.FullName --version
+          if ($LASTEXITCODE -ne 0) {
+            throw "The packaged compass.exe exited with $LASTEXITCODE (0x$('{0:X8}' -f $LASTEXITCODE)). 0xC0000135 means a DLL it imports is not in the archive."
+          }
+          $version
+          if (-not ($version -match '\d+\.\d+\.\d+')) {
+            throw "The packaged compass.exe printed no version."
+          }
+
       - name: Show sccache statistics
         # ccache-action installs sccache. If no build ran, it is absent, and
         # the statistics are not worth a second red step.

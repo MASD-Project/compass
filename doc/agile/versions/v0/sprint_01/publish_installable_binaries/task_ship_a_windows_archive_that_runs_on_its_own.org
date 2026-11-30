@@ -1,0 +1,101 @@
+:PROPERTIES:
+:ID: 41BBCE8B-C6E3-40E9-8AE8-FECF36DF7FC5
+:END:
+#+title: Task: Ship a Windows archive that runs on its own
+#+description: The v0.0.13 Windows archive omits libpq.dll and libz.dll, so compass.exe exits before its first line on a machine without them. Link compass's libraries statically on Windows, as on Linux and macOS, and run the packaged binary with only Windows on PATH in the nightly.
+#+type: task
+#+level: s1
+#+filetags: :publish_installable_binaries:sprint_01:v0:
+#+owner: marco
+#+branch: feature/ship-the-windows-dlls
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person extracts the Windows archive of a release on a machine with nothing
+else installed, runs =bin/compass.exe --version= and reads its version. With
+v0.0.13 the binary exits before its first line, with no message, on any
+machine that lacks =libpq.dll= and =libz.dll=. ORE Studio's Windows nightlies
+have failed at their install step since 2026-11-22 for that reason; its
+report is the source of this task.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
+| Now          | The reproduction is recorded and the nightly has a step that runs the packaged binary; the fix follows it. |
+| Waiting on   | Nothing.                               |
+| Next         | Link the libraries statically on Windows and see the step pass. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The Windows archive holds every library =compass.exe= needs that Windows
+  does not: extracted, with only Windows' own directories on =PATH=,
+  =bin/compass.exe --version= prints its version.
+- The Nightly Windows workflow runs that check on the package it built, on
+  both compilers, and the check fails on a package shaped like v0.0.13's.
+- The Linux continuous build stays green.
+
+* Plan
+
+- Reproduce on the published asset: read the import table of v0.0.13's
+  =compass.exe= and the archive's listing, and find the rule that decides
+  which DLLs the archive carries.
+- Add a step to the Nightly Windows workflow that extracts the package the
+  job built and runs =bin/compass.exe --version= with =PATH= cut down to
+  Windows' own directories. See it fail on =main='s packaging.
+- Link compass's libraries statically on Windows, as vcpkg's default
+  triplets already do on Linux and macOS, so there is no list of DLLs to
+  keep. See the step pass.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
