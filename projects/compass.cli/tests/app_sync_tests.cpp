@@ -239,7 +239,6 @@ TEST_CASE("sync lays out the link graph, and again only when a document or "
     const synced_repo s;
     s.repo.write("doc/a.org",
         ":PROPERTIES:\n:ID: A\n:END:\n#+title: A\n\nSee [[id:B][b]].\n");
-    // With the fixture's own page, whose :ID: is A-1, three documents.
     s.repo.write("doc/b.org", ":PROPERTIES:\n:ID: B\n:END:\n#+title: B\n");
     const std::string layout = "SELECT xmin::text || ' ' || laid_out_at "
         "FROM corpus.layout";
