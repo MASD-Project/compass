@@ -47,22 +47,87 @@ export function anchorOf(hash: string): string {
     }
 }
 
-/**
- * Scrolls to the heading the address names and marks it. An image that loads
- * above it moves it, so each image calls this again once drawn.
- */
-const LandContext = createContext<() => void>(() => undefined);
+const RelandContext = createContext<() => void>(() => undefined);
 
-function OrgLink({ href, children, ...rest }: ComponentProps<'a'>): ReactNode {
+const READER_MOVES = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+
+function useImage(address: string) {
+    const { inputs, client } = useCompass();
+    return useQuery({
+        queryKey: ['compass', inputs.httpBase, 'image', address],
+        queryFn: () => client.image(address),
+        retry: retryable,
+        staleTime: Infinity,
+    });
+}
+
+function ImageDownloadLink({
+    address,
+    path,
+    title,
+    children,
+}: {
+    readonly address: string;
+    readonly path: string;
+    readonly title: string | undefined;
+    readonly children: ReactNode;
+}): ReactNode {
+    const { t } = useTranslation();
+    const image = useImage(address);
+    if (image.isError) {
+        return (
+            <span
+                className={ORG_CLASSES.unresolved}
+                title={t('document.imageFailed', { path, reason: image.error.message })}
+            >
+                {children}
+            </span>
+        );
+    }
+    return (
+        <a
+            title={title}
+            {...(image.data === undefined
+                ? {}
+                : {
+                      href: `data:${image.data.media_type};base64,${image.data.bytes}`,
+                      download: path.slice(path.lastIndexOf('/') + 1).replace(/^[a-z]+:/, ''),
+                  })}
+        >
+            {children}
+        </a>
+    );
+}
+
+function OrgLink({
+    href,
+    children,
+    ...rest
+}: ComponentProps<'a'> & {
+    readonly 'data-image'?: string;
+    readonly 'data-path'?: string;
+}): ReactNode {
+    const { 'data-image': image, 'data-path': path, ...attributes } = rest;
+    if (image !== undefined) {
+        return (
+            <ImageDownloadLink address={image} path={path ?? ''} title={attributes.title}>
+                {children}
+            </ImageDownloadLink>
+        );
+    }
     if (href?.startsWith('/') === true) {
         return (
-            <Link to={href} {...rest}>
+            <Link to={href} {...attributes}>
                 {children}
             </Link>
         );
     }
     return (
-        <a href={href} {...(href?.startsWith('#') === true ? {} : { rel: 'noreferrer' })} {...rest}>
+        <a
+            href={href}
+            {...(href?.startsWith('#') === true ? {} : { rel: 'noreferrer' })}
+            {...attributes}
+        >
             {children}
         </a>
     );
@@ -71,15 +136,8 @@ function OrgLink({ href, children, ...rest }: ComponentProps<'a'>): ReactNode {
 /** An image a document shows, read through compass.http under the caller's view. */
 function OrgImage(props: ComponentProps<'img'> & { readonly 'data-address'?: string }): ReactNode {
     const { t } = useTranslation();
-    const { inputs, client } = useCompass();
-    const land = use(LandContext);
-    const address = props['data-address'] ?? '';
-    const image = useQuery({
-        queryKey: ['compass', inputs.httpBase, 'image', address],
-        queryFn: () => client.image(address),
-        retry: retryable,
-        staleTime: Infinity,
-    });
+    const land = use(RelandContext);
+    const image = useImage(props['data-address'] ?? '');
     if (image.isPending) {
         return <span className={ORG_CLASSES.missingImage}>{props.alt}</span>;
     }
@@ -123,6 +181,7 @@ function useOrgBody({
             {
                 unresolved: (written) => t('document.unresolved', { link: written }),
                 noImage: (written) => t('document.noImage', { path: written }),
+                imageLink: (written) => t('document.imageLink', { path: written }),
                 headingLink: t('document.headingLink'),
             },
         );
@@ -184,7 +243,7 @@ function Backlinks({
     const first = useMemo(() => {
         const seen = new Map<string, Backlink>();
         for (const b of backlinks.data ?? []) {
-            if (!seen.has(b.document.org_id)) seen.set(b.document.org_id, b);
+            if (!seen.has(b.document.path)) seen.set(b.document.path, b);
         }
         return [...seen.values()];
     }, [backlinks.data]);
@@ -210,19 +269,25 @@ function Backlinks({
             ) : (
                 <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5" data-testid="backlinks">
                     {first.map((b) => (
-                        <li key={b.document.org_id}>
-                            <Link
-                                className="block truncate text-ink-muted hover:text-ink"
-                                title={b.text}
-                                to={inputs.linkTo({
-                                    environment,
-                                    screen: 'documents',
-                                    document: b.document.org_id,
-                                    ...(b.anchor === '' ? {} : { anchor: b.anchor }),
-                                })}
-                            >
-                                {b.document.title}
-                            </Link>
+                        <li key={b.document.path}>
+                            {b.document.org_id === '' ? (
+                                <span className="block truncate text-ink-faint" title={b.text}>
+                                    {b.document.title}
+                                </span>
+                            ) : (
+                                <Link
+                                    className="block truncate text-ink-muted hover:text-ink"
+                                    title={b.text}
+                                    to={inputs.linkTo({
+                                        environment,
+                                        screen: 'documents',
+                                        document: b.document.org_id,
+                                        ...(b.anchor === '' ? {} : { anchor: b.anchor }),
+                                    })}
+                                >
+                                    {b.document.title}
+                                </Link>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -244,18 +309,36 @@ function Reader({
     const { body, headings } = useOrgBody({ environment, response });
     const d = response.document;
 
+    const moved = useRef(false);
+
     const land = useCallback(() => {
         const anchor = anchorOf(hash);
-        for (const old of article.current?.querySelectorAll('[data-landed]') ?? []) {
+        const within = article.current;
+        if (within === null) return;
+        for (const old of within.querySelectorAll('[data-landed]')) {
             old.removeAttribute('data-landed');
         }
         if (anchor === '') return;
-        const target = globalThis.document.getElementById(anchor);
-        if (target === null || article.current?.contains(target) !== true) return;
+        const target = [...within.querySelectorAll('[id]')].find((e) => e.id === anchor);
+        if (target === undefined) return;
         target.setAttribute('data-landed', '');
         target.scrollIntoView({ block: 'start' });
     }, [hash]);
-    useEffect(land, [land, body]);
+    useEffect(() => {
+        moved.current = false;
+        land();
+        const move = (): void => {
+            moved.current = true;
+        };
+        for (const event of READER_MOVES)
+            globalThis.addEventListener(event, move, { passive: true });
+        return () => {
+            for (const event of READER_MOVES) globalThis.removeEventListener(event, move);
+        };
+    }, [land, body]);
+    const reland = useCallback(() => {
+        if (!moved.current) land();
+    }, [land]);
 
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[minmax(0,48rem)_16rem]">
@@ -290,11 +373,11 @@ function Reader({
                         ))}
                     </div>
                 </header>
-                <LandContext value={land}>
+                <RelandContext value={reland}>
                     <article ref={article} className="compass-org" data-testid="document-body">
                         {body}
                     </article>
-                </LandContext>
+                </RelandContext>
             </div>
             <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 text-[13px] lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-auto">
                 {headings.length === 0 ? null : <Outline headings={headings} />}

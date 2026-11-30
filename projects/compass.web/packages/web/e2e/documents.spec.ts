@@ -71,6 +71,45 @@ test('a document draws its image, shows raw HTML as text and opens at an anchor'
     expect(await page.evaluate(() => 'rawHtmlRan' in window)).toBe(false);
 });
 
+test("an anchor that is also the page's own id lands on the document's heading", async ({
+    page,
+}) => {
+    await page.goto(`/docs/${HELLO}#document-title`);
+    await expect(
+        page.getByTestId('document-body').locator('[id="document-title"]'),
+    ).toHaveAttribute('data-landed', '');
+});
+
+test('an image that loads after the reader scrolls leaves the reader where they are', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 600, height: 300 });
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await page.route('**/images/**', async (route) => {
+        await held;
+        await route.continue();
+    });
+    await page.goto(`/docs/${HELLO}#the-log`);
+    const log = page.locator('#the-log');
+    await expect(log).toHaveAttribute('data-landed', '');
+    const top = (): Promise<number> => log.evaluate((e) => e.getBoundingClientRect().top);
+    const landed = await top();
+
+    await page.mouse.move(300, 200);
+    await page.mouse.wheel(0, 100);
+    await expect.poll(top).toBeLessThan(landed - 50);
+    const scrolled = await top();
+
+    release();
+    const lamp = page.getByTestId('document-body').getByRole('img', { name: 'file:lamp.png' });
+    await expect(lamp).toHaveJSProperty('complete', true);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    expect(await top()).toBe(scrolled);
+});
+
 test('the documents screen lists the documents by type and opens one by its :ID:', async ({
     page,
 }) => {
