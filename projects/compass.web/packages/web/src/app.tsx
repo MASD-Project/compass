@@ -22,9 +22,16 @@ import type { RouteObject } from 'react-router';
 import { compassRoutes, type CompassInputs, type Place } from '@compass/pages';
 import { Shell } from './Shell.js';
 
-/** compass.web's address of a place: /{environment}/{screen}. */
+/**
+ * compass.web's address of a place: /{environment}/{screen}, and for a
+ * document /{environment}/documents/{id}#{anchor}.
+ */
 export function linkTo(place: Place): string {
     const environment = `/${encodeURIComponent(place.environment)}`;
+    if ('document' in place) {
+        const anchor = place.anchor === undefined ? '' : `#${encodeURIComponent(place.anchor)}`;
+        return `${environment}/documents/${encodeURIComponent(place.document)}${anchor}`;
+    }
     return place.screen === undefined ? environment : `${environment}/${place.screen}`;
 }
 

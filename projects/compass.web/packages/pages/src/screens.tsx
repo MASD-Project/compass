@@ -18,7 +18,8 @@
  *
  */
 
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import { SearchScreen } from './SearchScreen.js';
 
 /**
  * The six screens of compass.web, in the menu's order, as the shell prototype
@@ -38,17 +39,19 @@ export function isScreenKey(value: string): value is ScreenKey {
 export const FIRST_SCREEN: ScreenKey = 'search';
 
 /**
- * Whether the screen is still a placeholder naming the task that builds it.
- * Each task that builds a screen sets its entry to false.
+ * The screens built so far, each drawn for the environment the address names.
+ * A screen not here is a placeholder naming the task that builds it; each task
+ * that builds a screen adds it.
  */
-export const PLACEHOLDER: Readonly<Record<ScreenKey, boolean>> = {
-    search: true,
-    documents: true,
-    sprint: true,
-    testing: true,
-    graph: true,
-    agent: true,
+export const SCREEN_PAGES: Readonly<
+    Partial<Record<ScreenKey, ComponentType<{ readonly environment: string }>>>
+> = {
+    search: SearchScreen,
 };
+
+export function isPlaceholder(screen: ScreenKey): boolean {
+    return SCREEN_PAGES[screen] === undefined;
+}
 
 const ICON_PATHS: Readonly<Record<ScreenKey, ReactNode>> = {
     search: (

@@ -10,7 +10,7 @@
 #+entity_singular: section
 #+entity_plural: sections
 #+created: 2026-11-22
-#+updated: 2026-11-28
+#+updated: 2026-11-30
 
 One section per heading, and one for the preamble when the preamble has prose.
 The text is the heading's own section as plain text, without drawers,
@@ -86,6 +86,17 @@ A generated column could not compute it, because it reads another table's
 row and a setting. =:written_by: writer= leaves it out of the row type and the
 =COPY= column list.
 
+** words
+:PROPERTIES:
+:type:       integer
+:generated:  length(to_tsvector('simple'::regconfig, text))
+:END:
+
+The number of distinct words of =text=, as the configuration =simple= splits
+it, for search's short-section penalty. The database computes it from =text=
+when the row is written, so a search reads it and does not split each matched
+section's text again. Migration 4 added it, so it is the last column.
+
 * Foreign keys
 
 ** hash
@@ -109,7 +120,8 @@ The document this row belongs to. Deleting the document deletes the row.
 The row is =compass::db::types::section_row= of
 =compass.db/types/section_row.hpp=, generated: =std::optional<std::uint32_t>
 heading= and =std::string text=. =hash= and =ord= are left out by their key
-kinds and =tsv= because the writer computes it; =write_copy= of
+kinds, =tsv= because the writer computes it and =words= because the database
+does; =write_copy= of
 =compass.db/io/section_copy.hpp= takes the hash and the ord beside the row.
 
 * Notes

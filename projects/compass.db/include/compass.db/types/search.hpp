@@ -87,7 +87,9 @@ struct search_request {
  * @brief One matching section: its document's metadata and path in the
  * environment, the heading path and anchor of its heading, both empty for
  * the text before the first heading, and a snippet with each match
- * between <b> and </b>. rank is ts_rank_cd's score.
+ * between <b> and </b>. rank is ts_rank_cd's score weighted as the ranking
+ * says. kind is work_history for a page under the ranking's work-history
+ * path and knowledge for every other page.
  */
 struct search_hit {
     std::string org_id;
@@ -99,6 +101,7 @@ struct search_hit {
     std::string anchor;
     std::string snippet;
     double rank = 0;
+    std::string kind;
 };
 
 /**
@@ -112,25 +115,53 @@ struct search_response {
 };
 
 /**
- * @brief How hits are ordered: ts_rank_cd's weights of D, C, B and A, its
- * normalization flags, and the document types in the order that breaks a
- * tie of rank, types not listed after those listed.
+ * @brief A weight a search gives a page or section by a name: a state, a
+ * type or a heading title.
+ */
+struct weight {
+    std::string name;
+    double value = 1;
+};
+
+/**
+ * @brief How hits are ordered: a section's text rank, multiplied by the
+ * weight of its kind of page and of its substance.
  *
- * The defaults are the best measured against the recorded questions over
- * ORE Studio: normalization 2 divides a section's rank by its length, so a
- * long section that mentions every word once stops outranking the short
- * one about them.
+ * The text rank is ts_rank_cd's with its weights of D, C, B and A and its
+ * normalization flags. Normalization 2 divides a section's rank by its
+ * length, so a long section that mentions every word once stops outranking
+ * the short one about them; it was the best measured against the recorded
+ * questions over ORE Studio.
  *
- * Whatever the ranking, a section with text of its own comes before every
- * section with none. Under normalization 2 a heading with no text is the
- * shortest section of its document, its vector only the title and heading
- * path, so it would outrank the sections under it and its hit would carry
- * no snippet.
+ * The weights answer decision 10 of Build the compass web front end, and
+ * were measured on compass's own documents (search_ranking.org, beside that
+ * story):
+ *
+ * - The kind of page. A page under work_history is the history of the work,
+ *   weighted work_history_weight and then by its state's weight; every other
+ *   page is knowledge, weighted by its type's weight, or index_weight when it
+ *   is an index page (named for its directory, or index.org). A name not
+ *   listed weighs 1.
+ * - The section's substance: a section of fewer distinct words than
+ *   substance_words is weighted down in proportion, so an empty table or
+ *   "No notes." stops outranking content although normalization favours
+ *   short sections, and a heading with no text of its own weighs 0; a
+ *   section under one of heading_weights' titles is weighted by it, so a See
+ *   also list does not open its page.
+ *
+ * type_order breaks a tie of rank, types not listed after those listed.
  */
 struct ranking {
     std::array<float, 4> weights{0.1F, 0.2F, 0.4F, 1.0F};
     std::uint32_t normalization = 2;
     std::vector<std::string> type_order;
+    std::string work_history = "doc/agile/";
+    double work_history_weight = 0.5;
+    std::vector<weight> state_weights{{"DONE", 0.8}, {"ABANDONED", 0.5}};
+    std::vector<weight> type_weights{{"meta", 0.5}};
+    double index_weight = 0.5;
+    std::uint32_t substance_words = 20;
+    std::vector<weight> heading_weights{{"See also", 0.3}};
 };
 
 /**

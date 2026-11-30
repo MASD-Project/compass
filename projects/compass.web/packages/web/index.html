@@ -3,8 +3,31 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="color-scheme" content="dark" />
+        <meta name="color-scheme" content="dark light" />
         <title>compass</title>
+        <!--
+            The palette before the first paint, as ores.web's index.html states
+            it: the one chosen in this browser, else the system's. The theme
+            module owns the choice once the application mounts, a frame later;
+            this keeps a light reader from seeing the dark palette flash.
+        -->
+        <script>
+            (() => {
+                try {
+                    const stored = globalThis.localStorage?.getItem('compass.web.theme');
+                    const theme =
+                        stored === 'light' || stored === 'dark'
+                            ? stored
+                            : globalThis.matchMedia?.('(prefers-color-scheme: light)').matches
+                              ? 'light'
+                              : 'dark';
+                    document.documentElement.setAttribute('data-theme', theme);
+                    document.documentElement.style.colorScheme = theme;
+                } catch {
+                    // Unavailable storage leaves the stylesheet's dark palette.
+                }
+            })();
+        </script>
     </head>
     <body>
         <div id="root"></div>

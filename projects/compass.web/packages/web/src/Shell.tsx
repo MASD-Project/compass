@@ -22,19 +22,22 @@ import type { ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import {
     EnvironmentPicker,
+    isPlaceholder,
     LastSync,
-    PLACEHOLDER,
     SCREEN_KEYS,
     useCompass,
     usePlace,
     useTranslation,
 } from '@compass/pages';
 import compassRose from '@compass-images/compass_rose.svg';
+import { LanguageMenu } from './LanguageMenu.js';
+import { ThemeToggle } from './ThemeToggle.js';
 
 /**
  * compass.web's shell, with ores.web's header: compass's mark and name, the
  * menu of the six screens beside them as text items, and the environment
- * picker and the environment's last sync at the right; the screen below it at
+ * picker, the environment's last sync, the language menu and the theme toggle
+ * at the right; the screen below it at
  * the full width of the window. The product owner moved the screens from the
  * signed-off prototype's side rail into a top menu like ORE Studio's on
  * 2026-11-30, to leave the width to the screen. Narrower than lg the menu
@@ -72,7 +75,7 @@ export function Shell(): ReactNode {
                                 <NavLink
                                     key={screen}
                                     to={inputs.linkTo({ environment: place.environment, screen })}
-                                    title={PLACEHOLDER[screen] ? t('shell.later') : undefined}
+                                    title={isPlaceholder(screen) ? t('shell.later') : undefined}
                                     className={({ isActive }) =>
                                         'shrink-0 rounded-md px-2 py-1 text-xs whitespace-nowrap hover:text-ink ' +
                                         (isActive
@@ -88,6 +91,10 @@ export function Shell(): ReactNode {
                     <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
                         <EnvironmentPicker />
                         <LastSync />
+                        <div className="flex items-center gap-1">
+                            <LanguageMenu />
+                            <ThemeToggle />
+                        </div>
                     </div>
                 </div>
             </header>

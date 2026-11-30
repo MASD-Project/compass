@@ -245,7 +245,18 @@ The matching words in their context.
 :default:  0
 :END:
 
-How well the section matches; higher is better.
+How well the section matches; higher is better. It is the text's rank
+weighted by the kind of page, a work item's state and the section's
+substance, as =compass.db='s =ranking= states.
+
+*** kind
+:PROPERTIES:
+:cpp_type: hit_kind
+:values:   knowledge work_history
+:END:
+
+Whether the page is the history of the work, a page under =doc/agile/=, or
+knowledge, every other page.
 
 ** search_response
 

@@ -19,7 +19,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useCompass } from './context.js';
 import { useEnvironments } from './environments.js';
 import { useTranslation } from './i18n/Provider.js';
@@ -33,6 +33,7 @@ export function EnvironmentPicker(): ReactNode {
     const { t } = useTranslation();
     const { inputs } = useCompass();
     const navigate = useNavigate();
+    const { search } = useLocation();
     const place = usePlace();
     const environments = useEnvironments();
     const names = (environments.data ?? []).map((e) => e.name);
@@ -51,11 +52,12 @@ export function EnvironmentPicker(): ReactNode {
                 className="max-w-64 rounded-chip border border-line bg-bg-primary px-2 py-0.5 font-mono text-xs"
                 value={current}
                 onChange={(event) => {
+                    // A search is asked again in the environment chosen.
                     void navigate(
                         inputs.linkTo({
                             environment: event.target.value,
                             ...(place.screen === undefined ? {} : { screen: place.screen }),
-                        }),
+                        }) + (place.screen === 'search' ? search : ''),
                     );
                 }}
             >

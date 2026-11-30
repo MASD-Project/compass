@@ -22,13 +22,19 @@ export {
     createClient,
     environmentSchema,
     environmentsSchema,
+    facetsResponseSchema,
+    HIT_KINDS,
     refusalSchema,
+    searchResponseSchema,
     retryable,
     UNREADABLE,
     type CompassClient,
     type CompassInputs,
     type Environment,
+    type HitKind,
     type Place,
+    type SearchHit,
+    type SearchResponse,
 } from './client.js';
 export { CompassPagesProvider, useCompass } from './context.js';
 export { EnvironmentPicker, LastSync } from './EnvironmentPicker.js';
@@ -38,14 +44,16 @@ export {
     environmentsQuery,
     useEnvironments,
 } from './environments.js';
-export { useTranslation } from './i18n/Provider.js';
+export { useTranslation, type TranslationContextValue } from './i18n/Provider.js';
+export { LANGUAGE_NAMES, LANGUAGES, type Language } from './i18n/languages.js';
 export { compassRoutes, Screen } from './pages.js';
 export { usePlace, type CurrentPlace } from './place.js';
 export {
     FIRST_SCREEN,
     isScreenKey,
-    PLACEHOLDER,
+    isPlaceholder,
     SCREEN_KEYS,
+    SCREEN_PAGES,
     ScreenIcon,
     type ScreenKey,
 } from './screens.js';

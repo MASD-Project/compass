@@ -102,6 +102,31 @@ cat >"$repo/doc/hello.org" <<'EOF'
 #+type: knowledge
 
 A document for compass.web's shell test.
+
+* The log
+
+Each night the lighthouse keeper's log records the weather, the ships that
+passed, the oil burnt and the hours the lamp was lit, so the next keeper
+knows the coast.
+EOF
+mkdir -p "$repo/doc/agile"
+cat >"$repo/doc/agile/task_light_the_lamp.org" <<'EOF'
+:PROPERTIES:
+:ID: 8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58
+:END:
+#+title: Task: Light the lamp
+#+type: task
+
+* Status
+
+| Field | Value   |
+|-------+---------|
+| State | STARTED |
+
+* Goal
+
+Light the lighthouse lamp at dusk and trim its wick at midnight, so the
+ships that pass the point at night see it from the open sea.
 EOF
 git -C "$repo" init -q && git -C "$repo" add -A && git -C "$repo" commit -q -m first ||
     fail "git failed"

@@ -69,4 +69,18 @@ describe("compass.web's addresses", () => {
         expect(linkTo({ environment: 'compass', screen: 'sprint' })).toBe('/compass/sprint');
         expect(linkTo({ environment: 'a b' })).toBe('/a%20b');
     });
+
+    it('open a document at the anchor of a heading', () => {
+        expect(
+            linkTo({
+                environment: 'compass',
+                screen: 'documents',
+                document: 'A-1',
+                anchor: 'see also',
+            }),
+        ).toBe('/compass/documents/A-1#see%20also');
+        expect(linkTo({ environment: 'compass', screen: 'documents', document: 'A-1' })).toBe(
+            '/compass/documents/A-1',
+        );
+    });
 });

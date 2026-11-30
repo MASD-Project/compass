@@ -1,0 +1,266 @@
+:PROPERTIES:
+:ID: 080C578D-2F87-4A27-A883-7A0562BA6FEC
+:END:
+#+title: Investigation: Ranking search by the kind of page and the section's substance
+#+description: Search's ranking measured on compass's own documents on 2026-11-30, before and after weighting the text rank by work history or knowledge, a work item's state, meta and index pages, a section's words and See also lists: top-1 21 to 27 of 32 probes, top-3 28 to 30, MRR 0.787 to 0.895.
+#+type: investigation
+#+level: s1
+#+filetags: :search:ranking:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] for open decision 10 of
+[[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]], how search ranks pages, measured
+while building [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]].
+
+* Context
+
+The product owner asked on 2026-11-30 that pages under =doc/agile/= be
+weighed as the history of the work and the rest as the knowledge base.
+[[id:E24550EE-C118-4F30-B9B8-70D33E5603DB][PageRank as a search-ranking signal]] found PageRank measures the
+document template rather than what a page answers, and recommended ranking
+by the kind of page, a work item's state and the section's substance
+instead. The shell prototype found near-empty sections (an empty =Review=
+or =PRs= table, a campaign's /No notes./) ranking first, and /See also/
+lists opening their page. This page measures that recommendation, built in
+=compass.db='s search, which =GET /v1/{environment}/search= and MCP's
+=search_documents= share.
+
+* Method
+
+** The ranking
+
+A section's rank is =ts_rank_cd='s, as before (weights 0.1, 0.2, 0.4 and 1.0
+for D to A, normalization 2), multiplied by:
+
+| Signal | Rule | Weight |
+|--------+------+--------|
+| Kind of page | Under =doc/agile/=: work history | 0.5 |
+| Work item's state | Work history whose Status says =DONE= | 0.8 |
+| | ... =ABANDONED= | 0.5 |
+| | any other state, or none | 1 |
+| Meta and index pages | Knowledge of type =meta= | 0.5 |
+| | Knowledge named for its directory (=recipes/agile/agile.org=) or =index.org= | 0.5 |
+| Substance | A section of /n/ distinct words, fewer than 20 | /n/ / 20 |
+| See also | A section under a heading /See also/ | 0.3 |
+
+Every weight is a member of =compass::db::types::ranking=
+(=projects/compass.db/include/compass.db/types/search.hpp=), one struct, and
+each hit says which kind it is (=kind=: =knowledge= or =work_history=). A
+heading with no text of its own now weighs 0, which replaces the rule that
+put such sections last.
+
+** The probes
+
+[[file:search_ranking_probes.tsv][search_ranking_probes.tsv]] holds 32 queries with the document that best
+answers each, written before the weights were chosen:
+
+- the 18 of the shell prototype (=doc/prototypes/web/shell-and-reader/snapshots/queries.tsv=),
+  among them the ones it found failing: /zettelkasten/ (absent from the
+  first ten sections), /rule table/ and /prototype the shell/ (an empty
+  table first), /serve the documents/ (/No notes./ first), /load documents
+  by content hash/ (sixth);
+- ten recipe questions (/how do i build compass/, /open a new sprint/,
+  /install compass/, ...);
+- two knowledge and two work-history questions.
+
+** The measurement
+
+[[file:search_ranking_measure.py][search_ranking_measure.py]] asks a running =compass serve= for each probe's
+first 100 sections, groups them by document as the search page does, and
+scores where the answer lands: top-1, top-3 and the mean reciprocal rank (0
+for an answer not in the 100 sections).
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8462 &
+python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/search_ranking_measure.py \
+    --base http://127.0.0.1:8462 --environment compass
+#+end_src
+
+/Before/ is =compass= built at main =92aa226c=, /after/ at
+=feature/search-the-documents-in-the-browser= =ae10a922=. Both searched the
+environment =compass= of this machine's database, synced at main =92aa226c=
+(2026-11-30T12:32:32Z, 759 documents), so only the ranking differs.
+
+[[file:search_ranking_replica.py][search_ranking_replica.py]] is a copy of the query's ordering in SQL, run
+through =psql= with the weights as arguments, so a weight can be tried
+without rebuilding compass. It gave the same three numbers as the server for
+both rankings, and the ablations below.
+
+* Findings
+
+** Before: the text rank alone, main 92aa226c
+
+#+begin_example
+| # | query | answer at | first document | its section | kind |
+| 1 | serve the documents (type story) | 1 | Story: Serve the documents | top |  |
+| 2 | serve the documents | 3 | Test Campaign: Serve the documents on compass | Notes |  |
+| 3 | check inventory | 1 | Check inventory | See also |  |
+| 4 | rule table | 2 | Task: Generate the rule table | Review |  |
+| 5 | zettelkasten | 4 | Story: Gate the Zettelkasten | Out of scope |  |
+| 6 | Typesense (type story) | 1 | Story: Serve search with Typesense | Tasks |  |
+| 7 | cap C++ builds | 1 | Cap C++ compilation builds at -j2 | top |  |
+| 8 | technical space | 1 | Technical Space | Projecting into many technical spaces |  |
+| 9 | test campaign document type | 1 | Document type: test_campaign | top |  |
+| 10 | MCP conformance runner | 2 | How do I register compass's MCP with Claude Code? | Tested by |  |
+| 11 | release notes pipeline | 1 | The compass release-notes pipeline | Detail > Release title convention |  |
+| 12 | viable system model | 1 | Viable System Model | See also |  |
+| 13 | component architecture | 1 | Component architecture | Modeling directory |  |
+| 14 | product vision | 2 | Sprint planning | Detail > Ownership |  |
+| 15 | load documents by content hash | 6 | Story: Serve the documents | Tasks |  |
+| 16 | prototype the shell | 1 | Task: Prototype the shell and the document view | Review |  |
+| 17 | uniorg | 4 | Shell and reader prototype | Detail > uniorg |  |
+| 18 | sprint themes | 1 | Sprint themes | See also |  |
+| 19 | how do i build compass | 1 | How do I build and run compass? | See also |  |
+| 20 | how do i search docs | 1 | How do I search docs with compass? | Question |  |
+| 21 | register compass mcp with claude code | 1 | How do I register compass's MCP with Claude Code? | Question |  |
+| 22 | how do i create a memory | 1 | How do I create a memory? | Question |  |
+| 23 | open a new sprint | 2 | Open a new sprint | See also |  |
+| 24 | update a worktree to latest main | 2 | Update a worktree to latest main | Recipes |  |
+| 25 | excuse a finding | 1 | How do I excuse a finding? | Question |  |
+| 26 | generate code with compass | 1 | How do I generate code with compass? | Question |  |
+| 27 | install compass | 2 | Task: Install compass-ng beside the Python compass | Review |  |
+| 28 | how do i work a task | 1 | How do I work a task? | Question |  |
+| 29 | org roam | 1 | org-roam | Detail > The knowledge graph "hacks" |  |
+| 30 | what is a facet | 5 | Type definition facet | top |  |
+| 31 | pagerank | 1 | Investigation: PageRank as a search-ranking signal | top |  |
+| 32 | rename compass serve to compass http | 1 | Task: Rename compass.serve to compass.http | Result |  |
+
+environment compass, synced 2026-11-30T12:32:32Z: 32 probes
+top-1 21/32 (0.66)  top-3 28/32 (0.88)  MRR 0.787
+#+end_example
+
+** After: weighted, ae10a922
+
+#+begin_example
+| # | query | answer at | first document | its section | kind |
+| 1 | serve the documents (type story) | 1 | Story: Serve the documents | top | work_history |
+| 2 | serve the documents | 1 | Story: Serve the documents | top | work_history |
+| 3 | check inventory | 1 | Check inventory | Detail > Enabled > required_sections | knowledge |
+| 4 | rule table | 1 | Rule table | Detail | knowledge |
+| 5 | zettelkasten | 1 | Zettelkasten | Detail > Writing a note | knowledge |
+| 6 | Typesense (type story) | 1 | Story: Serve search with Typesense | top | work_history |
+| 7 | cap C++ builds | 1 | Cap C++ compilation builds at -j2 | top | knowledge |
+| 8 | technical space | 1 | Technical Space | Projecting into many technical spaces | knowledge |
+| 9 | test campaign document type | 1 | Document type: test_campaign | top | knowledge |
+| 10 | MCP conformance runner | 3 | How do I register compass's MCP with Claude Code? | Tested by | knowledge |
+| 11 | release notes pipeline | 1 | The compass release-notes pipeline | Detail > Release title convention | knowledge |
+| 12 | viable system model | 1 | Viable System Model | Detail > Recursion | knowledge |
+| 13 | component architecture | 1 | Component architecture | Modeling directory | knowledge |
+| 14 | product vision | 1 | Product Identity | Vision > Qualities | knowledge |
+| 15 | load documents by content hash | 7 | Story: Serve the documents | Tasks | work_history |
+| 16 | prototype the shell | 2 | Shell and reader prototype | top | knowledge |
+| 17 | uniorg | 6 | Shell and reader prototype | Detail > uniorg | knowledge |
+| 18 | sprint themes | 1 | Sprint themes | Summary | work_history |
+| 19 | how do i build compass | 1 | How do I build and run compass? | Question | knowledge |
+| 20 | how do i search docs | 1 | How do I search docs with compass? | Question | knowledge |
+| 21 | register compass mcp with claude code | 1 | How do I register compass's MCP with Claude Code? | Question | knowledge |
+| 22 | how do i create a memory | 1 | How do I create a memory? | Question | knowledge |
+| 23 | open a new sprint | 1 | How do I open a new sprint? | Question | knowledge |
+| 24 | update a worktree to latest main | 1 | How do I update a worktree to latest main? | Question | knowledge |
+| 25 | excuse a finding | 1 | How do I excuse a finding? | Question | knowledge |
+| 26 | generate code with compass | 1 | How do I generate code with compass? | Question | knowledge |
+| 27 | install compass | 1 | How do I install or update the shared compass? | Question | knowledge |
+| 28 | how do i work a task | 1 | How do I work a task? | Question | knowledge |
+| 29 | org roam | 1 | org-roam | Detail > The knowledge graph "hacks" | knowledge |
+| 30 | what is a facet | 2 | Type definition facet | top | knowledge |
+| 31 | pagerank | 1 | Investigation: PageRank as a search-ranking signal | top | work_history |
+| 32 | rename compass serve to compass http | 1 | Task: Rename compass.serve to compass.http | Result | work_history |
+
+environment compass, synced 2026-11-30T12:32:32Z: 32 probes
+top-1 27/32 (0.84)  top-3 30/32 (0.94)  MRR 0.895
+#+end_example
+
+** Each signal's share
+
+From the replica, each line the proposal with one signal left out:
+
+| Ranking | top-1 | top-3 | MRR |
+|---------+-------+-------+-----|
+| Text rank alone (before) | 21/32 | 28/32 | 0.787 |
+| Proposal (after) | 27/32 | 30/32 | 0.895 |
+| without the kind of page, state and meta/index | 23/32 | 29/32 | 0.833 |
+| without work history at 0.5 (state kept) | 24/32 | 29/32 | 0.843 |
+| work history at 0.7 | 26/32 | 29/32 | 0.873 |
+| without the state | 26/32 | 30/32 | 0.885 |
+| without meta and index at 0.5 | 27/32 | 30/32 | 0.895 |
+| without substance | 24/32 | 30/32 | 0.833 |
+| substance from 10 words | 25/32 | 30/32 | 0.864 |
+| substance from 40 words | 27/32 | 30/32 | 0.895 |
+| without See also at 0.3 | 27/32 | 29/32 | 0.887 |
+
+#+begin_src sh
+python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/search_ranking_replica.py \
+    --database "host=/home/marco/.local/share/compass/postgres/18 port=5433 dbname=compass" --history 1
+#+end_src
+
+** Out of sample: ORE Studio's recorded questions
+
+The weights were chosen on compass's probes, so they were also run on a
+corpus they were not chosen on: the 25 questions of Serve the documents
+(=serve_the_documents/evidence/search_questions.tsv=, answers by =:ID:=),
+over ORE Studio's main =30c04410= (11,977 documents), synced by this
+branch's compass into a throwaway PostgreSQL 18 cluster, scored with the
+replica.
+
+| Ranking | top-1 | top-3 | MRR |
+|---------+-------+-------+-----|
+| Text rank alone (before) | 4/25 | 10/25 | 0.307 |
+| Proposal (after) | 6/25 | 12/25 | 0.374 |
+| without the kind of page, state and meta/index | 4/25 | 10/25 | 0.311 |
+| without substance | 6/25 | 11/25 | 0.365 |
+| without See also at 0.3 | 6/25 | 12/25 | 0.376 |
+
+#+begin_src sh
+git -C <ORE Studio checkout> archive --format=tar -o ore.tar origin/main
+# extract into ore/, git init and commit it, then, against a throwaway cluster:
+compass db init -C ore --database "<conninfo>" && compass sync -C ore
+python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/search_ranking_replica.py \
+    --database "<conninfo>" --environment ore --probes ore_probes.tsv
+#+end_src
+
+=ore_probes.tsv= is =search_questions.tsv= with its columns reordered
+(query, no type, the =:ID:=s, the audience). The text-only line is close to
+the 5 of 25 and 0.327 that Serve the documents recorded for normalization
+2 on an earlier ORE Studio. The gain is smaller than on compass and comes
+from knowledge first; on ORE Studio the See also weight costs nothing that
+the probes see.
+
+** What it means
+
+- *Knowledge first, and substance, carry it.* Leaving out the kind of page
+  costs four first places, leaving out substance three. Every recipe
+  question now finds its recipe first (7 of 10 before: /open a new sprint/
+  found a runbook's See also, /update a worktree to latest main/ a skill's
+  Recipes list, /install compass/ an old task's empty Review table).
+- *No result opens on an empty section or a See also list.* Before, 9 of
+  the 32 first hits were one: a See also list 5 times (/check inventory/,
+  /viable system model/, /sprint themes/, /how do i build compass/, /open a
+  new sprint/), an empty Review table 3 times and /No notes./ once. After,
+  none is.
+- */zettelkasten/ finds Zettelkasten first*, at /Writing a note/; before,
+  three pages of the Gate the Zettelkasten story came first.
+- *What is still wrong.* Five probes miss the top place, three of them
+  work-history answers that knowledge now outranks: /MCP conformance
+  runner/ (third, after the MCP recipe), /load documents by content hash/
+  (seventh, the story's task table first), /uniorg/ (sixth, after the shell
+  prototype's design note). /prototype the shell/ finds the design note
+  before the task, arguably the better answer. /what is a facet/ finds the
+  Type definition facet before the Facet page.
+- *Meta and index pages* change no probe here; they are kept because the
+  recommendation names them, and no probe asks for a meta page except
+  /test campaign document type/, which still finds it first.
+- *Limits.* 32 probes on one corpus, and the weights were chosen on the
+  same probes (a coarse grid of round values, not a fit), so the gain is an
+  upper bound; on ORE Studio's questions, which they were not chosen on,
+  top-1 goes from 4 to 6 of 25 and MRR from 0.307 to 0.374. /sprint themes/
+  is labelled work history because it lives
+  under =doc/agile/=. A task's template sentence (/This page documents a
+  task in .../) counts as substance, so a task often opens at its top.
+
+* Recommendation
+
+Adopt the weights above as decision 10, with the probes and the measure
+kept beside it so a later change of weights is measured the same way. The
+product owner signs it off with Search the documents in the browser.

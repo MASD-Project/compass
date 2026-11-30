@@ -102,6 +102,7 @@ CREATE TABLE corpus.section (
     heading_ord integer,
     text text NOT NULL,
     tsv tsvector NOT NULL,
+    words integer GENERATED ALWAYS AS (length(to_tsvector('simple'::regconfig, text))) STORED NOT NULL,
     PRIMARY KEY (hash, ord)
 );
 CREATE INDEX section_tsv ON corpus.section USING gin (tsv);

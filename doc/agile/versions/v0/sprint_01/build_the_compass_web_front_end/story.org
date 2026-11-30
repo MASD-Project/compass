@@ -39,9 +39,9 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234), Prototype the link graph in WebGL (#236), Prototype the agent panel on llama.cpp (#237) and Prototype the sprint and testing views (#239) are signed off. Stand up compass.web on the ores.web stack (#241) is signed off: compass serve serves compass.web. |
+| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234), Prototype the link graph in WebGL (#236), Prototype the agent panel on llama.cpp (#237) and Prototype the sprint and testing views (#239) are signed off. Stand up compass.web on the ores.web stack (#241) is signed off: compass serve serves compass.web. Search the documents in the browser (#242) is signed off with decision 10's ranking. |
 | Waiting on    | Nothing. |
-| Next          | Search the documents in the browser. |
+| Next          | Read a document in the browser. |
 | Last touched  | 2026-11-30 |
 
 * Acceptance
@@ -99,7 +99,7 @@ its own documentation screens in its favour.
 | [[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] | DONE | 2026-11-30 | 2026-11-30 | Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel. |
 | [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]] | DONE | 2026-11-30 | 2026-11-30 | Prototype the sprint board, the backlog, the story and task views and a test scenario run with screenshots as static pages, starting from the inventory of ORE Studio's documentation screens, for the product owner to sign off the views compass.web builds. |
 | [[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]] | DONE | 2026-11-30 | 2026-11-30 | Create projects/compass.web on ores.web's stack as an npm workspace whose pages are a package, build it in CI, and have compass.http serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it and no sign-in. |
-| [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]] | BACKLOG | | | Add the search page: search as you type over the service's search route, with snippets, facets and filters, each result opening its document at the matched section. |
+| [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]] | DONE | 2026-11-30 | 2026-11-30 | Add the search page: search as you type over the service's search route, with snippets, facets and filters, each result opening its document at the matched section. |
 | [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] | BACKLOG | | | Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks. |
 | [[id:9BDBF276-1240-4001-A9C2-3987CEFFD231][Retire the HTML document route]] | BACKLOG | | | Remove the html format from GET /v1/{environment}/documents/{id} and the service's call to compass.html's renderer once compass.web renders org in the browser, keeping the heading anchors compass stores. |
 | [[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]] | BACKLOG | | | Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only. |
@@ -161,24 +161,7 @@ its own documentation screens in its favour.
 * Open decisions
 
 The product owner's answers of 2026-11-29 and 2026-11-30 settled decisions 1
-to 9; see Decisions.
-
-10. *How search ranks pages.* Search ranks by text match alone today. The
-    prototypes found a near-empty section (a task's empty =Review= or =PRs=
-    table, a campaign's /No notes./) often ranking first, and a /See also/
-    list outranking a document's summary. The product owner asked on
-    2026-11-30 that matches under =doc/agile/= be weighed as the history of
-    the work and the rest as the knowledge base (/yes this is the key, we
-    need to rank pages differently/), and wondered whether PageRank would
-    help. [[id:E24550EE-C118-4F30-B9B8-70D33E5603DB][PageRank as a search-ranking signal]] measured it on this
-    repository: it ranks the pages the document template links to (Glossary,
-    Document Types, the 404 page, Sprint 1) and places the 71 recipes 266th
-    of 755 at the median. *Recommendation:* no PageRank; rank by the kind of
-    page (work history or knowledge, and within knowledge recipes and
-    reference before meta and index pages), by a work item's state, and by
-    the section's substance, so empty sections stop outranking content.
-    Search the documents in the browser builds it, and the agent retrieves
-    through the same ranking.
+to 10; see Decisions. No decision is open.
 
 * Dependencies
 
@@ -368,6 +351,17 @@ ore studio agent needs to have access to both ORE Studio MCP and compass MCP.
   everything.
 - How ORE Studio's agent reaches compass was open decision 9; the agent
   panel's sign-off of 2026-11-30 settled it.
+
+** The product owner's sign-off of search, 2026-11-30
+
+[[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]]: /signed off, upgrade dev and the database now/,
+answering whether they signed off the search page, accepted the ranking
+weights as decision 10, and wanted the dev install and the shared database
+upgraded on merge.
+
+- The search page and decision 10's ranking are accepted.
+- On merge the dev install and the shared database move to migration 4; the
+  release install refuses that database until the next release upgrades it.
 
 ** The product owner's sign-off of compass.web's shell, 2026-11-30
 
@@ -593,6 +587,45 @@ Studio, not only the Development area's board, backlog, charts and QA
 runner. Task Inventory ORE Studio's documentation screens lists them with
 the task that replaces each; the sprint and testing prototype starts from
 that list. The decommissioning itself is ORE Studio's (Dependencies).
+
+** 10. Search ranks by the kind of page and the section's substance
+
+Accepted with the sign-off of Search the documents in the browser on
+2026-11-30.
+
+Search ranked by text match alone. The
+prototypes found a near-empty section (a task's empty =Review= or =PRs=
+table, a campaign's /No notes./) often ranking first, and a /See also/
+list outranking a document's summary. The product owner asked on
+2026-11-30 that matches under =doc/agile/= be weighed as the history of
+the work and the rest as the knowledge base (/yes this is the key, we
+need to rank pages differently/), and wondered whether PageRank would
+help. [[id:E24550EE-C118-4F30-B9B8-70D33E5603DB][PageRank as a search-ranking signal]] measured it on this
+repository: it ranks the pages the document template links to (Glossary,
+Document Types, the 404 page, Sprint 1) and places the 71 recipes 266th
+of 755 at the median. *Recommendation:* no PageRank; rank by the kind of
+page (work history or knowledge, and within knowledge recipes and
+reference before meta and index pages), by a work item's state, and by
+the section's substance, so empty sections stop outranking content.
+Search the documents in the browser builds it, and the agent retrieves
+through the same ranking.
+
+*Built and measured on 2026-11-30.* [[id:080C578D-2F87-4A27-A883-7A0562BA6FEC][Ranking search by the
+kind of page and the section's substance]] multiplies the text rank by:
+work history (a page under =doc/agile/=) 0.5, then a DONE work item
+0.8 and an ABANDONED one 0.5; a meta or index page 0.5; a section of
+fewer than 20 distinct words in proportion to its words (an empty
+heading weighs 0); a /See also/ section 0.3. Each weight is a member of
+=compass.db='s =ranking=, and each hit says whether it is work history
+or knowledge. Over 32 probe queries on compass's own documents, the
+answer is first for 27 rather than 21, in the first three for 30 rather
+than 28, and the mean reciprocal rank goes from 0.787 to 0.895; no
+first hit is an empty section or a See also list, against 9 before. On
+ORE Studio's 25 recorded questions, which the weights were not chosen
+on, top-1 goes from 4 to 6 and the mean reciprocal rank from 0.307 to
+0.374. Three work-history answers now fall behind knowledge (/MCP conformance
+runner/ third, /uniorg/ sixth, /load documents by content hash/
+seventh).
 
 ** Views and roles: compass has none of its own; ORE Studio maps its roles
 

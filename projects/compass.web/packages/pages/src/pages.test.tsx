@@ -22,18 +22,85 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { CompassRequestError, UNREADABLE, type CompassInputs, type Environment } from './client.js';
+import {
+    CompassRequestError,
+    UNREADABLE,
+    type CompassInputs,
+    type Environment,
+    type SearchHit,
+    type SearchResponse,
+} from './client.js';
 import { CompassPagesProvider } from './context.js';
 import { environmentsKey } from './environments.js';
 import { enFlat } from './i18n/en.js';
+import { frFlat } from './i18n/fr.js';
+import { ptFlat } from './i18n/pt.js';
+import { catalogueSchema, createTranslator } from './i18n/translate.js';
 import { compassRoutes } from './pages.js';
-import { SCREEN_KEYS } from './screens.js';
+import { isPlaceholder, SCREEN_KEYS } from './screens.js';
+import { facetsKey, readSearch, searchKey } from './search.js';
 
 const inputs: CompassInputs = {
     httpBase: '/gateway/compass/',
-    linkTo: (place) => `/docs/${place.environment}/${place.screen ?? ''}`,
+    linkTo: (place) =>
+        'document' in place
+            ? `/docs/${place.environment}/documents/${place.document}#${place.anchor ?? ''}`
+            : `/docs/${place.environment}/${place.screen ?? ''}`,
     onDenied: () => undefined,
 };
+
+const hit = (overrides: Partial<SearchHit>): SearchHit => ({
+    org_id: 'KNOW-1',
+    title: 'Lanterns',
+    type: 'knowledge',
+    description: '',
+    path: 'doc/knowledge/lanterns.org',
+    heading_path: ['Detail'],
+    anchor: 'detail',
+    snippet: 'Light the <b>lantern</b> at dusk.',
+    rank: 0.5,
+    kind: 'knowledge',
+    ...overrides,
+});
+
+const answer: SearchResponse = {
+    hits: [
+        hit({}),
+        hit({ heading_path: ['See also'], anchor: 'see-also', snippet: 'More <b>lanterns</b>' }),
+        hit({
+            org_id: 'TASK-1',
+            title: 'Task: Polish the lantern',
+            type: 'task',
+            path: 'doc/agile/task_polish.org',
+            heading_path: [],
+            anchor: '',
+            snippet: '<script>alert(1)</script> the <b>lantern</b>',
+            kind: 'work_history',
+        }),
+    ],
+    total: 3,
+    synced_at: '2026-11-30T09:00:00Z',
+};
+
+/** Seeds the answers of the search of @p address, so the page draws them at once. */
+function answered(address: string): (queries: QueryClient) => void {
+    const search = readSearch(new URL(address, 'http://test').searchParams);
+    return (queries) => {
+        queries.setQueryData(searchKey(inputs.httpBase, 'compass', search), answer);
+        queries.setQueryData(facetsKey(inputs.httpBase, 'compass', search), {
+            documents: 2,
+            types: [
+                { value: 'knowledge', label: '', count: 1 },
+                { value: 'task', label: '', count: 1 },
+            ],
+            tags: [],
+            states: [],
+            sprints: [{ value: 'SPRINT-1', label: 'Sprint 1', count: 1 }],
+            levels: [],
+            audiences: [],
+        });
+    };
+}
 
 const environments: Environment[] = [
     { name: 'compass', kind: 'worktree', synced_at: '2026-11-30T09:00:00Z', documents: 742 },
@@ -43,8 +110,13 @@ const environments: Environment[] = [
  * The pages mounted under /docs, as a host would, at @p address, with the
  * environments read, or failed with @p failure.
  */
-function draw(address: string, failure?: Error): string {
+function draw(
+    address: string,
+    failure?: Error,
+    seed: (queries: QueryClient) => void = () => undefined,
+): string {
     const queries = new QueryClient();
+    seed(queries);
     if (failure === undefined) {
         queries.setQueryData(environmentsKey(inputs.httpBase), environments);
     } else {
@@ -68,7 +140,7 @@ function draw(address: string, failure?: Error): string {
 }
 
 describe('the pages', () => {
-    it.each(SCREEN_KEYS)(
+    it.each(SCREEN_KEYS.filter(isPlaceholder))(
         'name the environment on the %s screen, and the task that builds it',
         (screen) => {
             const html = draw(`/docs/compass/${screen}`);
@@ -101,6 +173,66 @@ describe('the pages', () => {
     });
 });
 
+describe('the search screen', () => {
+    it('opens on the query box alone, with no placeholder', () => {
+        const html = draw('/docs/compass/search');
+        expect(html).toContain('data-testid="search-home"');
+        expect(html).toContain('role="search"');
+        expect(html).toContain(`aria-label="${enFlat['search.label']}"`);
+        expect(html).not.toContain(enFlat['screen.notBuilt']);
+    });
+
+    it('draws the documents closest first, each opening at the section that matched', () => {
+        const address = '/docs/compass/search?q=lantern';
+        const html = draw(address, undefined, answered(address));
+        expect(html).toContain('3 sections match · showing 1 to 3, closest first');
+        const knowledge = html.indexOf('href="/docs/compass/documents/KNOW-1#detail"');
+        const task = html.indexOf('href="/docs/compass/documents/TASK-1"');
+        expect(knowledge).toBeGreaterThan(0);
+        expect(task).toBeGreaterThan(knowledge);
+        expect(html).toContain('href="/docs/compass/documents/KNOW-1#see-also"');
+        expect(html.match(/data-testid="result"/g)).toHaveLength(2);
+        expect(html).toContain('data-kind="knowledge"');
+        expect(html).toContain('data-kind="work_history"');
+        expect(html).toContain('>Work history</span>');
+        expect(html).toContain(enFlat['search.top']);
+    });
+
+    it('marks the matched words and runs nothing else of a snippet', () => {
+        const address = '/docs/compass/search?q=lantern';
+        const html = draw(address, undefined, answered(address));
+        expect(html).toMatch(/<b class="[^"]*">lantern<\/b>/);
+        expect(html).not.toContain('<script>');
+        expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    });
+
+    it('draws no page past the last while it moves to the last', () => {
+        const address = '/docs/compass/search?q=lantern&page=999';
+        const html = draw(address, undefined, (queries) => {
+            queries.setQueryData(
+                searchKey(
+                    inputs.httpBase,
+                    'compass',
+                    readSearch(new URL(address, 'http://t').searchParams),
+                ),
+                { hits: [], total: 712, synced_at: '' },
+            );
+        });
+        expect(html).toContain(enFlat['search.searching']);
+        expect(html).not.toContain('19961');
+        expect(html).not.toContain('Page 999');
+        expect(html).not.toContain('data-testid="no-results"');
+    });
+
+    it('offers each facet with its counts, the filter of the address chosen', () => {
+        const address = '/docs/compass/search?q=lantern&type=task';
+        const html = draw(address, undefined, answered(address));
+        expect(html).toContain('<option value="task" selected="">task (1)</option>');
+        expect(html).toContain('<option value="SPRINT-1">Sprint 1 (1)</option>');
+        expect(html).toContain(enFlat['search.clear']);
+    });
+});
+
 describe('the catalogue', () => {
     it('has a title, a task and what it builds for every screen', () => {
         for (const screen of SCREEN_KEYS) {
@@ -108,5 +240,30 @@ describe('the catalogue', () => {
                 expect(enFlat[`screens.${screen}.${part}`], `${screen}.${part}`).toBeTruthy();
             }
         }
+    });
+
+    it('holds every English key, and no other, in every language', () => {
+        const english = Object.keys(enFlat).sort();
+        for (const [language, flat] of Object.entries({ pt: ptFlat, fr: frFlat })) {
+            expect({ language, keys: Object.keys(flat).sort() }).toEqual({
+                language,
+                keys: english,
+            });
+        }
+    });
+
+    it('refuses a translation that lost a key or kept a renamed one', () => {
+        const schema = catalogueSchema({ 'a.b': 'A', 'a.c': 'C' });
+        expect(schema.safeParse({ 'a.b': 'x', 'a.c': 'y' }).success).toBe(true);
+        expect(schema.safeParse({ 'a.b': 'x' }).success).toBe(false);
+        expect(schema.safeParse({ 'a.b': 'x', 'a.c': 'y', 'a.d': 'z' }).success).toBe(false);
+    });
+
+    it('speaks a language, and falls back to English for a key it lacks', () => {
+        const french = createTranslator('fr', enFlat, frFlat);
+        expect(french.plural('search.count', 2)).toBe('2 sections correspondent');
+        const partial = createTranslator('pt', enFlat, { 'search.label': 'Pesquisar' });
+        expect(partial.t('search.label')).toBe('Pesquisar');
+        expect(partial.t('search.next')).toBe('Next');
     });
 });

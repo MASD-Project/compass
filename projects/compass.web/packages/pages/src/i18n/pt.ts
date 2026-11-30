@@ -1,0 +1,141 @@
+/** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+
+import { enFlat } from './en.js';
+import { catalogueSchema, flatten, type Catalogue } from './translate.js';
+
+/** Portuguese, checked against the English keys when the module loads. */
+const pt: Catalogue = {
+    app: {
+        name: 'compass',
+    },
+    shell: {
+        mainNav: 'Principal',
+        environment: 'Ambiente',
+        later: 'mais tarde',
+        language: 'Idioma',
+        theme: {
+            toLight: 'Mudar para o tema claro',
+            toDark: 'Mudar para o tema escuro',
+        },
+    },
+    environments: {
+        loading: 'A ler os ambientes do compass.http…',
+        lastSync: {
+            one: 'sincronizado {when} · {count} documento',
+            other: 'sincronizado {when} · {count} documentos',
+        },
+        none: 'O compass.http não tem nenhum ambiente que esta vista possa ler.',
+        noneFix: 'Corra compass sync num checkout e recarregue esta página.',
+        unknown: 'O compass.http não tem nenhum ambiente chamado {environment}.',
+        openDefault: 'Abrir {environment}',
+        failed: 'O compass.http não respondeu com os ambientes: {reason}',
+        unreadable:
+            'O compass.http respondeu com os ambientes numa forma que este compass.web não consegue ler. Volte a compilar o compass.web com o compass que o serve.',
+    },
+    screen: {
+        environment: 'Ambiente {environment}',
+        notBuilt: 'Ainda não construído',
+        builtBy: '{task} constrói {what}.',
+        unknown: 'O compass.web não tem nenhum ecrã chamado {screen}.',
+    },
+    search: {
+        label: 'Pesquisar os documentos',
+        hint: 'Escreva palavras, "uma frase", or, ou -uma palavra a excluir.',
+        count: {
+            one: '{count} secção corresponde',
+            other: '{count} secções correspondem',
+        },
+        showing: 'a mostrar de {from} a {to}, as mais próximas primeiro',
+        searching: 'A pesquisar…',
+        none: 'Nenhuma secção corresponde a {query}.',
+        noneFix: 'Tente menos palavras, ou limpe um filtro.',
+        failed: 'O compass.http não respondeu à pesquisa: {reason}',
+        unreadable:
+            'O compass.http respondeu à pesquisa numa forma que este compass.web não consegue ler. Volte a compilar o compass.web com o compass que o serve.',
+        top: 'Início da página',
+        noId: 'Este documento não tem :ID:, por isso o compass.web não o consegue abrir.',
+        otherSections: 'Outras secções que correspondem',
+        filters: 'Filtros',
+        any: 'Qualquer',
+        clear: 'Limpar os filtros',
+        removeTag: 'Remover a etiqueta {tag}',
+        facet: {
+            type: 'Tipo',
+            state: 'Estado',
+            sprint: 'Sprint',
+            tag: 'Etiqueta',
+            level: 'Nível',
+            audience: 'Público',
+        },
+        option: '{value} ({count})',
+        kind: {
+            knowledge: 'Conhecimento',
+            work_history: 'Histórico do trabalho',
+        },
+        kindTitle: {
+            knowledge: 'Uma página da base de conhecimento',
+            work_history: 'O histórico do trabalho: uma página em doc/agile/',
+        },
+        pages: 'Páginas de resultados',
+        previous: 'Anterior',
+        next: 'Seguinte',
+        page: 'Página {page} de {pages}',
+    },
+    document: {
+        loading: 'A ler o documento…',
+        failed: 'O compass.http não respondeu com o documento: {reason}',
+        openedAt: 'Aberto na secção {anchor}.',
+    },
+    screens: {
+        search: {
+            title: 'Pesquisa',
+            task: 'Search the documents in the browser',
+            what: 'a pesquisa enquanto escreve, com excertos, facetas e filtros, cada resultado a abrir o seu documento na secção que correspondeu',
+        },
+        documents: {
+            title: 'Documentos',
+            task: 'Read a document in the browser',
+            what: 'a vista do documento: os seus metadados, o seu org desenhado no browser, as suas ligações, âncoras, imagens e ligações de entrada',
+        },
+        sprint: {
+            title: 'Sprint',
+            task: 'Show the sprint board, its stories and its tasks',
+            what: 'o quadro kanban de um sprint, o backlog e as vistas de história e de tarefa',
+        },
+        testing: {
+            title: 'Testes',
+            task: 'Run test scenarios with screenshots in the browser',
+            what: 'o que precisa de ser testado e o executor de cenários passo a passo com capturas de ecrã',
+        },
+        graph: {
+            title: 'Grafo',
+            task: 'Draw the link graph in WebGL',
+            what: 'o grafo de ligações por ID do ambiente em WebGL, com pesquisa, um grafo local e as camadas Zettelkasten',
+        },
+        agent: {
+            title: 'Agente',
+            task: 'Talk to the compass agent in the browser',
+            what: 'um agente compass em llama.cpp que responde a partir dos documentos e os cita',
+        },
+    },
+};
+
+export const ptFlat = catalogueSchema(enFlat).parse(flatten(pt));

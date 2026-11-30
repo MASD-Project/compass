@@ -20,6 +20,7 @@
 #include "compass.db/query/search.hpp"
 
 #include "compass.db/query/scope.hpp"
+#include <algorithm>
 #include <charconv>
 #include <cstdint>
 #include <format>
@@ -58,6 +59,31 @@ std::string text_array(const std::vector<std::string>& values) {
     return out + "}";
 }
 
+std::string number_array(const std::vector<types::weight>& values) {
+    std::string out = "{";
+    for (const auto& v : values)
+        out += std::format("{}{}", out.size() > 1 ? "," : "", v.value);
+    return out + "}";
+}
+
+std::vector<std::string> names(const std::vector<types::weight>& values) {
+    std::vector<std::string> out;
+    for (const auto& v : values)
+        out.push_back(v.name);
+    return out;
+}
+
+/**
+ * @brief The weight @p weights give the value of @p column, 1 for a value
+ * not listed.
+ */
+std::string weight_of(statement& s, std::string_view column,
+    const std::vector<types::weight>& weights) {
+    return std::format("coalesce(({}::float8[])[array_position({}::text[], "
+        "{})], 1)", s.bind(number_array(weights)), s.bind(text_array(
+            names(weights))), column);
+}
+
 /**
  * @brief The heading path as the query joins it, on the unit separator,
  * which no heading title holds.
@@ -83,21 +109,43 @@ types::search_response search(io::connection& c, const types::view_filter& v,
     statement s;
     const auto config = s.bind(e.text_search) + "::regconfig";
     s.sql = "WITH q AS (SELECT websearch_to_tsquery(" + config + ", " +
-        s.bind(r.q) + ") AS query),\nranked AS (\nSELECT d.org_id, d.title, "
-        "d.type, d.description, p.path, sc.hash, sc.ord, sc.heading_ord,\n"
+        s.bind(r.q) + ") AS query),\nmatched AS (\nSELECT d.org_id, d.title, "
+        "d.type, d.description, d.state, p.path, sc.hash, sc.ord, "
+        "sc.heading_ord,\n"
+        "       starts_with(p.path, " + s.bind(how.work_history) +
+        ") AS history,\n"
         "       ts_rank_cd(" + s.bind(float_array(how.weights)) +
         "::float4[], sc.tsv, q.query, " +
-        s.bind(std::to_string(how.normalization)) + "::integer) AS rank,\n"
-        "       coalesce(array_position(" + s.bind(text_array(how.type_order)) +
-        "::text[], d.type), 2147483647) AS type_rank,\n"
-        "       sc.text = '' AS no_text\n"
+        s.bind(std::to_string(how.normalization)) + "::integer) AS text_rank,\n"
+        "       sc.words,\n"
+        "       h.title AS heading\n"
         "FROM q, corpus.placement p\n"
         "JOIN corpus.document d ON d.hash = p.hash\n"
-        "JOIN corpus.section sc ON sc.hash = d.hash\n";
+        "JOIN corpus.section sc ON sc.hash = d.hash\n"
+        "LEFT JOIN corpus.heading h ON h.hash = sc.hash "
+        "AND h.ord = sc.heading_ord\n";
     where_documents(s, e.id, v, r.filter);
-    s.sql += "  AND sc.tsv @@ q.query\n),\npage AS (\n"
+    s.sql += "  AND sc.tsv @@ q.query\n),\nranked AS (\n"
+        "SELECT matched.*,\n"
+        "       text_rank\n"
+        "       * CASE WHEN history THEN " +
+        s.bind(std::to_string(how.work_history_weight)) + "::float8 * " +
+        weight_of(s, "state", how.state_weights) + "\n"
+        "              WHEN split_part(path, '/', -1) IN "
+        "(split_part(path, '/', -2) || '.org', 'index.org') THEN " +
+        s.bind(std::to_string(how.index_weight)) + "::float8\n"
+        "              ELSE " + weight_of(s, "type", how.type_weights) +
+        " END\n"
+        "       * least(1.0, words / " +
+        s.bind(std::to_string(std::max(how.substance_words, 1U))) +
+        "::float8)\n"
+        "       * " + weight_of(s, "heading", how.heading_weights) +
+        " AS rank,\n"
+        "       coalesce(array_position(" + s.bind(text_array(how.type_order)) +
+        "::text[], type), 2147483647) AS type_rank\n"
+        "FROM matched\n),\npage AS (\n"
         "SELECT * FROM ranked\n"
-        "ORDER BY no_text, rank DESC, type_rank, type, path, ord\n"
+        "ORDER BY rank DESC, type_rank, type, path, ord\n"
         "LIMIT " + s.bind(std::to_string(r.limit)) + "::bigint OFFSET " +
         s.bind(std::to_string(r.offset)) + "::bigint\n)\n";
     s.sql += R"sql(SELECT t.total, page.hash IS NOT NULL,
@@ -106,14 +154,14 @@ types::search_response search(io::connection& c, const types::view_filter& v,
        coalesce(array_to_string(h.path, E'\x1f'), ''), coalesce(h.anchor, ''),
        ts_headline()sql" + config + R"sql(, sc.text, q.query,
                    'MaxFragments=2, MinWords=5, MaxWords=25'),
-       page.rank
+       page.rank,
+       CASE WHEN page.history THEN 'work_history' ELSE 'knowledge' END
 FROM (SELECT count(*) AS total FROM ranked) t
 CROSS JOIN q
 LEFT JOIN page ON true
 LEFT JOIN corpus.section sc ON sc.hash = page.hash AND sc.ord = page.ord
 LEFT JOIN corpus.heading h ON h.hash = page.hash AND h.ord = page.heading_ord
-ORDER BY page.no_text, page.rank DESC, page.type_rank, page.type, page.path,
-         page.ord
+ORDER BY page.rank DESC, page.type_rank, page.type, page.path, page.ord
 )sql";
     const auto rows = c.exec(s.sql, s.parameters);
     types::search_response out;
@@ -133,6 +181,7 @@ ORDER BY page.no_text, page.rank DESC, page.type_rank, page.type, page.path,
         h.snippet = rows.value(row, 9);
         const auto rank = rows.value(row, 10);
         std::from_chars(rank.data(), rank.data() + rank.size(), h.rank);
+        h.kind = rows.value(row, 11);
         out.hits.push_back(std::move(h));
     }
     return out;

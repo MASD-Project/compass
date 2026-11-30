@@ -1,0 +1,73 @@
+:PROPERTIES:
+:ID: 5C68807B-5E2D-49BD-91D1-A92BEF6925BD
+:END:
+#+title: Investigation: compass.web's search in Chrome
+#+description: What compass.web's search page did in headless Chrome on 2026-11-30, served by compass serve on this checkout: search as you type, the result opened at its section, the work-history label, a filter in the address, the dark and light themes, Portuguese, and a phone's width.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:search:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]] task in a real browser, before the
+pull request was reviewed.
+
+* Context
+
+The search screen is the one signed off in the shell prototype, now reading
+=GET /v1/{environment}/search= and =GET /v1/{environment}/facets= of a
+running compass, with the ranking of [[id:080C578D-2F87-4A27-A883-7A0562BA6FEC][Ranking search by the kind of page
+and the section's substance]]. This page records what Chrome did with it.
+
+* Methodology
+
+- [[file:search_the_documents_browser_check.py][search_the_documents_browser_check.py]], Playwright for Python driving
+  Google Chrome 158.0.8127.88 headless at 1280 by 860, then 375 by 760.
+- =compass serve --listen 127.0.0.1:8462= from the build tree's
+  =publish/bin=, on this checkout and its database, at
+  =feature/search-the-documents-in-the-browser= =f4ea0ae3=. The page opened
+  the environment synced last, this worktree's, 759 documents.
+- The repository's own Playwright tests ran as well, through =ctest -L
+  '^compass\.web$'=, against a throwaway cluster and repository:
+  =e2e/search.spec.ts= searches for /lighthouse keeper/, opens /Hello/ at
+  /The log/, filters by type and switches the language and the theme.
+
+#+begin_src sh
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8462 &
+python doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/search_the_documents_browser_check.py \
+    --base http://127.0.0.1:8462 --chrome /opt/google/chrome/chrome
+#+end_src
+
+* Findings
+
+#+begin_example
+ok   / opens the search of agent-abd8b1548d88da953, in the system's dark theme
+     66 sections match · showing 1 to 20, closest first
+     first: Zettelkasten (KNOWLEDGE)
+     kinds, in order: knowledge work_history work_history work_history
+ok   the address holds the query as it was typed
+ok   the first result opens its document at the section: /agent-abd8b1548d88da953/documents/E3B70401-5142-4ACC-A61F-1BBF19F8470F#detail-writing-a-note
+ok   the toggle puts the light theme on the page
+ok   Português speaks the page in Portuguese and states it on the document
+     66 secções correspondem · a mostrar de 1 a 20, as mais próximas primeiro
+ok   the language and the theme survive a reload
+ok   the type filter narrows the search and the address holds it: q=zettelkasten&type=knowledge
+ok   at 375px wide the page is 375px wide, with no sideways scroll
+#+end_example
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:search_the_documents/home_dark.png][home_dark.png]] | The search home: the wordmark and the query box alone, dark. |
+| [[file:search_the_documents/results_dark.png][results_dark.png]] | /zettelkasten/ as typed: Zettelkasten first, labelled Knowledge, opening at /Writing a note/, its other sections beneath; the Gate the Zettelkasten story's pages after it, labelled Work history. |
+| [[file:search_the_documents/document_dark.png][document_dark.png]] | The result opened: the document's type, path, title and description, the section it was opened at, and the note that Read a document in the browser draws its body. |
+| [[file:search_the_documents/results_light.png][results_light.png]] | The same results in the light theme. |
+| [[file:search_the_documents/language_menu.png][language_menu.png]] | The language menu open: English, Português, Français, the one in force marked. |
+| [[file:search_the_documents/results_portuguese_light.png][results_portuguese_light.png]] | The page in Portuguese. |
+| [[file:search_the_documents/filtered_portuguese_light.png][filtered_portuguese_light.png]] | The type filter set, held in the address. |
+| [[file:search_the_documents/results_phone.png][results_phone.png]] | At 375 px wide: the page fits, the filters wrap. |
+
+* Recommendation
+
+The product owner opens =http://127.0.0.1:8462/= while that compass serve
+runs, searches, and signs off the screen and decision 10's ranking.
