@@ -117,15 +117,20 @@ const backlinks: Backlink[] = [
     },
 ];
 
-function draw(address: string): string {
+function draw(
+    address: string,
+    response: DocumentResponse = story,
+    linkers: Backlink[] = backlinks,
+    images: Record<string, string> = { '/v1/compass/documents/STORY-1/images/9': 'iVBORw0KGgo=' },
+): string {
     const queries = new QueryClient();
     queries.setQueryData(environmentsKey(inputs.httpBase), environments);
-    queries.setQueryData(['compass', '/', 'document', 'compass', STORY], story);
-    queries.setQueryData(['compass', '/', 'backlinks', 'compass', STORY], backlinks);
-    queries.setQueryData(['compass', '/', 'image', '/v1/compass/documents/STORY-1/images/9'], {
-        media_type: 'image/png',
-        bytes: 'iVBORw0KGgo=',
-    });
+    const id = response.document.org_id;
+    queries.setQueryData(['compass', '/', 'document', 'compass', id], response);
+    queries.setQueryData(['compass', '/', 'backlinks', 'compass', id], linkers);
+    for (const [at, bytes] of Object.entries(images)) {
+        queries.setQueryData(['compass', '/', 'image', at], { media_type: 'image/png', bytes });
+    }
     const router = createMemoryRouter(compassRoutes(), { initialEntries: [address] });
     return renderToStaticMarkup(
         <QueryClientProvider client={queries}>
@@ -244,5 +249,110 @@ describe('the documents screen', () => {
         expect(html).toMatch(/href="\/compass\/docs\/STORY-1"[^>]*>Story: Keep the light<\/a>/);
         expect(html).not.toMatch(/href="[^"]*no_id/);
         expect(html).toContain('Page 2 of 2');
+    });
+});
+
+const NOTES = 'NOTES-1';
+
+const notes: DocumentResponse = {
+    document: { ...story.document, org_id: NOTES, title: 'Notes', path: 'doc/notes.org' },
+    body: [
+        '* TODO [#A] Archive :ARCHIVE:',
+        '******* Deep seven',
+        '* Bee',
+        ':PROPERTIES:',
+        ':CUSTOM_ID: bee',
+        ':END:',
+        '',
+        'See [[*Archive][the archive]], [[#bee][the bee by its custom id]] and a note[fn:1].',
+        '',
+        'Read [[file:a b.org][the spaced page]] and [[file:é.org][the accented page]].',
+        '',
+        '[[file:a b.png]]',
+        '',
+        '[[file:é.png]]',
+        '',
+        'Keep [[file:pic.png][the described image]] and [[file:gone.png][the gone image]].',
+        '',
+        '[fn:1] The note.',
+    ].join('\n'),
+    anchors: ['archive', 'archive-deep-seven', 'bee'],
+    links: [
+        { written: 'file:a b.org', target: { org_id: 'SPACED', anchor: '', title: 'Spaced' } },
+        { written: 'file:é.org', target: { org_id: 'ACCENT', anchor: '', title: 'Accented' } },
+    ],
+    images: [
+        { written: 'file:a b.png', address: '/v1/compass/documents/NOTES-1/images/4' },
+        { written: 'file:é.png', address: '/v1/compass/documents/NOTES-1/images/5' },
+        { written: 'file:pic.png', address: '/v1/compass/documents/NOTES-1/images/6' },
+        { written: 'file:gone.png', address: null },
+    ],
+    synced_at: '2026-11-30T09:00:00Z',
+};
+
+const loose: Backlink[] = [
+    {
+        document: { ...story.document, org_id: '', title: 'Loose A', path: 'a.org' },
+        anchor: '',
+        text: 'a',
+    },
+    {
+        document: { ...story.document, org_id: '', title: 'Loose B', path: 'b.org' },
+        anchor: '',
+        text: 'b',
+    },
+    {
+        document: { ...story.document, org_id: '', title: 'Loose B', path: 'b.org' },
+        anchor: '',
+        text: 'c',
+    },
+];
+
+const notesHtml = draw(`/compass/docs/${NOTES}`, notes, loose, {
+    '/v1/compass/documents/NOTES-1/images/4': 'c3BhY2U=',
+    '/v1/compass/documents/NOTES-1/images/5': 'YWNjZW50',
+    '/v1/compass/documents/NOTES-1/images/6': 'cGlj',
+});
+
+describe('a document whose headings and links uniorg writes its own way', () => {
+    it('gives a heading after one deeper than six its own anchor, and draws the deep one', () => {
+        expect(notesHtml).toContain('<h2 id="bee">');
+        expect(notesHtml).toMatch(/<h6 id="archive-deep-seven">Deep seven/);
+    });
+
+    it('finds a heading by its title without its TODO keyword, priority or tags', () => {
+        expect(notesHtml).toContain('href="#archive">the archive</a>');
+        const outline = notesHtml.slice(notesHtml.indexOf('id="document-outline"'));
+        expect(outline).toMatch(/href="#archive">Archive<\/a>/);
+    });
+
+    it('keeps a link to a CUSTOM_ID or a footnote on the page, and the footnote followable', () => {
+        expect(notesHtml).toContain('href="#bee">the bee by its custom id</a>');
+        expect(notesHtml).toMatch(/href="#user-content-fn\.1"/);
+        expect(notesHtml).toMatch(/id="user-content-fn\.1"/);
+        expect(notesHtml).not.toMatch(/org-unresolved"[^>]*>(?:1|the bee)/);
+    });
+
+    it('finds a link or an image whose path has a space or an accent', () => {
+        expect(notesHtml).toMatch(/title="Spaced" href="\/compass\/docs\/SPACED"/);
+        expect(notesHtml).toMatch(/title="Accented" href="\/compass\/docs\/ACCENT"/);
+        expect(notesHtml).toContain('src="data:image/png;base64,c3BhY2U=" alt="file:a b.png"');
+        expect(notesHtml).toContain('src="data:image/png;base64,YWNjZW50" alt="file:é.png"');
+    });
+
+    it('links a described image to its bytes, and names a described image with no file', () => {
+        expect(notesHtml).toContain(
+            '<a title="Downloads the image file:pic.png" href="data:image/png;base64,cGlj" download="pic.png">the described image</a>',
+        );
+        expect(notesHtml).toMatch(
+            /<span class="org-unresolved" title="No image at file:gone.png">the gone image<\/span>/,
+        );
+    });
+
+    it('lists a linker with no :ID: as text, once for each path', () => {
+        expect(notesHtml).toContain('Linked from (2)');
+        expect(notesHtml).toMatch(/<span[^>]*title="a">Loose A<\/span>/);
+        expect(notesHtml).toMatch(/<span[^>]*title="b">Loose B<\/span>/);
+        expect(notesHtml).not.toContain('href="/compass/docs/"');
     });
 });

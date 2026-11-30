@@ -117,6 +117,10 @@ knows the coast.
 #+begin_export html
 <script>window.rawHtmlRan = true</script>
 #+end_export
+
+* Document title
+
+A heading whose anchor is the id the page gives its own title.
 EOF
 printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==' |
     base64 -d >"$repo/doc/lamp.png" || fail "base64 failed"

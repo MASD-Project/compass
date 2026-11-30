@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/retire-the-html-document-route
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/244
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -98,16 +98,16 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Documents read as their org source, byte for byte, with one stored anchor per heading and no =format= | 761 of 761 | =retire_the_html_document_route_check.py= on compass serve over a throwaway database; [[file:evidence/retire_the_html_document_route_check.org][retire_the_html_document_route_check.org]] | =6ea7e4e5= |
-| =?format=html= and =?format=org=, and a =format= MCP argument, refused | 3 of 3 | the same | =6ea7e4e5= |
+| Documents read as their org source, byte for byte, with one stored anchor per heading and no =format= | 762 of 762 | =retire_the_html_document_route_check.py= on compass serve over a throwaway database; [[file:evidence/retire_the_html_document_route_check.org][retire_the_html_document_route_check.org]] | =17eded1b= |
+| =?format=html= and =?format=org=, and a =format= MCP argument, refused | 3 of 3 | the same | =17eded1b= |
 | The same check against main's dev service, which still answers HTML | 10 of 12 fail | the same, read only, on 127.0.0.1:8433 | =68065270= |
-| Headings compass.web draws whose stored anchor fits | 5,882 of 5,882 | =read_a_document_measure.mjs=; [[file:evidence/retire_the_html_document_route_check.org][retire_the_html_document_route_check.org]] | =6ea7e4e5= |
-| Checks of the document view in Chrome | 11 of 11 pass | =read_a_document_browser_check.mjs=; [[file:evidence/retire_the_html_document_route_check.org][retire_the_html_document_route_check.org]] | =6ea7e4e5= |
-| ctest entries of compass.http, compass.cli, compass.html and compass.db | 649 of 649 pass | =ctest -L '^compass\.(http\|cli\|html\|db)$'= in the build tree | =6ea7e4e5= |
-| compass.web's ctest entries | 4 of 4 pass; =compass.web.shell= fails with the client sending =?format=org= again | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= | =6ea7e4e5= |
-| compass.web's unit tests | 54 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =6ea7e4e5= |
-| The service model checks CI runs | 0 failures each | =service_model_struct_check.py= and =service_model_binding_check.py= | =450b6518= |
-| New diagnostics | 0 | =compass check --ratchet origin/main= | =450b6518= |
+| Headings compass.web draws whose stored anchor fits | 5,891 of 5,891 | =read_a_document_measure.mjs=; [[file:evidence/retire_the_html_document_route_check.org][retire_the_html_document_route_check.org]] | =17eded1b= |
+| Checks of the document view in Chrome | 11 of 11 pass | =read_a_document_browser_check.mjs=; [[file:evidence/retire_the_html_document_route_check.org][retire_the_html_document_route_check.org]] | =17eded1b= |
+| ctest entries of compass.http, compass.cli, compass.html and compass.db | 650 of 650 pass | =ctest -L '^compass\.(http\|cli\|html\|db)$'= in the build tree | =17eded1b= |
+| compass.web's ctest entries | 4 of 4 pass; =compass.web.shell= fails with the client sending =?format=org= again | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= | =17eded1b= |
+| compass.web's unit tests | 54 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =17eded1b= |
+| The service model checks CI runs | 0 failures each | =service_model_struct_check.py= and =service_model_binding_check.py= | =17eded1b= |
+| New diagnostics | 0 | =compass check --ratchet origin/main= | =17eded1b= |
 
 * Notes
 
@@ -181,7 +181,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/244][#244]] | [http] Retire the HTML document route |
 
 * Review
 

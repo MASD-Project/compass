@@ -37,6 +37,7 @@
 #include "compass.http/app/service.hpp"
 #include "compass.http/net/binding.hpp"
 #include "compass.http/ops/views.hpp"
+#include "compass.http/query/reads.hpp"
 #include "compass.http/query/writes.hpp"
 #include "compass.store/ops/blob_hash.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
@@ -252,8 +253,23 @@ const pictures& pictured() {
     std::ofstream(out->root / "doc/pic.png", std::ios::binary) << "\x89PNG\r\n\x1a\n";
     std::ofstream(out->root / "assets/logo.svg") << "<svg xmlns=\"http://www.w3.org/2000/svg\"/>";
     std::ofstream(scratch / "secret.png", std::ios::binary) << "secret";
-    std::error_code no_links;
-    std::filesystem::create_symlink(scratch / "secret.png", out->root / "doc/escape.png", no_links);
+    std::filesystem::create_directories(out->root / ".git/compass");
+    std::ofstream(out->root / ".git/compass/local.org") << "#+title: local settings";
+    std::ofstream(out->root / ".git/inside.png", std::ios::binary) << "\x89PNG\r\n\x1a\n";
+    const auto link = [&](const std::filesystem::path& to, const std::string& at) {
+        std::error_code ec;
+        std::filesystem::create_symlink(to, out->root / at, ec);
+        REQUIRE_FALSE(ec);
+    };
+    link(scratch / "secret.png", "doc/escape.png");
+    link("../.git/compass/local.org", "doc/settings.png");
+    link("../.git/inside.png", "doc/git.png");
+    const auto sized = [&](const std::string& at, std::uintmax_t bytes) {
+        std::ofstream(out->root / at, std::ios::binary) << "\x89PNG\r\n\x1a\n";
+        std::filesystem::resize_file(out->root / at, bytes);
+    };
+    sized("doc/limit.png", query::max_image_bytes);
+    sized("doc/over.png", query::max_image_bytes + 1);
 
     db::io::connection c(out->conninfo);
     db::io::init(c, "english");
@@ -270,13 +286,16 @@ const pictures& pictured() {
     add(page("IMG", "knowledge", "Pictures", "user",
              "[[file:pic.png]] and [[proj:assets/logo.svg]], [[file:missing.png]], "
              "[[file:escape.png]] and [[file:../../outside.png]], all in "
-             "[[id:IMG][this page]].\n\n* First\n\n* First"));
+             "[[id:IMG][this page]]. [[file:settings.png]], [[file:git.png]], "
+             "[[file:limit.png]] and [[file:over.png]].\n\n* First\n\n* First"));
     add(page("HIDDEN", "knowledge", "Hidden", "", "[[file:pic.png]]"));
+    add(page("IMG/2 é", "knowledge", "Slashed", "user", "[[file:pic.png]]"));
     db::types::environment e;
     e.name = "pics";
     e.root = out->root.string();
     const std::vector<db::types::placement> placed{{"doc/img.org", documents[0].hash},
-                                                   {"doc/hidden.org", documents[1].hash}};
+                                                   {"doc/hidden.org", documents[1].hash},
+                                                   {"doc/slashed.org", documents[2].hash}};
     db::io::write_environment(c, e, documents, placed);
     made = std::move(out);
     return *made;
@@ -367,6 +386,9 @@ TEST_CASE("document gives each image an address only when the checkout holds it 
     CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:escape.png","address":null})"));
     CHECK_THAT(doc.body,
                ContainsSubstring(R"({"written":"file:../../outside.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:settings.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:git.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:over.png","address":null})"));
     CHECK_THAT(doc.body, ContainsSubstring(
         R"({"written":"id:IMG","target":{"org_id":"IMG","anchor":"","title":"Pictures"}})"));
 
@@ -391,11 +413,39 @@ TEST_CASE("document gives each image an address only when the checkout holds it 
     CHECK(r.get("/v1/pics/documents/IMG/images/99", "public").status ==
           domain::http_status::not_found);
 
+    const auto settings = std::to_string(std::stoi(link) + id_link_after_pic + 1);
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + settings, "public").status ==
+          domain::http_status::not_found);
+    const auto git = std::to_string(std::stoi(link) + id_link_after_pic + 2);
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + git, "public").status ==
+          domain::http_status::not_found);
+
     const auto hidden = r.get("/v1/pics/documents/HIDDEN");
     const auto hidden_pic = member_after(hidden.body, R"("written":"file:pic.png","address":")");
     REQUIRE_FALSE(hidden_pic.empty());
     CHECK(r.get(hidden_pic).status == domain::http_status::ok);
     CHECK(r.get(hidden_pic, "public").status == domain::http_status::not_found);
+}
+
+TEST_CASE("an image address reads a file of the largest size and encodes the environment "
+          "and the :ID:", "[serve][query]") {
+    const auto& data = pictured();
+    reads r(corpus{data.conninfo});
+    const auto doc = r.get("/v1/pics/documents/IMG", "public");
+    const auto limit = member_after(doc.body, R"("written":"file:limit.png","address":")");
+    REQUIRE_FALSE(limit.empty());
+    const auto read = r.get(limit, "public");
+    REQUIRE(read.status == domain::http_status::ok);
+    CHECK(read.body.size() > query::max_image_bytes / 3 * 4);
+    const auto at = std::stoi(limit.substr(limit.rfind('/') + 1));
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + std::to_string(at + 1), "public").status ==
+          domain::http_status::not_found);
+
+    const auto slashed = r.get("/v1/pics/documents/IMG%2F2%20%C3%A9", "public");
+    REQUIRE(slashed.status == domain::http_status::ok);
+    const auto pic = member_after(slashed.body, R"("written":"file:pic.png","address":")");
+    REQUIRE_THAT(pic, Catch::Matchers::StartsWith("/v1/pics/documents/IMG%2F2%20%C3%A9/images/"));
+    CHECK(r.get(pic, "public").status == domain::http_status::ok);
 }
 
 TEST_CASE("backlinks lists the pages that link to a document, as the view sees them",

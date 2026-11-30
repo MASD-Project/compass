@@ -116,6 +116,7 @@ const fr: Catalogue = {
         headingLink: 'Lien vers ce titre',
         unresolved: "{link} n'est pas un document que cette vue contient.",
         noImage: "Pas d'image à {path}",
+        imageLink: "Télécharge l'image {path}",
         imageFailed: "compass.http n'a pas répondu avec l'image {path} : {reason}",
     },
     sprint: {
