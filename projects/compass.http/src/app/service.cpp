@@ -86,7 +86,6 @@ auto refusing(Query&& query) {
 
 constexpr std::uint32_t max_limit = 100;
 
-// The furthest a local graph reaches from its document.
 constexpr std::int32_t max_hops = 4;
 
 /// @throws refusal invalid when @p limit is above max_limit.
