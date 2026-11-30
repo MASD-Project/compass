@@ -52,7 +52,6 @@ export function ellipsized(label: string, room: number): string {
 
 const DAY_LABEL = 'MM-DD'.length * CHARACTER_WIDTH;
 
-/** Label every this many days, a whole number of weeks, so each label fits whole. */
 export function dayLabelEvery(days: number): number {
     const slotWidth = INNER_WIDTH / Math.max(1, days);
     return 7 * Math.max(1, Math.ceil(DAY_LABEL / (7 * slotWidth)));

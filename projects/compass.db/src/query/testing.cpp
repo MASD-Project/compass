@@ -234,12 +234,7 @@ std::string item_columns(std::string_view parent_rows) {
 
 constexpr std::size_t item_width = 9;
 
-/**
- * @brief The WITH clauses story and task. Each parent's section is read
- * once: the sprint's Stories in sprint_rows, a story's Tasks in its
- * tasks_rows.
- */
-std::string stories_and_tasks(const types::view_filter& v,
+std::string story_and_task_ctes(const types::view_filter& v,
     std::string_view which) {
     const std::string sprint_source = R"sql((SELECT sd.source
         FROM corpus.document sd JOIN corpus.placement sp ON sp.hash = sd.hash
@@ -425,7 +420,7 @@ ORDER BY st.path, st.org_id, sc.path, sc.org_id
 types::sprint_state_response sprint_state(io::connection& c,
     const types::view_filter& v, const types::sprint_request& r) {
     const auto scope = find_sprint(c, v, r);
-    const auto rows = c.exec("WITH" + stories_and_tasks(v,
+    const auto rows = c.exec("WITH" + story_and_task_ctes(v,
         "d.hash IN (SELECT corpus.sprint_members($1::bigint, $2))") +
         std::string(select_stories_and_tasks),
         {scope.environment_id, scope.sprint.org_id});
@@ -485,7 +480,7 @@ LIMIT 1
         sprint_id = out.sprint->org_id;
     }
 
-    auto stories = read_stories(c.exec("WITH" + stories_and_tasks(v,
+    auto stories = read_stories(c.exec("WITH" + story_and_task_ctes(v,
         "d.org_id = $3") + std::string(select_stories_and_tasks),
         {e.id, sprint_id, story_id}));
     if (stories.empty())
@@ -581,7 +576,7 @@ namespace compass::db::query {
 namespace {
 
 std::string chart_sources(const types::view_filter& v) {
-    return "WITH" + stories_and_tasks(v,
+    return "WITH" + story_and_task_ctes(v,
         "d.hash IN (SELECT corpus.sprint_members($1::bigint, $2))") +
         R"sql(,
 table_line AS (
