@@ -1,0 +1,78 @@
+{
+ "document": {
+  "org_id": "E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+  "title": "Story: Extract the data model",
+  "type": "story",
+  "description": "Extract the compass document model from ORE Studio (the doc contract and the ores.compass tool) and decide its data-oriented form in compass-ng.",
+  "path": "doc/agile/versions/v0/sprint_01/extract_data_model/story.org",
+  "tags": [
+   "extract_data_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: E20F0268-BB77-4E40-9FC3-CB2928C64C23\n:END:\n#+title: Story: Extract the data model\n#+description: Extract the compass document model from ORE Studio (the doc contract and the ores.compass tool) and decide its data-oriented form in compass-ng.\n#+type: story\n#+level: s2\n#+filetags: :extract_data_model:sprint_01:v0:\n#+created: 2026-10-27\n#+updated: 2026-11-16\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a story in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nA knowledge document that states the compass data model as ORE Studio has it, and how compass-ng represents it.\n\n* Status\n\n| Field         | Value                                                 |\n|---------------+-------------------------------------------------------|\n| State         | DONE                                               |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Nothing.                                          |\n| Waiting on    | Nothing.                                              |\n| Next          | Nothing.                           |\n| Last touched  | 2026-11-16                                            |\n\n* Acceptance\n\n- The conceptual model is recorded: document types, keywords, links and link kinds, lifecycle states, the work hierarchy, cybernetic levels, sections.\n- The runtime model of =compass.legacy= is recorded: index, search and graph.\n- The size of the ORE Studio corpus is measured.\n- The compass-ng representation is proposed and accepted.\n\n* Tasks\n\n| Task                                                                         | State   | Start | End | Description                                                                                                                        |\n|------------------------------------------------------------------------------+---------+-------+-----+------------------------------------------------------------------------------------------------------------------------------------|\n| [[id:B1A01CD5-C912-4396-BEA8-87378BE6019E][Read the document contract]]      | DONE | 2026-10-27 | 2026-10-27 | Extract the conceptual model from ORE Studio doc/meta: glossary, cybernetic levels, document types, lifecycle and execution model. |\n| [[id:7A3769DB-2B92-4EAC-8DC1-9B27380AA3AC][Read the compass tool model]]     | DONE |       | 2026-10-27 | Extract the model compass.legacy uses at runtime: its index, database, search and graph, for the document-management commands only.  |\n| [[id:E77E6111-47EC-4E20-8E3B-DF7254B6E25A][Measure the corpus]]              | DONE |       | 2026-10-27 | Measure the ORE Studio corpus: documents per type, sizes, links.                                                                   |\n| [[id:D88E1DA6-CF28-4A09-9A5A-BD06E0733B6C][Propose the data-oriented model]] | ABANDONED | 2026-10-27 | 2026-11-16 | Propose the compass-ng representation: tables, handles, string interning and graph layout.                                         |\n\n* Decisions\n\n\n* Out of scope\n\n* Result\n\n[[id:379EC6BB-620D-4A5D-8A17-33B1D7353586][Compass document model]] records the document model as\nORE Studio implements it, and is the reference for the Parse org documents\nstory. The data-oriented proposal was abandoned on 2026-11-16, when Version 0\nwas re-scoped from a document server to a fast pipeline for codegen, gates\nand analysis.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:B1A01CD5-C912-4396-BEA8-87378BE6019E",
+   "target": {
+    "org_id": "B1A01CD5-C912-4396-BEA8-87378BE6019E",
+    "anchor": "",
+    "title": "Task: Read the document contract"
+   }
+  },
+  {
+   "written": "id:7A3769DB-2B92-4EAC-8DC1-9B27380AA3AC",
+   "target": {
+    "org_id": "7A3769DB-2B92-4EAC-8DC1-9B27380AA3AC",
+    "anchor": "",
+    "title": "Task: Read the compass tool model"
+   }
+  },
+  {
+   "written": "id:E77E6111-47EC-4E20-8E3B-DF7254B6E25A",
+   "target": {
+    "org_id": "E77E6111-47EC-4E20-8E3B-DF7254B6E25A",
+    "anchor": "",
+    "title": "Task: Measure the corpus"
+   }
+  },
+  {
+   "written": "id:D88E1DA6-CF28-4A09-9A5A-BD06E0733B6C",
+   "target": {
+    "org_id": "D88E1DA6-CF28-4A09-9A5A-BD06E0733B6C",
+    "anchor": "",
+    "title": "Task: Propose the data-oriented model"
+   }
+  },
+  {
+   "written": "id:379EC6BB-620D-4A5D-8A17-33B1D7353586",
+   "target": {
+    "org_id": "379EC6BB-620D-4A5D-8A17-33B1D7353586",
+    "anchor": "",
+    "title": "Compass document model"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

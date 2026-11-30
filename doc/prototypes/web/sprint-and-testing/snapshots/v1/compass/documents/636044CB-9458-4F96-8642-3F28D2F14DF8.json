@@ -1,0 +1,53 @@
+{
+ "document": {
+  "org_id": "636044CB-9458-4F96-8642-3F28D2F14DF8",
+  "title": "Task: Show what needs testing",
+  "type": "task",
+  "description": "Derive each environment's present sprint, its stories and their test scenarios, and give each scenario a state from its latest run: untested, failed, passed or changed.",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_show_what_needs_testing.org",
+  "tags": [
+   "serve_the_documents",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-22"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 636044CB-9458-4F96-8642-3F28D2F14DF8\n:END:\n#+title: Task: Show what needs testing\n#+description: Derive each environment's present sprint, its stories and their test scenarios, and give each scenario a state from its latest run: untested, failed, passed or changed.\n#+type: task\n#+level: s1\n#+filetags: :serve_the_documents:sprint_01:v0:\n#+owner: marco\n#+branch: feature/show-what-needs-testing\n#+pr: 186\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-22\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA tester asks what needs testing in an environment and gets the present\nsprint's stories, each story's test scenarios and each scenario's state from\nits latest run there: untested, failed, passed or changed, with the open note\ncounts. A developer asks for the same sprint's stories and tasks with their\nstates. Both are library functions in =compass.db=, as search is, so the HTTP\nroutes and MCP tools that will be generated from the service's models call\nthem and add nothing.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                 |\n| Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |\n| Now          | =what_needs_testing= and =sprint_state= answer over ORE Studio's present sprint, Sprint 30: 144 stories, 4 scenarios, 783 tasks. |\n| Waiting on   | Review of the pull request.            |\n| Next         | Record test campaigns writes the runs and notes these functions read. |\n| Last touched | 2026-11-22                               |\n\n* Acceptance\n\n- =compass.db::query::what_needs_testing(connection, view_filter,\n  sprint_request)= returns a =testing_response=: the sprint, its stories in\n  path order, each with its campaign in the environment when it has one, its\n  open note count and its scenarios, and the environment's =synced_at=.\n  =sprint_state(connection, view_filter, sprint_request)= returns the\n  sprint's stories with their tasks and the State row of each. The types are\n  plain structs shaped as search's are; no JSON is read or written, and no\n  route or MCP handler is built.\n- The sprint is the present one by default: the sprint page whose State is\n  =STARTED=, the latest created when several are. An earlier sprint is asked\n  for by its =:ID:=, its title or the name of its directory. No such sprint,\n  and an unknown environment, are errors.\n- A sprint's stories are search's sprint membership, =corpus.sprint_members=,\n  of =type = story=; a story's scenarios are the =test.scenario= rows placed\n  in the environment whose =story_id= is the story. A story's tasks are the\n  =task= pages whose preamble links to it. The caller's view applies to\n  sprints, stories, scenarios and tasks.\n- A scenario's state comes from its latest finished run in the environment,\n  by =finished_at=: none is untested; failed or blocked is failed; passed\n  against the scenario's current =definition= is passed; passed against\n  another is changed. An unfinished run changes nothing, and neither do runs\n  and notes of another environment.\n- Each scenario carries the open notes naming it in the environment and each\n  story the open notes of its campaign; addressed notes are not counted.\n- Each behaviour has a Catch2 test on a throwaway cluster, and two of them\n  fail on an injected fault.\n\n* Plan\n\n1. =types/testing.hpp=: the request, the responses and the four states.\n2. =query/testing.hpp=: =what_needs_testing= and =sprint_state=, one SQL\n   statement each once the sprint is found, with the state derived in C++\n   from the latest run.\n3. Tests on a small corpus of two sprints, three stories and three\n   scenarios in two environments, with activity rows written by SQL, because\n   the writes are the next task's.\n4. =compass-bench testing=: asks both questions, prints the counts by state\n   and times them. =evidence/testing_ore_studio.sh= syncs ORE Studio into a\n   private cluster, asks, writes a few activity rows and asks again.\n\nNo schema change: the tables of migration 1 and the sprint membership of\nmigration 2 answer both questions.\n\n* Measurements\n\nRaw output is in [[file:evidence/testing_ore_studio.txt][evidence/testing_ore_studio.txt]], from\n=evidence/testing_ore_studio.sh <compass bin dir> <scratch>=, which syncs an\narchive of ORE Studio into an =initdb= cluster on a Unix socket with no TCP\nport. Release build, 8 cores at load average about 60, so the latencies are\nupper bounds.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Sprints whose State is STARTED | 2: Sprint 28 (created 2026-10-13) and Sprint 30 (2026-11-08); Sprint 30 is the present one | =testing_ore_studio.sh= | ORE =9ed8b54cd2=, compass =074d0be= plus this branch |\n| Present sprint, before any run | 144 stories, 4 with scenarios, 4 scenarios: 4 untested, 0 failed, 0 passed, 0 changed | as above | as above |\n| Sprint 28, asked by title | 152 stories, 9 with scenarios, 12 scenarios, all untested | as above | as above |\n| Sprint 30, asked by directory =sprint_30= | resolves to Sprint 30 | as above | as above |\n| Present sprint after the activity rows | 0 untested, 2 failed (one failed after a pass, one blocked), 1 passed, 1 changed; the passed one also has an unfinished run and a failure in another environment; 2 open notes on the failed one, 1 addressed not counted | as above | as above |\n| Sprint state of Sprint 30 | 144 stories, 783 tasks: 440 DONE, 300 BACKLOG, 27 ABANDONED, 13 STARTED, 3 BLOCKED | as above | as above |\n| Latency, what needs testing | first 54.0 ms, warm median 32.9 ms over 5 | as above | as above |\n| Latency, sprint state | first 45.4 ms, warm median 26.0 ms over 5 | as above | as above |\n| Catch2 tests | 10 cases, 95 assertions, =[testing]= | =compass.db.tests '[testing]'= | this branch |\n| Injected faults | blocked read as passed: 2 assertions fail; runs of every environment counted: 2 fail; code restored, all pass | as above, with the fault | this branch |\n\n* Notes\n\n- *Two STARTED sprints.* ORE Studio has Sprint 28 and Sprint 30 both\n  =STARTED=. The design says the present sprint is the one whose state is\n  =STARTED=; with two, the latest created is taken, and the response names\n  the sprint it chose. A tester who wants the other asks for it by name.\n- *Latest run.* The latest finished run, by =finished_at= and then by id. An\n  unfinished run is a tester at work and says nothing yet.\n- *Changed.* A run records =definition=, the hash of the page without its\n  results and State row, so a result written into the page by older tooling\n  does not make a pass changed; a test edits the page both ways.\n- *Which campaign.* Runs and notes are read by environment and scenario\n  =:ID:=, not by campaign, so a scenario moved to another story keeps its\n  history in the environment.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/186][#186]] | Show what needs testing |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n=compass.db= answers what needs testing and the sprint state, through\n=compass.db/query/testing.hpp=; =compass-bench testing= prints both.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+   "target": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "anchor": "",
+    "title": "Story: Serve the documents"
+   }
+  },
+  {
+   "written": "file:evidence/testing_ore_studio.txt",
+   "target": null
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

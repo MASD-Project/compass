@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "FB5F361D-62C0-4CAF-8060-7B02141EB90D",
+  "title": "Task: Key codec results by their code",
+  "type": "task",
+  "description": "Derive each codec's version from a hash of the code that computes it, so a build that changes a codec can never replay results stored by an older one, without relinking anything on an unrelated commit.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_key_codec_results_by_their_code.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-17"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: FB5F361D-62C0-4CAF-8060-7B02141EB90D\n:END:\n#+title: Task: Key codec results by their code\n#+description: Derive each codec's version from a hash of the code that computes it, so a build that changes a codec can never replay results stored by an older one, without relinking anything on an unrelated commit.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/key-codec-results-by-their-code\n#+pr: https://github.com/MASD-Project/compass/pull/50\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-17\n#+updated: 2026-11-17\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-17                               |\n\n* Acceptance\n\n- A change to a codec's code, or to code it calls, changes the key of its stored results, with no hand-bumped version; a test proves a changed codec does not replay an older result.\n- A commit that changes no codec code leaves every key, and every build artefact, unchanged.\n- Shipping a new compass to the shared store re-runs only the codecs whose code changed.\n\n* Plan\n\n- Today a codec's results are keyed by a version set by hand, so a build that\n  changes a codec without bumping it replays stale results, and every ORE\n  Studio environment now shares one store.\n- At build time, hash the sources each codec component compiles from (and the\n  components it links), and compile the hash into that component only, through\n  a generated file copied only when it changes, so a commit that touches no\n  source of the component rebuilds nothing.\n- Make the codec key the hand version plus that hash; keep the hand version\n  for deliberate invalidation.\n- Measure what a codec change re-runs on the ORE copy, and prove with\n  =-d explain= that an unrelated commit rebuilds nothing.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Comment-only change in compass.docs, ORE copy | only the 22 docs codecs and rule_table re-ran; findings identical; revert served from the store (agent) | =compass check --timings= | eee6ee9 |\n| Unrelated and docs-only commits | rebuilt nothing; only the hash and manifest steps ran (agent) | =cmake --build -- -d explain= | eee6ee9 |\n| No-op rebuild here | 0 compile or link steps | =cmake --build= | eee6ee9 |\n| Warm ORE check | 4.15 s at load 27; 240 findings | =compass check= | eee6ee9 |\n| ctest | 15 of 15 suites pass | =ctest --preset linux-clang-release= | eee6ee9 |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/50][#50]] | [codec] Key codec results by their code |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nA codec's stored results are keyed by a hash of the code that computes it, so\na build that changes a codec can no longer replay results stored by an older\none in the store every ORE Studio environment shares. Each codec component\nhashes, at build time, every source of itself and of the components it links,\nthe third-party archives it links (PCRE2, expat, zlib) and the compiler\nversion, into a generated file copied only when it changes; a commit that\ntouches no source rebuilds nothing. The hash enters the configuration hash, so\nthe record and the shared cache both key on it; the hand =.version= stays for\ndeliberate invalidation.\n\nDecisions to revisit: the granularity is per component, so a change to\n=compass.codec= re-runs every codec once; the system C++ runtime and compile\nflags are not hashed.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,63 @@
+{
+ "document": {
+  "org_id": "65C91AED-EE91-4730-94B0-598248F5921D",
+  "title": "Task: Name the product root",
+  "type": "task",
+  "description": "Make the physical-space root, the library path and the meta model directories configuration instead of the literal ores, so compass's codec, docs codecs and add command serve any project; ORE Studio's output does not change.",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_name_the_product_root.org",
+  "tags": [
+   "own_the_masd_meta_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 65C91AED-EE91-4730-94B0-598248F5921D\n:END:\n#+title: Task: Name the product root\n#+description: Make the physical-space root, the library path and the meta model directories configuration instead of the literal ores, so compass's codec, docs codecs and add command serve any project; ORE Studio's output does not change.\n#+type: task\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch: feature/name-the-product-root\n#+pr: https://github.com/MASD-Project/compass/pull/185\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\ncompass's codec, its docs codecs and =compass add= name ORE Studio's\nphysical-space root =ores=, its library path and its =projects/modeling=\ndirectory in code. This task makes them configuration, so the same tools serve\na project whose product is =compass=. It is the first step of\n[[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]]'s order of work, and nothing else in the story can start before it.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Merged in #185: the product is the option =product=; ORE Studio's output is unchanged. |\n| Waiting on   | Nothing. |\n| Next         | ORE Studio adds the options when it moves its pin. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- The address root, the library path and the meta model directories are options; nothing in =compass.codegen=, =compass.docs= or =compass.model= names =ores= or =projects/ores.codegen=.\n- =compass diff= on ORE Studio with its configuration stating =ores= reports no change.\n\n* Plan\n\nThe product is one value a project states, and every root compass derived\nfrom the literal =ores= is derived from it. It is a codec option, not a\nsetting compass reads from the models, because a third of ORE Studio's models\n(operations, field groups, families, components) state no =:product:=, and\nthe physical-space graph is one per library, not one per model. #183 reads a\nmodel's =:product:= for names a model owns, such as its tables; the option is\nthe default those names fall back on, and the root of what no model owns.\n\n- =codegen= gains a required option =product=. The physical-space graph is\n  rooted at it: its nodes are =<product>.*.org=, a drawer switches an\n  address with =:<product>.<address>.enabled:=, and the facet lists the\n  gates drop are spelled relative to the root. The component directories\n  of the output paths (={component_dir}=, ={cache_component_dir}=) and a\n  component's default full name are =<product>.<component>=. The library\n  values gain =product=, so every template reads ={{product}}=.\n- =component_files= loses its default =library=: the option is required.\n- =physical_inventory= gains the required options =directory= and\n  =product=: where the node pages are and which technical space is the\n  root.\n- =component_docs= gains the required option =product= and loses the\n  default of =exceptions=.\n- =compass.model='s operation loader reads the TypeScript and shell\n  switches under any one-part root, because a model does not know the\n  product and refuses before code generation runs.\n- ORE Studio's templates render the root in four places, in three\n  templates; each may become ={{product}}=, which renders the same bytes.\n  ORE Studio makes that change, since the templates are its own until task\n  3 moves them.\n\nThe invariant is ORE Studio's output: =compass diff= of a scratch copy of\nORE Studio's main, with the old and the new binary, the new one given the\noptions ORE Studio's =.compass.org= must add, reports the same files with\nthe same bytes.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Files =compass diff= reports on ORE Studio, old binary as ORE Studio configures it | 25, all stale at HEAD | [[file:evidence/product_root_diff.sh][product_root_diff.sh]] | ORE Studio =9ed8b54cd2=, compass =074d0be= |\n| The same, new binary with the four options set | 25; the diffs and the file list byte for byte those of the old binary; codegen ran all 2,580 units | [[file:evidence/product_root_diff.sh][product_root_diff.sh]] with =codegen.product=ores component_files.library=projects/ores.codegen/library physical_inventory.directory=projects/ores.codegen/library/templates physical_inventory.product=ores component_docs.product=ores component_docs.exceptions=projects/ores.codegen/docs_exceptions.txt= | ORE Studio =9ed8b54cd2=, compass =52c91d0= |\n| The same, with the four rendered roots of ORE Studio's templates written ={{product}}= | 25, byte for byte alike | as above, after editing the three templates and their pages | ORE Studio =9ed8b54cd2=, compass =52c91d0= |\n| The same, with the two roots in =cpp_field_group.hpp.mustache='s ={{! }}= comment also written ={{product}}= | 60: the tag closes the comment, and 35 field group headers change | as above | ORE Studio =9ed8b54cd2=, compass =52c91d0= |\n| Full test suite | 1,634 of 1,634 pass | =ctest -j2= | =f4d7e1e= |\n\n* Notes\n\n** What still names ores, and why\n\nThe first acceptance line asks that nothing in =compass.codegen=,\n=compass.docs= or =compass.model= names =ores=. This task removes the root,\nthe library path and the component directory prefix. What is left is ORE\nStudio's content, not a root, and moves or splits with the classification of\ntask 3:\n\n- *C++ names the entity contexts build.* =ores::utility::domain::result=\n  and its siblings (=entity_messages.cpp=, =family.cpp=, =messages.cpp=),\n  =ores::<component>::domain::= namespaces and =ores.<component>= include\n  roots (=entity_codecs.cpp=, =template_context.cpp=, =family.cpp=,\n  =field_group.cpp=), ORE Studio's Qt widgets (=entity_presentation.cpp=),\n  its tenant context (=entity_repository.cpp=) and its time functions\n  (=entity_finders.cpp=). The investigation found the same in the\n  templates: they are the Split half of the C++ families, and task 3 gives\n  compass a MASD entity context instead.\n- *The fallback of a model that states no =:product:=.* =entity_sql_names.cpp=\n  and =junction_context.cpp= fall back on =ores=. Every ORE Studio entity\n  states its product; 26 of its 27 junctions do not, so the fallback stays\n  until those models state it or the context reads the option.\n- *The model type names* =ores.codegen.entity= and its siblings\n  (=manifest.cpp=, =load.cpp=, =component_docs.cpp=). They are the types of\n  ORE Studio's models; compass's own models use =masd.codegen.*=, and\n  renaming ORE Studio's is a change to its models.\n- *Codecs that are ORE Studio's own checks*: =pending_models=,\n  =tree_gates=, =skill_tables=, =recipe_libraries=, =trade_type_coverage=\n  and the ORE half of =recipe_inventories=, and in =compass.crosscheck= the\n  graph of =protocol_twins= and =generated_shape=, which now pass the root\n  =ores= by name.\n- *The meta model directory* =projects/modeling/= (=physical_space.cpp=,\n  =entity.cpp= and =messages.cpp= of =compass.model=). The profile and\n  custom type pages it names move into compass's library in task 3, which\n  is when they are found through the library rather than through a second\n  option.\n- *=compass add=.* Its MASD types (facet, facet group, feature, profile)\n  are scaffolded by the legacy Python tool in =compass.legacy=, which calls\n  ORE Studio's =ores.codegen= and writes into its paths. The investigation's\n  section on them assigns them to task 3.\n\n** What ORE Studio changes\n\nIts =.compass.org= adds four options, in the same commit that moves its pin\nto the compass release that has them, since an older compass refuses an\noption it does not know:\n\n| Codec              | Options added                                                               |\n|--------------------+-----------------------------------------------------------------------------|\n| codegen            | =product=ores=                                                              |\n| component_files    | =library=projects/ores.codegen/library=                                     |\n| physical_inventory | =directory=projects/ores.codegen/library/templates product=ores=            |\n| component_docs     | =product=ores exceptions=projects/ores.codegen/docs_exceptions.txt=         |\n\nThe template change is optional. =doc_component.org.mustache= (the\n=:ores.cpp.scaffold.enabled:= drawer), =shell_service_vars.mustache= (the\n=--address ores.shell.service= comment) and =doc_feature.org.mustache= (two\naddresses in the bundle row) may write the root as ={{product}}=, and their\narchetype pages with them; the output does not change. The two\n=ores.cpp.field-group= of =cpp_field_group.hpp.mustache= sit inside a\n={{! }}= comment and must stay as they are: a tag there ends the comment.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/185][#185]] | [codegen] Name the product root |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "notes-what-still-names-ores-and-why",
+  "notes-what-ore-studio-changes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  },
+  {
+   "written": "id:7FD52505-1436-4925-A1DE-4A3EC88F0133",
+   "target": {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "anchor": "",
+    "title": "Investigation: How compass generates itself"
+   }
+  },
+  {
+   "written": "file:evidence/product_root_diff.sh",
+   "target": null
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

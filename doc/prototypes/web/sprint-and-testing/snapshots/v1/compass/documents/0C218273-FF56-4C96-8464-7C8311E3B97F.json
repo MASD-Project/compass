@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "0C218273-FF56-4C96-8464-7C8311E3B97F",
+  "title": "Task: Hand the pipeline to the CLI",
+  "type": "task",
+  "description": "Move pipeline hosting from compass.bench into compass.cli, so the bench only measures.",
+  "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/task_hand_the_pipeline_to_the_cli.org",
+  "tags": [
+   "ship_the_compass_cli",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 0C218273-FF56-4C96-8464-7C8311E3B97F\n:END:\n#+title: Task: Hand the pipeline to the CLI\n#+description: Move pipeline hosting from compass.bench into compass.cli, so the bench only measures.\n#+type: task\n#+level: s1\n#+filetags: :ship_the_compass_cli:sprint_01:v0:\n#+owner: marco\n#+branch: feature/hand-the-pipeline-to-the-cli\n#+pr: https://github.com/MASD-Project/compass/pull/27\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FEABA8E9-D541-45AA-9278-64DC1264C794][Ship the compass CLI]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nMove pipeline hosting from compass.bench into compass.cli, so the bench only measures.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:FEABA8E9-D541-45AA-9278-64DC1264C794][Ship the compass CLI]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- compass.bench calls the same pipeline the CLI runs and adds only timing.\n\n* Plan\n\n- A behaviour-preserving refactor. The pipeline steps (list, resolve, load or\n  parse, registry, run codecs, sink or diff, collect) live once, in\n  =compass.cli='s library, as functions the commands call.\n- =compass.bench='s stages that host the pipeline (warm, codecs, gc, models)\n  call those functions and add only timing and repetition; their copies of the\n  loading code are deleted. Stages that measure one primitive in isolation\n  (read, includes, parse, org, ids, store) keep calling the primitive.\n- The bench may time a step only if the library exposes it as a step, so the\n  library exposes the steps the bench times, not one opaque run function.\n- Every existing test passes unchanged, and each moved stage's output on this\n  repository is the same before and after, apart from its timings.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/27][#27]] | [cli] Run the bench on the pipeline steps compass runs |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- The pipeline lives once, as steps in =compass.cli='s =app/steps.hpp=:\n  =list=, =build_type_registry=, =open_files=, =resolve=, =load=,\n  =corpus_of=, =read_dependency_record=, =run_codecs=, =store_objects=,\n  =write_worktree_index=, =store_results=, =write_dependency_record=,\n  =write_outputs=, =plan_outputs= and =collect=. The commands are built from\n  them.\n- The bench's =warm=, =codecs= and =gc= stages call those steps and add only\n  timing; =compass.bench= lost a net 245 lines. The stages that measure one\n  primitive (=read=, =includes=, =parse=, =org=, =types=, =store=, =ids=,\n  =models=) call it directly.\n- The refactor preserved behaviour: 22 baseline runs gave 43 output files\n  identical apart from timings. One deliberate change followed: the hosting\n  stages now skip =.compass.org= as the CLI does, so both read 410 files on\n  this repository.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:FEABA8E9-D541-45AA-9278-64DC1264C794",
+   "target": {
+    "org_id": "FEABA8E9-D541-45AA-9278-64DC1264C794",
+    "anchor": "",
+    "title": "Story: Ship the compass CLI"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

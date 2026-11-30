@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "0FE04F02-0E86-4751-8DF2-B50DA95E64E8",
+  "title": "Task: Write the worktree index",
+  "type": "task",
+  "description": "Keep a per-worktree index that maps each path to its stat data and content hash.",
+  "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/task_write_the_worktree_index.org",
+  "tags": [
+   "share_a_content_addressed_store",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 0FE04F02-0E86-4751-8DF2-B50DA95E64E8\n:END:\n#+title: Task: Write the worktree index\n#+description: Keep a per-worktree index that maps each path to its stat data and content hash.\n#+type: task\n#+level: s1\n#+filetags: :share_a_content_addressed_store:sprint_01:v0:\n#+owner: marco\n#+branch: feature/write-the-worktree-index\n#+pr: https://github.com/MASD-Project/compass/pull/16\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nKeep a per-worktree index that maps each path to its stat data and content hash.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- An unchanged file is resolved from stat data alone, with no read.\n\n* Plan\n\n- The worktree index records, for every file compass had to hash, its path,\n  stat data and ID, so the next run resolves it from stat data alone. Files\n  whose ID comes from git's index need no entry. It lives in the worktree's own\n  git directory (=<gitdir>/compass/index=), never in the shared store, and is\n  rewritten with a temporary file and a rename.\n- The same clean rule as git applies: every stat field must match, and an\n  entry written in the same second as the file's modification is not trusted.\n- =compass-bench warm <checkout> --store <dir>= runs the pipeline end to end:\n  resolve every org file's ID (git index, then the worktree index, then hash),\n  load its object from the store, parse and write any that are missing, and\n  update the worktree index. The first run is cold; the second, with nothing\n  changed, must finish in under one second on ORE Studio. This is the story's\n  warm-run acceptance.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Cold run: resolve, load, parse and write, index, total | 86.9, 20.8, 289.5, 1.7, 398.8 ms | =compass-bench warm <archive> --store <dir>= | ORE Studio a04ad2a5c3 |\n| Warm run, median of repetitions 2 to 5 | 115.0, 86.1, 2.5, 1.6, 210.5 ms | same with =--repeat 5= | ORE Studio a04ad2a5c3 |\n| Warm run IDs: git index, worktree index, hashed | 10,898, 12, 0 | same run | ORE Studio a04ad2a5c3 |\n| Warm run objects loaded, written | 10,910, 0 | same run | ORE Studio a04ad2a5c3 |\n| Listing outside the stage (=git ls-files= and lstat) | about 120 ms | same run | ORE Studio a04ad2a5c3 |\n| This repository, warm total after the review fix | 3.1 to 3.7 ms, index step 0.04 ms | =compass-bench warm . --store <dir> --repeat 6= | compass-ng main plus this branch |\n\nORE Studio runs at load average 7 to 10; timings are indicative. Every ID was\nthen checked against =git hash-object=, 60,213 in all.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/16][#16]] | [store] Add the worktree index and the end-to-end warm run |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- The worktree index at =<gitdir>/compass/index= holds path, stat data and ID\n  for each file compass hashed, ends with a SHA-1, and is ignored when damaged\n  or of another version. The resolver tries git's index, then the worktree\n  index, then hashes.\n- An entry is trusted only when every stat field matches and the file was not\n  modified at or after the moment the resolver that wrote it started.\n- =compass-bench warm= runs the org pipeline end to end. On ORE Studio a warm\n  run with nothing changed hashes nothing, writes nothing and takes about\n  210 ms, or about 330 ms with the file listing: the story's 1 s warm budget is\n  met.\n- Review found the warm run rewrote the worktree index every time, and one\n  such rewrite took 722 ms on a busy disk. A run that changes no entry now\n  leaves the file alone.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:10A99211-DCE0-4237-8D23-0599C2D00628",
+   "target": {
+    "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+    "anchor": "",
+    "title": "Story: Share a content-addressed store"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

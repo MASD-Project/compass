@@ -1,0 +1,1532 @@
+{
+ "sprint": {
+  "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+  "title": "Sprint 1",
+  "state": "STARTED"
+ },
+ "stories": [
+  {
+   "story": {
+    "org_id": "C1DC8A0C-83C7-408B-9D63-762562F0D797",
+    "title": "Story: Analyse C++ and SQL",
+    "state": "BACKLOG",
+    "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "B0C64BE8-0555-4F53-AF96-00F4332EAE68",
+     "title": "Task: Build the include graph",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/task_build_the_include_graph.org"
+    },
+    {
+     "org_id": "A241A4E2-0062-4BD4-B241-6F96DC1ACDF9",
+     "title": "Task: Check syntax of changed files",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/task_check_syntax_of_changed_files.org"
+    },
+    {
+     "org_id": "C5945DF3-6991-4B8D-BF16-DB345F1BBECD",
+     "title": "Task: Compute complexity metrics",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/task_compute_complexity_metrics.org"
+    },
+    {
+     "org_id": "55543165-6D1F-436C-B71B-673F240C4E0F",
+     "title": "Task: Compute component metrics",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/task_compute_component_metrics.org"
+    },
+    {
+     "org_id": "68CF3E80-A299-4031-9AE6-7333E7834FD4",
+     "title": "Task: Extract SQL facts",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/task_extract_sql_facts.org"
+    },
+    {
+     "org_id": "AF98EA25-ADE1-4662-A603-2F8C2FB95B35",
+     "title": "Task: Read build timings",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/task_read_build_timings.org"
+    },
+    {
+     "org_id": "153865FE-D5FE-4C61-8F5A-79F72B1F6C4D",
+     "title": "Task: Report rebuild cost and hotspots",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/task_report_rebuild_cost_and_hotspots.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "9226D15F-B6A7-458E-970F-BFC839036CBE",
+    "title": "Story: Bring up compass legacy",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/bring_up_compass_legacy/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "11476A4E-6697-4712-85B4-E5DF96BE303D",
+     "title": "Task: Copy and prune the compass slice",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/bring_up_compass_legacy/task_copy_and_prune_the_compass_slice.org"
+    },
+    {
+     "org_id": "FA638B63-3734-446F-84F4-1724C84B4A8D",
+     "title": "Task: Import the methodology documents",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/bring_up_compass_legacy/task_import_the_methodology_documents.org"
+    },
+    {
+     "org_id": "0DAF27F5-4F4F-4350-B3B7-8A47B8D4907D",
+     "title": "Task: Run compass against this repository",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/bring_up_compass_legacy/task_run_compass_against_this_repository.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "D730E00C-E6DF-4ED8-8B38-ECD40C335EF4",
+     "title": "Task: Draw the link graph in WebGL",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_draw_the_link_graph_in_webgl.org"
+    },
+    {
+     "org_id": "BF8982E8-7032-44DD-95E9-4B3CEAA60D10",
+     "title": "Task: Draw the sprint charts",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_draw_the_sprint_charts.org"
+    },
+    {
+     "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+     "title": "Task: Inventory ORE Studio's documentation screens",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org"
+    },
+    {
+     "org_id": "44146C3F-FE10-4832-9311-7C2A87D17CDC",
+     "title": "Task: Open compass.web from ores.web",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_open_compass_web_from_ores_web.org"
+    },
+    {
+     "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+     "title": "Task: Prototype the agent panel on llama.cpp",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org"
+    },
+    {
+     "org_id": "948F6046-EDB2-4ADF-8CCF-396306A817A1",
+     "title": "Task: Prototype the link graph in WebGL",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org"
+    },
+    {
+     "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+     "title": "Task: Prototype the shell and the document view",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org"
+    },
+    {
+     "org_id": "5E34E2ED-23FF-459F-96D5-E3291C34B0C2",
+     "title": "Task: Prototype the sprint and testing views",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_sprint_and_testing_views.org"
+    },
+    {
+     "org_id": "131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A",
+     "title": "Task: Publish the developer link",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_publish_the_developer_link.org"
+    },
+    {
+     "org_id": "281DE720-C8FB-4437-8566-B70FE068FB7C",
+     "title": "Task: Read a document in the browser",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org"
+    },
+    {
+     "org_id": "FBB18A45-1709-48E0-8853-05C5796379B8",
+     "title": "Task: Rename compass.serve to compass.http",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_rename_compass_serve_to_compass_http.org"
+    },
+    {
+     "org_id": "9BDBF276-1240-4001-A9C2-3987CEFFD231",
+     "title": "Task: Retire the HTML document route",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org"
+    },
+    {
+     "org_id": "55AACEE0-4551-43E8-8985-A79CE53666C2",
+     "title": "Task: Run test scenarios with screenshots in the browser",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_run_test_scenarios_with_screenshots_in_the_browser.org"
+    },
+    {
+     "org_id": "748BC1E9-263E-49E3-A37E-6A68A7FE1652",
+     "title": "Task: Search the documents in the browser",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_search_the_documents_in_the_browser.org"
+    },
+    {
+     "org_id": "D6F014EB-CB9F-44D6-B14A-9544B2691943",
+     "title": "Task: Serve compass behind ORE Studio's gateway",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_compass_behind_ore_studios_gateway.org"
+    },
+    {
+     "org_id": "E0812EF2-D653-4979-A6D1-79D31D89B1CC",
+     "title": "Task: Serve the OpenAPI document",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_the_openapi_document.org"
+    },
+    {
+     "org_id": "2733BFA3-FD64-49F9-838F-47F85A4125CA",
+     "title": "Task: Show the sprint board, its stories and its tasks",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_show_the_sprint_board_stories_and_tasks.org"
+    },
+    {
+     "org_id": "8DFC377D-CB3D-464E-B269-F86A4FC8D2CA",
+     "title": "Task: Stand up compass.web on the ores.web stack",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_stand_up_compass_web_on_the_ores_web_stack.org"
+    },
+    {
+     "org_id": "A4FFB55D-43E3-4E2E-AA22-2503F0A49090",
+     "title": "Task: Talk to the compass agent in the browser",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_talk_to_the_compass_agent_in_the_browser.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "63D5482E-E1E7-45B0-883F-3B2DDFA2B447",
+    "title": "Story: Catch the errors LLMs introduce",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "694CC015-2319-4A60-A912-C47D01BA70E1",
+     "title": "Task: Mine failed builds",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/task_mine_failed_builds.org"
+    },
+    {
+     "org_id": "C2E54246-99BD-435E-803E-3C10652B67AB",
+     "title": "Task: Rank the patterns",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/task_rank_the_patterns.org"
+    },
+    {
+     "org_id": "7BD09169-B1E5-46CA-8D10-4B5FFE681471",
+     "title": "Task: Ship checks for the top patterns",
+     "state": "STARTED",
+     "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/task_ship_checks_for_the_top_patterns.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "0E48C104-E554-4E34-8395-C611D1DC70B3",
+    "title": "Story: Generate and check the systemd units",
+    "state": "BACKLOG",
+    "path": "doc/agile/versions/v0/sprint_01/check_the_systemd_units/story.org"
+   },
+   "tasks": []
+  },
+  {
+   "story": {
+    "org_id": "41B1692D-7666-4BEE-B724-EDB329A5B5CE",
+    "title": "Story: Choose the storage engine",
+    "state": "ABANDONED",
+    "path": "doc/agile/versions/v0/sprint_01/choose_storage/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "1759A8E5-40AF-44C0-9E9B-82D2EB6CE227",
+     "title": "Task: Compare storage candidates",
+     "state": "ABANDONED",
+     "path": "doc/agile/versions/v0/sprint_01/choose_storage/task_compare_storage_candidates.org"
+    },
+    {
+     "org_id": "A337654E-A6C2-4CC1-9BD2-9559AC6B2213",
+     "title": "Task: Record the storage decision",
+     "state": "ABANDONED",
+     "path": "doc/agile/versions/v0/sprint_01/choose_storage/task_record_the_storage_decision.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+    "title": "Story: Clear the valgrind findings",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "BA8872C3-92F2-4B36-A211-DF3ABE7A79CB",
+     "title": "Task: Fix compass's memory defects",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/task_fix_compass_memory_defects.org"
+    },
+    {
+     "org_id": "2A0E9B81-1427-401A-B4BA-8C3D97749F5E",
+     "title": "Task: Keep child processes out of memcheck",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/task_keep_child_processes_out_of_memcheck.org"
+    },
+    {
+     "org_id": "3BA44CE7-4575-4F7A-9E5D-AA01190E1A06",
+     "title": "Task: Port ORE Studio's suppressions",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/task_port_ore_studios_suppressions.org"
+    },
+    {
+     "org_id": "24B1112E-7456-4DD6-80D0-971573FB4A80",
+     "title": "Task: Suppress the CI image's stripped dash",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/task_suppress_the_ci_images_stripped_dash.org"
+    },
+    {
+     "org_id": "E569C248-7645-40B7-9F02-D8BF0B791C20",
+     "title": "Task: Triage what remains",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/task_triage_what_remains.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+    "title": "Story: Design output for LLMs",
+    "state": "BACKLOG",
+    "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "F0809AB6-F7AB-4491-84A2-092C0B0F95B9",
+     "title": "Task: Add a machine format",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/task_add_a_machine_format.org"
+    },
+    {
+     "org_id": "A77F6BE6-D1FA-447B-B75E-04545F1C8318",
+     "title": "Task: Add compass explain",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/task_add_compass_explain.org"
+    },
+    {
+     "org_id": "B92C04DC-53B4-4678-A618-F53DCE2460FC",
+     "title": "Task: Define the output contract",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/task_define_the_output_contract.org"
+    },
+    {
+     "org_id": "14D3F807-A239-4E58-AE29-F919A18DADD5",
+     "title": "Task: Give every result a next action",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/task_give_every_result_a_next_action.org"
+    },
+    {
+     "org_id": "5BC5647C-2444-4C68-A874-9DE26EDA7D5B",
+     "title": "Task: Lock the contract with tests",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/task_lock_the_contract_with_tests.org"
+    },
+    {
+     "org_id": "5D76B1CC-B785-4AB0-AD76-34D3016C710A",
+     "title": "Task: Make errors actionable",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/task_make_errors_actionable.org"
+    },
+    {
+     "org_id": "EFB72301-382E-4302-B5D2-057DAAEFE789",
+     "title": "Task: Summarise and bound terminal output",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/task_summarise_and_bound_terminal_output.org"
+    },
+    {
+     "org_id": "0776D15F-F563-4BF6-B9D6-BA88191BF00A",
+     "title": "Task: Write a run log to the project",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/task_write_a_run_log_to_the_project.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+    "title": "Story: Export HTML identical to Emacs",
+    "state": "BACKLOG",
+    "path": "doc/agile/versions/v0/sprint_01/export_html_identical_to_emacs/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "5BA34D01-E046-49BF-B292-C29FCD36D8BD",
+     "title": "Task: Build the HTML comparison",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/export_html_identical_to_emacs/task_build_the_html_comparison.org"
+    },
+    {
+     "org_id": "C3014585-6C7E-46B8-A087-3A91289B7BBC",
+     "title": "Task: Capture the Emacs oracle",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/export_html_identical_to_emacs/task_capture_the_emacs_oracle.org"
+    },
+    {
+     "org_id": "E966E81A-A40D-4308-9436-2CB38D9DE3C5",
+     "title": "Task: Export HTML by feature frequency",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/export_html_identical_to_emacs/task_export_html_by_feature_frequency.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+    "title": "Story: Extract the data model",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/extract_data_model/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "E77E6111-47EC-4E20-8E3B-DF7254B6E25A",
+     "title": "Task: Measure the corpus",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/extract_data_model/task_measure_the_corpus.org"
+    },
+    {
+     "org_id": "D88E1DA6-CF28-4A09-9A5A-BD06E0733B6C",
+     "title": "Task: Propose the data-oriented model",
+     "state": "ABANDONED",
+     "path": "doc/agile/versions/v0/sprint_01/extract_data_model/task_propose_the_data_oriented_model.org"
+    },
+    {
+     "org_id": "7A3769DB-2B92-4EAC-8DC1-9B27380AA3AC",
+     "title": "Task: Read the compass tool model",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/extract_data_model/task_read_the_compass_tool_model.org"
+    },
+    {
+     "org_id": "B1A01CD5-C912-4396-BEA8-87378BE6019E",
+     "title": "Task: Read the document contract",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/extract_data_model/task_read_the_document_contract.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "F9ED1184-6A62-4B08-A2F7-D109E2C28605",
+    "title": "Story: Gate the knowledge titles",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_knowledge_titles/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "9319FA44-5C0E-466A-A40E-3CC1DE2954D8",
+     "title": "Task: Build the knowledge titles codec",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/gate_the_knowledge_titles/task_build_the_knowledge_titles_codec.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+    "title": "Story: Gate the Zettelkasten",
+    "state": "BACKLOG",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "4D67CFBC-99B5-443B-8821-4358784541F1",
+     "title": "Task: Measure documents per type",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_measure_documents_per_type.org"
+    },
+    {
+     "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+     "title": "Task: Read up on Zettelkasten",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_read_up_on_zettelkasten.org"
+    },
+    {
+     "org_id": "5CE6BD7D-3EB5-471E-9A44-A323C7CB234A",
+     "title": "Task: Report on graph health",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_report_on_graph_health.org"
+    },
+    {
+     "org_id": "8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+     "title": "Task: Ship the Zettelkasten gates",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_ship_the_zettelkasten_gates.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "45379101-8EAB-49D6-9195-24D68E8F9100",
+    "title": "Story: Keep MSVC within its template limits",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "3F167298-EBEF-4F7C-8E4E-3D7AC4A95C16",
+     "title": "Task: Compute reflection depth per translation unit",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/task_compute_reflection_depth_per_unit.org"
+    },
+    {
+     "org_id": "7E35D1B6-C09F-4452-A8EC-015E4D71553C",
+     "title": "Task: Investigate the C1202 failures",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/task_investigate_the_c1202_failures.org"
+    },
+    {
+     "org_id": "EE318663-3EED-4A93-9B15-C8C8C523608E",
+     "title": "Task: Measure MSVC's limit",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/task_measure_msvcs_limit.org"
+    },
+    {
+     "org_id": "6032264B-E214-4CF8-B915-129E2610647F",
+     "title": "Task: Report structs too large to reflect",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/task_report_structs_too_large_to_reflect.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+    "title": "Story: Keep the result cache small",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "17E153C8-C321-4A68-A0E4-E1580DA82C9D",
+     "title": "Task: Collect the cache, keeping a few runs per worktree",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/task_collect_the_cache_keeping_a_few_runs_per_worktree.org"
+    },
+    {
+     "org_id": "8066E3E8-998F-4405-998E-1C1432B90800",
+     "title": "Task: Keep manifests small",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/task_keep_manifests_small.org"
+    },
+    {
+     "org_id": "4FE83031-4EF0-47E0-9F5E-762FF13BD9BE",
+     "title": "Task: Store scan facts per file",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/task_store_scan_facts_per_file.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "title": "Story: Let projects define their own checks",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "6E3237E7-C57A-4CD8-97D5-DA32BAA4359E",
+     "title": "Task: Analyse what is hard-coded to ORE Studio",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_analyse_what_is_hard_coded_to_ore_studio.org"
+    },
+    {
+     "org_id": "C71DA181-94C7-43CD-8F4A-1F7437D3753C",
+     "title": "Task: Build the forbid engine",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_build_the_forbid_engine.org"
+    },
+    {
+     "org_id": "72702FA4-8A4F-4488-B719-5AC71B72D7C6",
+     "title": "Task: Build the limit engine",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_build_the_limit_engine.org"
+    },
+    {
+     "org_id": "907FB3C2-06EC-4013-84AE-453D7E1F25BC",
+     "title": "Task: Let ORE Studio state the identity table's columns",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_let_ore_studio_state_the_identity_tables_columns.org"
+    },
+    {
+     "org_id": "5CDCA97A-9E80-42E9-ABCB-8FFC064617BB",
+     "title": "Task: Move the data ORE Studio's tools share",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_data_ore_studio_tools_share.org"
+    },
+    {
+     "org_id": "83595109-4F88-4180-BE4C-7034B78383B9",
+     "title": "Task: Move the output catalogue data into a check document",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_output_catalogue_data_into_a_check_document.org"
+    },
+    {
+     "org_id": "6BC68814-3DE3-4A69-B600-4446A821F222",
+     "title": "Task: Move the value sets data into a check document",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_value_sets_data_into_a_check_document.org"
+    },
+    {
+     "org_id": "58032F9E-10D7-4A7C-8763-EBD74A8E965D",
+     "title": "Task: Move the XML bindings data into a check document",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_xml_bindings_data_into_a_check_document.org"
+    },
+    {
+     "org_id": "30ACBA0B-589E-4BBA-90F0-2BBBEDAFFB41",
+     "title": "Task: Pin the ratchet to the rules of HEAD",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_pin_the_ratchet_to_the_rules_of_head.org"
+    },
+    {
+     "org_id": "1CC3C917-9434-48F3-B90B-D1BA225E1BBB",
+     "title": "Task: Ratchet the scripts a generated header names",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_ratchet_the_scripts_a_generated_header_names.org"
+    },
+    {
+     "org_id": "BC6A706F-6CAD-4808-AFE2-E4063983D008",
+     "title": "Task: Read codec data from check documents",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_read_codec_data_from_check_documents.org"
+    },
+    {
+     "org_id": "47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+     "title": "Task: Render the check inventory from the committed configuration",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_render_the_check_inventory_from_the_committed_configuration.org"
+    },
+    {
+     "org_id": "B2EBA1E7-F3AE-4A2A-B287-01526918A51E",
+     "title": "Task: Take the value set names from the models",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_take_the_value_set_names_from_the_models.org"
+    },
+    {
+     "org_id": "2A35EE3D-5EB8-4739-A802-8D2FD0A47CD9",
+     "title": "Task: Target pages by ID",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_target_pages_by_id.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "0CC46638-093A-4D82-A465-CB4339DEC6EE",
+    "title": "Story: Make a service whole",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/make_a_service_whole/story.org"
+   },
+   "tasks": []
+  },
+  {
+   "story": {
+    "org_id": "68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+    "title": "Story: Measure the baseline",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "056BBB85-8692-4674-87A4-075AB570E965",
+     "title": "Task: Build the parse harness",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/task_build_the_parse_harness.org"
+    },
+    {
+     "org_id": "4004F5A3-C7C8-478B-84EB-89A6679637B5",
+     "title": "Task: Measure include scanning",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/task_measure_include_scanning.org"
+    },
+    {
+     "org_id": "F4AB437B-606E-49A2-AD1B-58D75B526263",
+     "title": "Task: Measure the current gates",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/task_measure_the_current_gates.org"
+    },
+    {
+     "org_id": "E2DCD7CE-4CFC-47D8-A65D-E05A4CA48EB6",
+     "title": "Task: Measure tree-sitter parsing",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/task_measure_tree_sitter_parsing.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "67224021-6300-4FEE-BA62-518F2FEB22AB",
+    "title": "Story: Move the skill levels to the project",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/move_skill_levels_to_the_project/story.org"
+   },
+   "tasks": []
+  },
+  {
+   "story": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "title": "Story: Own the MASD meta model and generate compass with it",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "CDE7ECD3-E499-464B-ACF8-74C3DA81AFBD",
+     "title": "Task: Close the review of the MASD generator",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_close_the_generator_review.org"
+    },
+    {
+     "org_id": "B3C7DB74-F882-4E95-A295-2F8EB831DE9B",
+     "title": "Task: Close the review of the generated schema",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_close_the_schema_review.org"
+    },
+    {
+     "org_id": "A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+     "title": "Task: Converge the HTTP and MCP service templates with ORE Studio",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_converge_the_http_and_mcp_service_with_ore_studio.org"
+    },
+    {
+     "org_id": "88A57B71-75AA-440C-8290-6FB0DCC2EB9D",
+     "title": "Task: Generate a time-of-day column",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_a_time_of_day_column.org"
+    },
+    {
+     "org_id": "B8F7849D-1477-4C30-80A1-49706AB2AA57",
+     "title": "Task: Generate compass's schema and row types",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_compass_schema_and_rows.org"
+    },
+    {
+     "org_id": "E754BE53-3A6B-4491-BB26-450D1A34F159",
+     "title": "Task: Generate JSON codecs",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_json_codecs.org"
+    },
+    {
+     "org_id": "8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+     "title": "Task: Generate the HTTP and MCP service",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_the_http_and_mcp_service.org"
+    },
+    {
+     "org_id": "6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+     "title": "Task: Migrate a generated schema",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_migrate_a_generated_schema.org"
+    },
+    {
+     "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+     "title": "Task: Model compass's service",
+     "state": "STARTED",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_service.org"
+    },
+    {
+     "org_id": "02089780-F445-4220-89E1-3CBCA0347B37",
+     "title": "Task: Model compass's tables",
+     "state": "STARTED",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_model_compass_tables.org"
+    },
+    {
+     "org_id": "BECA92D2-95DA-46B4-9D3E-AC30FDDB7294",
+     "title": "Task: Move the MASD pages and templates to compass",
+     "state": "STARTED",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_move_the_masd_pages_and_templates.org"
+    },
+    {
+     "org_id": "65C91AED-EE91-4730-94B0-598248F5921D",
+     "title": "Task: Name the product root",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_name_the_product_root.org"
+    },
+    {
+     "org_id": "10FBAF8A-D1B9-4800-A867-CF1BC77C95D3",
+     "title": "Task: Ship the MASD library with compass",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_ship_the_masd_library.org"
+    },
+    {
+     "org_id": "8BA1802D-350E-42FB-8DAC-F51B6F1A4604",
+     "title": "Task: Tag evidence documents",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_tag_evidence_documents.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+    "title": "Story: Parse org documents",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "B86647B3-59D7-4E28-8F5F-6AF7FF839173",
+     "title": "Task: Build the type registry",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/task_build_the_type_registry.org"
+    },
+    {
+     "org_id": "80278EB3-59DC-4549-A790-14E20197F2C6",
+     "title": "Task: Define the org tables",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/task_define_the_org_tables.org"
+    },
+    {
+     "org_id": "C965FC11-2598-48FA-AD95-B29EED689E63",
+     "title": "Task: Parse the ORE Studio corpus",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/task_parse_the_ore_studio_corpus.org"
+    },
+    {
+     "org_id": "336678B6-1DD8-4E13-8217-251CA28B96CB",
+     "title": "Task: Write the org parser",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/task_write_the_org_parser.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "title": "Story: Port ORE Studio codegen",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/port_codegen/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "656B419E-EE0C-4FC3-B647-D08E6F1438F0",
+     "title": "Task: Build entity render contexts",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_build_entity_render_contexts.org"
+    },
+    {
+     "org_id": "03E4FA2A-CBA9-4D70-BCCC-73D02218A768",
+     "title": "Task: Build junction, operation and field group contexts",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_build_junction_operation_and_field_group_contexts.org"
+    },
+    {
+     "org_id": "3F9C6D25-FB4E-45CE-A6F1-0FD9AAF31E80",
+     "title": "Task: Cache formatted output",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_cache_formatted_output.org"
+    },
+    {
+     "org_id": "8DE0BA3A-1014-4C03-9DF8-0577B8423A83",
+     "title": "Task: Load codegen models",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_load_codegen_models.org"
+    },
+    {
+     "org_id": "BE459C5A-3AE2-44AA-AE65-6ED63A0CAC39",
+     "title": "Task: Load family and trade type models",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_load_family_and_trade_type_models.org"
+    },
+    {
+     "org_id": "319529A3-A7E5-4626-8B41-90A15237A8F2",
+     "title": "Task: Match the existing output",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_match_the_existing_output.org"
+    },
+    {
+     "org_id": "3E360E31-ED4C-4C22-A097-C4FC1D00641B",
+     "title": "Task: Render Mustache templates",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_render_mustache_templates.org"
+    },
+    {
+     "org_id": "0B0FF2BB-4B4F-44FE-B10A-A098BBC30839",
+     "title": "Task: Tangle templates from org",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_tangle_templates_from_org.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C",
+    "title": "Story: Port the gates compass-ng lacks",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/port_the_gates_compass_ng_lacks/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "89714AA4-EB8D-4F01-B793-FFB118B2EC51",
+     "title": "Task: Port single-writer",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_the_gates_compass_ng_lacks/task_port_single_writer.org"
+    },
+    {
+     "org_id": "4457EB7A-F74A-4E93-AC65-2647DF829F82",
+     "title": "Task: Port xml-bindings-drift",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_the_gates_compass_ng_lacks/task_port_xml_bindings_drift.org"
+    },
+    {
+     "org_id": "90403591-6F42-4600-9BEF-236774160798",
+     "title": "Task: Stop naming the scripts ORE Studio deleted",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/port_the_gates_compass_ng_lacks/task_stop_naming_deleted_scripts.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+    "title": "Story: Project shape",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/project_shape/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "8F8896D1-B930-4614-9D7C-548BF1097BE1",
+     "title": "Task: Create the build skeleton",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/project_shape/task_create_the_build_skeleton.org"
+    },
+    {
+     "org_id": "F5C4F4F3-DC47-4423-B0AD-E64DD53BCFB1",
+     "title": "Task: Fix the upstream naming",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/project_shape/task_fix_upstream_naming.org"
+    },
+    {
+     "org_id": "51D5ADE5-EB49-419C-A3C9-88201BCCCB80",
+     "title": "Task: Review the component plan",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/project_shape/task_review_the_component_plan.org"
+    },
+    {
+     "org_id": "73ED7A65-CA63-48B7-AC00-1BCA8C78F8C4",
+     "title": "Task: Write the documentation skeleton",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/project_shape/task_write_the_documentation_skeleton.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "title": "Story: Publish installable binaries",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "C83C8A4A-1924-4145-82D2-FD30DEECEC87",
+     "title": "Task: Build and package compass as ORE Studio does",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_build_and_package_compass_as_ore_studio_does.org"
+    },
+    {
+     "org_id": "CBCD81E9-C210-4150-A201-54CE1434A9A7",
+     "title": "Task: Clean up the tests' temporary directories",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_clean_up_test_temporary_directories.org"
+    },
+    {
+     "org_id": "46B54F1B-257A-4B9D-965B-587108128C55",
+     "title": "Task: Cut the first release",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_cut_the_first_release.org"
+    },
+    {
+     "org_id": "39E08E05-FFE5-494F-85DA-8D97B7355818",
+     "title": "Task: Fix the MSVC nightly's store stage crash",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_fix_the_msvc_nightlys_store_stage_crash.org"
+    },
+    {
+     "org_id": "9F8EB34C-083B-4438-846A-2E2784F80067",
+     "title": "Task: Fix the MSVC test failures",
+     "state": "STARTED",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_fix_the_msvc_test_failures.org"
+    },
+    {
+     "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+     "title": "Task: Generate release notes as ORE Studio does",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org"
+    },
+    {
+     "org_id": "0A501D88-A88F-4C45-8628-93BD6C147118",
+     "title": "Task: Install a build of main before its release is out",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_install_a_build_of_main_before_its_release_is_out.org"
+    },
+    {
+     "org_id": "534ED797-FF80-4BDF-A5A4-37BB1B3DCC6E",
+     "title": "Task: Install a release by its tag",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_install_a_release_by_its_tag.org"
+    },
+    {
+     "org_id": "081E261C-DF05-4E8A-A75C-2FD8EF39B5EF",
+     "title": "Task: Port compass to Windows",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_port_compass_to_windows.org"
+    },
+    {
+     "org_id": "230FCD4B-EC34-4EDA-8E84-E88129C1F8BC",
+     "title": "Task: Publish each package with its checksum",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_publish_each_package_with_its_checksum.org"
+    },
+    {
+     "org_id": "92BC3EE7-75EB-4FC1-B37B-A4906CAD6935",
+     "title": "Task: Read store objects while Windows replaces them",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_read_store_objects_while_windows_replaces_them.org"
+    },
+    {
+     "org_id": "BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6",
+     "title": "Task: Read the macOS disk image back before converting it",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_read_the_macos_disk_image_back_before_converting_it.org"
+    },
+    {
+     "org_id": "9404E516-B057-41A4-BA92-A0B67719BB78",
+     "title": "Task: Report each Catch2 test to CDash",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_report_each_catch2_test_to_cdash.org"
+    },
+    {
+     "org_id": "5EC18FBE-3335-4593-B904-343849E7BB7B",
+     "title": "Task: Retry a Windows read open denied during a replace",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_retry_a_windows_read_open_denied_during_a_replace.org"
+    },
+    {
+     "org_id": "527B56F3-392D-454C-B72C-75365422655A",
+     "title": "Task: Run the release on the oldest distribution",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_run_the_release_on_the_oldest_distribution.org"
+    },
+    {
+     "org_id": "88BBB6AA-BC95-4C95-AFBF-B8CCE22EFB88",
+     "title": "Task: Show build status badges in the readme",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_show_build_status_badges_in_the_readme.org"
+    },
+    {
+     "org_id": "2D1222E9-5C3B-46BC-A3B2-A0B3149A10AF",
+     "title": "Task: Submit coverage and memcheck, and document CDash",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_submit_coverage_and_memcheck_and_document_cdash.org"
+    },
+    {
+     "org_id": "D2B95893-E950-4542-8490-949429A95033",
+     "title": "Task: Turn warnings into errors on every build",
+     "state": "STARTED",
+     "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_turn_warnings_into_errors_on_every_build.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+    "title": "Story: Publish the compass website",
+    "state": "BACKLOG",
+    "path": "doc/agile/versions/v0/sprint_01/publish_the_compass_website/story.org"
+   },
+   "tasks": []
+  },
+  {
+   "story": {
+    "org_id": "42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+    "title": "Story: Query the documents",
+    "state": "BACKLOG",
+    "path": "doc/agile/versions/v0/sprint_01/query_the_documents/story.org"
+   },
+   "tasks": []
+  },
+  {
+   "story": {
+    "org_id": "8BACC84D-681B-41D9-A349-236C142B53B4",
+    "title": "Story: Report builds and tests to CDash",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/report_builds_and_tests_to_cdash/story.org"
+   },
+   "tasks": []
+  },
+  {
+   "story": {
+    "org_id": "1A7DC6A9-F461-47A6-A585-34F946AD70F5",
+    "title": "Story: Retire legacy tooling",
+    "state": "BACKLOG",
+    "path": "doc/agile/versions/v0/sprint_01/retire_legacy_tooling/story.org"
+   },
+   "tasks": []
+  },
+  {
+   "story": {
+    "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+    "title": "Story: Run codecs and write only changes",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "99083079-E8FC-4126-8056-91B9C4853452",
+     "title": "Task: Add diff mode",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/task_add_diff_mode.org"
+    },
+    {
+     "org_id": "479C0817-C14C-4D2C-876E-674D91A84E2C",
+     "title": "Task: Cache codec results",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/task_cache_codec_results.org"
+    },
+    {
+     "org_id": "A8E6523A-6433-438B-92C8-BCC0645087EA",
+     "title": "Task: Define the codec interface",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/task_define_the_codec_interface.org"
+    },
+    {
+     "org_id": "E5E19782-2B3C-487C-88F7-2682151E4474",
+     "title": "Task: Record dependencies",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/task_record_dependencies.org"
+    },
+    {
+     "org_id": "2F227B43-C350-46EE-ADA8-FCDA80F4AC45",
+     "title": "Task: Write only changed outputs",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/task_write_only_changed_outputs.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "title": "Story: Run the gates as codecs",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "35F12CD3-E765-42D8-A6D6-641FB0EC7F1F",
+     "title": "Task: Add inline exceptions",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_add_inline_exceptions.org"
+    },
+    {
+     "org_id": "0BF85A51-A61C-4FCC-AF6F-53BD689721E2",
+     "title": "Task: Add ratchet mode",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_add_ratchet_mode.org"
+    },
+    {
+     "org_id": "9E8AA07D-B8CE-43FC-844E-2104C2EC7967",
+     "title": "Task: Add the edit hook",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_add_the_edit_hook.org"
+    },
+    {
+     "org_id": "3AF7E12E-3167-43E2-BADF-0178E90A74BB",
+     "title": "Task: Bring the edit hook under one second",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_bring_the_edit_hook_under_one_second.org"
+    },
+    {
+     "org_id": "4D217E91-CB98-416D-9129-9AB01D9B62A4",
+     "title": "Task: Check a past commit",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_check_a_past_commit.org"
+    },
+    {
+     "org_id": "9CBCFC60-6AA4-40A7-A6B3-7DB43ED18A42",
+     "title": "Task: Classify the gates",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_classify_the_gates.org"
+    },
+    {
+     "org_id": "F51A1EEB-55D4-4AC4-8119-360BF85EB570",
+     "title": "Task: Combine gates that read the same data",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_combine_gates_that_read_the_same_data.org"
+    },
+    {
+     "org_id": "0A4718C5-0278-4670-B7B0-72CDAABE8D1C",
+     "title": "Task: Drop the redundant gates",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_drop_the_redundant_gates.org"
+    },
+    {
+     "org_id": "7EFC3933-2682-4BB7-89E4-64C78CE1E5BB",
+     "title": "Task: Finish the model rules pass",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_finish_the_model_rules_pass.org"
+    },
+    {
+     "org_id": "39A34E18-A32D-466F-B1F2-979A63DACF47",
+     "title": "Task: Fix the forward_declarable_includes false positive",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_fix_forward_declarable_includes_false_positive.org"
+    },
+    {
+     "org_id": "6839A678-0C5B-4BE3-9146-33E7634C9203",
+     "title": "Task: Fix the gate correctness defects",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_fix_the_gate_correctness_defects.org"
+    },
+    {
+     "org_id": "3BDAD06A-FFDC-4E8A-8890-72C25071239A",
+     "title": "Task: Fix the pilot's findings",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_fix_the_pilots_findings.org"
+    },
+    {
+     "org_id": "E1748BC4-CD84-400D-BCFB-B2F3420815ED",
+     "title": "Task: Generate the rule table",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_generate_the_rule_table.org"
+    },
+    {
+     "org_id": "FEAB1CC1-5F10-4EB3-9DD3-C6366F341B4D",
+     "title": "Task: Install compass-ng beside the Python compass",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_install_compass_ng_beside_the_python_compass.org"
+    },
+    {
+     "org_id": "FB5F361D-62C0-4CAF-8060-7B02141EB90D",
+     "title": "Task: Key codec results by their code",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_key_codec_results_by_their_code.org"
+    },
+    {
+     "org_id": "D2AB717A-2B88-4677-98E5-2EEF4E7C204A",
+     "title": "Task: Port the C++ and SQL gates",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_port_the_cpp_and_sql_gates.org"
+    },
+    {
+     "org_id": "171A5BB7-C816-4996-A325-03D6F0E0DEF2",
+     "title": "Task: Port the generator gates",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_port_the_generator_gates.org"
+    },
+    {
+     "org_id": "555CA760-38D2-40B5-97C5-8ED858EAF3BB",
+     "title": "Task: Port the large generator gates",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_port_the_large_generator_gates.org"
+    },
+    {
+     "org_id": "07AA6F7B-2DB0-4E46-A1EF-E01BAD47ED07",
+     "title": "Task: Port the org and cross-artefact gates",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_port_the_org_and_cross_artefact_gates.org"
+    },
+    {
+     "org_id": "88319C5E-B1B9-4E15-A59B-D3953448CCB0",
+     "title": "Task: Port the slowest gates",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_port_the_slowest_gates.org"
+    },
+    {
+     "org_id": "E2B7B4B6-3097-4FFA-9EE1-E0ABDA80ECE4",
+     "title": "Task: Rethink the remaining generator gates",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_rethink_the_remaining_generator_gates.org"
+    },
+    {
+     "org_id": "F86B6DED-00E9-45DA-9C39-804A3647FA0F",
+     "title": "Task: Re-verify generators on current ORE Studio",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_reverify_generators_on_current_ore.org"
+    },
+    {
+     "org_id": "FA2071BD-7E67-4632-A4EB-40C7B40D537A",
+     "title": "Task: Run model rules over loaded models",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_run_model_rules_over_loaded_models.org"
+    },
+    {
+     "org_id": "DAFC0050-BA23-43F7-97DA-8C3BC819CDC3",
+     "title": "Task: Share one C++ pass",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_share_one_cpp_pass.org"
+    },
+    {
+     "org_id": "6462BCC8-0BD3-4FD3-8058-A0D5F11825F9",
+     "title": "Task: Share one SQL pass",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_share_one_sql_pass.org"
+    },
+    {
+     "org_id": "BF5D53B7-95EF-4632-97D2-05774E4020C4",
+     "title": "Task: Share passes over org documents",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_share_passes_over_org_documents.org"
+    },
+    {
+     "org_id": "8E97D252-4663-403F-AB23-37DE1F2D3AEE",
+     "title": "Task: State exceptions in .compass.org",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_state_exceptions_in_compass_org.org"
+    },
+    {
+     "org_id": "C748041A-7303-4C6C-8732-73B4836880FE",
+     "title": "Task: Version the compass binary",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_version_the_compass_binary.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+    "title": "Story: Search the documents",
+    "state": "ABANDONED",
+    "path": "doc/agile/versions/v0/sprint_01/search_the_documents/story.org"
+   },
+   "tasks": []
+  },
+  {
+   "story": {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "state": "ABANDONED",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org"
+   },
+   "tasks": []
+  },
+  {
+   "story": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "8EA07ED7-30B4-4EEA-AE29-1968A0856330",
+     "title": "Task: Create compass's database",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_create_compass_database.org"
+    },
+    {
+     "org_id": "F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+     "title": "Task: Export test campaigns to git",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_export_test_campaigns_to_git.org"
+    },
+    {
+     "org_id": "2872EB0E-C981-4566-ACED-3957458973A3",
+     "title": "Task: Load and sync the corpus",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_load_and_sync_the_corpus.org"
+    },
+    {
+     "org_id": "9D9815F6-D0C6-42DA-9622-BA01932410A0",
+     "title": "Task: Name exported test campaigns by their stable id",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_name_exported_campaigns_by_their_id.org"
+    },
+    {
+     "org_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+     "title": "Task: Prove compass on compass",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_prove_compass_on_compass.org"
+    },
+    {
+     "org_id": "47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+     "title": "Task: Record test campaigns",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_record_test_campaigns.org"
+    },
+    {
+     "org_id": "D61F946E-BC7E-40FD-B7B4-BB88E49F4D95",
+     "title": "Task: Render documents as HTML",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_render_documents_as_html.org"
+    },
+    {
+     "org_id": "318B663E-885D-4821-BE16-8CBD8E26A060",
+     "title": "Task: Search the corpus",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_search_the_corpus.org"
+    },
+    {
+     "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+     "title": "Task: Serve MCP",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org"
+    },
+    {
+     "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+     "title": "Task: Serve the documents over HTTP",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_the_documents_over_http.org"
+    },
+    {
+     "org_id": "636044CB-9458-4F96-8642-3F28D2F14DF8",
+     "title": "Task: Show what needs testing",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_show_what_needs_testing.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+    "title": "Story: Share a content-addressed store",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "E18B47E6-E7A0-4427-9933-E2F9FDC1DEF8",
+     "title": "Task: Collect unused objects",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/task_collect_unused_objects.org"
+    },
+    {
+     "org_id": "BBF84991-7193-4B2C-8E2E-362FB0F30B26",
+     "title": "Task: Design the object format",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/task_design_the_object_format.org"
+    },
+    {
+     "org_id": "1FB5EF03-F09F-448B-9416-E2EE53E77F94",
+     "title": "Task: Read blob IDs from the git index",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/task_read_blob_ids_from_the_git_index.org"
+    },
+    {
+     "org_id": "0FE04F02-0E86-4751-8DF2-B50DA95E64E8",
+     "title": "Task: Write the worktree index",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/task_write_the_worktree_index.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34",
+    "title": "Story: Share documents across projects and environments",
+    "state": "BACKLOG",
+    "path": "doc/agile/versions/v0/sprint_01/share_documents_across_projects_and_environments/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "20400E68-85FE-46AB-A8DB-0F902E86AF79",
+     "title": "Task: Investigate where each kind of document lives",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/share_documents_across_projects_and_environments/task_investigate_where_each_kind_of_document_lives.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "FEABA8E9-D541-45AA-9278-64DC1264C794",
+    "title": "Story: Ship the compass CLI",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "6282261B-1DCD-456E-90B0-E523299430DE",
+     "title": "Task: Configure codecs from the repository",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/task_configure_codecs_from_the_repository.org"
+    },
+    {
+     "org_id": "7E9CC2F3-4F53-4D2C-964B-61D22C95433B",
+     "title": "Task: Create the compass executable",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/task_create_the_compass_executable.org"
+    },
+    {
+     "org_id": "0C218273-FF56-4C96-8464-7C8311E3B97F",
+     "title": "Task: Hand the pipeline to the CLI",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/task_hand_the_pipeline_to_the_cli.org"
+    },
+    {
+     "org_id": "1E08D45F-984E-49C0-AF9A-6DBFF5A96BCA",
+     "title": "Task: Write the CLI recipes",
+     "state": "DONE",
+     "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/task_write_the_cli_recipes.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+    "title": "Story: Surface the open blame reports",
+    "state": "STARTED",
+    "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/story.org"
+   },
+   "tasks": [
+    {
+     "org_id": "62A4D200-9C15-4D37-A47C-CB593BD51D64",
+     "title": "Task: Analyse the blame reports during the sprint",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/task_analyse_the_blame_reports_during_the_sprint.org"
+    },
+    {
+     "org_id": "686B61EC-0AD8-4AEB-ADA7-1F9EAB504AC6",
+     "title": "Task: List the open blame reports",
+     "state": "STARTED",
+     "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/task_list_the_open_blame_reports.org"
+    },
+    {
+     "org_id": "BFCA17AF-5BDD-4B4B-8B07-5325F191C472",
+     "title": "Task: Serve the open blame reports",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/task_serve_the_open_blame_reports.org"
+    },
+    {
+     "org_id": "8DFD6766-E279-4496-AAE6-A9CD7AC6457A",
+     "title": "Task: Unify environment names",
+     "state": "BACKLOG",
+     "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/task_unify_environment_names.org"
+    }
+   ]
+  },
+  {
+   "story": {
+    "org_id": "41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9",
+    "title": "Story: Trace a break to its cause",
+    "state": "DONE",
+    "path": "doc/agile/versions/v0/sprint_01/trace_a_break_to_its_cause/story.org"
+   },
+   "tasks": []
+  }
+ ],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

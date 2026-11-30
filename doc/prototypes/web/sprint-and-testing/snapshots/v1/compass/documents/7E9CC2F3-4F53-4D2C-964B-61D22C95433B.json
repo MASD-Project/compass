@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "7E9CC2F3-4F53-4D2C-964B-61D22C95433B",
+  "title": "Task: Create the compass executable",
+  "type": "task",
+  "description": "The compass.cli component and the compass executable with generate, diff, check and gc, hosting the pipeline that compass.bench hosts today.",
+  "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/task_create_the_compass_executable.org",
+  "tags": [
+   "ship_the_compass_cli",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 7E9CC2F3-4F53-4D2C-964B-61D22C95433B\n:END:\n#+title: Task: Create the compass executable\n#+description: The compass.cli component and the compass executable with generate, diff, check and gc, hosting the pipeline that compass.bench hosts today.\n#+type: task\n#+level: s1\n#+filetags: :ship_the_compass_cli:sprint_01:v0:\n#+owner: marco\n#+branch: feature/create-the-compass-executable\n#+pr: https://github.com/MASD-Project/compass/pull/25\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FEABA8E9-D541-45AA-9278-64DC1264C794][Ship the compass CLI]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe compass.cli component and the compass executable with generate, diff, check and gc, hosting the pipeline that compass.bench hosts today.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:FEABA8E9-D541-45AA-9278-64DC1264C794][Ship the compass CLI]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- compass generate, diff, check and gc run on this repository with the exit statuses of the story.\n\n* Plan\n\n- New application component =compass.cli= with the =compass= executable. Its\n  library holds the pipeline host: list the checkout, resolve IDs, load or\n  parse objects, build the type registry, run the enabled codecs with\n  dependency records and the result cache, then hand the outputs to the sink,\n  the diff or the diagnostics report. =compass.bench= keeps its own copy until\n  Hand the pipeline to the CLI.\n- Commands, each over the current directory's checkout unless =-C <dir>=:\n  - =compass generate= (alias =gen=) writes changed outputs and prints a summary.\n  - =compass diff= prints the plan as unified diffs and writes nothing.\n  - =compass check= prints diagnostics, one per line as\n    =path:line:column: rule: message (fix: ...)=.\n  - =compass gc= collects the store, with =--dry-run=.\n- Exit status: 0 when nothing would change or no diagnostic fires, 1 when\n  something would or does, 2 on failure or bad usage.\n- Until Configure codecs from the repository, the defaults are the codecs'\n  own and the output root is =build/output/compass=; =--meta= defaults to\n  =doc/meta=.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| =generate= with no dependency record, then twice warm | 184 ms, 91 ms, 37 ms | =compass generate --out <dir>= | compass-ng 0e2dbae |\n| =diff= with nothing changed | exit 0, no output, 0.05 s | =compass diff --out <dir>= | same |\n| =check= | exit 1, 58 diagnostics, 0.04 s | =compass check= | same |\n\nLoad average 38 on 8 cores during these runs; timings are indicative. A first\nrun in a brand-new worktree took 1.01 s.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/25][#25]] | [cli] Add the compass executable: generate, diff, check, gc |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- =compass.cli= holds the pipeline host as a library, one function per\n  command returning a result, and the =compass= executable:\n  =compass generate= (alias =gen=), =compass diff=, =compass check= and\n  =compass gc=, with =-C=, =--meta=, =--out=, =-j= and =--set=.\n- The command was named =write= in the plan; the product owner renamed it\n  =generate=, since it produces every output, not only code.\n- =diff= and =check= exit 1 when something would change or a diagnostic\n  fires; =generate= and =gc= exit 0 on success; every command exits 2 on\n  failure or bad usage. Diagnostics print as\n  =path:line:column: codec/rule: message (fix: ...)=.\n- Relative =--meta= and =--out= resolve against the checkout. Untracked org\n  files that no ignore rule covers are part of the corpus, so a new document\n  is checked before =git add=.\n- =diff= writes nothing at all; =check= writes no outputs but keeps the store\n  and records warm.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:FEABA8E9-D541-45AA-9278-64DC1264C794",
+   "target": {
+    "org_id": "FEABA8E9-D541-45AA-9278-64DC1264C794",
+    "anchor": "",
+    "title": "Story: Ship the compass CLI"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

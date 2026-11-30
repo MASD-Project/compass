@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "B86647B3-59D7-4E28-8F5F-6AF7FF839173",
+  "title": "Task: Build the type registry",
+  "type": "task",
+  "description": "Load the document types and their schemas from doc/meta, and mark which types are codegen models.",
+  "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/task_build_the_type_registry.org",
+  "tags": [
+   "parse_org_documents",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: B86647B3-59D7-4E28-8F5F-6AF7FF839173\n:END:\n#+title: Task: Build the type registry\n#+description: Load the document types and their schemas from doc/meta, and mark which types are codegen models.\n#+type: task\n#+level: s1\n#+filetags: :parse_org_documents:sprint_01:v0:\n#+owner: marco\n#+branch: feature/build-the-type-registry\n#+pr: https://github.com/MASD-Project/compass/pull/12\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F1C69FBB-C16B-4F10-ACDB-F059C6355730][Parse org documents]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nLoad the document types and their schemas from doc/meta, and mark which types are codegen models.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:F1C69FBB-C16B-4F10-ACDB-F059C6355730][Parse org documents]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Every document type in doc/meta is registered with its required keywords and sections.\n\n* Plan\n\n- The registry is data read from the document contract, not code. Each\n  =doc/meta/document_type_*.org= page is parsed with =compass.ingest= and its\n  =* Contract= section yields the type's name, level, folder, whether it is\n  stateful and its =#+todo:= keywords, and its required sections.\n- Codegen model types (entity, component, operation, field_group, junction,\n  module, family and the rest) are defined by ORE Studio's codegen meta-model\n  documents, not by =doc/meta=. They enter the registry from a short declared\n  list marked =model=, until the codegen port reads their schemas.\n- Data shape: a =type_table= in struct-of-arrays form (name, kind document or\n  model, level, stateful, required section names as a range into a names\n  column), keyed by interned name. Lookup by name is a sorted search.\n- The registry lives in =compass.org= beside the tables it describes.\n- =compass-bench types <checkout> --meta <dir>= builds the registry, parses\n  every org file, resolves each =#+type:= and reports counts per type and every\n  unresolved type with its files. The ORE Studio run is the next task.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/12][#12]] | [org] Add the document type registry |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- The registry is data: =compass.ingest='s =meta= facet parses the\n  =doc/meta= contract pages with the org parser and fills a sorted\n  =type_table= in =compass.org=; lookup is a binary search on the name.\n  Codegen model types come from a declared list of the 16 =ores.codegen.*=\n  values ORE Studio's loader handles.\n- 17 of the 24 contract pages state their level, folder, TODO keywords and\n  required sections in a shape the builder reads. =decision=, =plan=,\n  =design=, =meta=, =memory= and =retrospective, release_note, audit_report=\n  leave one or more fields out or state them in prose.\n- Sections the contract marks optional are not required.\n- =compass-bench types= resolves every document's =#+type:=. This repository:\n  397 files, none unresolved, 53 with no type (mostly =SKILL.org=). ORE\n  Studio: 10,910 files, 204 with no type, and 11 types its own =doc/meta= does\n  not define: test_scenario (165), archetype (161), timeline (134), facet\n  (46), feature (34), release_notes (29), profile (14), technical_space (8),\n  dataset_overview (2), entity_view (2), analysis (1). =release_notes= also\n  differs from the contract's =release_note=. These are gaps in ORE Studio's\n  contract, reported here for its owners.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+   "target": {
+    "org_id": "F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+    "anchor": "",
+    "title": "Story: Parse org documents"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

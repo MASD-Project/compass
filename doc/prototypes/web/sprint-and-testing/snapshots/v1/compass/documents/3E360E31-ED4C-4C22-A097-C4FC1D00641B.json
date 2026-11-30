@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "3E360E31-ED4C-4C22-A097-C4FC1D00641B",
+  "title": "Task: Render Mustache templates",
+  "type": "task",
+  "description": "Render the codegen Mustache templates in process, each template parsed once.",
+  "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_render_mustache_templates.org",
+  "tags": [
+   "port_codegen",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 3E360E31-ED4C-4C22-A097-C4FC1D00641B\n:END:\n#+title: Task: Render Mustache templates\n#+description: Render the codegen Mustache templates in process, each template parsed once.\n#+type: task\n#+level: s1\n#+filetags: :port_codegen:sprint_01:v0:\n#+owner: marco\n#+branch: feature/render-mustache-templates\n#+pr: https://github.com/MASD-Project/compass/pull/29\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nRender the codegen Mustache templates in process, each template parsed once.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Every archetype template renders the same raw output as pystache for every model.\n\n* Plan\n\n- =ores.codegen= is the oracle again. A script runs its generation for every\n  model and every archetype, as =codegen.sh regenerate= does, but captures\n  each output's raw render before clang-format and prettier, and the context\n  dictionary it rendered from, into scratch. It reads ORE Studio and writes\n  only to scratch.\n- compass renders in process: a Mustache engine with the semantics pystache\n  uses (sections over lists, dictionaries and booleans, inverted sections,\n  partials, escaping rules, standalone-tag whitespace), each template parsed\n  once into a compiled form and reused for every model.\n- The render context is built from the =compass.model= tables as\n  =ores.codegen= builds its dictionary, including the values it adds outside\n  the model (licence, modeline, paths, the physical-space graph).\n- A differential runner compares compass's raw render with the oracle's for\n  every output: identical outputs of total, then the first difference per\n  template. Templates are added in order of how many outputs use them.\n- Templates come from the =.mustache= files ORE Studio has today; tangling\n  them from their org sources is the next task.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Outputs identical, rendered from the oracle's contexts | 26,212 of 26,212 (114 templates) | =build/scripts/codegen_render_diff.py= | ORE Studio main |\n| Outputs identical, rendered from contexts compass builds | 676 of 26,212 | same | same |\n| ores.codegen render time, all outputs | 35.7 s | =build/scripts/codegen_render_dump.py= (time inside =render_template=) | same |\n| compass render time, all outputs from oracle contexts | about 0.58 s, plus 3.4 ms to compile 176 templates | the agent's run | same |\n| compass, the 680 outputs it builds contexts for | 1.1 ms render, 128 ms contexts, 3.1 ms compile | =compass-bench render <archive> --repeat 3= | ORE Studio main, compass-ng 8b4e8c6 |\n\nNeither render time includes building contexts. Timings are indicative.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/29][#29]] | [codegen] Render Mustache templates as ores.codegen does |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- =compass.codegen= holds a Mustache engine with pystache's semantics, tested\n  against the official spec suite (v1.4.3, vendored with its MIT licence) and\n  differing only where pystache renders null as =None=. Templates are compiled\n  once.\n- Given the contexts ores.codegen builds, compass renders all 26,212 outputs of\n  ORE Studio byte-identical, in about 0.58 s against 35.7 s.\n- compass builds contexts only for component and catalogue models: 676 of\n  26,212 outputs. Entity enrichment (about 4,000 lines of\n  =generate_from_model=) is the bulk of what remains and has its own task, as\n  do junction, operation, field group and the four convention-family registry\n  outputs.\n- The oracle, =codegen_render_dump.py=, runs =generate.cmd_regenerate(all=True)=\n  with the formatters made no-ops and captures each output's text after paste\n  substitution, together with its context.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:4F499B47-4AB8-4049-A72F-495351A6E2C7",
+   "target": {
+    "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "anchor": "",
+    "title": "Story: Port ORE Studio codegen"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

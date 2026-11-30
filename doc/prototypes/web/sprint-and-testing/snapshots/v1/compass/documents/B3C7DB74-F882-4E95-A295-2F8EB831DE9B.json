@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "B3C7DB74-F882-4E95-A295-2F8EB831DE9B",
+  "title": "Task: Close the review of the generated schema",
+  "type": "task",
+  "description": "Close the should-fix findings of the review of #196: a CI self-check of generated drift, a ratchet that survives a codec the merge base cannot run, a catalog comparison of every kind of object, migrations tested on rows, a retained-table guard against the released schema, and a freeze test that pins removal and the bookkeeping SQL.",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_close_the_schema_review.org",
+  "tags": [
+   "own_the_masd_meta_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: B3C7DB74-F882-4E95-A295-2F8EB831DE9B\n:END:\n#+title: Task: Close the review of the generated schema\n#+description: Close the should-fix findings of the review of #196: a CI self-check of generated drift, a ratchet that survives a codec the merge base cannot run, a catalog comparison of every kind of object, migrations tested on rows, a retained-table guard against the released schema, and a freeze test that pins removal and the bookkeeping SQL.\n#+type: task\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch: feature/schema-review-fixes\n#+pr: 199\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-23\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe review of #196 found that the safety net around compass's generated schema proves less than it claims. Close its should-fix findings and the nits that cost little, so a model edited without regeneration, a migration that fails on real data, or one that loses retained rows fails CI.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Merged in #199. The #195 findings on the loader and context builder closed in #201. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- CI runs the built compass on the checkout and fails on generated drift and new diagnostics.\n- check --ratchet reports a codec the merge base cannot run instead of exiting 2.\n- The catalog comparison sees every kind of object a migration can make, each proven by a probe.\n- The migrations since the last release are tested on a database that holds rows, and lose no retained row or column without a recorded decision.\n- The freeze test notices a removed released migration and pins bookkeeping_sql().\n\n* Plan\n\nOne change per finding of the review of\n[[https://github.com/MASD-Project/compass/pull/196][#196]].\n\n- *CI gate (1).* The release build of Continuous Linux runs the compass it\n  built on a pull request's checkout: =check --ratchet HEAD^1 --no-blame=,\n  whose merge commit's first parent is main as merged, with\n  =document_index= off because its output is not committed. A push or a\n  scheduled run skips it: main holds 70 findings that only a base\n  excuses, and changes only through pull requests. The relevance guard now\n  builds a change to a =modeling/= directory, =share/= or =.compass.org=,\n  which it used to skip as documentation; those are what compass\n  generates from.\n- *Ratchet past a codec the base cannot run (2).* A codec that throws in a\n  run now throws =codec_failure=, which names it. =check --ratchet= checks\n  the merge base again with that codec off and prints that it did not run\n  there. Its findings at HEAD are all new: nothing at the base can excuse\n  them, and the change that makes a codec runnable owns what it reports.\n  The usual case, a library added with its outputs generated, has no\n  findings, so it passes.\n- *Catalog comparison (4).* The catalog adds collations, triggers,\n  policies and row security, persistence and storage parameters,\n  privileges of schemas, relations, columns, functions and types, default\n  privileges, sequence options, types with enum labels, comments, view\n  definitions, the columns of every kind of relation, extensions and the\n  rows of every table but =compass.migration=. A probe test builds\n  =schema.sql= with and without each kind of object and requires the\n  catalogs to differ.\n- *Rows (5) and retained tables (6).* A database is taken to the last\n  release the way it migrated, through the released migrations, and given\n  one row in every table, every column filled. The migrations since then\n  must apply to it. Each table the release retains, pinned in the test as\n  =released_retained=, must keep every row and every column with its type\n  and collation, unless =allowed_losses= names the column with the :ID: of\n  the document that decides the loss. The allowance is a list in the test,\n  not a marker in the migration: the check lives there, the edit shows in\n  the pull request's diff, and a released migration cannot be edited to\n  add or remove one.\n- *Freeze (7).* The freeze test looks up every released version and\n  requires it, and pins the blob ID of =bookkeeping_sql()= as v0.0.13\n  shipped it.\n- *Nits.* 3: =origin()= gets the checkout root and names the library that\n  holds the template. 11: a generated enum is over =std::uint8_t=. 12 and\n  15: =copy_writer::field(bool)= and one case per overload. 13: the\n  generated =step_outcome_of= in =compass.bench=, one integer parser in\n  =corpus.cpp=. 14: the stale profile and =tsv= prose.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Each of the review's ten probes appended to =schema.sql= alone, plus a view and a partitioned table | main's catalog test passes all ten and fails the last two; the new one fails all twelve | a loop that appends each, runs =compass.db.tests \"the migrations build the catalog*\"= and restores the file | =c18777f= test, =f10f325= test |\n| Migration 3 adds =activity.run.probe text NOT NULL=, =schema.sql= the same | main's tests pass; the new rows test fails | =compass.db.tests \"[migrations]\"= with the mutation | =c18777f= test, =f10f325= test |\n| Migration 3 drops =activity.run.tester=, =schema.sql= the same | main's tests pass; the new retained test fails | the same | the same |\n| Migration 3 deletes =activity.attached='s rows | main's tests pass; the new retained test fails | the same | the same |\n| Released migration 2 removed | main's freeze test passes (its catalog test fails); the new freeze test fails | the same | the same |\n| =bookkeeping_sql()= edited | main's tests pass; the new freeze test fails | the same | the same |\n| =check --ratchet= with a codegen library only HEAD has | main's sources exit 2; the fix exits 1 with the output not generated and 0 with it | =compass.cli.tests \"ratchet reports a codec the merge base cannot run*\"= | =c18777f= sources, =79e372c= |\n| The CI self-check in a fresh =--depth 2= clone, cold store | exit 0, 0 new, 614 documents parsed, 102.3 ms by compass's count | =compass check --no-blame --set document_index.enabled=false --ratchet HEAD^1= | =4de5568= |\n| The same after retyping =corpus.section.text= in its model and editing a template's org page, not regenerated | exit 1: =codegen/drift= on =schema.sql= and =tangle/drift= on the template | the same | =4de5568= with the edits |\n| A second checkout library without templates | main's sources name =extra/templates/=; the fix names =lib/templates/= | =compass.cli.tests \"diff names the template in the library that holds it*\"= | =c18777f= sources, =c357aa3= |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/199][#199]] | [db] Close the review of the generated schema |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

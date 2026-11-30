@@ -1,0 +1,89 @@
+{
+ "document": {
+  "org_id": "E754BE53-3A6B-4491-BB26-450D1A34F159",
+  "title": "Task: Generate JSON codecs",
+  "type": "task",
+  "description": "Generate the JSON reading and writing of every type compass models, row types, enums and the service's messages, and the JSON Schema of each message, so no JSON is written by hand.",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_json_codecs.org",
+  "tags": [
+   "own_the_masd_meta_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: E754BE53-3A6B-4491-BB26-450D1A34F159\n:END:\n#+title: Task: Generate JSON codecs\n#+description: Generate the JSON reading and writing of every type compass models, row types, enums and the service's messages, and the JSON Schema of each message, so no JSON is written by hand.\n#+type: task\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch: feature/generate-json-codecs\n#+pr: 200\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nEvery type compass models reads and writes JSON through generated code: row\ntypes (whose =jsonb= columns are JSON already), enums as their names, and the\nservice's request and response messages. The codec is ORE Studio's:\n=ores.cpp.wire-codec='s templates and the yyjson codec runtime, copied from\nORE Studio's main into MASD now, without waiting on ORE Studio, as\n[[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]] decides. A message's JSON Schema comes from its wire traits at run\ntime, as ORE Studio's routes take it, so a route's schema and a tool's input\nschema are one value. No JSON is encoded or decoded by hand anywhere in\ncompass.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Merged in #200, with the review of #200 addressed: request codecs follow the binding rules, JSON Schema 2020-12, every =:values:= field an enumeration. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- A template family generates, per modelled type, a JSON writer and a reader\n  that rejects unknown and missing required fields with the field's name.\n- Round-trip tests are generated with them: write then read gives the value\n  back, for every row type, enum and message.\n- Each message's JSON Schema, from =json_schema<T>()=, validates what its\n  writer writes, checked in a test.\n- The templates are the =ores.cpp.wire-codec= family and the codec runtime\n  copied from ORE Studio's main into MASD, with the product root as a\n  parameter and the MessagePack archetype left off. The task records the ORE\n  Studio commit it copied from, and every change from it is a divergence the\n  design records.\n- The JSON underneath is yyjson, from vcpkg, on Linux, macOS and Windows.\n  nlohmann-json is not added.\n\n* Plan\n\nCopy, then generate, in two steps that each end green.\n\n1. *The runtime and the rows.* Copy ORE Studio's codec runtime,\n   =projects/ores.utility/include/ores.utility/codec/= and\n   =src/codec/text_form.cpp= at commit\n   =bc0702ad46b8a6097ce5242ece7ba01067699f60= (=main=, 2026-11-23), adapt it\n   in place under =compass.db= and compile it there, then turn each file into\n   an archetype page of the new family\n   [[id:7D0FA277-D3F7-48E9-BCDF-7A88592119E3][masd.cpp.codec]] with\n   =evidence/codec_runtime_family.py=, so a render for =compass.db= gives the\n   file back. A component switches the family on in a new\n   =masd.codegen.component= model, [[id:F6A12086-9700-4773-9E08-5FE9BDA18272][compass.db.component]]. Copy\n   =ores.cpp.wire-codec='s =codec_header=, =codec_impl= and\n   =roundtrip_tests= into [[id:48CA6C74-8EF8-45B2-B6D6-CC6B508EE0D8][masd.cpp.json]] for every row, with a\n   generated =text_form= per enumeration where ORE Studio reflects with\n   =magic_enum=.\n2. *The messages.* Once the revised service models merged (#198), read\n   =masd.codegen.operation= models with a MASD reader of their own and\n   generate each model's messages, enumerations and codecs with\n   [[id:6BA0459B-525A-464F-954D-B0E83E83B92D][masd.cpp.protocol]], a copy of\n   ORE Studio's operation protocol header with the =protocol_codec_impl= and\n   =protocol_roundtrip_tests= archetypes, into =compass.serve.lib=.\n\nDecisions:\n\n- *yyjson, not nlohmann-json.* The runtime is yyjson underneath, as the\n  design decided; yyjson joins =vcpkg.json= and =find_package=.\n- *The runtime lives in =compass.db=.* The rows are there and =compass.serve=\n  depends on it, so one copy serves both. The codegen option\n  =codec_component=db= tells the message codecs where it is.\n- *Readers are strict.* ORE Studio's reader ignores an unknown member; this\n  copy refuses it by name and the schema states =additionalProperties:\n  false=, so the reader and the schema agree. A refusal of a value names its\n  member. Both are fixes to offer ORE Studio.\n- *Messages are generated in =compass::serve::messages=.* The models stated\n  =compass::db::types=, where hand-written structs of the same names and a\n  generated =run_outcome= already live; two definitions of one name cannot\n  meet in a translation unit. The hand-written structs, with their\n  =tester=, stay until the HTTP task moves the queries.\n- *Bytes are =base64_bytes=.* A field with =:encoding: base64= holds the\n  runtime's =base64_bytes=, so raw bytes never reach a JSON string.\n- *=document_row= has no codec.* Its =source= is a =std::string_view= the\n  caller owns, which a reader cannot keep; its model switches\n  =masd.cpp.json= off and says why.\n\nEach archetype page records the ORE Studio file it copies and every\ndivergence; the facet pages [[id:7D0FA277-D3F7-48E9-BCDF-7A88592119E3][masd.cpp.codec]],\n[[id:48CA6C74-8EF8-45B2-B6D6-CC6B508EE0D8][masd.cpp.json]] and\n[[id:6BA0459B-525A-464F-954D-B0E83E83B92D][masd.cpp.protocol]] summarise them.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Files =compass generate= writes for the codecs | 63: the runtime's 11 headers and =text_form.cpp=, 13 row codecs of 3 files each, 4 operation models of 3 files each | =git ls-files= of =compass.db/codec=, =*_row_codec*= and =compass.serve= | =2341f1e= |\n| Files a second =compass generate= writes | 0 (=0 written, 117 unchanged=) | =compass generate --skip-stale= | =2341f1e= |\n| ORE Studio's generated output, old binary against new | Identical: 0 files differ, ORE Studio's configuration and with =@compass= layered; 34452 outputs unchanged | =evidence/json_codec_ore_diff.sh=, output in =evidence/json_codec_ore_diff.txt=; old binary built from =c18777f= | =2341f1e= |\n| Messages with a generated codec, round trip and schema test | 54 of 4 operation models; compass.serve has 59 test cases | =ctest -L compass.serve= | =2341f1e= |\n| Row types with a codec | 13 of 14: =document_row= has none | =compass generate= | =2341f1e= |\n| Full suite | 1792 tests, 0 failed | =ctest -j2= | =2341f1e= |\n| New diagnostics | 0 new, 70 excused at the merge base | =compass check --ratchet --no-blame= | =2341f1e= |\n| Injected faults the tests catch | 3 of 3 | =evidence/json_codec_fault_injection.txt= | =960506e= |\n| ORE Studio's generated output after the review fixes | Identical: each run exits 0 and reports =0 to write, 34452 unchanged=, old, new and layered; 0 files differ | =evidence/json_codec_ore_diff.sh=, which now compares exit codes and summaries; output in =evidence/json_codec_ore_diff.txt= | =4928bda= |\n| Generated schemas a standard validator accepts | 67 types, 5 with a body schema; 642 checks, 0 failed, and 30 failed with =null= taken out of the =anyOf= | =evidence/json_schema_probe.py=, =evidence/json_schema_validate.py= with =jsonschema= 4.26.0; output in =evidence/json_schema_validate.txt= | =4928bda= |\n| Review faults the generated tests catch | 2 of 2: a reader that requires a member that may be absent fails 37 compass.serve cases; a schema that requires every member fails 44 | Edited =json_codec.hpp= and =json_schema.hpp= by hand, built =compass.serve.tests=, restored | =f9309be= |\n| compass.serve after the review | 125 test cases | =ctest -L compass.serve= | =4928bda= |\n| Full suite after the review | 1888 tests, 0 failed | =ctest -j2= | =4928bda= |\n| New diagnostics after the review | 0 new, 70 excused, against the branch's upstream and against =origin/main= | =compass check --ratchet --no-blame= | =4928bda= |\n\n* Notes\n\n- The first sampler built an enumeration's sample through =from_text=, so a\n  =from_text= that misread every name passed the round trip. The text form\n  now states =values= and the sampler takes them; the fault fails the test\n  (=evidence/json_codec_fault_injection.txt=).\n- A field with =:values:= holds an enumeration, so the reader refuses an\n  unlisted value and the JSON Schema lists them. The service's models name\n  each enumeration in =:cpp_type:= (=document_format=, =environment_kind=,\n  =error_code=, =run_outcome=); a =std::string= field that lists values gets\n  one named =<message>_<field>=.\n- Two models declare =step_outcome= and =run_outcome=; each header guards the\n  declaration by its qualified name, and generation fails when two operation\n  models of one namespace in one directory list different values for one\n  enumeration, naming both, so the guard never picks between two definitions.\n- A routed request has two shapes, as compass.serve's binding rules say: its\n  MCP arguments, every field (=json_schema<T>()=, =read_json=), and its body,\n  the =body= fields (=body_json_schema()=, =read_body_json=). A field that is\n  not a path field and is a vector or a message, has a =:default:= or states\n  =:required: false= may be left out of either. The protocol context lists\n  each request's =path_fields=, =query_fields= and =body_fields= as data for\n  the route templates.\n- The schemas are JSON Schema 2020-12. The =jsonschema= Python package (4.26.0)\n  checks every generated schema and its documents in\n  =build/output/review200/validate.py= over a probe of all 67 types: 642\n  checks, 0 failed; with =null= removed from the optional members' =anyOf=\n  it reports 30 failures, so the check sees the difference.\n- Before commit, =compass generate= fails once after a change to a model\n  and to the generator together: it renders HEAD's models too, with the new\n  binary. The next run, and any run after commit, passes.\n- macOS and Windows build only in the nightly workflows; the pull request\n  dispatches both on its branch.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/200][#200]] | [codegen] Generate JSON codecs for compass's rows, enums and messages |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n| 1 | Request codecs ignore the binding rules | =masd_entity.cpp=, =masd_context.cpp=, =wire_fields.hpp= | Fixed | =:http_in:=, =:http_name:=, =:required:= read; =may_be_absent=; =body_fields=, =read_body_json=, =body_json_schema=; field lists in the context; the facet page corrected; the tests that pinned the old behaviour replaced |\n| 2 | Schema mixes OpenAPI and JSON Schema | =json_schema.hpp=, =schema_check.hpp= | Fixed | 2020-12 with =$schema=, =anyOf= null, object at the root; checked with =jsonschema= |\n| 3 | Generated tests check no null and no refusal | test templates | Fixed | The empty value against the schema; added and removed members against the reader and the schema, per type; a body test per request |\n| 4 | Duplicate members accepted | =json_codec.hpp= | Fixed | Refused in an object and a map |\n| 5 | Schema looser than the reader | =json_schema.hpp=, =base64.hpp=, =text_form.hpp= | Fixed | Integer ranges, =schema_keywords= for base64 and the instant |\n| 6 | =:values:= on a string is lenient | models, =masd_context.cpp= | Fixed | Every =:values:= field is an enumeration |\n| 7 | Enumerations across models | =generate.cpp=, =masd_context.cpp= | Fixed | Sibling models of one namespace checked |\n| 8 | ORE diff evidence can pass on a failure | =evidence/json_codec_ore_diff.sh= | Fixed | Exit codes and both summaries compared and printed; rerun |\n| 9 | Divergences not in the design | =design_alignment_with_ore_studio.org= | Fixed | Rows added; the facet pages are the full record |\n| 10 | Readers untested | =ops_load_masd_operation_tests.cpp= | Fixed | Every refusal tested; unknown properties refused |\n| 11 | =Not JSON= echoes the document | =json_codec.hpp=, =json_document.hpp= | Fixed | yyjson's reason and byte |\n| 12 | Instant range and refusal text | =text_form.cpp= | Fixed | Years outside 0000 to 9999 refused on write |\n| 13 | Non-canonical base64 | =base64.hpp= | Fixed | Non-zero padding bits refused |\n| 14 | =blob_id_form.hpp= unexplained | =masd.cpp.codec.org= | Fixed | Stated on the facet page |\n| 15 | Silent fallbacks | =json_schema.hpp=, protocol header template | Fixed | =static_assert=; =to_string= throws |\n| 16 | No =* Origin= on six pages | =masd.cpp.json.*=, =masd.cpp.protocol.*= | Fixed | Added |\n\n* Result\n\nEvery row type but =document_row=, every enumeration and every message of\nthe service reads and writes JSON through generated code, over a copy of\nORE Studio's yyjson codec runtime rendered into =compass.db=. Readers refuse\nan unknown member, a missing required one and a value of the wrong type,\neach by name, and each message's =json_schema<T>()= allows what its writer\nwrites, in a generated test per message. MessagePack is off and\nnlohmann-json is not added. ORE Studio's generated output is unchanged by a\nbyte. The routes and tools that bind the messages are the next task's.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  },
+  {
+   "written": "id:AF30B206-2FAB-435F-819F-9EC652D4E40D",
+   "target": {
+    "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "anchor": "",
+    "title": "Design: aligning the document service with ORE Studio's HTTP and MCP"
+   }
+  },
+  {
+   "written": "id:7D0FA277-D3F7-48E9-BCDF-7A88592119E3",
+   "target": {
+    "org_id": "7D0FA277-D3F7-48E9-BCDF-7A88592119E3",
+    "anchor": "",
+    "title": "masd.cpp.codec"
+   }
+  },
+  {
+   "written": "id:F6A12086-9700-4773-9E08-5FE9BDA18272",
+   "target": {
+    "org_id": "F6A12086-9700-4773-9E08-5FE9BDA18272",
+    "anchor": "",
+    "title": "compass.db.component"
+   }
+  },
+  {
+   "written": "id:48CA6C74-8EF8-45B2-B6D6-CC6B508EE0D8",
+   "target": {
+    "org_id": "48CA6C74-8EF8-45B2-B6D6-CC6B508EE0D8",
+    "anchor": "",
+    "title": "masd.cpp.json"
+   }
+  },
+  {
+   "written": "id:6BA0459B-525A-464F-954D-B0E83E83B92D",
+   "target": {
+    "org_id": "6BA0459B-525A-464F-954D-B0E83E83B92D",
+    "anchor": "",
+    "title": "masd.cpp.protocol"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

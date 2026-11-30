@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "99083079-E8FC-4126-8056-91B9C4853452",
+  "title": "Task: Add diff mode",
+  "type": "task",
+  "description": "Run the pipeline without writing and print a unified diff of each output that would change.",
+  "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/task_add_diff_mode.org",
+  "tags": [
+   "run_codecs_and_write_changes",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 99083079-E8FC-4126-8056-91B9C4853452\n:END:\n#+title: Task: Add diff mode\n#+description: Run the pipeline without writing and print a unified diff of each output that would change.\n#+type: task\n#+level: s1\n#+filetags: :run_codecs_and_write_changes:sprint_01:v0:\n#+owner: marco\n#+branch: feature/add-diff-mode\n#+pr: https://github.com/MASD-Project/compass/pull/21\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8DC60B89-1605-4281-90FF-5AC8B33F629A][Run codecs and write only changes]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nRun the pipeline without writing and print a unified diff of each output that would change.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:8DC60B89-1605-4281-90FF-5AC8B33F629A][Run codecs and write only changes]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Diff mode writes nothing to disk, which is verified by comparing the tree before and after.\n\n* Plan\n\n- The sink splits into a plan and an apply. The plan is a pure function from\n  the run's outputs, the written-outputs record and the files on disk to a\n  list of actions: write, restore, remove, keep, unchanged. Writing applies the\n  plan; diff mode prints it. One decision path serves both, so they cannot\n  disagree.\n- Diff mode prints a unified diff per action against the file on disk (or\n  =/dev/null= for new and removed files) and a summary, and writes nothing: no\n  outputs, and none of the per-worktree records (worktree index, dependency\n  record, written-outputs record).\n- The unified diff is computed in process (Myers' algorithm, with git's default\n  of three context lines), so diff mode does not depend on an external =diff=.\n- =compass-bench codecs --diff <root>= runs it and exits non-zero when anything\n  would change, so it can serve as a drift check.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Write the outputs | 0.152 s | =compass-bench codecs . --meta doc/meta --write <root>= | compass-ng e932f4a |\n| Diff, nothing changed | exit 0, empty diff, 0.015 s | =compass-bench codecs . --meta doc/meta --diff <root>= | compass-ng e932f4a |\n| Diff after editing a title | exit 1, one hunk, 0.015 s (plan 0.24 ms, diff 0.13 ms) | same | compass-ng e932f4a |\n| Diff after hand-editing the generated index | exit 1, the restoring hunk | same | compass-ng e932f4a |\n\nAfter every diff the root, the =<gitdir>/compass= records and the object store\nwere unchanged in bytes and modification times.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/21][#21]] | [codec] Add diff mode: show what a run would change |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- The sink is a pure plan (write, restore, remove, keep, unchanged per output)\n  and an apply; writing is plan then apply, and diff mode prints the plan, so\n  the two cannot disagree.\n- Diffs are computed in process with Myers' algorithm in git's unified format\n  with three context lines, and match =git diff --no-index= byte for byte on\n  every test case; binary content prints git's =Binary files ... differ=.\n  git's slider heuristics are not copied, so a change among repeated lines can\n  be placed differently, though never longer.\n- Diff mode writes nothing: no outputs, no records, no objects. The diff path\n  never receives a writer. It exits 0 when nothing would change, 1 when\n  something would, and 2 on failure, so it can serve as a drift check.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:8DC60B89-1605-4281-90FF-5AC8B33F629A",
+   "target": {
+    "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+    "anchor": "",
+    "title": "Story: Run codecs and write only changes"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

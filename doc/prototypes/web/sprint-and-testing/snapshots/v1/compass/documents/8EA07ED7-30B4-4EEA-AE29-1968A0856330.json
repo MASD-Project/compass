@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "8EA07ED7-30B4-4EEA-AE29-1968A0856330",
+  "title": "Task: Create compass's database",
+  "type": "task",
+  "description": "Give compass its own PostgreSQL database per repository: the compass.db component over libpq, the corpus, test and activity schemas, compass db init and db migrate, and the connection in local settings.",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_create_compass_database.org",
+  "tags": [
+   "serve_the_documents",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 8EA07ED7-30B4-4EEA-AE29-1968A0856330\n:END:\n#+title: Task: Create compass's database\n#+description: Give compass its own PostgreSQL database per repository: the compass.db component over libpq, the corpus, test and activity schemas, compass db init and db migrate, and the connection in local settings.\n#+type: task\n#+level: s1\n#+filetags: :serve_the_documents:sprint_01:v0:\n#+owner: marco\n#+branch: feature/compass-database\n#+pr: https://github.com/MASD-Project/compass/pull/176\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\ncompass has a PostgreSQL database of its own for each repository, which every\nenvironment of the repository shares. A developer names it once per machine\nwith =compass db init --database <connection string>=, and every compass\ncommand that touches it finds it in the repository's local settings, refuses\na schema newer than it knows, and migrates an older one only when asked.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] |\n| Now          | Merged in #176: =compass db init=, =migrate= and =status= create and migrate the corpus, test and activity schemas. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- =compass.db= is a component of its own, in the domain layer, over libpq\n  from vcpkg behind a small RAII wrapper: a connection, statements with\n  parameters, result rows, transactions and =COPY=.\n- The connection string is =#+database:= of the repository's local\n  settings, =compass/local.org= under the git directory every worktree\n  shares, written owner-only by =compass db init --database=.\n- Versioned migrations create the =corpus=, =test= and =activity= schemas\n  from the design's tables; =compass.migration= records them.\n- =compass db init=, =compass db migrate= and =compass db status= work\n  against a fresh database and an initialised one, and running either\n  again changes nothing.\n- A schema newer than the binary knows is refused by every command,\n  =migrate= and =init= included; an older one is refused by every command\n  but =migrate=, =init= and =status=.\n- The text search configuration is chosen at init, =english= by default,\n  and kept in the database, so every =tsvector= in it is computed the same\n  way.\n- Tests run against a throwaway cluster that =compass.testing= makes with\n  =initdb= and =pg_ctl= on a Unix socket in a temporary directory, with no\n  TCP port, and skip with a message where the server programs are missing.\n  The Linux CI image installs them.\n\n* Plan\n\n- Local settings did not exist before this task: =.compass.org= is\n  committed, and the =compass/local.org= of the design of Let projects\n  define their checks was never built. A connection is per machine and per\n  repository, and a worktree made tomorrow must find it, so it goes under\n  the git common directory, beside the store, rather than in the checkout.\n  Each worktree's own git directory may hold a =local.org= too, which wins;\n  that is where a worktree's =#+environment:= goes.\n- Bookkeeping is a fourth, small schema, =compass=: =migration= and\n  =setting=. It belongs to none of the three data schemas.\n- libpq is built without its default features (OpenSSL, lz4, zlib). The\n  database is reached on a Unix socket or a private network; a server that\n  requires TLS needs the =openssl= feature turned on.\n- Each migration runs in its own transaction under an advisory lock, and\n  re-reads the version under the lock, so two migrates apply each one once.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| =compass db init= on a fresh database | Schema version 1, text search =english=; connection recorded in =.git/compass/local.org= | =evidence/corpus_sync_ore_studio.sh=, output in =evidence/corpus_sync_ore_studio.txt= | =855ea19= |\n| compass.db tests | 26 test cases, 153 assertions, 15 of them against a throwaway cluster in 1.8 s | =compass.db.tests= | =855ea19= |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/176][#176]] | [db] compass's database, and the corpus sync |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+   "target": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "anchor": "",
+    "title": "Story: Serve the documents"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

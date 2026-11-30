@@ -1,0 +1,86 @@
+{
+ "document": {
+  "org_id": "68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+  "title": "Story: Measure the baseline",
+  "type": "story",
+  "description": "Measure ORE Studio's codegen and gates as they are today, and the cost of parsing the whole ORE Studio tree, so every later story has a number to beat.",
+  "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/story.org",
+  "tags": [
+   "performance",
+   "benchmark",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 68ED0D5D-9A25-4886-B869-A30FF4A679A5\n:END:\n#+title: Story: Measure the baseline\n#+description: Measure ORE Studio's codegen and gates as they are today, and the cost of parsing the whole ORE Studio tree, so every later story has a number to beat.\n#+type: story\n#+level: s2\n#+filetags: :performance:benchmark:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nA frozen benchmark harness and two baselines: what ORE Studio's codegen and gates cost today on an idle machine, and how fast the whole ORE Studio tree can be read and parsed.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Not yet started.                       |\n| Waiting on    | Nothing.                               |\n| Next          | Break the story into tasks.            |\n| Last touched  | 2026-11-16                               |\n\n* Acceptance\n\n- The current codegen and gate timings are re-measured on an idle machine, one run at a time, as the median of at least five samples.\n- One command reports, per stage, the wall time and bytes processed for reading, include scanning, and tree-sitter parsing of all ORE Studio C++ and SQL.\n- The tree-sitter ERROR node count per file is recorded for C++ and SQL, so grammar coverage is known before anything depends on it.\n- The numbers are recorded in the story's investigation with the command and the ORE Studio commit that produced them.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:F4AB437B-606E-49A2-AD1B-58D75B526263][Measure the current gates]] | BACKLOG | | | Re-measure ORE Studio's full codegen render and its 91 local checks on an idle machine, median of five, as the baseline. |\n| [[id:056BBB85-8692-4674-87A4-075AB570E965][Build the parse harness]] | DONE | 2026-11-16 | 2026-11-16 | A C++ harness that reads every tracked text file in an ORE Studio checkout and reports wall time and bytes per stage. |\n| [[id:4004F5A3-C7C8-478B-84EB-89A6679637B5][Measure include scanning]] | DONE | 2026-11-16 | 2026-11-16 | Scan every #include in ORE Studio, resolve it through compile_commands.json, and time building the include graph. |\n| [[id:E2DCD7CE-4CFC-47D8-A65D-E05A4CA48EB6][Measure tree-sitter parsing]] | DONE | 2026-11-16 | 2026-11-16 | Parse every ORE Studio C++ and SQL file with tree-sitter on all cores, recording time and ERROR nodes per file. |\n\n* Decisions\n\n- tree-sitter cannot parse all of ORE Studio's C++ within the 5 s cold budget\n  (11.5 s on 8 threads, 55 s on one). The always-on path uses a lighter\n  scanner that extracts only the facts the metrics need: types and their\n  members, functions, nesting. tree-sitter runs on changed files, for the\n  syntax check and for facts the scanner cannot give, and its results are\n  cached by content hash, so a full tree-sitter parse is paid once per content\n  across all worktrees.\n- tree-sitter-sql fails on psql scripts. Before SQL facts are extracted, psql\n  meta-commands are stripped and PL/pgSQL =$$= bodies are treated as opaque or\n  parsed separately.\n\n- The research done before this story opened, with indicative timings, is in\n  [[id:AA2CA7E4-6B27-4771-9F74-F2EEC15D902E][Investigation: ORE Studio codegen and gates]].\n\n* Out of scope\n\n-\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:F4AB437B-606E-49A2-AD1B-58D75B526263",
+   "target": {
+    "org_id": "F4AB437B-606E-49A2-AD1B-58D75B526263",
+    "anchor": "",
+    "title": "Task: Measure the current gates"
+   }
+  },
+  {
+   "written": "id:056BBB85-8692-4674-87A4-075AB570E965",
+   "target": {
+    "org_id": "056BBB85-8692-4674-87A4-075AB570E965",
+    "anchor": "",
+    "title": "Task: Build the parse harness"
+   }
+  },
+  {
+   "written": "id:4004F5A3-C7C8-478B-84EB-89A6679637B5",
+   "target": {
+    "org_id": "4004F5A3-C7C8-478B-84EB-89A6679637B5",
+    "anchor": "",
+    "title": "Task: Measure include scanning"
+   }
+  },
+  {
+   "written": "id:E2DCD7CE-4CFC-47D8-A65D-E05A4CA48EB6",
+   "target": {
+    "org_id": "E2DCD7CE-4CFC-47D8-A65D-E05A4CA48EB6",
+    "anchor": "",
+    "title": "Task: Measure tree-sitter parsing"
+   }
+  },
+  {
+   "written": "id:AA2CA7E4-6B27-4771-9F74-F2EEC15D902E",
+   "target": {
+    "org_id": "AA2CA7E4-6B27-4771-9F74-F2EEC15D902E",
+    "anchor": "",
+    "title": "Investigation: ORE Studio codegen and gates"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

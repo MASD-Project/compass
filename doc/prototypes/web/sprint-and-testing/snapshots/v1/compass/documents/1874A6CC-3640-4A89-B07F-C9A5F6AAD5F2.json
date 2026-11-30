@@ -1,0 +1,80 @@
+{
+ "document": {
+  "org_id": "1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+  "title": "Story: Surface the open blame reports",
+  "type": "story",
+  "description": "Show every environment the blame reports still open on main, its own first, when it lists them, after it merges or rebases main and when it runs a gate, from the report types a project names in its configuration.",
+  "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/story.org",
+  "tags": [
+   "blame",
+   "agile",
+   "gates",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2\n:END:\n#+title: Story: Surface the open blame reports\n#+description: Show every environment the blame reports still open on main, its own first, when it lists them, after it merges or rebases main and when it runs a gate, from the report types a project names in its configuration.\n#+type: story\n#+level: s2\n#+filetags: :blame:agile:gates:sprint_01:v0:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nORE Studio files a blame report when main goes red: a page of type\n=blame_report= in the sprint that found the break, naming the environment that\nowns it in its =* Status= table, open while its State is =STARTED= or\n=BLOCKED=. A report only helps when its owner reads it, and today an\nenvironment learns of one only when someone tells it. Every environment that\nfetches main or runs a gate should see, without asking, which breaks are\nalready known and which of them are its own to answer.\n\ncompass is the engine and the project states the data. A project names, in\nits =.compass.org=, the document types it keeps open, the =* Status= field\nthat names the owning environment and, optionally, the open states; compass\nlists the open ones, puts the current environment's first, and shows them at\nthe moments an environment needs them: when it asks, after it merges or\nrebases main, and when it runs a gate. Nothing in compass names ORE Studio's\ntypes or fields.\n\nThe product owner also asked for the record to be used, not only read: an\nanalysis of the blame folder at points in the sprint, to find the checks that\nwould have caught the breaks before they reached main.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | =compass blames= lists the open reports and =check= and the git hooks show the current environment's; in review. |\n| Waiting on    | The pull request's review.             |\n| Next          | ORE Studio applies the data patch in the first task's evidence once a compass release carries the command; then the analysis task. |\n| Last touched  | 2026-11-29                               |\n\n* Acceptance\n\n- A command lists every open report of the types a project names, one line\n  each with its state, owners, age, path and title, the current\n  environment's first and marked.\n- The types, the owner field and the open states are the project's data;\n  compass names none of ORE Studio's.\n- The current environment is named the way the rest of compass names it,\n  and a report is the environment's only when its owner names it whole.\n- After a merge, a rebase or a branch checkout, and in =compass check=, an\n  environment sees the open reports it owns, briefly, and a project can turn\n  that off.\n- On a snapshot of ORE Studio main with the five reports of sprint 31, the\n  reports of =eager_maxwell= come first and marked from its checkout, and\n  those of =solid_dirac= from its.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:686B61EC-0AD8-4AEB-ADA7-1F9EAB504AC6][List the open blame reports]] | STARTED | 2026-11-29 | | A compass blames command that lists the open reports of the types a project names, the current environment's first and marked, and the same short summary from check and the git hooks. |\n| [[id:62A4D200-9C15-4D37-A47C-CB593BD51D64][Analyse the blame reports during the sprint]] | BACKLOG | | | Read the blame folder at points during the sprint, class the breaks it records, and find the proactive checks that would have caught them before they reached main. |\n| [[id:BFCA17AF-5BDD-4B4B-8B07-5325F191C472][Serve the open blame reports]] | BACKLOG | | | Answer the open reports over the document service, as an HTTP read route and an MCP tool generated from the route models, so agents that read compass through it see them too. |\n| [[id:8DFD6766-E279-4496-AAE6-A9CD7AC6457A][Unify environment names]] | BACKLOG | | | Give an environment one name everywhere compass and its projects state one, by a migration that renames corpus.environment.name and the environment columns of activity in one transaction, not by naming it differently on the next sync. |\n\n* Decisions\n\n- 2026-11-29: the command is =compass blames=, not a mode of =compass blame=.\n  =blame <path>:<line>:<codec>/<rule>= traces one finding to a commit; the\n  new command lists documents and takes no target, so it gets its own name,\n  the plural of the reports it lists.\n- 2026-11-29: the kinds of report are a =* Open reports= table of\n  =.compass.org=, as =* Serve= and =* Views= are, not a check document: no\n  codec runs on them, and a check document's data feeds a codec's option.\n- 2026-11-29: the environment keeps the name compass already gives it,\n  the local settings' =#+environment:=, else =--environment=, else the\n  checkout's directory, such as =ores_dev_eager_maxwell=. A project's\n  =#+owner_prefix:= bridges the owner cells that leave the prefix out, as\n  ORE Studio's name =eager_maxwell=: a report is the environment's when an\n  owner is its name, or its name less the prefix. Only the open reports\n  read the prefix. An earlier draft dropped the prefix from the\n  environment's name everywhere, but that renames an environment on its\n  next sync, orphaning its activity rows, which hold the name as text,\n  and making =compass serve= refuse the old name. One name for both needs\n  a migration; see Unify environment names.\n- 2026-11-29: listing is not a verdict, so =compass blames= exits 0 whatever\n  it lists, and =check= shows the reports without failing on them.\n\n* Hand-offs\n\n- To ORE Studio, as a fix to its blame report contract: the contract places\n  a report at =blame/blame_<slug>.org=, but its pages are at\n  =blame/<slug>/blame_report.org=, and its intro names an =Environment=\n  field the =* Status= table calls =Owner=. compass depends on neither, as\n  it selects by =#+type:= and reads the field the project names, but the\n  contract should say what the pages do.\n\n* Out of scope\n\n- Writing or closing the reports: ORE Studio's runbook files them and their\n  owners close them.\n- Failing a gate on a report the environment owns; see the decisions.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "hand-offs",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:686B61EC-0AD8-4AEB-ADA7-1F9EAB504AC6",
+   "target": {
+    "org_id": "686B61EC-0AD8-4AEB-ADA7-1F9EAB504AC6",
+    "anchor": "",
+    "title": "Task: List the open blame reports"
+   }
+  },
+  {
+   "written": "id:62A4D200-9C15-4D37-A47C-CB593BD51D64",
+   "target": {
+    "org_id": "62A4D200-9C15-4D37-A47C-CB593BD51D64",
+    "anchor": "",
+    "title": "Task: Analyse the blame reports during the sprint"
+   }
+  },
+  {
+   "written": "id:BFCA17AF-5BDD-4B4B-8B07-5325F191C472",
+   "target": {
+    "org_id": "BFCA17AF-5BDD-4B4B-8B07-5325F191C472",
+    "anchor": "",
+    "title": "Task: Serve the open blame reports"
+   }
+  },
+  {
+   "written": "id:8DFD6766-E279-4496-AAE6-A9CD7AC6457A",
+   "target": {
+    "org_id": "8DFD6766-E279-4496-AAE6-A9CD7AC6457A",
+    "anchor": "",
+    "title": "Task: Unify environment names"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

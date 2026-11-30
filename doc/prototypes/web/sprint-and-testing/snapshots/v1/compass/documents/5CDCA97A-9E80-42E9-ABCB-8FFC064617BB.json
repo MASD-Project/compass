@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "5CDCA97A-9E80-42E9-ABCB-8FFC064617BB",
+  "title": "Task: Move the data ORE Studio's tools share",
+  "type": "task",
+  "description": "Move the data compass-ng reads from Python files ORE Studio still runs (component_registry.py, the route modules, plantuml_er_parse_sql.py, ore_files.py, conventions/generate_sql.py, compass.py) into check documents that ORE Studio's tools also read.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_data_ore_studio_tools_share.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-21"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 5CDCA97A-9E80-42E9-ABCB-8FFC064617BB\n:END:\n#+title: Task: Move the data ORE Studio's tools share\n#+description: Move the data compass-ng reads from Python files ORE Studio still runs (component_registry.py, the route modules, plantuml_er_parse_sql.py, ore_files.py, conventions/generate_sql.py, compass.py) into check documents that ORE Studio's tools also read.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-21\n#+updated: 2026-11-21\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Nothing.                               |\n| Next         | Begin implementation.                  |\n| Last touched | 2026-11-21                               |\n\n* Acceptance\n\n-\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

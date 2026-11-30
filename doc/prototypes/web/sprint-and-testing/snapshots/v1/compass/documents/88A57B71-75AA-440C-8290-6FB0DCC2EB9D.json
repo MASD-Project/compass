@@ -1,0 +1,50 @@
+{
+ "document": {
+  "org_id": "88A57B71-75AA-440C-8290-6FB0DCC2EB9D",
+  "title": "Task: Generate a time-of-day column",
+  "type": "task",
+  "description": "Give a model column of SQL type time the template flags is_time and is_optional_time and a mapping in each of compass's type tables, so ORE Studio can generate a time of day without an empty type.",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_a_time_of_day_column.org",
+  "tags": [
+   "codegen",
+   "own_the_masd_meta_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 88A57B71-75AA-440C-8290-6FB0DCC2EB9D\n:END:\n#+title: Task: Generate a time-of-day column\n#+description: Give a model column of SQL type time the template flags is_time and is_optional_time and a mapping in each of compass's type tables, so ORE Studio can generate a time of day without an empty type.\n#+type: task\n#+level: s1\n#+filetags: :codegen:own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch: feature/time-of-day-column\n#+pr: https://github.com/MASD-Project/compass/pull/188\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nORE Studio can model a time of day: a column of PostgreSQL type =time=\nwithout time zone, whose zone lives in a separate IANA text column. compass\nderives the template flags for it and maps its C++ type,\n=ores::platform::time::time_of_day=, in every type table, so no generated\nfile carries an empty type. A template that writes a TypeScript type compass\ncannot map fails the render instead of emitting =name: ;=.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Merged in #188. |\n| Waiting on   | Nothing. |\n| Next         | ORE Studio adds the template branches. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- A column with =:type: time= sets =is_time= when it is not null and\n  =is_optional_time= when it is; the entity sets =has_time_columns=. A model\n  property never sets them.\n- The column is text-stored (\"HH:MM:SS\") and no generic member branch\n  (=is_simple=, =is_already_optional=, =is_nullable_string=) takes it.\n- =time_of_day= maps to TypeScript =string= (=string | null= when\n  optional), to the =00:00:00= sentinel, to the bare types that need a\n  default when nullable, and to the =time= wire class of\n  =entity_binary_types=, whose SQL table maps =time= too.\n- Writing a =ts_type= that nothing holds fails the render, naming the\n  template, the field and its C++ type.\n- ORE Studio's generated output is byte-identical with the old and new\n  binaries.\n- Catch2 tests cover each flag and mapping and fail on the old code.\n\n* Plan\n\n- =entity_columns.cpp= derives the flags from the lowered SQL type, beside\n  =is_date=, for plain columns only, as =is_date= is.\n- Each table keyed by C++ type gets a =time_of_day= row where the date has\n  one: =ts_scalars= (messages.cpp), the two sentinel tables, the bare\n  nullable list and =cpp_wires=. The shell token types leave it out, as they\n  leave out the date.\n- =render_options::required= names what must hold a value when written;\n  =render_output= requires =ts_type=.\n- Versions move for codegen, component_files, entity_binary_types,\n  generated_column_refs and marketdata_identity_columns.\n\n* Measurements\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| ORE Studio outputs the new binary rewrites after the old binary's run | 0 written, 33684 unchanged; =git status= empty | =compass generate -C <scratch ORE main>= with the old binary, commit, then with the new | 3a23f52 |\n| Probe columns rendered | =cut_time: string;=, =latest_cut_time: string \\vert null;=, =\"cut_time\" time not null=, =\"latest_cut_time\" time null= | probe on =ores.reporting.cut_kind=, =compass generate= | 3a23f52 |\n| New tests failing on the old code | 7 of 7 | the new test cases run against =origin/main='s sources | 1e9af46 |\n\n* Notes\n\nSQL types still without a mapping, by table:\n\n- TypeScript is keyed by C++ type, not SQL type. A column without\n  =:cpp_type:= has no TypeScript type whatever its SQL type; the empty\n  =bytea=, =bigint=, =text[]= and =jsonb= types of the earlier probe come\n  from that. With the usual C++ types they map: =std::int64_t= to\n  =number=, =std::vector<std::string>= to =string[]=, =std::string= to\n  =string=, =std::vector<std::uint8_t>= to =number[]=. A qualified type\n  outside =ores::<component>::domain::=, such as =std::byte=, maps to\n  nothing. Such a column now fails the render.\n- =entity_binary_types= places no =bytea=, =json=, range (=int8range=),\n  =interval=, =timetz= or serial column on the wire, and no\n  =std::vector<std::uint8_t>=, =std::int8_t= or =std::uint8_t= member.\n- The sentinel tables have no row for =float=, =std::int16_t=,\n  =std::uint8_t= or a byte vector; those fall back to =__none__=.\n\n* Test Scenarios\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/188][#188]] | [codegen] Generate a time-of-day column |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

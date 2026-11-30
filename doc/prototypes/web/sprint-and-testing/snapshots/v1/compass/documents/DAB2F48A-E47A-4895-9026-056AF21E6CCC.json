@@ -1,0 +1,175 @@
+{
+ "document": {
+  "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+  "title": "Story: Let projects define their own checks",
+  "type": "story",
+  "description": "Move the ORE Studio specifics out of compass's codecs into data each project states, so a project adds or tunes its own checks without changing compass.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/story.org",
+  "tags": [
+   "gates",
+   "checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: DAB2F48A-E47A-4895-9026-056AF21E6CCC\n:END:\n#+title: Story: Let projects define their own checks\n#+description: Move the ORE Studio specifics out of compass's codecs into data each project states, so a project adds or tunes its own checks without changing compass.\n#+type: story\n#+level: s2\n#+filetags: :gates:checks:sprint_01:v0:\n#+created: 2026-11-18\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nA project adopting compass writes its own checks as data in its checkout,\nthe way ORE Studio's specifics would be written, and compass runs them with\nthe same speed, caching and exception handling as its built-in codecs.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Every task is merged except Move the data ORE Studio's tools share, still in the backlog. The forbid and limit engines, check documents for the codecs' data, pages targeted by ID and the ratchet pinned to HEAD's rules are released as far as v0.0.13. |\n| Waiting on    | The product owner's calls on the open questions of the design; they do not block the forbid engine. |\n| Next          | Move the data ORE Studio's tools share; then show a second project defining a check of its own without changing compass. |\n| Last touched  | 2026-11-29 |\n\n* Acceptance\n\n- Every ORE Studio specific in compass's codecs (paths, names, type lists,\n  patterns, thresholds, document contracts) is classified as already data,\n  could be data, or must stay code.\n- A data format for project-defined checks is chosen, with its reasons and\n  the alternatives weighed: rows in =.compass.org=, rule files, patterns over\n  compass's parsed models (org tables, C++ and SQL facts), tree-sitter queries.\n- ORE Studio's specifics that could be data move into ORE Studio's checkout,\n  and compass checks ORE Studio with the same verdicts.\n- A second project defines a check of its own without changing compass.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:6E3237E7-C57A-4CD8-97D5-DA32BAA4359E][Analyse what is hard-coded to ORE Studio]] | DONE | 2026-11-18 | 2026-11-18 | Classify every codec's ORE Studio specifics (paths, names, type lists, patterns, thresholds) as already data, could be data, or must stay code, and propose the data format projects use to define their own checks. |\n| [[id:C71DA181-94C7-43CD-8F4A-1F7437D3753C][Build the forbid engine]] | DONE | 2026-11-18 | 2026-11-19 | Report each forbidden C++ name, include or pattern a check definition lists, in the files it covers, as the design's forbid engine does. |\n| [[id:72702FA4-8A4F-4488-B719-5AC71B72D7C6][Build the limit engine]] | DONE | 2026-11-19 | 2026-11-19 | Report each C++ type with more data members than a check's ceiling, save the types its Ceilings table records, whose ceilings only come down. |\n| [[id:907FB3C2-06EC-4013-84AE-453D7E1F25BC][Let ORE Studio state the identity table's columns]] | DONE | 2026-11-20 | 2026-11-20 | marketdata_identity_columns reads the identity table's context columns and the views' shared columns from options, so ORE Studio declares a new column in its own configuration. |\n| [[id:BC6A706F-6CAD-4808-AFE2-E4063983D008][Read codec data from check documents]] | DONE | 2026-11-21 | 2026-11-21 | Let a check document give a built-in codec its data as org tables, so compass-ng stops parsing curated data out of ORE Studio's Python; pilot on conventions_coverage, and name every file a codec cannot read. |\n| [[id:6BC68814-3DE3-4A69-B600-4446A821F222][Move the value sets data into a check document]] | DONE | 2026-11-21 | 2026-11-21 | Move the curated tables ore_value_sets and parameter_value_sets read from five ORE Studio Python modules, and the projection columns of generate_convention_kind_terms.py, into check documents. |\n| [[id:83595109-4F88-4180-BE4C-7034B78383B9][Move the output catalogue data into a check document]] | DONE | 2026-11-21 | 2026-11-21 | Move the tables ore_output_catalogue reads from generate_output_catalogue.py and output_family_docs.py into a check document. |\n| [[id:5CDCA97A-9E80-42E9-ABCB-8FFC064617BB][Move the data ORE Studio's tools share]] | BACKLOG | | | Move the data compass-ng reads from Python files ORE Studio still runs (component_registry.py, the route modules, plantuml_er_parse_sql.py, ore_files.py, conventions/generate_sql.py, compass.py) into check documents that ORE Studio's tools also read. |\n| [[id:58032F9E-10D7-4A7C-8763-EBD74A8E965D][Move the XML bindings data into a check document]] | DONE | 2026-11-21 | 2026-11-21 | Move every ORE-specific value of the xml_bindings codec into a check document the project owns, so any project can generate XML bindings from its own schemas. |\n| [[id:2A35EE3D-5EB8-4739-A802-8D2FD0A47CD9][Target pages by ID]] | DONE | 2026-11-22 | 2026-11-22 | Codecs find the pages they write or read by the :ID: a project's configuration names, not by an ORE Studio path built into compass, so a project can rename a page. |\n| [[id:30ACBA0B-589E-4BBA-90F0-2BBBEDAFFB41][Pin the ratchet to the rules of HEAD]] | DONE | 2026-11-22 | 2026-11-22 | Prove and pin with tests that check --ratchet judges the merge base by HEAD's configuration, check documents and exceptions, so adopting a check fails nothing already there. |\n| [[id:1CC3C917-9434-48F3-B90B-D1BA225E1BBB][Ratchet the scripts a generated header names]] | DONE | 2026-11-22 | 2026-11-22 | Report names_missing_file at the merge base too, so a ratchet excuses a missing script the base already named and fails only on one the change names or deletes. |\n| [[id:B2EBA1E7-F3AE-4A2A-B287-01526918A51E][Take the value set names from the models]] | DONE | 2026-11-22 | 2026-11-22 | ore_value_sets, parameter_value_sets and curve_sections_wiring take ORE Studio's value set tables, functions, seed paths and writer stamp from the entity models a check document names, not from strings built into compass. |\n| [[id:47EA0E97-85C6-46BC-B67C-4209F9DFA352][Render the check inventory from the committed configuration]] | DONE | 2026-11-29 | 2026-11-29 | check_inventory writes which codecs are enabled from .compass.org and the check documents, never from a run's --set or --codec, so CI's check and a local check generate the same page. |\n\n* Documents\n\n| Document | Kind | Description |\n|----------+------+-------------|\n| [[id:225B524C-1638-4A03-B02F-66EB6759619D][Design: literate project checks]] | design | The compass/ directory, the check document, its engines, exceptions, examples and cache key, and the migration. |\n| [[id:5C4E5883-CBA5-4018-9A65-1CFD276AF198][Investigation: what compass hard-codes to ORE Studio]] | investigation | Every ORE Studio specific in the 71 codecs, classified, with each codec's family. |\n\n* Decisions\n\n- The product owner decided on 2026-11-18 that each project has a compass\n  directory, committed to git, of literate org configuration: each file\n  gives the rationale for its checks and gates in prose beside their\n  machine-readable definitions, links to the others with org-roam ID\n  links, and is published as HTML with the project's site. The directory\n  has a readme that explains what compass is, links to the upstream\n  repository (MASD-Project/compass), and explains how the project uses\n  compass. The alternatives (TOML, YAML, rule files, tree-sitter queries)\n  are not weighed further.\n\n* Out of scope\n\n- A scripting language embedded in compass, unless the analysis shows data\n  cannot express the checks projects need.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "documents",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:6E3237E7-C57A-4CD8-97D5-DA32BAA4359E",
+   "target": {
+    "org_id": "6E3237E7-C57A-4CD8-97D5-DA32BAA4359E",
+    "anchor": "",
+    "title": "Task: Analyse what is hard-coded to ORE Studio"
+   }
+  },
+  {
+   "written": "id:C71DA181-94C7-43CD-8F4A-1F7437D3753C",
+   "target": {
+    "org_id": "C71DA181-94C7-43CD-8F4A-1F7437D3753C",
+    "anchor": "",
+    "title": "Task: Build the forbid engine"
+   }
+  },
+  {
+   "written": "id:72702FA4-8A4F-4488-B719-5AC71B72D7C6",
+   "target": {
+    "org_id": "72702FA4-8A4F-4488-B719-5AC71B72D7C6",
+    "anchor": "",
+    "title": "Task: Build the limit engine"
+   }
+  },
+  {
+   "written": "id:907FB3C2-06EC-4013-84AE-453D7E1F25BC",
+   "target": {
+    "org_id": "907FB3C2-06EC-4013-84AE-453D7E1F25BC",
+    "anchor": "",
+    "title": "Task: Let ORE Studio state the identity table's columns"
+   }
+  },
+  {
+   "written": "id:BC6A706F-6CAD-4808-AFE2-E4063983D008",
+   "target": {
+    "org_id": "BC6A706F-6CAD-4808-AFE2-E4063983D008",
+    "anchor": "",
+    "title": "Task: Read codec data from check documents"
+   }
+  },
+  {
+   "written": "id:6BC68814-3DE3-4A69-B600-4446A821F222",
+   "target": {
+    "org_id": "6BC68814-3DE3-4A69-B600-4446A821F222",
+    "anchor": "",
+    "title": "Task: Move the value sets data into a check document"
+   }
+  },
+  {
+   "written": "id:83595109-4F88-4180-BE4C-7034B78383B9",
+   "target": {
+    "org_id": "83595109-4F88-4180-BE4C-7034B78383B9",
+    "anchor": "",
+    "title": "Task: Move the output catalogue data into a check document"
+   }
+  },
+  {
+   "written": "id:5CDCA97A-9E80-42E9-ABCB-8FFC064617BB",
+   "target": {
+    "org_id": "5CDCA97A-9E80-42E9-ABCB-8FFC064617BB",
+    "anchor": "",
+    "title": "Task: Move the data ORE Studio's tools share"
+   }
+  },
+  {
+   "written": "id:58032F9E-10D7-4A7C-8763-EBD74A8E965D",
+   "target": {
+    "org_id": "58032F9E-10D7-4A7C-8763-EBD74A8E965D",
+    "anchor": "",
+    "title": "Task: Move the XML bindings data into a check document"
+   }
+  },
+  {
+   "written": "id:2A35EE3D-5EB8-4739-A802-8D2FD0A47CD9",
+   "target": {
+    "org_id": "2A35EE3D-5EB8-4739-A802-8D2FD0A47CD9",
+    "anchor": "",
+    "title": "Task: Target pages by ID"
+   }
+  },
+  {
+   "written": "id:30ACBA0B-589E-4BBA-90F0-2BBBEDAFFB41",
+   "target": {
+    "org_id": "30ACBA0B-589E-4BBA-90F0-2BBBEDAFFB41",
+    "anchor": "",
+    "title": "Task: Pin the ratchet to the rules of HEAD"
+   }
+  },
+  {
+   "written": "id:1CC3C917-9434-48F3-B90B-D1BA225E1BBB",
+   "target": {
+    "org_id": "1CC3C917-9434-48F3-B90B-D1BA225E1BBB",
+    "anchor": "",
+    "title": "Task: Ratchet the scripts a generated header names"
+   }
+  },
+  {
+   "written": "id:B2EBA1E7-F3AE-4A2A-B287-01526918A51E",
+   "target": {
+    "org_id": "B2EBA1E7-F3AE-4A2A-B287-01526918A51E",
+    "anchor": "",
+    "title": "Task: Take the value set names from the models"
+   }
+  },
+  {
+   "written": "id:47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+   "target": {
+    "org_id": "47EA0E97-85C6-46BC-B67C-4209F9DFA352",
+    "anchor": "",
+    "title": "Task: Render the check inventory from the committed configuration"
+   }
+  },
+  {
+   "written": "id:225B524C-1638-4A03-B02F-66EB6759619D",
+   "target": {
+    "org_id": "225B524C-1638-4A03-B02F-66EB6759619D",
+    "anchor": "",
+    "title": "Design: literate project checks"
+   }
+  },
+  {
+   "written": "id:5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+   "target": {
+    "org_id": "5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+    "anchor": "",
+    "title": "Investigation: what compass hard-codes to ORE Studio"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

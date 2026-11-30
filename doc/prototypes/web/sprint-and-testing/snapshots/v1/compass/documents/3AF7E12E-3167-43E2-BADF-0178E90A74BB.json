@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "3AF7E12E-3167-43E2-BADF-0178E90A74BB",
+  "title": "Task: Bring the edit hook under one second",
+  "type": "task",
+  "description": "Make code generation incremental per model and template, and cut the remaining C++ and SQL scan costs, so every single-file edit in ORE Studio is checked in under one second warm.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_bring_the_edit_hook_under_one_second.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-17"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 3AF7E12E-3167-43E2-BADF-0178E90A74BB\n:END:\n#+title: Task: Bring the edit hook under one second\n#+description: Make code generation incremental per model and template, and cut the remaining C++ and SQL scan costs, so every single-file edit in ORE Studio is checked in under one second warm.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/bring-the-edit-hook-under-one-second\n#+pr: https://github.com/MASD-Project/compass/pull/46\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-17\n#+updated: 2026-11-17\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-17                               |\n\n* Acceptance\n\n- =compass hook= reports in under one second warm for every single-file edit kind in ORE Studio, including codegen models and templates, C++ headers and new files.\n- The hook still matches a full check on every edit of the comparison set, and =compass check= still reports the same 24 codegen drift files.\n\n* Plan\n\n- Make code generation incremental: a model edit re-renders only that model's\n  outputs and those of the models that read it, and a template edit only that\n  template's outputs. Each model's contexts and outputs are cached under a key\n  of its recorded reads, including reads served from the shared load cache,\n  and of the derived prework it uses (entity registry, checkout registry,\n  template graph, catalogue).\n- Cut the C++ and SQL scans that still cost most on an edit (stream_coverage,\n  forward_declarable_includes, exported_types, populate_refs,\n  test_case_reachability) and the cost of a new file, which joins listings.\n- Keep the 24 codegen drift files and the hook-versus-check comparison exact.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Hook, codegen model / template edit | 0.83 s / 0.55 s at load 4 (3.0-3.5 s before) | =compass hook= on the ORE copy | 63f4a1d |\n| Hook, every edit kind at load 2-3 (agent) | under 1 s except a new model document, 1.0-1.1 s | =a19/a_compare.py= | 63f4a1d |\n| Hook, loaded (agent, load 5-15 synthetic) | models, fact-changing headers, new headers and models 1.4-1.7 s | =a19/a_compare.py= | 63f4a1d |\n| Hook vs full check | 34 of 34 edits the same | =a19/a_compare.py= | 63f4a1d |\n| Incremental vs full codegen bytes | equal over 12 semantic edits | =a19/incr.py= | 63f4a1d |\n| Full warm check | 3.48-3.52 s at load 4; 24 codegen drift files, 237 findings | =compass check= | 63f4a1d |\n| Full check after a codegen change (agent) | 4.7-5.0 s at load 7-9 (about 10 s before) | =compass check= | 63f4a1d |\n| ctest | 14 of 14 suites pass | =ctest --preset linux-clang-release= | 63f4a1d |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/46][#46]] | [codegen] Make code generation incremental for the edit hook |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nCode generation is incremental, and the hook checks almost every edit kind in\nunder a second on a quiet machine. Under load, edits that change codegen\nmodels or C++ facts and new files still take 1.4-1.7 s.\n\n- Staged codecs: a prepare unit publishes facts (a name and the hash of a\n  derived value), and each part is a unit whose inputs include the facts it\n  read. Codegen is one part per model, 826 units on ORE. The entity and\n  checkout registries record every lookup as a fact read, so a model edit\n  re-renders only the models that read it, and a template edit re-renders only\n  that template's outputs. A changed model stores about 230 KB instead of 193\n  MB.\n- SHA-1 is about two and a half times faster; it was half the instructions of\n  a header edit.\n- A scan whose facts are unchanged skips its reduce; component_docs and\n  test_case_reachability scan file by file.\n- The record is version 6 and the action format 5, so the first check after\n  upgrading runs everything once.\n\nLeft open:\n\n- populate_refs is not a scan (about 410 ms on SQL edits): its second pass\n  builds a regex from the first pass's results.\n- exported_types lists every file, so a new file runs its reduce (about 290\n  ms); stream_coverage and forward_declarable_includes reduces cost about 510\n  and 310 ms when facts change.\n- Codegen's prepare step runs serially, about 140 ms.\n\nDecisions to revisit:\n\n- Skipping a reduce relies on the contract that a reduce is a function of its\n  facts and what it reads through the view.\n- A template edit keeps a part's other outputs from its last call; codegen\n  uses this only when every changed input is a template fact.\n- The agent's commits carry a =Co-Authored-By: Claude Fable 5.2= trailer,\n  the model that wrote them.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

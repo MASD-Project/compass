@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "B2EBA1E7-F3AE-4A2A-B287-01526918A51E",
+  "title": "Task: Take the value set names from the models",
+  "type": "task",
+  "description": "ore_value_sets, parameter_value_sets and curve_sections_wiring take ORE Studio's value set tables, functions, seed paths and writer stamp from the entity models a check document names, not from strings built into compass.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_take_the_value_set_names_from_the_models.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: B2EBA1E7-F3AE-4A2A-B287-01526918A51E\n:END:\n#+title: Task: Take the value set names from the models\n#+description: ore_value_sets, parameter_value_sets and curve_sections_wiring take ORE Studio's value set tables, functions, seed paths and writer stamp from the entity models a check document names, not from strings built into compass.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/value-sets-names-from-models\n#+pr: 183\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nORE Studio moves its ORE metamodel entities from =ores.reporting= to\n=ores.ore=, which renames their tables from =ores_reporting_*= to\n=ores_ore_*= and may drop the =ore_= prefix of the entity names. compass\nbuilt those names in: the six value set tables, the =value_in_set= and\n=canonical_value= functions the term and curve column validators call, the\nthree seed paths under =populate/reporting/= and the =ores_reporting_service=\nwriter. This task makes =ore_value_sets=, =parameter_value_sets= and\n=curve_sections_wiring= take them from ORE Studio's entity models, which a\ntable of its check document names by role, so the move is a change of\nORE Studio's models and data alone.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Merged in #183 and released in v0.0.13. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- No value set table, function, seed path or writer name is a string of\n  compass's code; each comes from the model of the entity the check\n  document's =Value set entities= table names for its role.\n- With ORE Studio's current models and that table, =compass diff= changes\n  no generated SQL file.\n- Moving the models to =projects/ores.ore/modeling/=, with or without the\n  =ore_= prefix, moves the seeds and renames the tables, writer and\n  functions.\n- A role with no row, or an entity with no model, is =unreadable=; a model\n  moved or added after a run reruns the codecs from the cache.\n\n* Plan\n\n- *Roles in data, names in models.* A =Value set entities= table of\n  =compass/checks/value_sets.org= maps each role (=vocabulary=,\n  =element_map_column=, =value_set=, =value_set_value=,\n  =value_set_catalogue=, =setting_value_set=) to an entity name.\n  =ops::value_sets::read_storage= finds the entity's one model,\n  =<anything>.<entity>.org= under a =modeling/= directory, by a listing the\n  cache records, and reads =:product:=, =#+component:=, the first\n  =:tablename:= and =#+entity_plural:= (=compass.model='s\n  =entity_claim_of=, which derives the plural as code generation does).\n  The first =:tablename:= and not the one in =* Flags=: two of ORE\n  Studio's six models state it only under =* SQL= / =** Flags=.\n- *Derived names.* A seed goes to\n  =projects/<product>.sql/populate/<component>/<component>_<plural>_populate.sql=,\n  the layout code generation's =#+output:= templates give an entity's\n  create scripts; it stamps =<product>_<component>_service=; the\n  validators call =<product>_<component>_value_in_set_fn= and\n  =_canonical_value_fn= of the value set entity's component. The product\n  prefix is the model's =:product:= flag, so it is data already and needs\n  no setting before [[id:65C91AED-EE91-4730-94B0-598248F5921D][Name the product root]].\n- *The curve guard too.* =curve_sections_wiring= writes the curve column\n  validator, which joins the same tables and calls the same functions, so\n  it reads the same table: ORE Studio names it in the document's =:CODEC:=.\n  Without the table it refuses the guard alone.\n- =curve_parameter_paths= shares none of these names; its artefact is\n  already an option.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Generated SQL the change alters on ORE origin/main 91197537d6, with the table added | 0 files (only =check_inventory.org=) | =compass diff=, old binary at 5c4b31a against this branch's | 7752254 |\n| New tests that fail on origin/main's codecs | 5 of 5 cases | =compass.crosscheck.tests= with =src/= and =include/= at origin/main | 7752254 |\n| Moved seeds equal to the reporting ones after renaming | 3 of 3 | =cmp= after =sed s/ores_reporting_ore_/ores_ore_/= | 7752254 |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/183][#183]] | [crosscheck] Take the value set names from the entity models |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #183 on 2026-11-22. ORE Studio adds the Value set entities table\nand names =curve_sections_wiring= in its =:CODEC:=.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  },
+  {
+   "written": "id:65C91AED-EE91-4730-94B0-598248F5921D",
+   "target": {
+    "org_id": "65C91AED-EE91-4730-94B0-598248F5921D",
+    "anchor": "",
+    "title": "Task: Name the product root"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "9F8EB34C-083B-4438-846A-2E2784F80067",
+  "title": "Task: Fix the MSVC test failures",
+  "type": "task",
+  "description": "Make the MSVC build pass every test now each Catch2 case runs as its own process. The four compass.bench store stage cases that crashed are fixed (#119); the Nightly Windows of 2026-11-29 fails five compass.serve cases on MSVC and four on clang-cl, and from 2026-11-24 to 2026-11-28 it failed a compass.db case.",
+  "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_fix_the_msvc_test_failures.org",
+  "tags": [
+   "publish_installable_binaries",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 9F8EB34C-083B-4438-846A-2E2784F80067\n:END:\n#+title: Task: Fix the MSVC test failures\n#+description: Make the MSVC build pass every test now each Catch2 case runs as its own process. The four compass.bench store stage cases that crashed are fixed (#119); the Nightly Windows of 2026-11-29 fails five compass.serve cases on MSVC and four on clang-cl, and from 2026-11-24 to 2026-11-28 it failed a compass.db case.\n#+type: task\n#+level: s1\n#+filetags: :publish_installable_binaries:sprint_01:v0:\n#+owner: marco\n#+branch: feature/windows-mcp-test-names\n#+pr: 211\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-19\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | STARTED |\n| Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |\n| Now          | #211 fixes the three compass.serve causes the Nightly Windows of 2026-11-29 found. Nightly Windows run 46254313224 on its branch passes all 1940 tests on MSVC and clang-cl. |\n| Waiting on   | Nothing.                               |\n| Next         | Merge #211 once Nightly Windows is green on its branch. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n-\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\nThe Nightly Windows of 2026-11-29 (run 46240516502, on d3b95ce) failed\ncompass.serve for three causes.\n\n- *A test name that starts with a slash.* Catch2 on Windows reads an\n  argument that starts with =/= as an option, and CTest passes each case's\n  name as an argument, so the three \"/mcp over a socket ...\" cases failed\n  with \"Unrecognised token\" before they ran. They are renamed.\n- *find_program matched npm's shell script.* The conformance case failed\n  with \"CreateProcess C:\\Program Files\\nodejs\\npx: %1 is not a valid\n  Win32 application\". Node.js installs =npx=, a shell script for Git Bash,\n  beside =npx.cmd=, and =find_program= took the file of the bare name\n  before it tried PATHEXT. On Windows a name without an extension now\n  matches only with an extension from PATHEXT, as cmd.exe finds it. A\n  compass.platform case finds and runs =tool.cmd= beside a bare =tool=.\n  The nightly now fetches the conformance runner, so the case runs there.\n  The codegen formatters case had relied on the old match: its fixture's\n  extensionless script is now =fake-format.cmd= on Windows.\n- *A range-for over a temporary document.* \"a write's hints keep\n  destructive and idempotent apart\" crashed with SIGSEGV on MSVC only. It\n  looped over =parsed(...).root().member(\"result\").member(\"tools\").elements()=.\n  C++23 (P2718) keeps a range-for's temporaries alive through the loop;\n  GCC and Clang implement that, MSVC does not, so the =json_document= died\n  before the body and each =json_value= pointed into freed memory. GCC\n  with =-fno-range-for-ext-temps= and AddressSanitizer reproduces it as a\n  heap-use-after-free. =json_document::root()= on an rvalue is now\n  deleted, so the pattern no longer compiles anywhere.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/211][#211]] | [serve] Name the /mcp socket tests so Windows Catch2 runs them |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+   "target": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "anchor": "",
+    "title": "Story: Publish installable binaries"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "319529A3-A7E5-4626-8B41-90A15237A8F2",
+  "title": "Task: Match the existing output",
+  "type": "task",
+  "description": "Compare the full regeneration with ores.codegen output at the same ORE Studio commit.",
+  "path": "doc/agile/versions/v0/sprint_01/port_codegen/task_match_the_existing_output.org",
+  "tags": [
+   "port_codegen",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 319529A3-A7E5-4626-8B41-90A15237A8F2\n:END:\n#+title: Task: Match the existing output\n#+description: Compare the full regeneration with ores.codegen output at the same ORE Studio commit.\n#+type: task\n#+level: s1\n#+filetags: :port_codegen:sprint_01:v0:\n#+owner: marco\n#+branch: feature/match-the-existing-output\n#+pr: https://github.com/MASD-Project/compass/pull/35\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nCompare the full regeneration with ores.codegen output at the same ORE Studio commit.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Every generated file is byte-identical, and any difference is listed with its cause.\n\n* Plan\n\n- Make codegen a codec in =compass.codec='s runtime. It loads the models,\n  builds contexts, renders, and formats through the result cache, with the\n  formatter table moved from =compass.bench= into =compass.codegen=. Then\n  =compass generate=, =diff= and =check= run it on a checkout configured by\n  =.compass.org=.\n- Run =compass diff= on the ORE Studio archive and list every difference from\n  the checked-in tree with its cause. The format task found 24: 22 from the\n  system-tenant shared-read change that was never regenerated, and 2 hand\n  edits.\n- Measure a cold and a warm =compass generate= on ORE Studio.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Outputs compass generates | 26,212; same path set as ores.codegen, none missing or extra | =compass generate --out <empty dir>= | 6636d9e |\n| Identical to ores.codegen's formatted output | 26,212 of 26,212 | =compare.py= against ORE's own format step | 6636d9e |\n| Differences from the checked-in tree | 24, listed in =evidence/match_the_existing_output_differences.txt= | =compass generate= then =git status= on the archive copy | 6636d9e |\n| Warm =compass generate= | 2.72 s and 2.83 s; codegen from the record, 22,955 formats stored, 0 processes | =compass generate --timings= | 6636d9e |\n| Cold =compass generate= | 23.4-30.5 s, formatting 18.2-23.0 s, load average 7-15 (agent run) | =compass generate --timings= with the store deleted | 6636d9e |\n| =compass check= | 1.49 s, 0 diagnostics (agent run) | =compass check= | 6636d9e |\n| ctest | 10 of 10 suites pass | =ctest --preset linux-clang-release= | 6636d9e |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/35][#35]] | [codegen] Make code generation a codec and match ORE output |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\ncompass generates all of ORE Studio's generated code as a codec.\n=compass generate= on a git-initialised copy of the archive writes 26,212\noutputs, byte-identical to ores.codegen's own formatted output. A warm run\ntakes under 3 s and runs no formatter; a cold run takes 23 to 31 s, most of it\nclang-format and prettier.\n\nThe 24 files that differ from the checked-in tree are all drift in ORE\nStudio:\n\n- 22 from the system-tenant shared-read change, never regenerated:\n  =tenor_convention_resolution_repository.cpp=, and for each of the 7 script\n  entities the =*_create.sql=, =eventing/*_event.hpp= and\n  =repository/*_repository.cpp=.\n- 2 hand edits: =ores.marketdata.service/config/options.hpp= (== 0=\n  initialisers) and =ores.ore/core/tests/CMakeLists.txt= (=pugixml=).\n\nOf the 26,547 tracked files that carry ORE's \"regenerate\" marker, 341 are not\ncodegen outputs: 202 =component_files.cmake= from a separate script, 49\ntemplate sources, 42 fpml populate files from a removed parser, 34 PlantUML\nschema files, 12 documents that quote the marker, and 2 orphans\n(=curve_volatility_parametric_smile{,_parameter}_generator.hpp=) that ORE\nshould delete.\n\nThe configuration used, for ORE Studio's =.compass.org=:\n\n#+begin_example\n| name              | enabled | options |\n| document_index    | no      |         |\n| required_sections | no      |         |\n| codegen           | yes     | library=projects/ores.codegen/library convention_component=refdata clang_format=clang-format clang_format_style=.clang-format prettier=projects/ores.web/node_modules/.bin/prettier,prettier prettier_style=.prettierrc.yaml |\n#+end_example\n\nDecisions to revisit:\n\n- ORE Studio has no =.compass.org= yet, so neither =compass= nor\n  =compass-bench render= runs on the real checkout until one is added there.\n- The warm run is limited by SHA-1 over the 185 MB dependency record (533\n  ms). The record and the result object each hold every output's bytes.\n- An empty =year= means the current year, as in ores.codegen, but a change of\n  year does not invalidate the cached unit.\n- A model that fails to load, or a missing formatter, throws and exits 2,\n  because a codec that emits files cannot report diagnostics.\n- Formatted results are named by no record, so gc keeps them only for its\n  grace period.\n- Corpus units share one manifest of at most 8 input sets.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:4F499B47-4AB8-4049-A72F-495351A6E2C7",
+   "target": {
+    "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "anchor": "",
+    "title": "Story: Port ORE Studio codegen"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

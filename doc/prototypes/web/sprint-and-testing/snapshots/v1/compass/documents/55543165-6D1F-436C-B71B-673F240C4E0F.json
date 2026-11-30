@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "55543165-6D1F-436C-B71B-673F240C4E0F",
+  "title": "Task: Compute component metrics",
+  "type": "task",
+  "description": "Compute Lakos levels, CCD, ACD, NCCD, Martin's metrics and include cycles per component.",
+  "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/task_compute_component_metrics.org",
+  "tags": [
+   "analyse_cpp_and_sql",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 55543165-6D1F-436C-B71B-673F240C4E0F\n:END:\n#+title: Task: Compute component metrics\n#+description: Compute Lakos levels, CCD, ACD, NCCD, Martin's metrics and include cycles per component.\n#+type: task\n#+level: s1\n#+filetags: :analyse_cpp_and_sql:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C1DC8A0C-83C7-408B-9D63-762562F0D797][Analyse C++ and SQL]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nCompute Lakos levels, CCD, ACD, NCCD, Martin's metrics and include cycles per component.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:C1DC8A0C-83C7-408B-9D63-762562F0D797][Analyse C++ and SQL]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Nothing.                               |\n| Next         | Begin implementation.                  |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Each ORE Studio component has its metrics, and every cycle is listed.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:C1DC8A0C-83C7-408B-9D63-762562F0D797",
+   "target": {
+    "org_id": "C1DC8A0C-83C7-408B-9D63-762562F0D797",
+    "anchor": "",
+    "title": "Story: Analyse C++ and SQL"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

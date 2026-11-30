@@ -1,0 +1,34 @@
+{
+ "document": {
+  "org_id": "9BEDE316-4EFF-4EEE-B0E6-8D58765E3ACA",
+  "title": "The edit hook reports dangling links after a branch switch",
+  "type": "capture",
+  "description": "After git switch, the PostToolUse hook of compass-ng 79af4ff reported six lint/dangling_link findings on one edit, one to an :ID: in a file just created with Write; a full check straight after reported none. The hook's listing of the checkout is likely stale after the switch or does not see new files.",
+  "path": "doc/agile/product_backlog/inbox/hook_reports_dangling_links_after_a_branch_switch.org",
+  "tags": [
+   "hook",
+   "lint"
+  ],
+  "updated": "2026-11-19"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 9BEDE316-4EFF-4EEE-B0E6-8D58765E3ACA\n:END:\n#+title: The edit hook reports dangling links after a branch switch\n#+description: After git switch, the PostToolUse hook of compass-ng 79af4ff reported six lint/dangling_link findings on one edit, one to an :ID: in a file just created with Write; a full check straight after reported none. The hook's listing of the checkout is likely stale after the switch or does not see new files.\n#+type: capture\n#+level: cross\n#+filetags: :hook:lint:\n#+created: 2026-11-19\n#+updated: 2026-11-19\n\nThis page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.\n\n* What\n\nReported by ORE Studio's session on 2026-11-19, with compass-ng\n=79af4ff= installed. After =git switch -c= from =origin/main=, the\nPostToolUse hook reported six =lint/dangling_link= findings on one edit.\nOne pointed at =8AD9ABB7=, the :ID: of a capture the session had just\nwritten with the Write tool, not Edit; the others were in sprint_30\nstories. A full =compass-ng check= straight after reported none of them.\nReproduce it: switch branches, create a document with Write, link to it\nfrom another, edit that one, and compare the hook with a full check.\n\n* Why\n\nA hook that reports what the full check does not costs the agent a\ndetour on every edit after a switch, and teaches it to ignore the hook.\nThe guess, not checked: the hook reads the listing record of the\ncheckout, which the switch or the new file left stale.\n\n* References\n\n-\n\n* See also\n\n-\n",
+ "anchors": [
+  "what",
+  "why",
+  "references",
+  "see-also"
+ ],
+ "links": [
+  {
+   "written": "id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "671F18E4-E09C-4B3B-BD24-D33DF8AE38A6",
+    "title": "Glossary"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

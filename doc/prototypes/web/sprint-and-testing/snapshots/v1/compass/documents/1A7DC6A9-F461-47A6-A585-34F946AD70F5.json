@@ -1,0 +1,113 @@
+{
+ "document": {
+  "org_id": "1A7DC6A9-F461-47A6-A585-34F946AD70F5",
+  "title": "Story: Retire legacy tooling",
+  "type": "story",
+  "description": "Remove each piece of legacy tooling, in this repository and in ORE Studio, once compass-ng does its job: the targets, what replaces each, and when it can go.",
+  "path": "doc/agile/versions/v0/sprint_01/retire_legacy_tooling/story.org",
+  "tags": [
+   "legacy",
+   "tooling",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 1A7DC6A9-F461-47A6-A585-34F946AD70F5\n:END:\n#+title: Story: Retire legacy tooling\n#+description: Remove each piece of legacy tooling, in this repository and in ORE Studio, once compass-ng does its job: the targets, what replaces each, and when it can go.\n#+type: story\n#+level: s2\n#+filetags: :legacy:tooling:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nEvery legacy capability has a named compass-ng replacement and a removal condition, and is removed when the condition holds.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | BACKLOG                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Not yet started.                       |\n| Waiting on    | Nothing.                               |\n| Next          | Break the story into tasks.            |\n| Last touched  | 2026-11-16                               |\n\n* Acceptance\n\n- The targets table lists every legacy capability with its replacement story and removal condition.\n- A capability is removed only when its replacement gives the same result on the same inputs.\n- Each removal is its own task, added to this story when its replacement lands.\n\n* Targets\n\n** ORE Studio\n\n| Legacy capability | Replaced by | Remove when |\n|-------------------+-------------+-------------|\n| =ores.codegen= generation (=codegen.sh generate/regenerate=, =compass codegen=) | [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] | A full regeneration is byte-identical to =ores.codegen= for every component. |\n| Template tangling by Emacs (=template-drift= workflow) | [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] | compass tangles every template identically to Emacs. |\n| Codegen drift checks (=component-drift=, =drift-sweep=, =paste-blocks= and about 16 generator =--check= scripts) | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]], through diff mode | Each check's compass codec gives the same verdict on the same commit. |\n| Model and codegen semantic checks (=ores.codegen/scripts/check_*.py=, about 15) | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] | Each check's codec gives the same verdict on the same commit. |\n| Whole-tree C++ and SQL regex scans (exported-types, enum-attributes, reachability, portable-stop, unity-collisions, unique-type-names, sql-hygiene, populate-refs and the rest) | [[id:C1DC8A0C-83C7-408B-9D63-762562F0D797][Analyse C++ and SQL]], [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] | Each scan's codec gives the same verdict on the same commit. |\n| Documentation checks (lint, org-links, heading-numbers, structure-notes, pattern-uses and the catalogue =--check= scripts) | [[id:889AD819-48C4-4082-82B3-69268706B6A3][Gate the Zettelkasten]], [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] | Each check's codec gives the same verdict on the same commit. |\n| Site export by Emacs (=build-site=) | [[id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2][Export HTML identical to Emacs]] | Every page is byte-identical to the Emacs export, or each difference is accepted and recorded. |\n| =local_checks.py= as the gate runner for build-free checks | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]], [[id:FEABA8E9-D541-45AA-9278-64DC1264C794][Ship the compass CLI]] | =compass check= runs every ported check, locally and in CI, with the same verdicts. |\n\n** This repository (=projects/compass.legacy=)\n\n| Legacy command | Replaced by | Remove when |\n|----------------+-------------+-------------|\n| =add= (scaffolding from the =doc_*.org.mustache= templates) | [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]], [[id:FEABA8E9-D541-45AA-9278-64DC1264C794][Ship the compass CLI]] | compass renders the same documents from the same templates. |\n| =lint= (filetag validation) | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] | A codec gives the same verdict on this repository. |\n| =sprint audit= (state drift between documents and tables) | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] | A codec reports the same findings. |\n| =list=, =show= | [[id:42F4ECEE-2049-4226-9716-123BE0C1B9E4][Query the documents]] | compass gives the same facts on ORE Studio. |\n| =index=, =search=, =find=, =debug= (org-roam full-text search) | [[id:A99024EF-0A82-4763-A457-D82ABC385E6F][Search the documents]] | compass search returns the same top hits or better on ORE Studio's recorded queries. |\n| =where=, =sprint status=, =sprint charts=, =story=, =task=, =journal=, =bearings=, =heading= | [[id:42F4ECEE-2049-4226-9716-123BE0C1B9E4][Query the documents]]; charts with Export HTML | compass gives the same facts on ORE Studio. |\n\nWhen the last row of the second table goes, =projects/compass.legacy= and\n=compass.sh='s forwarding go with it.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n|      |       |       |     |             |\n\n* Decisions\n\n* Out of scope\n\n-\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "targets",
+  "targets-ore-studio",
+  "targets-this-repository-projects-compass-legacy",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:4F499B47-4AB8-4049-A72F-495351A6E2C7",
+   "target": {
+    "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "anchor": "",
+    "title": "Story: Port ORE Studio codegen"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  },
+  {
+   "written": "id:C1DC8A0C-83C7-408B-9D63-762562F0D797",
+   "target": {
+    "org_id": "C1DC8A0C-83C7-408B-9D63-762562F0D797",
+    "anchor": "",
+    "title": "Story: Analyse C++ and SQL"
+   }
+  },
+  {
+   "written": "id:889AD819-48C4-4082-82B3-69268706B6A3",
+   "target": {
+    "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+    "anchor": "",
+    "title": "Story: Gate the Zettelkasten"
+   }
+  },
+  {
+   "written": "id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+   "target": {
+    "org_id": "BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+    "anchor": "",
+    "title": "Story: Export HTML identical to Emacs"
+   }
+  },
+  {
+   "written": "id:FEABA8E9-D541-45AA-9278-64DC1264C794",
+   "target": {
+    "org_id": "FEABA8E9-D541-45AA-9278-64DC1264C794",
+    "anchor": "",
+    "title": "Story: Ship the compass CLI"
+   }
+  },
+  {
+   "written": "id:42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+   "target": {
+    "org_id": "42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+    "anchor": "",
+    "title": "Story: Query the documents"
+   }
+  },
+  {
+   "written": "id:A99024EF-0A82-4763-A457-D82ABC385E6F",
+   "target": {
+    "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+    "anchor": "",
+    "title": "Story: Search the documents"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

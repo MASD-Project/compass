@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "FA2071BD-7E67-4632-A4EB-40C7B40D537A",
+  "title": "Task: Run model rules over loaded models",
+  "type": "task",
+  "description": "Replace the gates that regex raw model files with one per-model rules codec over the models compass already loads.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_run_model_rules_over_loaded_models.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-17"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: FA2071BD-7E67-4632-A4EB-40C7B40D537A\n:END:\n#+title: Task: Run model rules over loaded models\n#+description: Replace the gates that regex raw model files with one per-model rules codec over the models compass already loads.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/run-model-rules-over-loaded-models\n#+pr: https://github.com/MASD-Project/compass/pull/64\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-17\n#+updated: 2026-11-17\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-17                               |\n\n* Acceptance\n\n- The crosscheck gates that regex raw model files read the models compass.model loads, run per model, incrementally, as one model-rules pass where they share data.\n- Rules about facts the model states (entity binary types, generated column references, protocol twins' model half, money columns, http areas, model drift) are checked against the model or the codegen context, not regexes over generated files.\n- The curve wiring is computed once per run instead of four times, and the convention terms once instead of three.\n- Every moved gate gives the same findings on ORE Studio as before, except where a regex was wrong, each change stated; the hook on a model edit and the cold check are measured before and after.\n\n* Plan\n\n- Follow section 3 of =evidence/gate_review/plan.md= and =crosscheck.md=.\n- Move one gate at a time onto the loaded models, comparing findings on the\n  ORE copy after each; then merge the repeated derivations.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| CPU of the moved gates in a model-edit hook | 312 ms before, 21 ms after (agent) | =compass hook --timings= | 40c2718 |\n| CPU of the moved gates, cold | about 660 ms before, 63 ms after (agent) | =compass check --timings= | 40c2718 |\n| Model-gate findings on ORE | identical under the new codec; +2 curve wiring files the older tree lacks | =mrw/run.sh= | 40c2718 |\n| Curve wiring on the pilot's tree | seven outputs byte-identical; a plant in each of the four wiring files is drift | export comparison | 40c2718 |\n| Warm ORE check | 4.64 s at load 31; 245 findings | =compass check= | b238b5a |\n| ctest | 15 of 15 suites pass | =ctest --preset linux-clang-release= | b238b5a |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/64][#64]] | [crosscheck] Run the model gates as one per-model pass |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n=model_rules= is one per-model scan over each model's parsed outline (the\nview compass.model's loaders read). It holds money_decimal_columns,\nhttp_areas, model_drift, subject_conformance's model half and protocol_twins'\nopt-out; an edited model maps alone, and the rules keep their names under\n=model_rules/=. The three floors the regexes needed are gone, because a\nparsed outline cannot go blind. curve_column_guards is folded into\ncurve_sections_wiring, which computes the wiring once for all seven files;\nconvention_kind_terms is folded into ore_value_sets.\n\nThe pilot's defect is fixed here: curve_sections_wiring now writes\n=curve_section_wiring.hpp= and =.cpp= as the generator does, through\nclang-format, byte-identical on the pilot's tree.\n\nLeft for [[id:7EFC3933-2682-4BB7-89E4-64C78CE1E5BB][Finish the model rules pass]]: generated_column_refs,\nentity_binary_types, open_reads, marketdata_identity_columns and route_units\nstill read regexes, and the curve wiring and convention terms are still\nderived by more than one codec until the runtime can share prepared state.\n\nAn install needs ORE Studio's =.compass.org= to drop the rows for\nmoney_decimal_columns, http_areas, model_drift, curve_column_guards and\nconvention_kind_terms, add =model_rules=, and set =clang_format= on\ncurve_sections_wiring.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  },
+  {
+   "written": "id:7EFC3933-2682-4BB7-89E4-64C78CE1E5BB",
+   "target": {
+    "org_id": "7EFC3933-2682-4BB7-89E4-64C78CE1E5BB",
+    "anchor": "",
+    "title": "Task: Finish the model rules pass"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

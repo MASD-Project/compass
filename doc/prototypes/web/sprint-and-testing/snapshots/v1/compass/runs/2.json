@@ -1,0 +1,49 @@
+{
+ "id": 2,
+ "campaign": 2,
+ "scenario_id": "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66",
+ "tester": "Marco Craveiro",
+ "definition": "55e1281aca69ac6c29a78360806324539c7859a8",
+ "started_at": "2026-11-29T15:51:27Z",
+ "finished": {
+  "at": "2026-11-29T15:51:27Z",
+  "outcome": "passed"
+ },
+ "steps": [
+  {
+   "ord": 0,
+   "title": "Find the story by searching",
+   "body": "- Search the environment for =serve the documents=, only stories:\n  =GET /v1/<environment>/search?q=serve+the+documents&type=story=, or the\n  MCP tool =search_documents=.\n- Pass: the first hit is /Story: Serve the documents/.",
+   "outcome": "pass",
+   "notes": "first hit Story: Serve the documents, 10 ms"
+  },
+  {
+   "ord": 1,
+   "title": "Read the story as HTML",
+   "body": "- Read the story:\n  =GET /v1/<environment>/documents/C1DC377F-4A1B-4131-B734-FE28DB63CF03=.\n- Pass: the body is HTML with an anchor on each heading, such as\n  =id=\"tasks\"=.\n- Pass: the link to each task points at =/docs/<task id>=, as the link\n  template of =.compass.org= says.",
+   "outcome": "pass",
+   "notes": "anchors on the headings; the 9 task links through /docs/{id}"
+  },
+  {
+   "ord": 2,
+   "title": "Ask where the sprint stands",
+   "body": "- Ask for the sprint state: =GET /v1/<environment>/sprint=, or the MCP tool\n  =get_sprint_state=.\n- Pass: the sprint is the one whose page is =STARTED=, now /Sprint 1/.\n- Pass: /Serve the documents/ is there, and each of its tasks has the state\n  that the task page's =* Status= table gives.",
+   "outcome": "pass",
+   "notes": "Sprint 1 STARTED; 9 tasks of the story, states as filed"
+  },
+  {
+   "ord": 3,
+   "title": "Find this scenario to test",
+   "body": "- Ask what needs testing: =GET /v1/<environment>/testing=, or the MCP tool\n  =list_scenarios_to_test=.\n- Pass: /Serve the documents/ lists this scenario, /Use compass on compass/.",
+   "outcome": "pass",
+   "notes": "Use compass on compass is listed under Serve the documents"
+  },
+  {
+   "ord": 4,
+   "title": "See an edit after a sync",
+   "body": "- Add a new, untracked page to the worktree holding a word that no other\n  page holds, and sync with =compass sync= or\n  =POST /v1/<environment>/sync=. Do not edit a tracked page.\n- Search for the word. Pass: the new page is the one hit.\n- Remove the page again and sync. Pass: the search finds nothing.",
+   "outcome": "pass",
+   "notes": "dogfoodword1795967487 found on the new untracked page doc/dogfood_dogfoodword1795967487.org after compass sync, gone after the page was removed"
+  }
+ ]
+}

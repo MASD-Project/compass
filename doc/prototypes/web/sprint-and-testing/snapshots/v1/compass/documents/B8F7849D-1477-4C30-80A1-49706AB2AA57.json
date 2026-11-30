@@ -1,0 +1,64 @@
+{
+ "document": {
+  "org_id": "B8F7849D-1477-4C30-80A1-49706AB2AA57",
+  "title": "Task: Generate compass's schema and row types",
+  "type": "task",
+  "description": "Write the masd.sql.table and masd.cpp.row templates, generate compass's schema and its row types, COPY writers and readers from the models, and replace the hand-written migration 1 and staging code, with the database tests passing unchanged.",
+  "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/task_generate_compass_schema_and_rows.org",
+  "tags": [
+   "own_the_masd_meta_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: B8F7849D-1477-4C30-80A1-49706AB2AA57\n:END:\n#+title: Task: Generate compass's schema and row types\n#+description: Write the masd.sql.table and masd.cpp.row templates, generate compass's schema and its row types, COPY writers and readers from the models, and replace the hand-written migration 1 and staging code, with the database tests passing unchanged.\n#+type: task\n#+level: s1\n#+filetags: :own_the_masd_meta_model:sprint_01:v0:\n#+owner: marco\n#+branch: feature/generate-compass-schema\n#+pr: 196\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nGenerate the tables [[https://github.com/MASD-Project/compass/pull/176][#176]] wrote by hand. Write the\n=masd.sql.table= and =masd.cpp.row= templates, generate the schema, the row\ntypes, the COPY writers and the readers, and replace the hand-written\nmigration 1 and the staging code they reproduce.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |\n| Now          | Merged: the generator in #195 and compass's generated schema and rows in #196. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- The generated schema equals migration 1's, table by table.\n- The tests of =compass.db= pass unchanged.\n- =compass generate= on compass reports nothing to write.\n\n* Plan\n\ncompass generates its schema and row types with the generator it runs on\nORE Studio, through a small technical space of its own in the MASD library.\n\n- *The model types.* =compass.model= loads =masd.codegen.entity= and\n  =masd.codegen.schema= into typed structs\n  (=compass.model/types/masd_entity.hpp=). Every property, profile, profile\n  feature, =* SQL= section and table header has a closed list; anything else\n  is a =model_error= naming what it found and what the format has, which\n  =compass generate= reports with the model's path.\n- *The profiles* are pages, =projects/modeling/variability_<name>.org=, as\n  ORE Studio's are: =* Assignments= sets the one feature the format has,\n  =retained=, and =* Physical space= switches facets.\n  =content-addressed-row= and =owned-child-row= switch the COPY writer on,\n  =activity-record= marks the table retained, =environment-state= assigns\n  nothing, and =bookkeeping= switches every =masd= facet off.\n- *The technical space.* The MASD library's nodes are =masd.*.org=, read\n  beside the product's own =<product>.*.org=: =masd.sql.schema= (archetype\n  =masd.sql.schema.create=, =sql/schema.sql=), =masd.cpp.row=\n  (=masd.cpp.row.header=, =types/<entity>_row.hpp=) and =masd.cpp.copy=, off\n  by default (=masd.cpp.copy.header= and =.impl=, =io/<entity>_copy.hpp= and\n  =src/io/<entity>_copy.cpp=). Each archetype page holds its Mustache source\n  under =* Template=, which the =tangle= codec, now on for\n  =share/masd/templates=, writes to the =.mustache= file.\n- *The context builder* (=compass.codegen/ops/masd_context.cpp=, about 450\n  lines) derives the row members, their types and initialisers, the\n  includes, the enumerations, the COPY parameters and fields, and the\n  column definitions, table constraints and indexes, and orders the tables\n  so each follows the tables it references.\n- *compass's configuration.* =.compass.org= turns =codegen= on with\n  =library=share/masd,projects/compass.codegen/library product=compass=. The\n  project library holds the component catalogue, the licence and the\n  modelines; =projects/modeling/cpp_custom_types.org= gives the header of\n  =store::types::blob_id=.\n- *The hand-written code that stays*: the aggregates =corpus_document= and\n  =test_scenario= (a =scenario_row= with its steps), =environment_summary=,\n  the staging transaction and every query. =stage()= calls the generated\n  =write_copy= and the COPY statements name the generated column lists.\n- *Migrations stay hand-written.* v0.0.13 shipped migrations 1 and 2, so\n  they are frozen: =schema.sql= must build their catalog, not replace them.\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Files =compass generate= writes on compass | 30: =schema.sql=, 14 row headers, 7 COPY headers and 7 COPY sources, and the check inventory | =compass -j 2 generate= | =922bbde= |\n| Files a second =compass generate= writes | 0 | =compass -j 2 generate= | =922bbde= |\n| Database tests of =compass.db=, #176's and every later one unchanged | 61 of 61 pass | =compass.db.tests= | =922bbde= |\n| ORE Studio's =compass diff= over a scratch copy of main, new binary against 0.0.13 | same, 0 files, both as ORE Studio configures codegen and with =library=@compass,projects/ores.codegen/library= | [[file:evidence/masd_schema_ore_diff.sh][masd_schema_ore_diff.sh]] | ORE Studio main, compass 0.0.13 against =b21f02a= |\n| =compass check --ratchet --no-blame= | 0 new | =compass check --ratchet --no-blame= | =922bbde= |\n* Notes\n\n** What the models could not say, and what they say now\n\n| Gap in the models' Notes | Resolution |\n|--------------------------+------------|\n| A member named apart from its column (=heading=, =heading_ord=) | =:member:= on the column. |\n| A row type not named =<entity>_row= (=environment=, =placement=) | =:row_type:= in =* Flags=. |\n| An owner's key that is not a content hash (=placement.environment=) | =key_kind: owner=. |\n| A column the writer sets with no default (=environment.synced_at=) | =written_by: writer=. |\n| An empty string standing for NULL (=environment::root=) | The row holds =std::optional<std::string>=; =write_environment= passes it as is. |\n| A table-level =UNIQUE= (=activity.campaign=) | A =** Unique= table under =* SQL=. |\n| The heading path =tsv= weighs B, staged as a column the table lacks | The insert joins the staged heading and joins its =path=; every staged column is a table column. |\n| =scenario_row::steps=, a member that is no column | The hand-written =test_scenario=, a =scenario_row= with its steps. |\n| =activity-record= fixing an identity key | It fixes only =retained=; each model states its own key. |\n| The default of a value list (=note.state=) | The member starts at the value the SQL default names. |\n| An enumeration named apart from its table (=step_outcome=) | =:enum:= on the column. |\n| The generated column =corpus.document.state= of migration 2 | =:generated:=, last in the table, as migration 2 added it. |\n| The function =corpus.sprint_members= of migration 2 | The schema model's =* Functions=, emitted after the tables. |\n\n** Decisions\n\n- *Migrations are not replaced.* v0.0.13 shipped migrations 1 and 2, and no\n  check can show no database applied them, so =schema.sql= reproduces their\n  catalog instead; [[id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC][Migrate a generated schema]] says how that is checked.\n- *No row readers.* compass has no hand-written reader of whole rows to\n  replace: every read is a query projection. The value lists' parsers,\n  =<enum>_of=, are generated, and replace the one hand-written reader,\n  =step_outcome_of= of =query/campaign.cpp=. A reader template waits for a\n  caller, which Generate the HTTP and MCP service is likely to be.\n- *Enumerations live in the row header*: a model renders one file per\n  archetype, and an enumeration belongs to one column.\n- *compass names its MASD library by its checkout path*, =share/masd=, not\n  =@compass=: the library compass edits is the one it generates with, and a\n  template read from the checkout is an input that regenerates its outputs.\n- *Profiles are pages* of =projects/modeling/=, as ORE Studio's are, since\n  =physical_space_overrides= reads them there. Moving them to the MASD\n  library is Move the MASD pages and templates to compass.\n\n** Limits\n\n- A fresh checkout must tangle before codegen reads a template a page has\n  just gained: =compass generate= prepares codegen before tangle writes. The\n  committed =.mustache= files make that matter only when a template is new.\n- =compass check --ratchet= runs the head's configuration over the base, so\n  a base without =projects/compass.codegen/library= cannot run codegen. The\n  generator, the library and the profiles therefore land first, in\n  [[https://github.com/MASD-Project/compass/pull/195][#195]], and compass enables codegen in [[https://github.com/MASD-Project/compass/pull/196][#196]].\n- =diff='s origin labels name the project library's =templates/= for a\n  template only =share/masd= holds, as Ship the MASD library recorded.\n- Database tests need a local PostgreSQL; the database fixture skips them\n  without one, as for #176.\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/195][#195]] | [codegen] The MASD table space: schema, row and COPY templates |\n| [[https://github.com/MASD-Project/compass/pull/196][#196]] | [db] Generate compass's schema, row types and COPY writers |\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "notes-what-the-models-could-not-say-and-what-they-say-now",
+  "notes-decisions",
+  "notes-limits",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+   "target": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "anchor": "",
+    "title": "Story: Own the MASD meta model and generate compass with it"
+   }
+  },
+  {
+   "written": "file:evidence/masd_schema_ore_diff.sh",
+   "target": null
+  },
+  {
+   "written": "id:6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+   "target": {
+    "org_id": "6F19FA08-5DBE-4DE9-B853-03F541F5A4FC",
+    "anchor": "",
+    "title": "Task: Migrate a generated schema"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

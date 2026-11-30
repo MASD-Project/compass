@@ -1,0 +1,46 @@
+{
+ "document": {
+  "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+  "title": "Story: Publish the compass website",
+  "type": "story",
+  "description": "Publish compass's documentation as a website built from its org documents with Emacs org-publish, as ORE Studio's site is, and move the site machinery into compass so ORE Studio builds its site with compass's rather than its own.",
+  "path": "doc/agile/versions/v0/sprint_01/publish_the_compass_website/story.org",
+  "tags": [
+   "docs",
+   "site",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-22"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 38D18E2E-83D6-4329-94B5-0C3C283379D5\n:END:\n#+title: Story: Publish the compass website\n#+description: Publish compass's documentation as a website built from its org documents with Emacs org-publish, as ORE Studio's site is, and move the site machinery into compass so ORE Studio builds its site with compass's rather than its own.\n#+type: story\n#+level: s2\n#+filetags: :docs:site:sprint_01:v0:\n#+created: 2026-11-22\n#+updated: 2026-11-22\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\ncompass has a public website built from its own org documents (manual,\nknowledge, agile pages and component overviews), published by CI on every\nchange to =main=, built with Emacs org-publish the way ORE Studio's site is.\nThe machinery that builds a site lives in compass, once, and ORE Studio\nbuilds its own site with it.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | BACKLOG                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Not yet started.                       |\n| Waiting on    | Nothing.                               |\n| Next          | Read ORE Studio's site build and list what is ORE Studio's in it. |\n| Last touched  | 2026-11-22                               |\n\n* Acceptance\n\n- =compass= ships the site build: the Emacs Lisp ORE Studio keeps in\n  =projects/ores.lisp= (=ores-build-site.el=, =ores-site-packages.el=), made\n  project-neutral, with the project's name, theme and sections as\n  configuration.\n- compass's site builds locally with one command and in CI, and is published\n  to GitHub Pages from =main=.\n- Links between pages resolve on the site as they do in Emacs; a page that\n  does not export is reported, not skipped.\n- ORE Studio's site builds with compass's machinery, its own copy is deleted,\n  and its site does not change in content.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n|      |       |       |     |             |\n\n* Decisions\n\n- Emacs org-publish builds the site, as ORE Studio's does, not compass's own\n  HTML renderer; the renderer serves documents at run time.\n\n* Out of scope\n\n- Search on the static site; the document service serves search.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "7A3769DB-2B92-4EAC-8DC1-9B27380AA3AC",
+  "title": "Task: Read the compass tool model",
+  "type": "task",
+  "description": "Extract the model compass.legacy uses at runtime: its index, database, search and graph, for the document-management commands only.",
+  "path": "doc/agile/versions/v0/sprint_01/extract_data_model/task_read_the_compass_tool_model.org",
+  "tags": [
+   "extract_data_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-10-27"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 7A3769DB-2B92-4EAC-8DC1-9B27380AA3AC\n:END:\n#+title: Task: Read the compass tool model\n#+description: Extract the model compass.legacy uses at runtime: its index, database, search and graph, for the document-management commands only.\n#+type: task\n#+level: s1\n#+filetags: :extract_data_model:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-10-27\n#+updated: 2026-10-27\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a task in the [[id:E20F0268-BB77-4E40-9FC3-CB2928C64C23][Extract the data model]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nExtract the model compass.legacy uses at runtime: its index, database, search and graph, for the document-management commands only.\n\n* Status\n\n| Field        | Value                                                               |\n|--------------+---------------------------------------------------------------------|\n| State        | DONE                                                             |\n| Parent story | [[id:E20F0268-BB77-4E40-9FC3-CB2928C64C23][Extract the data model]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                                                            |\n| Next         | Nothing. |\n| Last touched | 2026-10-27                                                          |\n\n* Acceptance\n\n- The index and search structures and the document-management commands are recorded.\n\n* Plan\n\n* Measurements\n\n* Notes\n\n* Test Scenarios\n\n* PRs\n\n* Review\n\n* Result\n\nRecorded in [[id:379EC6BB-620D-4A5D-8A17-33B1D7353586][Compass document model]], section /Runtime model in compass legacy/: the =Doc= and =Anchor= index, the FTS5 table, the weighted scorer, and the per-command re-parse.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+   "target": {
+    "org_id": "E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+    "anchor": "",
+    "title": "Story: Extract the data model"
+   }
+  },
+  {
+   "written": "id:379EC6BB-620D-4A5D-8A17-33B1D7353586",
+   "target": {
+    "org_id": "379EC6BB-620D-4A5D-8A17-33B1D7353586",
+    "anchor": "",
+    "title": "Compass document model"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

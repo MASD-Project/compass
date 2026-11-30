@@ -1,0 +1,61 @@
+{
+ "document": {
+  "org_id": "6032264B-E214-4CF8-B915-129E2610647F",
+  "title": "Task: Report structs too large to reflect",
+  "type": "task",
+  "description": "A check that reports each reflected struct or variant whose own size, its members or the field names reachable from it, passes the measured ceiling.",
+  "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/task_report_structs_too_large_to_reflect.org",
+  "tags": [
+   "keep_msvc_within_its_template_limits",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 6032264B-E214-4CF8-B915-129E2610647F\n:END:\n#+title: Task: Report structs too large to reflect\n#+description: A check that reports each reflected struct or variant whose own size, its members or the field names reachable from it, passes the measured ceiling.\n#+type: task\n#+level: s1\n#+filetags: :keep_msvc_within_its_template_limits:sprint_01:v0:\n#+owner: marco\n#+branch: feature/msvc-template-limits-checks\n#+pr: https://github.com/MASD-Project/compass/pull/214\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-19\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA struct that alone would break MSVC is reported before CI.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                   |\n| Parent story | [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]] |\n| Now          | Done: rule =struct_over_budget= reports a column list longer than the 600 bindings MSVC compiled alone; MSVC fails one of 1,000. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing; reflect-cpp's limit stays unmeasured unless a project brings it back. |\n| Last touched | 2026-11-29                             |\n\n* Acceptance\n\n- The check fires on the struct of a past failure caused by one struct's size and is quiet on its fix.\n- Amended by the story's decision /Amend the acceptance to the column list ORE Studio has/: every such failure was reflect-cpp's, which ORE Studio no longer uses, so the check fires on a column list MSVC was measured to fail alone and is quiet on one it compiled.\n\n* Plan\n\nSettle what one struct can break by the measured model, then report it\nwith the per-unit check rather than beside it.\n\n- What the model says one struct breaks. A field list never fails, at\n  any width or count probed, up to 600 fields. A column list fails by\n  the per-unit rule; alone it is a unit with one chain, which the rule\n  says fails at its 1,026th binding. The probes stopped at 600, so the\n  plan probes 1,000 to 1,100 to measure that.\n- What is outside the model. The 81 errors of one type too large were\n  reflect-cpp's (=rfl/internal/no_duplicate_field_names.hpp=), which\n  left ORE Studio on 2026-11-09 and which compass does not use; no probe\n  measured it.\n- The check. Rule =struct_over_budget= of =msvc_template_limits=: a\n  chain that alone reaches the budget, reported once on the struct's\n  header, whichever unit includes it. A unit that stops inside such a\n  chain is the struct's failure, so =unit_over_budget= does not report it\n  again; splitting the unit would not help.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| One column list of 1,000 and of 1,025 bindings | fail: C1060, the compiler out of heap, after 238 s and 277 s | =MSVC probes= run 46251798113 ([[file:evidence/probes_run_46251798113.tsv][evidence]]) | compass =ce20ae0e= |\n| One column list of 1,026 and of 1,100 | fail: C1202, at the binding the per-unit rule names | the same | the same |\n| One column list of 600, the widest that compiled | ok, 18.9 s | run 44590408380 ([[file:evidence/probes_run_44590408380.tsv][evidence]]) | compass =b2fa90a= |\n| The widest column list in ORE Studio | 75 bindings, so none is reported | =compass check --codec msvc_template_limits=: no =struct_over_budget= ([[file:evidence/msvc_template_limits_7ecea3088c.txt][evidence]]) | ORE Studio =7ecea3088c= |\n| compass's column lists | none | the same, with budget and length 1 | compass =d3b95ce5= |\n\n* Notes\n\n- The struct's limit is not the unit's budget. The per-unit rule says\n  one chain fails at its 1,026th binding, and MSVC does stop there with\n  C1202, but it runs out of heap first, at 1,000. Between 600 and 1,000\n  nothing is measured, so the rule takes 600, the widest MSVC compiled,\n  as its option =widest=.\n- Every past failure of one type too large, the 81 errors of the\n  investigation, was reflect-cpp's =no_duplicate_field_names= over the\n  field names reachable through a variant, 502 of them for\n  =trade_instrument=. reflect-cpp left ORE Studio on 2026-11-09, compass\n  never used it, and no probe measured its ceiling, so the check has no\n  rule for it.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/214][#214]] | Report the units and column lists MSVC stops on with C1202 |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nRule =struct_over_budget= of =msvc_template_limits= reports, once each,\nevery column list chained longer than 600 bindings, the widest MSVC\ncompiled alone; MSVC fails one of 1,000 with C1060 and one of 1,026 with\nC1202. A unit that stops inside such a list is the struct's failure and\nis not reported again. Field lists need no rule: none failed at any width\nor count probed.\n\nThe acceptance asked the check to fire on a past failure of one struct's\nsize. Every one was reflect-cpp's, which neither repository uses now and\nwhich the model does not cover, so the check fires only on the probes\nthat measured it, not on a past failure; the story's decision /Amend the\nacceptance to the column list ORE Studio has/ closes the task on that.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:45379101-8EAB-49D6-9195-24D68E8F9100",
+   "target": {
+    "org_id": "45379101-8EAB-49D6-9195-24D68E8F9100",
+    "anchor": "",
+    "title": "Story: Keep MSVC within its template limits"
+   }
+  },
+  {
+   "written": "file:evidence/probes_run_46251798113.tsv",
+   "target": null
+  },
+  {
+   "written": "file:evidence/probes_run_44590408380.tsv",
+   "target": null
+  },
+  {
+   "written": "file:evidence/msvc_template_limits_7ecea3088c.txt",
+   "target": null
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

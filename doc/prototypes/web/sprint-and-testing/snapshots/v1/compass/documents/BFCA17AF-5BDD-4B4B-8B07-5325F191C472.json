@@ -1,0 +1,51 @@
+{
+ "document": {
+  "org_id": "BFCA17AF-5BDD-4B4B-8B07-5325F191C472",
+  "title": "Task: Serve the open blame reports",
+  "type": "task",
+  "description": "Answer the open reports over the document service, as an HTTP read route and an MCP tool generated from the route models, so agents that read compass through it see them too.",
+  "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/task_serve_the_open_blame_reports.org",
+  "tags": [
+   "blame",
+   "serve",
+   "surface_the_open_blame_reports",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: BFCA17AF-5BDD-4B4B-8B07-5325F191C472\n:END:\n#+title: Task: Serve the open blame reports\n#+description: Answer the open reports over the document service, as an HTTP read route and an MCP tool generated from the route models, so agents that read compass through it see them too.\n#+type: task\n#+level: s1\n#+filetags: :blame:serve:surface_the_open_blame_reports:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n=compass blames= reads the checkout. Agents that read compass through the\ndocument service, over HTTP or MCP, should see the same open reports for the\nenvironment they ask about. The service answers from the database, so this is\na query over the synced documents of an environment, by type and by the\nState and owner of their =* Status= table, added to the route models in\n=projects/compass.http/modeling= and generated as the other routes are, not\nwritten by hand. It was left out of the first task because the database holds\na document's State as a column (migration 2) but not the owner field a project\nnames, and the service does not read =.compass.org='s =* Open reports=, so the\nroute needs a schema or extraction change and a way to give the service the\nkinds first.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Nothing.                               |\n| Next         | Begin implementation.                  |\n| Last touched | 2026-11-29                               |\n\n* Acceptance\n\n-\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+   "target": {
+    "org_id": "1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+    "anchor": "",
+    "title": "Story: Surface the open blame reports"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

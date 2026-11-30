@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "E2DCD7CE-4CFC-47D8-A65D-E05A4CA48EB6",
+  "title": "Task: Measure tree-sitter parsing",
+  "type": "task",
+  "description": "Parse every ORE Studio C++ and SQL file with tree-sitter on all cores, recording time and ERROR nodes per file.",
+  "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/task_measure_tree_sitter_parsing.org",
+  "tags": [
+   "measure_the_baseline",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: E2DCD7CE-4CFC-47D8-A65D-E05A4CA48EB6\n:END:\n#+title: Task: Measure tree-sitter parsing\n#+description: Parse every ORE Studio C++ and SQL file with tree-sitter on all cores, recording time and ERROR nodes per file.\n#+type: task\n#+level: s1\n#+filetags: :measure_the_baseline:sprint_01:v0:\n#+owner: marco\n#+branch: feature/measure-tree-sitter-parsing\n#+pr: https://github.com/MASD-Project/compass/pull/9\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:68ED0D5D-9A25-4886-B869-A30FF4A679A5][Measure the baseline]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nParse every ORE Studio C++ and SQL file with tree-sitter on all cores, recording time and ERROR nodes per file.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:68ED0D5D-9A25-4886-B869-A30FF4A679A5][Measure the baseline]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Parse time for all C++ and all SQL is known on 8 cores, with a per-file ERROR count; a fallback is named if C++ exceeds 5 seconds.\n\n* Plan\n\n- vcpkg overlay ports under =build/cmake/overlays/common=, as in ORE Studio:\n  =tree-sitter-cpp= 0.23.4 from its repository and =tree-sitter-sql= 0.3.13\n  from its release tarball. Both ship the generated =parser.c= and\n  =scanner.c=, so the ports compile them directly, without the tree-sitter CLI\n  or Node.js. =tree-sitter= itself comes from vcpkg.\n- Add a =parse= stage to =compass-bench=: parse every C and C++ file and every\n  SQL file in the file table with tree-sitter, one parser per thread, over the\n  mapped bytes.\n- Per file, record the parse time and the number of =ERROR= and =MISSING=\n  nodes. Trees are deleted after counting; nothing is kept.\n- Report per language: files, bytes, median, min and max wall time over the\n  repetitions, MB/s, files with errors, total error nodes, and the ten worst\n  files by error count and by parse time.\n- If parsing all ORE Studio C++ takes more than 5 seconds on 8 threads, the\n  result names a fallback: a lighter scanner for the facts the metrics need.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| C++ files parsed | 24,549 (197 MB) | =compass-bench parse <archive> --repeat 5= | ORE Studio 800c3a6 |\n| C++ parse, 8 threads (median of 5) | 11.5 s (17 MB/s) | same run | ORE Studio 800c3a6 |\n| C++ parse, 1 thread | 55.0 s (3.6 MB/s) | =compass-bench parse <archive> -j 1 --repeat 1= | ORE Studio 800c3a6 |\n| C++ files with error nodes | 7,804 (41,310 nodes) | same run | ORE Studio 800c3a6 |\n| SQL files parsed | 3,470 (68 MB) | same run | ORE Studio 800c3a6 |\n| SQL parse, 8 threads (median of 5) | 2.2 s | same run | ORE Studio 800c3a6 |\n| SQL files with error nodes | 3,003 of 3,470 (29,144 nodes) | same run | ORE Studio 800c3a6 |\n| Slowest file | =ores.ore/core/src/xml/generated/portfolio.cpp=, 290 ms | same run | ORE Studio 800c3a6 |\n| Clean configure, grammar ports built from source | 29.5 s | =cmake --preset linux-clang-release= | compass-ng a2bb3f8 |\n\nThe machine's load average was 7 to 21 during these runs, so the timings are\nindicative. The counts were identical across runs. Even a perfect 8x speedup\nof the single-thread run gives 6.9 s, so the miss is not only contention.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/9][#9]] | [bench] Add tree-sitter C++ and SQL parsing |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- tree-sitter 0.27 with the C++ (0.23.4) and SQL (0.3.13) grammars comes in\n  through overlay ports in =build/cmake/overlays/common= that compile the\n  shipped generated sources, with no CLI or Node.js.\n- =compass-bench parse= parses every C++ and SQL file on all cores, counts\n  =ERROR= and =MISSING= nodes per file, and reports per language.\n- *The C++ budget is missed.* All of ORE Studio's C++ takes 11.5 s on 8\n  threads, against a 5 s budget, and 55 s on one thread (3.6 MB/s). The\n  fallback named in the plan applies; see the story's Decisions.\n- *The SQL grammar does not fit ORE Studio's SQL.* 3,003 of 3,470 files have\n  error nodes. The files are psql scripts: =\\ir= meta-commands produce about\n  one error each, and PL/pgSQL =$$= function bodies do not parse.\n- C++ error nodes cluster in test files (7,804 files in all), which needs a\n  closer look before any check relies on tree-sitter's C++ verdict.\n- A language with no files is reported as a note; the run fails only when no\n  language has files or on an I/O error. Eight injected defects in error\n  counting and routing all failed the tests.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+   "target": {
+    "org_id": "68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+    "anchor": "",
+    "title": "Story: Measure the baseline"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

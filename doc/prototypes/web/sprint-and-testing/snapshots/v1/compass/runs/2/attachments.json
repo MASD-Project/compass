@@ -1,0 +1,14 @@
+{
+ "proposed": "GET /v1/{environment}/runs/{run}/attachments",
+ "attachments": [
+  {
+   "attachment": "8b7bfd25eac1415fa24a861637e529c009495861",
+   "run": 2,
+   "step_ord": null,
+   "note": null,
+   "media_type": "image/png",
+   "caption": "Latency in ms: search p50, search p95, MCP search p50, MCP sprint p50",
+   "address": "/v1/compass/attachments/8b7bfd25eac1415fa24a861637e529c009495861"
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "BBF84991-7193-4B2C-8E2E-362FB0F30B26",
+  "title": "Task: Design the object format",
+  "type": "task",
+  "description": "Define the object and pack format: position-independent tables that are memory-mapped, with a format and parser version in the header.",
+  "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/task_design_the_object_format.org",
+  "tags": [
+   "share_a_content_addressed_store",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: BBF84991-7193-4B2C-8E2E-362FB0F30B26\n:END:\n#+title: Task: Design the object format\n#+description: Define the object and pack format: position-independent tables that are memory-mapped, with a format and parser version in the header.\n#+type: task\n#+level: s1\n#+filetags: :share_a_content_addressed_store:sprint_01:v0:\n#+owner: marco\n#+branch: feature/design-the-object-format\n#+pr: https://github.com/MASD-Project/compass/pull/14\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nDefine the object and pack format: position-independent tables that are memory-mapped, with a format and parser version in the header.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Objects load by memory-mapping with no decode step, and a version mismatch forces a re-parse.\n\n* Plan\n\n- An object is one parsed document: a fixed header (magic, format version,\n  parser version, the content's git blob ID, table offsets and row counts)\n  followed by every =compass.org= column, aligned, as raw little-endian\n  arrays. Loading is mapping the file and pointing spans at the columns; there\n  is no decode step.\n- The =compass.org= tables gain a read-only view type over spans, so code that\n  reads tables works the same over freshly parsed vectors and over a mapped\n  object.\n- The store lives under the repository's git common directory, in\n  =compass/objects/=, so every worktree shares it. Objects are written to a\n  temporary file and renamed into place, and are never modified.\n- Loose objects first, one file per blob ID. =compass-bench= gains a =store=\n  stage that measures a cold run (parse and write every org file) and a warm\n  run (map every object and verify its header), so whether packs are needed is\n  decided by a number, not in advance.\n- A header whose format or parser version differs from the running build is\n  treated as missing, so a stale object forces a re-parse.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Cold: parse and write every org object, 8 threads (median of 5) | 307 to 385 ms over three runs | =compass-bench store <archive> --store <dir> --repeat 5= | ORE Studio a04ad2a5c3 |\n| Warm: map every object | 47 to 55 ms | same run | ORE Studio a04ad2a5c3 |\n| Warm: map, validate and touch every column | 45 to 55 ms | same run | ORE Studio a04ad2a5c3 |\n| Object bytes against source bytes | 66.1 MB against 69.7 MB (0.949) | same run | ORE Studio a04ad2a5c3 |\n| Load cost per object, one thread | 8.5 µs | same run with =-j 1= | ORE Studio a04ad2a5c3 |\n| This repository: cold, warm map | 9.8 ms, 2.0 ms for 399 objects | =compass-bench store . --store <dir> --repeat 3= | compass-ng f739804 |\n\nThe ORE Studio runs had load average 7 to 10, so the timings are indicative.\nEvery loaded object's dump equals its parse's dump.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/14][#14]] | [store] Add the object format and the compass.store component |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- An object is a 664-byte little-endian header (magic, byte-order mark, format\n  and parser versions, the source's git blob ID, size, checksum, row counts and\n  column offsets) followed by every =compass.org= column as a raw array aligned\n  to 8 bytes, then the interned name bytes. Loading is mapping the file and\n  pointing spans at the columns after a bounds check of every offset.\n- Readers take =tables_view= over spans, whether the tables come from a parse\n  or a mapped object; the old read signatures are gone.\n- =compass.store= is a new infrastructure component: blob IDs computed the way\n  git computes them, paths under =<git common dir>/compass/objects/=, and\n  writes to a temporary file renamed into place. A stored object's name equals\n  git's blob ID for the same file.\n- Loose objects meet the warm budget: all of ORE Studio's org loads in about\n  50 ms against 1 s, so packs are not needed.\n- Format and parser versions are hand-bumped constants; a pinned checksum test\n  names the version to bump when the stored form changes.\n- Open for the next tasks: whether the read path always verifies the checksum,\n  and that blob IDs from git's index differ from working-tree hashes under\n  =autocrlf= or clean filters.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:10A99211-DCE0-4237-8D23-0599C2D00628",
+   "target": {
+    "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+    "anchor": "",
+    "title": "Story: Share a content-addressed store"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

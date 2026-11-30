@@ -1,0 +1,72 @@
+{
+ "document": {
+  "org_id": "694CC015-2319-4A60-A912-C47D01BA70E1",
+  "title": "Task: Mine failed builds",
+  "type": "task",
+  "description": "Collect failures from failed CI runs, fix-up commits, PR reviews and memories.",
+  "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/task_mine_failed_builds.org",
+  "tags": [
+   "catch_llm_error_patterns",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-18"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 694CC015-2319-4A60-A912-C47D01BA70E1\n:END:\n#+title: Task: Mine failed builds\n#+description: Collect failures from failed CI runs, fix-up commits, PR reviews and memories.\n#+type: task\n#+level: s1\n#+filetags: :catch_llm_error_patterns:sprint_01:v0:\n#+owner: marco\n#+branch: feature/mine-failed-builds\n#+pr: https://github.com/MASD-Project/compass/pull/83\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-18\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:63D5482E-E1E7-45B0-883F-3B2DDFA2B447][Catch the errors LLMs introduce]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nKnow why ORE Studio's CI builds failed over the last two months, day by day,\nand which of those failures a compass check could have caught before the\nbuild.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:63D5482E-E1E7-45B0-883F-3B2DDFA2B447][Catch the errors LLMs introduce]] |\n| Now          | Merged. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- =build/scripts/mine_failed_builds.py= lists every failed or cancelled-by-failure\n  run of ORE Studio's workflows (=OreStudio/OreStudio=) between two dates,\n  default the last 60 days, and downloads each failed job's log.\n- It is gentle with GitHub: it sleeps between requests, watches =gh api\n  rate_limit= and waits for the reset rather than failing, and caches every\n  listing and log on disk so a rerun fetches only what is new.\n- Each failed job is reduced to its failing step and a normalised reason (the\n  first real error, with paths, numbers and hashes stripped), and reasons are\n  grouped into patterns.\n- A per-day report in =evidence/= lists, for each day: the failed runs, the\n  workflow, job and step, the reason, the pattern, and a verdict on whether\n  compass could catch it before a build: already caught (naming the codec),\n  could be caught (naming the data it would read), or not catchable before a\n  build (infrastructure, flaky tests, runner limits), with the reason.\n- A summary ranks the patterns by count and by CI time lost, and the\n  commit that introduced each catchable pattern is named where the log allows.\n\n* Plan\n\n- Split the work in two so classification never touches the network.\n  =mine_failed_builds.py fetch= lists the failed runs one UTC day at a\n  time (a day holds well under GitHub's 1,000-result search cap), then\n  fetches each run's jobs and each failed job's log into a cache.\n  =mine_failed_builds.py report= reads only the cache and writes the org\n  files, so the patterns can be reworked without refetching.\n- Keep the cache small. A log is cut to the 400 lines that end a few lines\n  after its first =##[error]= annotation, which sits in the first failing\n  step, plus every other line that looks like an error. The cut log is\n  gzipped. Timestamps and terminal escapes are stripped.\n- Be gentle with GitHub. Each worker sleeps 1 s before every request,\n  =gh api rate_limit= is read every 25 requests and the fetch waits for\n  the reset below 300 remaining, and 403 or 429 backs off exponentially.\n  A day's listing is cached for good once it was taken two days after the\n  day ended; a job list and a log are cached for good at once. One worker\n  would have taken about six hours for 2,888 runs, so the run used six\n  workers, about 100 requests a minute, and leaned on the rate-limit wait.\n- Classify each failed job by its failing step and first real error. The\n  error is normalised (paths, line numbers, hashes, numbers, timestamps\n  stripped) into a reason, and an ordered table of patterns maps the\n  workflow, the step and the reason to a pattern and a verdict.\n- Name, for each catchable pattern, an example run and its head commit,\n  read from ORE Studio's local clone. The example is the pattern's\n  earliest pull-request run where there is one, because its head is the\n  branch's own commit. A commit counts as LLM-authored when it, or a\n  commit a merge brought in, carries a =Co-Authored-By:= trailer naming a\n  model (Claude, DeepSeek and the like).\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\nThe numbers below describe GitHub's record of =OreStudio/OreStudio= for\n2026-09-19 to 2026-11-18, read on 2026-11-18, not a tree. The Commit\ncolumn gives the compass commit whose script read them; the head commits\nof the runs are in the evidence pages. =$CACHE= was a directory in the\nsession scratchpad.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Failed runs (failure or startup_failure) | 2,889 | =mine_failed_builds.py --cache $CACHE stats= | de16a25 |\n| Jobs in those runs | 13,973 | =mine_failed_builds.py --cache $CACHE stats= | de16a25 |\n| Failed jobs | 4,774 | =mine_failed_builds.py --cache $CACHE stats= | de16a25 |\n| Logs cached, and unavailable | 4,743 and 31 | =mine_failed_builds.py --cache $CACHE stats= | de16a25 |\n| Cache size | 55.8 MB | =mine_failed_builds.py --cache $CACHE stats= | de16a25 |\n| Requests of the last fetch | 3,523 | =fetch --since 2026-09-19 --until 2026-11-18 --delay 1.0 --workers 6= | de16a25 |\n| Failures classified | 4,841 in 94 patterns, 63 unclassified | =mine_failed_builds.py report= | de16a25 |\n| Runs by verdict: already caught, could be caught, not catchable, unclassified | 1,925, 650, 540, 62 | =report=, [[id:6947B0D8-A1AE-4180-B2D9-D33FF02C1A3B][summary]] Verdicts | de16a25 |\n| Failed-job minutes by the same verdicts | 11,935, 31,349, 113,878, 9,946 | =report=, [[id:6947B0D8-A1AE-4180-B2D9-D33FF02C1A3B][summary]] Verdicts | de16a25 |\n| Failing head commits with an LLM trailer | 1,503 of 1,754 | trailer count over the run heads in ORE's clone | de16a25 |\n| Non-merge commits in the window with an LLM trailer | 11,719 of 14,839 | =git log --all --no-merges= over the window in ORE's clone | de16a25 |\n\n* Notes\n\n- The first error is found by tiers, not by the first line that says\n  \"error\". Runner and memory failures come first, then the ER parser's\n  coded warnings, compiler and linker errors, CTest's failed-test summary,\n  test and Python failures, CTest's phase warning, CMake errors, and last\n  the gate words (drift, stale, missing). Within a tier the earliest line\n  wins. Paths are stripped before matching, because ORE Studio has files\n  named for failures (=trade-import-failed-state.org=, =*-model-drift.org=)\n  that the site build lists while it publishes.\n- Lines that only point at an error are skipped: =Process completed with\n  exit code=, =Build completed with failures=, ninja's =FAILED:= line, and\n  CTest's =Submission successful= that follows a =CMake Error=. Echoed\n  commands, step markers, test timings and application log lines are skipped\n  too.\n- The ER parser (=plantuml_er_parse_sql.py=, run as =Validate SQL Schema=\n  before the build) prints every warning; the reason keeps only the first.\n  A run that broke several of its rules is counted under the first one.\n- Gates are classified by their step name, which names the rule they\n  enforce. That map is the gate classification of\n  [[id:AFF665C4-739C-4BDB-93BD-9D547351AE4F][Investigation: ORE Studio gate classification]] and the rule table of\n  compass at 14c5674.\n- A failure counts against the head commit of its run. On push and\n  schedule runs that is main's tip, usually a merge, so the commit that\n  introduced the error is somewhere in what the merge brought in. Nearly\n  every merge in the window brings in at least one LLM co-authored commit,\n  so the LLM column says little on merges; it is sharper on pull-request\n  heads.\n- The fetch was restarted four times. Twice it was to change the trimming:\n  the tail first ended at the last =##[error]=, which sits in the clean-up\n  steps rather than the failing one, and the kept error lines were first\n  the earliest 200 rather than those nearest the tail. Those restarts\n  deleted the cached logs and kept the listings and job lists, which do\n  not depend on the trimming. The other two added workers. =gh api= also\n  needed =--allow-escape-sequences=, since the logs carry terminal colour\n  codes and =gh= refuses to print them otherwise.\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/83][#83]] | Mine ORE Studio's failed builds |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n=build/scripts/mine_failed_builds.py= fetched every failed run of ORE\nStudio's CI from 2026-09-19 to 2026-11-18, 2,889 runs and 4,774 failed\njobs, and classified 4,841 failures into 94 patterns, leaving 63\nunclassified. The run-by-run record is\n[[id:080067B0-D941-4D41-9388-24E39AD37E9C][Investigation: ORE Studio failed builds by day]], and the ranking, the\nverdicts and the candidates for checks are in\n[[id:6947B0D8-A1AE-4180-B2D9-D33FF02C1A3B][Investigation: ORE Studio failed build patterns]].\n\n- Two runs in three, 1,925, failed on a rule a compass codec enforces\n  today, mostly ORE Studio's generator gates. Running compass before the\n  push stops them with no new check.\n- 650 runs and 31,349 failed-job minutes failed on patterns a new check\n  could catch. The five proposed for the next task are portable C++\n  facilities, TypeScript formatting, a generated domain header's\n  includes, site links and pasted blocks.\n- 540 runs and 113,878 minutes, most of the cost, went to tests,\n  time-outs, memory, compile errors and runners, which no check before a\n  build predicts.\n- Most catchable checks are a generic rule over a project-owned list;\n  three would need ORE Studio's design in compass.\n- The LLM trailer marks 86% of failing heads against 79% of all commits\n  in the window, so it does not single out the failing changes.\n\nThe task's description also names fix-up commits, PR review comments\nand memories. Its acceptance does not, and they were not mined.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:63D5482E-E1E7-45B0-883F-3B2DDFA2B447",
+   "target": {
+    "org_id": "63D5482E-E1E7-45B0-883F-3B2DDFA2B447",
+    "anchor": "",
+    "title": "Story: Catch the errors LLMs introduce"
+   }
+  },
+  {
+   "written": "id:6947B0D8-A1AE-4180-B2D9-D33FF02C1A3B",
+   "target": {
+    "org_id": "6947B0D8-A1AE-4180-B2D9-D33FF02C1A3B",
+    "anchor": "",
+    "title": "Investigation: ORE Studio failed build patterns"
+   }
+  },
+  {
+   "written": "id:AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+   "target": {
+    "org_id": "AFF665C4-739C-4BDB-93BD-9D547351AE4F",
+    "anchor": "",
+    "title": "Investigation: ORE Studio gate classification"
+   }
+  },
+  {
+   "written": "id:080067B0-D941-4D41-9388-24E39AD37E9C",
+   "target": {
+    "org_id": "080067B0-D941-4D41-9388-24E39AD37E9C",
+    "anchor": "",
+    "title": "Investigation: ORE Studio failed builds by day"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

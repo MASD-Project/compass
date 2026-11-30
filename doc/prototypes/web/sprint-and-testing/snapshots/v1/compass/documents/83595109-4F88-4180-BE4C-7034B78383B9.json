@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "83595109-4F88-4180-BE4C-7034B78383B9",
+  "title": "Task: Move the output catalogue data into a check document",
+  "type": "task",
+  "description": "Move the tables ore_output_catalogue reads from generate_output_catalogue.py and output_family_docs.py into a check document.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_move_the_output_catalogue_data_into_a_check_document.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 83595109-4F88-4180-BE4C-7034B78383B9\n:END:\n#+title: Task: Move the output catalogue data into a check document\n#+description: Move the tables ore_output_catalogue reads from generate_output_catalogue.py and output_family_docs.py into a check document.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/codec-data-in-check-documents\n#+pr: 133\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-21\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n=ore_output_catalogue= reads the curation it parsed out of ORE Studio's\n=generate_output_catalogue.py= and =output_family_docs.py= from ORE Studio's\ncheck document =compass/checks/ore_output_catalogue.org=, so ORE Studio can\nretire both scripts and a refactor of their constants no longer reaches\ncompass-ng. The codec writes the same files it wrote. =ore_files.py= stays\nwhere it is for now, because ORE Studio's seed generator also reads it, but\na missing or unreadable copy is named as a file compass-ng reads.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | Merged in #133 and released in v0.0.5. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- Every name the codec parsed from the two scripts is a table of the check\n  document, and the codec reads neither script.\n- On ORE Studio's main, this build reading the check document and v0.0.4\n  reading the Python report the same findings and write byte-identical\n  outputs; also after the same rows of both are damaged.\n- A missing table, a missing or unreadable =ore_files.py=, and an examples\n  directory with no example are =unreadable= findings on the file at fault,\n  where the codec used to refuse with \"its inputs do not read\".\n- The codec's tests give the data through the =data= option, and cover a\n  missing table and a table edit that changes the output.\n\n* Plan\n\n- Eleven tables, one per Python name or one per pair the inventory merges:\n  =Family conventions= (=CONVENTION=), =Numeric qualifiers=\n  (=NUMERIC_QUALIFIERS=), =Family roles= (=RISK_FACTOR_FAMILIES=,\n  =NOTEBOOK_FAMILIES=, =LEGACY_FAMILIES=, by a =role= column), =Aliases=\n  (=ALIASES=, a row per name), =Same report= (=SAME_REPORT=), =Out of scope=\n  (=OUT_OF_SCOPE=), =Kind overrides= (=KIND_OVERRIDES=), =Keys= (=KEYS= with\n  an empty =family=, and =FAMILY_KEYS=), =Prefixes= (=PREFIXES=, in order),\n  =Nulls= (=NULLS=) and =Family documentation= (=FAMILY_DOCS=).\n- =NULLS='s empty string is the cell ==, which the reader already reads as\n  the empty string, as it does a blank cell. =MONEY= is expanded in each of\n  its cells: the table states each family's units in full, and nothing of\n  the constant stays as code.\n- The codec keeps its containers, so the order of what it writes does not\n  move: maps for the lookups, which the page iterates sorted, and lists in\n  row order for the keys, aliases and prefixes.\n- The document is generated from the two scripts with Python's =ast=, as\n  =conventions_coverage='s was, so no value is retyped; sets keep their\n  order in the source.\n- A role other than =risk_factors=, =notebook= and =legacy= is\n  =unreadable=, on the document and naming the row's line. Every refusal now\n  says why: a family with no documentation, documentation of a family no\n  sample shows, a sample that is not one ORE file.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Findings on ORE Studio's main | 0 with v0.0.4 reading the Python; 0 with this build reading the check document | =compass check --codec ore_output_catalogue= on an export of main with the example XML, the expected output CSVs and the samples | ORE =732fc2ee34=, compass =a82940b= |\n| Outputs on ORE Studio's main | the three files byte-identical: 3,378 lines of =compass diff= for them, the same from both | =compass diff= with the three outputs deleted, the hunks of the three files compared with =cmp= | the same |\n| Outputs after damaging five rows | the same 2 drift findings from each, and 452 identical diff lines: an analytic, a key, a null string, an out-of-scope reason and a family's description | =compass check --codec ore_output_catalogue= and =compass diff= after a script edits the same rows of the Python and the tables | the same |\n| Findings with one family's documentation deleted | 1 =refused= from each on the same file; v0.0.4 says \"its inputs do not read\", this build names the family and the table | =compass check --codec ore_output_catalogue= | the same |\n| Tests | 125 cases of =compass.crosscheck.tests= and 131 of =compass.cli.tests= pass | the test binaries | compass =a82940b= |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/133][#133]] | [cli] Read codecs' data from check documents, not ORE Studio's Python |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #133 on 2026-11-21. ORE Studio commits its check document.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

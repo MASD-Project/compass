@@ -1,0 +1,52 @@
+{
+ "document": {
+  "org_id": "F9ED1184-6A62-4B08-A2F7-D109E2C28605",
+  "title": "Story: Gate the knowledge titles",
+  "type": "story",
+  "description": "A check codec holds every knowledge page's title to a noun phrase and its file name to the title in snake case, from words a project's check document lists.",
+  "path": "doc/agile/versions/v0/sprint_01/gate_the_knowledge_titles/story.org",
+  "tags": [
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: F9ED1184-6A62-4B08-A2F7-D109E2C28605\n:END:\n#+title: Story: Gate the knowledge titles\n#+description: A check codec holds every knowledge page's title to a noun phrase and its file name to the title in snake case, from words a project's check document lists.\n#+type: story\n#+level: s2\n#+filetags: :sprint_01:v0:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nORE Studio's house style says a knowledge page's title is a noun phrase,\nlike the title of an academic paper: never a sentence, with no finite verb.\nThe claim the page argues goes in the first sentence of its summary. About\n76 old pages still carry sentence titles, and agents copy them into new\npages. No gate stops them.\n\nThis story gives compass a check codec, =knowledge_titles=, that reports a\nknowledge page whose title is a sentence, and one whose file name is not\nits title in snake case. compass holds the engine and the project holds the\ndata, as for the other checks. The verbs, the words that are verbs only\nafter a determiner, the determiners, the paths to skip and the settings are\ntables of a check document whose =:CODEC:= names the codec. The old pages\npass through =compass check --ratchet= until they are retitled, so the\ncheck carries no exception rows.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | DONE                                |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Done. The codec is merged in #171 and released in v0.0.13. |\n| Waiting on    | Nothing. |\n| Next          | Nothing. |\n| Last touched  | 2026-11-29 |\n\n* Acceptance\n\n- compass's code names no verb, no ORE page and no ORE path. The words,\n  the skipped paths, the structure-note tag and the pointer to the house\n  style are rows of the project's check document.\n- A title holding a listed finite verb is a =sentence_title= finding. A\n  listed ambiguous word, a verb that is also a plural noun, counts only\n  when the title opens with a listed determiner.\n- A structure note is not held to the verbs, and its file name ends in the\n  hub suffix. A file name that is not the title in snake case is a\n  =title_file_mismatch= finding, and a setting turns that rule off.\n- On a copy of ORE Studio's tree with the draft check document, the\n  findings are counted and sampled, and their false positives listed.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:9319FA44-5C0E-466A-A40E-3CC1DE2954D8][Build the knowledge titles codec]] | DONE | 2026-11-22 | 2026-11-22 | The knowledge_titles check codec, its tests, and the check document ORE Studio adopts, proved on a copy of ORE Studio's tree. |\n\n* Decisions\n\n- 2026-11-22: questions and /how/, /why/ and /which/ titles are not\n  exempt. They are flagged when they hold a finite verb. (Product owner.)\n- 2026-11-22: the prototypes are out of scope. ORE Studio lists\n  =doc/prototypes/= in the check document's =Skip= table. (Product owner.)\n- 2026-11-22: old pages pass through the ratchet only. The codec has no\n  exception mechanism of its own, and the check document no exception\n  rows. (Product owner.)\n- 2026-11-22: the file-name rule is a separate rule that a setting turns\n  off, in case it proves noisy. (Product owner.)\n- 2026-11-22: compass's own =.compass.org= leaves the codec off. compass\n  has no check document for it, and most of compass's knowledge pages have\n  file names that are not their titles in snake case.\n\n* Out of scope\n\n- Retitling ORE Studio's old pages. That is ORE Studio's work, and the\n  ratchet lets them stand until it is done.\n- Parsing English. The check is a word list. A sentence whose verb is in\n  its base form after a plural noun passes, and the check document says so.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:9319FA44-5C0E-466A-A40E-3CC1DE2954D8",
+   "target": {
+    "org_id": "9319FA44-5C0E-466A-A40E-3CC1DE2954D8",
+    "anchor": "",
+    "title": "Task: Build the knowledge titles codec"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

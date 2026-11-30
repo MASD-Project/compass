@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "8066E3E8-998F-4405-998E-1C1432B90800",
+  "title": "Task: Keep manifests small",
+  "type": "task",
+  "description": "A corpus unit's manifest keeps its last eight input sets, each listing every file the unit read, so every edit rewrites manifests of megabytes: after per-file scan facts, 31 MB of the 31 MB an edit wrote on ORE Studio.",
+  "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/task_keep_manifests_small.org",
+  "tags": [
+   "keep_the_result_cache_small",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-20"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 8066E3E8-998F-4405-998E-1C1432B90800\n:END:\n#+title: Task: Keep manifests small\n#+description: A corpus unit's manifest keeps its last eight input sets, each listing every file the unit read, so every edit rewrites manifests of megabytes: after per-file scan facts, 31 MB of the 31 MB an edit wrote on ORE Studio.\n#+type: task\n#+level: s1\n#+filetags: :keep_the_result_cache_small:sprint_01:v0:\n#+owner: marco\n#+branch: feature/keep-manifests-small\n#+pr: 124\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-20\n#+updated: 2026-11-20\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679][Keep the result cache small]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nAn edit writes manifests of kilobytes, not megabytes. A manifest names\neach of its input sets by the keys of its chunks: content-addressed runs\nof about 128 inputs, cut where the hash of an input's kind and key says,\nso an edit to one file changes one chunk, and every set, manifest and\nworktree that reads the same files shares the rest.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                 |\n| Parent story | [[id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679][Keep the result cache small]] |\n| Now          | Merged in #124; on ORE Studio an edit writes 183 KB, not 31 MB. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing.                               |\n| Last touched | 2026-11-20                               |\n\n* Acceptance\n\n- A manifest holds, per set, its result key and its chunk keys; a chunk\n  holds the inputs in the order the unit read them.\n- A run from the cache records what a call would, byte for byte, as before.\n- An edit to one of many files a scan read writes one chunk and a\n  manifest a fraction of the size of the scan's inputs.\n- A damaged chunk is a miss and is written again by the next run.\n- Collection keeps the chunks of every set a worktree's record names.\n\n* Plan\n\n- =ops::chunk_input_set= cuts a unit's inputs, in read order, after an\n  input whose kind-and-key hash is zero modulo 128, or after 1,024 inputs.\n  Each chunk is a result object keyed by the SHA-1 of its body (\"INP1\").\n  Read order and not sorted order, because a hit must record what the\n  call would.\n- The manifest names sets by result key and chunk keys; =add_input_set=\n  compares sets by those keys alone.\n- =io::store_actions= writes each chunk the store does not hold intact,\n  even when the manifest is unchanged, so a damaged chunk heals.\n- =look_up= reads each chunk once per manifest and checks a set's inputs\n  as before.\n- =io::action_keys= cuts each recorded unit's inputs again for the keys.\n- =action_format_version= goes to 6: every key changes, which a new build\n  causes anyway through the code hash.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Bytes written by a cold run | 622 MB before, 598 MB after | =compass check= on a snapshot of ORE Studio's main with an empty store, =du -sb .git/compass/packs= | ORE =cddb56fd15= |\n| Bytes written by an edit to one page and one =.cpp= file | 31 MB before, 183 KB after | =du -sb .git/compass/packs= around a second =compass check= | the same |\n| Manifests in that edit's packs | 16 and 31 MB before; 16 and 49 KB after | =build/probes/result_cache/packstat.py= over the packs the edit wrote, entries told apart by their magic | the same |\n| Chunks in that edit's packs | 9, 120 KB | the same | the same |\n| A second worktree's first run, one header edited | 27 MB before, 479 KB after | =git worktree add=, an edit, =compass check= | the same |\n| Chunking every unit of one worktree's record | 90,419 units, 408,738 inputs, 93,317 chunks, 44 MB, 102 ms on one thread; the largest unit 222 chunks in 6 ms | a probe linked against the built libraries, timing =ops::chunk_input_set= | the same |\n| Findings after the edit | 2, the same two warnings as before | =compass check= | the same |\n\n* Notes\n\n- Wall times were not compared. The load average was 12 to 17 during the\n  runs: edit runs took 5.7 to 6.2 s against 5.3 to 5.4 s measured on a\n  quieter machine for the previous task. The chunking probe bounds what\n  this task adds to an edit, which re-chunks only the units it runs, at a\n  few milliseconds.\n- A document unit's set is one small chunk, so a cold run writes about\n  90,000 chunks; they are 44 MB of the 598 MB it writes.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/124][#124]] | [codec] Name a manifest's input sets by content-addressed chunks |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #124. A manifest names each input set by the keys of its\ncontent-addressed chunks. On ORE Studio an edit to one page and one =.cpp=\nfile wrote 183 KB rather than 31 MB, and a second worktree's first run 479\nKB rather than 27 MB.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+   "target": {
+    "org_id": "A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+    "anchor": "",
+    "title": "Story: Keep the result cache small"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

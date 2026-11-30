@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "F5C4F4F3-DC47-4423-B0AD-E64DD53BCFB1",
+  "title": "Task: Fix the upstream naming",
+  "type": "task",
+  "description": "Restore ORE Studio and ores.compass where the docs mean the upstream project, and point AGENTS.md at doc/compass.org.",
+  "path": "doc/agile/versions/v0/sprint_01/project_shape/task_fix_upstream_naming.org",
+  "tags": [
+   "project_shape",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-12"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: F5C4F4F3-DC47-4423-B0AD-E64DD53BCFB1\n:END:\n#+title: Task: Fix the upstream naming\n#+description: Restore ORE Studio and ores.compass where the docs mean the upstream project, and point AGENTS.md at doc/compass.org.\n#+type: task\n#+level: s1\n#+filetags: :project_shape:sprint_01:v0:\n#+owner: marco\n#+branch: feature/fix-upstream-naming\n#+pr: https://github.com/MASD-Project/compass/pull/3\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-12\n#+updated: 2026-11-12\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0][Project shape]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe project's own documents name ORE Studio wherever they mean the upstream project, and AGENTS.md points at the real entry document.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0][Project shape]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-12                               |\n\n* Acceptance\n\n- Every reference to the upstream project in doc/compass.org, the product identity, the sprint 1 documents and the system model names ORE Studio or ores.compass.\n- AGENTS.md points at doc/compass.org.\n\n* Plan\n\n- List every =compass-ng= and =compass.legacy= mention in the\n  project's own documents: =doc/compass.org=, =AGENTS.md=, the product\n  identity, the v0 agile tree and =projects/modeling/=.\n- Keep the mentions that mean this project or the local copy of the tool.\n- Replace the mentions that mean the upstream with =ORE Studio= or\n  =ores.compass=, through a script of exact-match pairs that fails when a\n  pair does not match.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n- The imported methodology documents (=doc/meta/=, =doc/llm/=,\n  =doc/recipes/=, =doc/systems/=) read as compass-ng by design; see the\n  import task. They are out of scope here.\n- =~/Development/OreStudio= holds one directory per ORE Studio worktree,\n  not a single checkout.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/3][#3]] | [doc] Name ORE Studio where the docs mean the upstream |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- 35 upstream references in 10 project documents now name ORE Studio or\n  =ores.compass=. The remaining =compass-ng= mentions in those documents\n  mean this project.\n- =AGENTS.md= points at =doc/compass.org=.\n- =compass lint= passes.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+   "target": {
+    "org_id": "D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+    "anchor": "",
+    "title": "Story: Project shape"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,65 @@
+{
+ "document": {
+  "org_id": "4FE83031-4EF0-47E0-9F5E-762FF13BD9BE",
+  "title": "Task: Store scan facts per file",
+  "type": "task",
+  "description": "A scan's result object holds every file's fact and findings, so one edit writes them all again. Store each file's fact and findings once, keyed by the codec's configuration, the path and the content, and keep only references in the scan table.",
+  "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/task_store_scan_facts_per_file.org",
+  "tags": [
+   "keep_the_result_cache_small",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-20"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 4FE83031-4EF0-47E0-9F5E-762FF13BD9BE\n:END:\n#+title: Task: Store scan facts per file\n#+description: A scan's result object holds every file's fact and findings, so one edit writes them all again. Store each file's fact and findings once, keyed by the codec's configuration, the path and the content, and keep only references in the scan table.\n#+type: task\n#+level: s1\n#+filetags: :keep_the_result_cache_small:sprint_01:v0:\n#+owner: marco\n#+branch: feature/scan-facts-per-file\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-20\n#+updated: 2026-11-20\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679][Keep the result cache small]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA scan stores each file's fact and findings once, where every worktree and\nevery later run finds them, and its result object no longer holds every\nfile the codec covers. On 2026-11-20 a scan's result was 87 to 100% scan\ntable, 1 to 9 MB, written again after any edit:\n[[id:EDCF07F7-7981-4BF8-B908-8DD4E6D9121F][Why the result cache grows]].\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                 |\n| Parent story | [[id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679][Keep the result cache small]] |\n| Now          | Merged in #123; on ORE Studio an edit writes 31 MB, not 63, every byte of it manifests. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing; manifests are their own task. |\n| Last touched | 2026-11-20                               |\n\n* Acceptance\n\n- A scan unit's result holds no per-file entries: its size does not grow\n  with the number of files the codec covers.\n- An edit to one file writes that file's fact object and the unit's result\n  and manifest, nothing for the other files.\n- A second worktree on the same content maps no file a first one mapped.\n- The incremental behaviour of =ops_scan_tests.cpp= holds: only edited\n  files are mapped, and the reduce step runs only when what it saw changed.\n- Collection keeps the fact objects of every file a live record's scan\n  units read.\n\n* Plan\n\n- *A fact object per file.* An action object of kind result under\n  =scan_fact_key(codec, version, configuration, path, content)=: the SHA-1\n  of those, so it names exactly what the map step's output depends on. Its\n  body is the fact and the file's findings, encoded as now. The path is in\n  the key because findings name their file.\n- *The scan table shrinks* to what the reduce step needs to be skipped:\n  the number of files, a digest of the (path, fact) pairs it reduced, in\n  the order the codec listed them, the paths it read itself, and its\n  findings.\n- *A run* looks each listed file's fact object up by its key. A hit is used\n  as the old table's entry was: logged as a file input, its findings\n  reported. A miss is mapped, and its fact object is handed to the store\n  with the unit's result. The reduce step is skipped when the digest and\n  the count match the seed's and every other input of the last call holds,\n  the files the reduce step read included. That is what\n  =reduces_the_same= checks today, by comparing each remapped file's fact.\n- *store_actions* writes the fact objects a run made, in the same pack.\n- *Collection*: =action_keys= adds, for each unit of a record, the fact key\n  of each file input. A unit's file inputs are the files it read or took\n  from the cache, so the key of every fact a live scan uses is among them;\n  keys of files that are no scan's name nothing, and keep nothing.\n- The result format's version goes up, so an old table is not read as a\n  new one; the first run after the change maps every file once.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Bytes written by a cold run | 629 MB before, 622 MB after | =compass check= on a snapshot of ORE Studio's main, its own store, v0.0.3 against this branch | ORE =cddb56fd15= |\n| Bytes written by an edit to one page and one =.cpp= file | 63 MB before, 31 MB after | =du -sb .git/compass/packs= around a second =compass check= | the same |\n| Results in that edit's pack | 16, 32 MB before; 24, 5 KB after (16 results, 8 fact objects) | =build/probes/result_cache/packstat.py= over the pack the edit wrote | the same |\n| Manifests in that edit's pack | 16, 31 MB, before and after | the same | the same |\n| A second worktree's first run, one header edited | 10.2 s and 63 MB before; 5.0 s and 27 MB after | =git worktree add=, an edit, =compass check= | the same |\n| Warm run after the edit | 5.3 s before, 5.4 s after | =time= of the second =compass check= | the same |\n| Findings after the edit | 2, identical | =compass check= with each build, sorted and compared | the same |\n\n* Notes\n\n- The scan tables went from 1 to 9 MB to a few hundred bytes, and the\n  results of an edit from 32 MB to 5 KB. What an edit still writes is\n  manifests: a corpus unit's manifest keeps its last eight input sets, and\n  each set lists every file the unit read, so each edit rewrites a manifest\n  of up to 5.7 MB. That is [[id:8066E3E8-998F-4405-998E-1C1432B90800][Keep manifests small]].\n- A second worktree maps only what no worktree mapped before, so its first\n  run took half the time.\n- The first run of this build maps every file of every scan once, since a\n  table of the old format does not decode as a seed.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/123][#123]] | [codec] Store each file's scan facts once, and keep the scan table small |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #123. A scan's table names no file; each file's fact and findings\nare stored once under its codec, configuration, path and content, and every\nworktree on the same content shares them. On ORE Studio an edit wrote 31 MB\nrather than 63, all of it manifests, and a second worktree's first run took\n5.0 s rather than 10.2.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+   "target": {
+    "org_id": "A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+    "anchor": "",
+    "title": "Story: Keep the result cache small"
+   }
+  },
+  {
+   "written": "id:EDCF07F7-7981-4BF8-B908-8DD4E6D9121F",
+   "target": {
+    "org_id": "EDCF07F7-7981-4BF8-B908-8DD4E6D9121F",
+    "anchor": "",
+    "title": "Investigation: Why the result cache grows"
+   }
+  },
+  {
+   "written": "id:8066E3E8-998F-4405-998E-1C1432B90800",
+   "target": {
+    "org_id": "8066E3E8-998F-4405-998E-1C1432B90800",
+    "anchor": "",
+    "title": "Task: Keep manifests small"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

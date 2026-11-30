@@ -1,0 +1,97 @@
+{
+ "document": {
+  "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+  "title": "Story: Share a content-addressed store",
+  "type": "story",
+  "description": "Cache parsed data by content hash in a store shared by every worktree of a repository, so unchanged content is never parsed twice.",
+  "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/story.org",
+  "tags": [
+   "cache",
+   "storage",
+   "worktrees",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 10A99211-DCE0-4237-8D23-0599C2D00628\n:END:\n#+title: Story: Share a content-addressed store\n#+description: Cache parsed data by content hash in a store shared by every worktree of a repository, so unchanged content is never parsed twice.\n#+type: story\n#+level: s2\n#+filetags: :cache:storage:worktrees:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nA run never re-parses a file whose content any worktree of the repository has already parsed, and a run with nothing changed finishes in under a second.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | DONE                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Nothing. |\n| Waiting on    | Nothing.                               |\n| Next          | Nothing. |\n| Last touched  | 2026-11-16                               |\n\n* Acceptance\n\n- Objects are immutable, keyed by content hash, written by temporary file and rename, and stored under the repository's git common directory.\n- Each worktree keeps its own index of path, modification time, size, inode and hash; clean tracked files take their blob ID from git's index.\n- A warm run over ORE Studio with nothing changed finishes in under one second.\n- Deleting the store loses only speed, never correctness, and a size cap evicts the least recently used objects.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:BBF84991-7193-4B2C-8E2E-362FB0F30B26][Design the object format]] | DONE | 2026-11-16 | 2026-11-16 | Define the object and pack format: position-independent tables that are memory-mapped, with a format and parser version in the header. |\n| [[id:1FB5EF03-F09F-448B-9416-E2EE53E77F94][Read blob IDs from the git index]] | DONE | 2026-11-16 | 2026-11-16 | Take blob IDs for clean tracked files from git's index, and hash changed or untracked files the same way. |\n| [[id:0FE04F02-0E86-4751-8DF2-B50DA95E64E8][Write the worktree index]] | DONE | 2026-11-16 | 2026-11-16 | Keep a per-worktree index that maps each path to its stat data and content hash. |\n| [[id:E18B47E6-E7A0-4427-9933-E2F9FDC1DEF8][Collect unused objects]] | DONE | 2026-11-16 | 2026-11-16 | Evict least recently used objects when the store passes its size cap. |\n\n* Documents\n\n| Document | Kind | Description |\n|----------+------+-------------|\n| [[id:4EA2D9C6-CE60-44A0-8B37-EEF23EA614E8][Design: the object format of the content-addressed store]] | design | The object format, keys and collection, with the rejected alternatives. |\n| [[id:EB285F25-4AF8-482D-B679-C650DA718CF6][compass.store]] | component | The durable description of the store. |\n\n* Decisions\n\n* Out of scope\n\n-\n\n* Result\n\n- Parsed org documents are stored once per content in loose objects under the\n  repository's git common directory and loaded by memory-mapping with no\n  decode. IDs come from git's index for 95% of ORE Studio's files and from the\n  compass worktree index for most of the rest.\n- A warm run over ORE Studio with nothing changed hashes nothing, writes\n  nothing and takes about 210 ms (about 330 ms with the file listing), against\n  a 1 s budget.\n- The store is collected by reachability across all worktrees, under a size\n  cap, and deleting it loses only speed.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "documents",
+  "decisions",
+  "out-of-scope",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:BBF84991-7193-4B2C-8E2E-362FB0F30B26",
+   "target": {
+    "org_id": "BBF84991-7193-4B2C-8E2E-362FB0F30B26",
+    "anchor": "",
+    "title": "Task: Design the object format"
+   }
+  },
+  {
+   "written": "id:1FB5EF03-F09F-448B-9416-E2EE53E77F94",
+   "target": {
+    "org_id": "1FB5EF03-F09F-448B-9416-E2EE53E77F94",
+    "anchor": "",
+    "title": "Task: Read blob IDs from the git index"
+   }
+  },
+  {
+   "written": "id:0FE04F02-0E86-4751-8DF2-B50DA95E64E8",
+   "target": {
+    "org_id": "0FE04F02-0E86-4751-8DF2-B50DA95E64E8",
+    "anchor": "",
+    "title": "Task: Write the worktree index"
+   }
+  },
+  {
+   "written": "id:E18B47E6-E7A0-4427-9933-E2F9FDC1DEF8",
+   "target": {
+    "org_id": "E18B47E6-E7A0-4427-9933-E2F9FDC1DEF8",
+    "anchor": "",
+    "title": "Task: Collect unused objects"
+   }
+  },
+  {
+   "written": "id:4EA2D9C6-CE60-44A0-8B37-EEF23EA614E8",
+   "target": {
+    "org_id": "4EA2D9C6-CE60-44A0-8B37-EEF23EA614E8",
+    "anchor": "",
+    "title": "Design: the object format of the content-addressed store"
+   }
+  },
+  {
+   "written": "id:EB285F25-4AF8-482D-B679-C650DA718CF6",
+   "target": {
+    "org_id": "EB285F25-4AF8-482D-B679-C650DA718CF6",
+    "anchor": "",
+    "title": "compass.store"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

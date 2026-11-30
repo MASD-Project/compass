@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "6839A678-0C5B-4BE3-9146-33E7634C9203",
+  "title": "Task: Fix the gate correctness defects",
+  "type": "task",
+  "description": "Fix the correctness defects the gate review found: generators that pass silently when they cannot produce their output, the licence year taken from the clock, and Python bugs the ports copied.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_fix_the_gate_correctness_defects.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-17"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 6839A678-0C5B-4BE3-9146-33E7634C9203\n:END:\n#+title: Task: Fix the gate correctness defects\n#+description: Fix the correctness defects the gate review found: generators that pass silently when they cannot produce their output, the licence year taken from the clock, and Python bugs the ports copied.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/fix-the-gate-correctness-defects\n#+pr: https://github.com/MASD-Project/compass/pull/56\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-17\n#+updated: 2026-11-17\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-17                               |\n\n* Acceptance\n\n- A generator that cannot produce its output reports a finding, so =compass check= fails where the original gate failed; a refusal after a good run never deletes the committed file.\n- The licence year is an input of every codec that writes it, so a warm and a cold run give the same bytes, and a change of year is visible as one deliberate change.\n- Each copied Python bug listed in =evidence/gate_review/plan.md= section 1 is fixed or justified, with the verdict change on ORE Studio stated.\n\n* Plan\n\n- Follow section 1 of =evidence/gate_review/plan.md=.\n- Refusals: let one codec unit emit both files and findings, or give each\n  generator a diagnostics twin; decide by what the runtime and the record need,\n  and make a refusal keep the previously written file.\n- Licence year: make it a configured or recorded input, never the clock.\n- Copied bugs: fix each with a test that fails on the bug, and diff the\n  verdict on the ORE copy before and after.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Sink test: a refusal after a good run | before: the file was removed; after: kept and reported | =ctest= (=io_output_sink_tests=) | 1d9d830 |\n| Year configured as 2026 on the ORE copy | all 826 codegen units and component_files re-ran; findings unchanged (agent) | =compass check= | 1d9d830 |\n| Warm ORE check | 4.79 s at load 29; 242 findings (+2 refusals) | =compass check= | 1d9d830 |\n| Store after one cold run on the ORE copy | 161,029 files | =find .git/compass \\| wc -l= | 1d9d830 |\n| ctest | 15 of 15 suites pass | =ctest --preset linux-clang-release= | 1d9d830 |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/56][#56]] | [codec] Fix the gate correctness defects |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- *Refusals.* A codec of files now writes both files and refusals, so a\n  generator that cannot produce an output reports a =refused= finding on it.\n  A codec that refused anything is not complete, so the sink removes none of\n  its files and the hook plans no removal: a refusal after a good run keeps\n  the committed file. All 26 files codecs use the one shape; pending_models\n  reports each refused model and still derives the rest.\n- *Licence year.* =year= is a required option of =codegen= and\n  =component_files=, never the clock, and is part of the configuration hash,\n  so a new year is one deliberate change. ORE Studio's guide sets\n  =year=2026=.\n- *Copied bugs.* exported_types reads include directives only and honours\n  =#if 0=; the registrars ignore calls in comments; enum_attributes reads\n  digit separators; shell_menus matches inserts without a newline;\n  no_pr_triggers reads every form of =on= and =pull_request_target=; lint\n  ignores =:ID:= inside blocks; unity_collisions reads delimited raw strings;\n  required_sections counts only level-1 headings. None changes a verdict on\n  ORE Studio; subject_conformance's C++ half is left for the drop.\n\nThe only verdict change on ORE Studio is two refusals that used to pass\nsilently: =convention_kind_terms= and =ore_value_sets=, both from the =r.id=\ndefect.\n\nAn install of this build needs ORE Studio's =.compass.org= to set =year= in\nthe =codegen= and =component_files= rows first, or every run stops.\n\nDecisions to revisit: a refusal keeps every file of its codec, not only the\nrefused unit's; =generate= keeps a refused file but does not print the\nrefusal.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

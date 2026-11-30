@@ -1,0 +1,41 @@
+{
+ "document": {
+  "org_id": "1759A8E5-40AF-44C0-9E9B-82D2EB6CE227",
+  "title": "Task: Compare storage candidates",
+  "type": "task",
+  "description": "Compare SQLite in WAL mode, an embedded key-value store and a custom append-only log with snapshots, against the concurrency model.",
+  "path": "doc/agile/versions/v0/sprint_01/choose_storage/task_compare_storage_candidates.org",
+  "tags": [
+   "choose_storage",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 1759A8E5-40AF-44C0-9E9B-82D2EB6CE227\n:END:\n#+title: Task: Compare storage candidates\n#+description: Compare SQLite in WAL mode, an embedded key-value store and a custom append-only log with snapshots, against the concurrency model.\n#+type: task\n#+level: s1\n#+filetags: :choose_storage:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-10-27\n#+updated: 2026-11-16\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a task in the [[id:41B1692D-7666-4BEE-B724-EDB329A5B5CE][Choose the storage engine]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nCompare SQLite in WAL mode, an embedded key-value store and a custom append-only log with snapshots, against the concurrency model.\n\n* Status\n\n| Field        | Value                                                                  |\n|--------------+------------------------------------------------------------------------|\n| State        | ABANDONED                                                              |\n| Parent story | [[id:41B1692D-7666-4BEE-B724-EDB329A5B5CE][Choose the storage engine]] |\n| Now          | Nothing.                                                              |\n| Waiting on   | Nothing.                                                               |\n| Next         | Nothing.                                                        |\n| Last touched | 2026-11-16                                                             |\n\n* Acceptance\n\n- Each candidate is measured against a load of 10 concurrent clients, mostly reads with a steady stream of writes.\n\n* Plan\n\n* Measurements\n\n* Notes\n\n* Test Scenarios\n\n* PRs\n\n* Review\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:41B1692D-7666-4BEE-B724-EDB329A5B5CE",
+   "target": {
+    "org_id": "41B1692D-7666-4BEE-B724-EDB329A5B5CE",
+    "anchor": "",
+    "title": "Story: Choose the storage engine"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

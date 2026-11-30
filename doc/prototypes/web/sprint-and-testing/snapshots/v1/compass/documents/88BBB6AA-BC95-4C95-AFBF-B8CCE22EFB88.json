@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "88BBB6AA-BC95-4C95-AFBF-B8CCE22EFB88",
+  "title": "Task: Show build status badges in the readme",
+  "type": "task",
+  "description": "Put ORE Studio's badge block at the top of readme.org, adapted to compass, so a reader sees at a glance which workflows are red, the CDash dashboard, the latest release and the project's activity.",
+  "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_show_build_status_badges_in_the_readme.org",
+  "tags": [
+   "publish_installable_binaries",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-18"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 88BBB6AA-BC95-4C95-AFBF-B8CCE22EFB88\n:END:\n#+title: Task: Show build status badges in the readme\n#+description: Put ORE Studio's badge block at the top of readme.org, adapted to compass, so a reader sees at a glance which workflows are red, the CDash dashboard, the latest release and the project's activity.\n#+type: task\n#+level: s1\n#+filetags: :publish_installable_binaries:sprint_01:v0:\n#+owner: marco\n#+branch: feature/show-build-status-badges-in-the-readme\n#+pr: https://github.com/MASD-Project/compass/pull/75\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-18\n#+updated: 2026-11-18\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA reader of the compass readme on GitHub sees, without opening the Actions\ntab, whether each CI workflow is green or red, where the CDash dashboard is,\nwhich release is the latest and how active the project is. The readme does\nthis the way ORE Studio's readme does.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |\n| Now          | Merged. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-18                               |\n\n* Acceptance\n\n- readme.org opens with a =badge-wrapper= block in ORE Studio's form: one\n  =#+html:= line per badge, each an image inside a link to what it reports.\n- A GitHub Actions status badge for each workflow: Continuous Linux, Nightly\n  Linux, Nightly MacOS, Nightly Windows and CI Image. Each links to its\n  workflow's runs, so a red badge goes to the failing run in one click.\n- A CDash badge links to =https://my.cdash.org/index.php?project=Compass=.\n- The repository badges ORE Studio shows, pointed at =MASD-Project/compass=:\n  maintenance, licence (GPLv3), C++ standard and compiler versions, sprint,\n  GNU Emacs, commit activity, status, last commit, open and closed issues,\n  open and closed PRs, contributors, releases and downloads.\n- No badge is copied that names an ORE Studio resource compass does not have,\n  such as the Doxygen site, the website or the Discord server. Each one left\n  out is listed under Notes with its reason.\n- Each badge renders on the GitHub page of the merged readme, and each link\n  opens the page it names. A badge for a release, or for a workflow that has\n  not run yet, can show \"none\" until the first release or run.\n- =compass.sh lint= and =compass check= pass on the change.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\nCopy lines 16 to 46 of ORE Studio's =readme.org= and replace =OreStudio/OreStudio=\nwith =MASD-Project/compass=. Then check each badge against compass: the C++\nstandard and compilers from =CMakePresets.json=, the sprint from\n=doc/agile/versions/v0/=, the CDash project from =CTestConfig.cmake=, and the\nworkflow file names from =.github/workflows/=. Add the CI Image badge, which\nORE Studio does not show.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\nVersions come from the repository: C++23 from =CMakePresets.json=, clang 21\nand GCC 16 from =build/docker/ci/versions.env=, MSVC from the\n=windows-latest= runner, so its badge says =latest= rather than a year. The\nsprint badge links to =sprint.org= on GitHub, since compass has no website.\n\nLeft out of ORE Studio's block:\n\n- Doxygen, Website and Discord: compass has no Doxygen site, website or\n  Discord server.\n- Contributing: compass has no =CONTRIBUTING.md=.\n- PRs since and Commits since the last release: both name a release tag, and\n  compass has none yet. Add them with the first release.\n\nEvery badge image and link returned HTTP 200 except gnu.org, which timed out\nfrom the development machine; ORE Studio links to the same page.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/75][#75]] | Show build status badges in the readme |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+   "target": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "anchor": "",
+    "title": "Story: Publish installable binaries"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

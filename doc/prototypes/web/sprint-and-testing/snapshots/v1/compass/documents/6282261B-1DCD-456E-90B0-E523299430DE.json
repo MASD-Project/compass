@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "6282261B-1DCD-456E-90B0-E523299430DE",
+  "title": "Task: Configure codecs from the repository",
+  "type": "task",
+  "description": "Read which codecs run, their options and the output root from a configuration file at the repository root.",
+  "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/task_configure_codecs_from_the_repository.org",
+  "tags": [
+   "ship_the_compass_cli",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 6282261B-1DCD-456E-90B0-E523299430DE\n:END:\n#+title: Task: Configure codecs from the repository\n#+description: Read which codecs run, their options and the output root from a configuration file at the repository root.\n#+type: task\n#+level: s1\n#+filetags: :ship_the_compass_cli:sprint_01:v0:\n#+owner: marco\n#+branch: feature/configure-codecs-from-the-repository\n#+pr: https://github.com/MASD-Project/compass/pull/26\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FEABA8E9-D541-45AA-9278-64DC1264C794][Ship the compass CLI]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nRead which codecs run, their options and the output root from a configuration file at the repository root.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:FEABA8E9-D541-45AA-9278-64DC1264C794][Ship the compass CLI]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Enabling, disabling and configuring a codec needs only an edit to the file.\n\n* Plan\n\n- The configuration is an org file at the repository root, =.compass.org=,\n  read with compass's own parser. Keywords set the paths: =#+output:= (the\n  output root), =#+meta:= (the contract directory). A table under a\n  =* Codecs= heading lists one codec per row: name, enabled (=yes= or =no=),\n  and options as =key=value= pairs.\n- Precedence: the codec's defaults, then the file, then =--set= and the path\n  flags on the command line.\n- An unknown codec, an unknown option, a malformed row or a missing\n  =* Codecs= table is an error naming the file, line and fix, and exits 2.\n  A repository without the file runs on the defaults.\n- The file is an input of every run: changing it re-runs exactly the codecs\n  whose configuration changed, through the configuration hash already in the\n  dependency and cache keys.\n- This repository gets its own =.compass.org=, and =compass config= prints the\n  effective configuration and where each value came from.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| First =generate= from the file | 1 written; units run 1 and 1; 61.7 ms | =compass generate= | compass-ng 207eaf0 |\n| Second =generate= | 0 written; no units run; 24.8 ms | same | same |\n| =check=, =diff= | exit 1 (58 diagnostics), exit 0 | =compass check=, =compass diff= | same |\n| One codec's option changed | only that codec's unit ran | test and scratch clone | same |\n| Test suites over 56 runs | one failure on the first run, none in 55 after | =ctest --preset linux-clang-release= and =--repeat until-fail:40= | same |\n\nThe failing suite of the first run was not captured; it has not recurred.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/26][#26]] | [cli] Configure compass from .compass.org |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- =.compass.org= at the repository root configures every command: =#+output:=\n  and =#+meta:= set the paths, and the =* Codecs= table enables codecs and sets\n  their options. Defaults, then the file, then the command line, in one tested\n  function. Errors name the file, line and fix and exit 2.\n- =compass config= prints every effective value and its source.\n- The file is not a document of the corpus, so editing it re-runs only the\n  codecs whose configuration changed.\n- This repository has its own =.compass.org=, typed =meta=. The legacy\n  =compass lint= skips dot files and so never checks it; the contract gate in\n  Run the gates as codecs should cover it.\n- One test-suite failure occurred on the first run after integration and did\n  not recur in 55 runs; which suite failed was not captured.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:FEABA8E9-D541-45AA-9278-64DC1264C794",
+   "target": {
+    "org_id": "FEABA8E9-D541-45AA-9278-64DC1264C794",
+    "anchor": "",
+    "title": "Story: Ship the compass CLI"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

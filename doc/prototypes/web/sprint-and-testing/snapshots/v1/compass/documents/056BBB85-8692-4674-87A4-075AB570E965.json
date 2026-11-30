@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "056BBB85-8692-4674-87A4-075AB570E965",
+  "title": "Task: Build the parse harness",
+  "type": "task",
+  "description": "A C++ harness that reads every tracked text file in an ORE Studio checkout and reports wall time and bytes per stage.",
+  "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/task_build_the_parse_harness.org",
+  "tags": [
+   "measure_the_baseline",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 056BBB85-8692-4674-87A4-075AB570E965\n:END:\n#+title: Task: Build the parse harness\n#+description: A C++ harness that reads every tracked text file in an ORE Studio checkout and reports wall time and bytes per stage.\n#+type: task\n#+level: s1\n#+filetags: :measure_the_baseline:sprint_01:v0:\n#+owner: marco\n#+branch: feature/build-the-parse-harness\n#+pr: https://github.com/MASD-Project/compass/pull/7\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:68ED0D5D-9A25-4886-B869-A30FF4A679A5][Measure the baseline]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA C++ harness that reads every tracked text file in an ORE Studio checkout and reports wall time and bytes per stage.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:68ED0D5D-9A25-4886-B869-A30FF4A679A5][Measure the baseline]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- The harness runs against a git archive of ORE Studio main and prints per-stage wall time, bytes, file count and error count.\n\n* Plan\n\n- New tooling component =compass.bench= with one executable, installed as\n  =compass-bench=. It is the frozen harness every later measurement runs\n  through.\n- =compass-bench read <checkout>= lists the tracked files with one\n  =git ls-files -z= call, maps each file with\n  =compass::platform::filesystem::mapped_file= and touches every byte, on N\n  threads (=-j=, default all cores).\n- Data shape: a =file_table= in struct-of-arrays form (path, size, extension\n  id) built once from the listing; a =stage_result= per stage with files,\n  bytes, errors and one wall time per repetition. Work is split by handing\n  each thread contiguous ranges of the table, balanced by bytes.\n- Each stage runs =--repeat= times (default 5) and reports median, min and max\n  wall time and MB/s, plus the count of files and bytes it processed and the\n  errors it hit, so a fast number that skipped work is visible.\n- A per-extension table (files, bytes) shows what the tree holds.\n- Later tasks add stages (include scan, tree-sitter) to the same executable.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Tracked files in ORE Studio | 60,205 | =compass-bench read <archive> --repeat 5= | ORE Studio f02fea1 |\n| Tracked bytes in ORE Studio | 1,615,215,097 | same run | ORE Studio f02fea1 |\n| Read and touch every byte, 8 threads, warm cache (median of 5) | 359 ms (4.5 GB/s) | same run | ORE Studio f02fea1 |\n| Same, 1 thread | 835 ms | =compass-bench read <archive> -j 1= | ORE Studio f02fea1 |\n| =git ls-files= | 36 ms | same run | ORE Studio f02fea1 |\n| File table (lstat of every entry) | 121 ms | same run | ORE Studio f02fea1 |\n\nThese were taken on a shared machine (load average about 7 on 8 cores) with a\nwarm page cache, so they are indicative. File and byte totals match\n=git ls-files | wc -l= and a =stat= sum over the same listing.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/7][#7]] | [bench] Add the compass-bench parse harness |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- =compass.bench= is the frozen harness: =compass-bench read <checkout>= lists\n  tracked files with one =git ls-files -z=, builds a struct-of-arrays file\n  table, balances contiguous ranges by bytes across threads, maps and touches\n  every byte, and reports median, min and max over the repetitions with file,\n  byte and error counts.\n- A run that reads no files or hits an error prints FAILED and exits 1; a\n  tracked file missing from disk counts as an error. Directories and symlinks\n  are skipped.\n- Reading all of ORE Studio's tracked bytes takes about a third of a second on\n  8 threads with a warm cache, so I/O is not where the parse budget goes.\n- =compass.bench.tests= has 13 cases; five of seven injected defects failed\n  them, and the two survivors were a harmless balance variant and a guard that\n  was deleted as unreachable.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+   "target": {
+    "org_id": "68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+    "anchor": "",
+    "title": "Story: Measure the baseline"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

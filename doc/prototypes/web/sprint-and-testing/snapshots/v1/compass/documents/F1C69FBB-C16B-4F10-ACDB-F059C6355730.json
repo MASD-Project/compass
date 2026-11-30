@@ -1,0 +1,97 @@
+{
+ "document": {
+  "org_id": "F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+  "title": "Story: Parse org documents",
+  "type": "story",
+  "description": "A full-fidelity org-mode parser that loads every document into data-oriented tables and knows each document's type.",
+  "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/story.org",
+  "tags": [
+   "org",
+   "parser",
+   "data_model",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: F1C69FBB-C16B-4F10-ACDB-F059C6355730\n:END:\n#+title: Story: Parse org documents\n#+description: A full-fidelity org-mode parser that loads every document into data-oriented tables and knows each document's type.\n#+type: story\n#+level: s2\n#+filetags: :org:parser:data_model:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nEvery org file in ORE Studio and in this repository loads into data-oriented tables with full fidelity, typed by a registry built from the document contract.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | DONE                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Nothing. |\n| Waiting on    | Nothing.                               |\n| Next          | Nothing. |\n| Last touched  | 2026-11-16                               |\n\n* Acceptance\n\n- The tables are named and documented before the parser is written: documents, headlines, properties, keywords, blocks, links, inline markup.\n- All of ORE Studio's org files parse with no error, and the parse time is recorded against the baseline.\n- The type registry is built from doc/meta, and every document's #+type: resolves to a registered type.\n- Codegen model types (entity, component, operation, field_group, junction, module, family) are recognised as models.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:80278EB3-59DC-4549-A790-14E20197F2C6][Define the org tables]] | DONE | 2026-11-16 | 2026-11-16 | Name the data-oriented tables an org document becomes, with handles, interned strings and offsets instead of pointers. |\n| [[id:336678B6-1DD8-4E13-8217-251CA28B96CB][Write the org parser]] | DONE | 2026-11-16 | 2026-11-16 | A hand-written org parser that follows org-element.el and the Org Syntax specification and fills the tables. |\n| [[id:B86647B3-59D7-4E28-8F5F-6AF7FF839173][Build the type registry]] | DONE | 2026-11-16 | 2026-11-16 | Load the document types and their schemas from doc/meta, and mark which types are codegen models. |\n| [[id:C965FC11-2598-48FA-AD95-B29EED689E63][Parse the ORE Studio corpus]] | DONE | 2026-11-16 | 2026-11-16 | Parse all ORE Studio org files on all cores and compare the time against the baseline. |\n\n* Documents\n\n| Document | Kind | Description |\n|----------+------+-------------|\n| [[id:613AB7F2-385D-4462-BD35-35E7A4A59702][Design: the org tables]] | design | The argued table set, with the census that justifies it and the rejected alternatives. |\n| [[id:44C128E0-BCF3-4574-B171-BF5E72325085][compass.org]] | component | The durable description of the tables. |\n\n* Decisions\n\n* Out of scope\n\n-\n\n* Result\n\n- Every org file in ORE Studio and in this repository loads into the\n  =compass.org= tables with full fidelity: the parser in =compass.ingest=\n  matches org-element on all 10,910 ORE Studio files and all of this\n  repository's, and parses ORE Studio's org in about a quarter of a second.\n- The type registry is built from the =doc/meta= contract and a declared list\n  of codegen model types. Every document type in this repository resolves. In\n  ORE Studio, 11 types in use are missing from its own contract; they are\n  reported for ORE Studio to define.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "documents",
+  "decisions",
+  "out-of-scope",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:80278EB3-59DC-4549-A790-14E20197F2C6",
+   "target": {
+    "org_id": "80278EB3-59DC-4549-A790-14E20197F2C6",
+    "anchor": "",
+    "title": "Task: Define the org tables"
+   }
+  },
+  {
+   "written": "id:336678B6-1DD8-4E13-8217-251CA28B96CB",
+   "target": {
+    "org_id": "336678B6-1DD8-4E13-8217-251CA28B96CB",
+    "anchor": "",
+    "title": "Task: Write the org parser"
+   }
+  },
+  {
+   "written": "id:B86647B3-59D7-4E28-8F5F-6AF7FF839173",
+   "target": {
+    "org_id": "B86647B3-59D7-4E28-8F5F-6AF7FF839173",
+    "anchor": "",
+    "title": "Task: Build the type registry"
+   }
+  },
+  {
+   "written": "id:C965FC11-2598-48FA-AD95-B29EED689E63",
+   "target": {
+    "org_id": "C965FC11-2598-48FA-AD95-B29EED689E63",
+    "anchor": "",
+    "title": "Task: Parse the ORE Studio corpus"
+   }
+  },
+  {
+   "written": "id:613AB7F2-385D-4462-BD35-35E7A4A59702",
+   "target": {
+    "org_id": "613AB7F2-385D-4462-BD35-35E7A4A59702",
+    "anchor": "",
+    "title": "Design: the org tables"
+   }
+  },
+  {
+   "written": "id:44C128E0-BCF3-4574-B171-BF5E72325085",
+   "target": {
+    "org_id": "44C128E0-BCF3-4574-B171-BF5E72325085",
+    "anchor": "",
+    "title": "compass.org"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,78 @@
+{
+ "document": {
+  "org_id": "63D5482E-E1E7-45B0-883F-3B2DDFA2B447",
+  "title": "Story: Catch the errors LLMs introduce",
+  "type": "story",
+  "description": "Mine ORE Studio's failed builds for the errors LLMs introduce, rank the patterns, and ship checks that catch the top five before a build.",
+  "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/story.org",
+  "tags": [
+   "gates",
+   "llm",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 63D5482E-E1E7-45B0-883F-3B2DDFA2B447\n:END:\n#+title: Story: Catch the errors LLMs introduce\n#+description: Mine ORE Studio's failed builds for the errors LLMs introduce, rank the patterns, and ship checks that catch the top five before a build.\n#+type: story\n#+level: s2\n#+filetags: :gates:llm:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nThe five most frequent and costly error patterns LLMs introduce into ORE Studio are caught by compass checks before a build, each proven on the past commit where it happened.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | All five checks are written and proven on failing ORE Studio commits; two run in ORE Studio. The domain includes document waits in the ship task's evidence. |\n| Waiting on    | ORE Studio: a compass pin bump and the domain includes patch. |\n| Next          | Close the story when ORE Studio runs all five. |\n| Last touched  | 2026-11-29                               |\n\n* Acceptance\n\n- A rerunnable, rate-limited script collects every failed CI run of ORE Studio over the last two months, caching what it downloads so a rerun fetches only new runs.\n- A per-day report lists each failure, its reason and whether a compass check could have caught it before the build.\n- Failures are also collected from fix-up commits after LLM-authored commits, PR review comments and ORE Studio's memories.\n- Error messages are normalised and grouped into patterns ranked by frequency and cost.\n- A check exists for each of the top five patterns, fires on the commit that introduced the error and stays quiet on the fix.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:694CC015-2319-4A60-A912-C47D01BA70E1][Mine failed builds]] | DONE | 2026-11-18 | 2026-11-18 | Collect failures from failed CI runs, fix-up commits, PR reviews and memories. |\n| [[id:C2E54246-99BD-435E-803E-3C10652B67AB][Rank the patterns]] | DONE | 2026-11-29 | 2026-11-29 | Normalise error messages, group them into patterns and rank them by frequency and cost. |\n| [[id:7BD09169-B1E5-46CA-8D10-4B5FFE681471][Ship checks for the top patterns]] | STARTED | 2026-11-19 | | Write a check for each of the top five patterns and prove each against its past failure. |\n\n* Decisions\n\n- The five are ranks 1, 2, 3, 5 and 6 of [[id:C2E54246-99BD-435E-803E-3C10652B67AB][Rank the patterns]]. Rank 4, the\n  MSVC reflection limit, belongs to [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]].\n- A check replaces each Python gate ORE Studio deleted with nothing in its\n  place: =test_domain_includes.py= and =check_paste_block_symbols.py=.\n\n* Out of scope\n\n-\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:694CC015-2319-4A60-A912-C47D01BA70E1",
+   "target": {
+    "org_id": "694CC015-2319-4A60-A912-C47D01BA70E1",
+    "anchor": "",
+    "title": "Task: Mine failed builds"
+   }
+  },
+  {
+   "written": "id:C2E54246-99BD-435E-803E-3C10652B67AB",
+   "target": {
+    "org_id": "C2E54246-99BD-435E-803E-3C10652B67AB",
+    "anchor": "",
+    "title": "Task: Rank the patterns"
+   }
+  },
+  {
+   "written": "id:7BD09169-B1E5-46CA-8D10-4B5FFE681471",
+   "target": {
+    "org_id": "7BD09169-B1E5-46CA-8D10-4B5FFE681471",
+    "anchor": "",
+    "title": "Task: Ship checks for the top patterns"
+   }
+  },
+  {
+   "written": "id:45379101-8EAB-49D6-9195-24D68E8F9100",
+   "target": {
+    "org_id": "45379101-8EAB-49D6-9195-24D68E8F9100",
+    "anchor": "",
+    "title": "Story: Keep MSVC within its template limits"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

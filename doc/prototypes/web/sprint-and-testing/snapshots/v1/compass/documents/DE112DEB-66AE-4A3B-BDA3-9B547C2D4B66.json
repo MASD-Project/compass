@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66",
+  "title": "Test Scenario: Use compass on compass",
+  "type": "test_scenario",
+  "description": "Search, read and plan compass's own work through the service compass runs for itself, then record the run and export it to git.",
+  "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/scenario_use_compass_on_compass.org",
+  "tags": [
+   "serve_the_documents",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66\n:END:\n#+title: Test Scenario: Use compass on compass\n#+description: Search, read and plan compass's own work through the service compass runs for itself, then record the run and export it to git.\n#+type: test_scenario\n#+level: s1\n#+filetags: :serve_the_documents:sprint_01:v0:\n#+target_dialog: compass serve, over HTTP and MCP\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: PENDING | PASSED FAILED\n#+startup: inlineimages\n\nThis page documents a test scenario verifying [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]] in [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]. It is filled in with the target screen and checklist of steps before testing starts; record the outcome by hand in =* Results=.\n\n* Before you start\n\ncompass serves its own documents. The compass cluster answers on port 5433,\nthe repository's local settings name its =compass= database, and\n=compass serve --listen 127.0.0.1:8433= runs from the main checkout. Claude\nCode has the server registered as the MCP server =compass=. The memory\n[[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]] says how to start each.\n\nEach step can be done by hand, with =curl= or from Claude Code. The script\n=evidence/prove_compass_on_compass.py= plays every step and records the run\nthrough the service when given =--write-live --record=.\n\n* Scenario Info\n\n| Field         | Value                                   |\n|---------------+------------------------------------------|\n| Verifies task | [[id:696C9726-FB3A-4644-9FA0-5C1C24345D78][Prove compass on compass]] |\n| Parent story  | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]   |\n| Target screen | =/v1= and =/mcp= of =compass serve= |\n| Clients       |                                          |\n| State         | PASSED                                   |\n\n* Steps\n\n** Find the story by searching\n\n- Search the environment for =serve the documents=, only stories:\n  =GET /v1/<environment>/search?q=serve+the+documents&type=story=, or the\n  MCP tool =search_documents=.\n- Pass: the first hit is /Story: Serve the documents/.\n\n** Read the story as HTML\n\n- Read the story:\n  =GET /v1/<environment>/documents/C1DC377F-4A1B-4131-B734-FE28DB63CF03=.\n- Pass: the body is HTML with an anchor on each heading, such as\n  =id=\"tasks\"=.\n- Pass: the link to each task points at =/docs/<task id>=, as the link\n  template of =.compass.org= says.\n\n** Ask where the sprint stands\n\n- Ask for the sprint state: =GET /v1/<environment>/sprint=, or the MCP tool\n  =get_sprint_state=.\n- Pass: the sprint is the one whose page is =STARTED=, now /Sprint 1/.\n- Pass: /Serve the documents/ is there, and each of its tasks has the state\n  that the task page's =* Status= table gives.\n\n** Find this scenario to test\n\n- Ask what needs testing: =GET /v1/<environment>/testing=, or the MCP tool\n  =list_scenarios_to_test=.\n- Pass: /Serve the documents/ lists this scenario, /Use compass on compass/.\n\n** See an edit after a sync\n\n- Add a new, untracked page to the worktree holding a word that no other\n  page holds, and sync with =compass sync= or\n  =POST /v1/<environment>/sync=. Do not edit a tracked page.\n- Search for the word. Pass: the new page is the one hit.\n- Remove the page again and sync. Pass: the search finds nothing.\n\n* Results\n\n| Field         | Value |\n|---------------+-------|\n| Status        | PASSED: run 2 of campaign 2, 5 of 5 steps, exported as =test_campaign_2.org= |\n| Completed at  | 2026-11-29T15:51:27Z |\n| Branch        | main |\n| Commit        | =f1fbf09a=, with this page copied in untracked |\n| Worktree      | the main checkout, environment =compass=, served on 127.0.0.1:8433 |\n\n* Notes\n",
+ "anchors": [
+  "before-you-start",
+  "scenario-info",
+  "steps",
+  "steps-find-the-story-by-searching",
+  "steps-read-the-story-as-html",
+  "steps-ask-where-the-sprint-stands",
+  "steps-find-this-scenario-to-test",
+  "steps-see-an-edit-after-a-sync",
+  "results",
+  "notes"
+ ],
+ "links": [
+  {
+   "written": "id:696C9726-FB3A-4644-9FA0-5C1C24345D78",
+   "target": {
+    "org_id": "696C9726-FB3A-4644-9FA0-5C1C24345D78",
+    "anchor": "",
+    "title": "Task: Prove compass on compass"
+   }
+  },
+  {
+   "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+   "target": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "anchor": "",
+    "title": "Story: Serve the documents"
+   }
+  },
+  {
+   "written": "id:313CA4BD-D325-436C-85D7-BAA8A155B036",
+   "target": {
+    "org_id": "313CA4BD-D325-436C-85D7-BAA8A155B036",
+    "anchor": "",
+    "title": "Dogfood compass on compass"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

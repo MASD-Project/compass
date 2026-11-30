@@ -1,0 +1,104 @@
+{
+ "document": {
+  "org_id": "C1DC8A0C-83C7-408B-9D63-762562F0D797",
+  "title": "Story: Analyse C++ and SQL",
+  "type": "story",
+  "description": "Load ORE Studio's C++ and SQL, compute the established build-health and design metrics, and report what makes the build slow.",
+  "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/story.org",
+  "tags": [
+   "cpp",
+   "sql",
+   "metrics",
+   "build",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: C1DC8A0C-83C7-408B-9D63-762562F0D797\n:END:\n#+title: Story: Analyse C++ and SQL\n#+description: Load ORE Studio's C++ and SQL, compute the established build-health and design metrics, and report what makes the build slow.\n#+type: story\n#+level: s2\n#+filetags: :cpp:sql:metrics:build:sprint_01:v0:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\ncompass reports, in seconds, which headers, components and functions make ORE Studio's build slow or its design tangled, using established metrics, and checks changed files for syntax errors.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | BACKLOG                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Not yet started.                       |\n| Waiting on    | Nothing.                               |\n| Next          | Break the story into tasks.            |\n| Last touched  | 2026-11-16                               |\n\n* Acceptance\n\n- The include graph gives transitive fan-in and fan-out per file and total lines compiled.\n- Rebuild cost weights fan-in by measured compile time from .ninja_log or -ftime-trace, and hotspots weight it by change frequency from git log.\n- Component metrics are computed: Lakos levels, CCD, ACD and NCCD, Martin's coupling and instability, and include cycles.\n- Complexity metrics are computed per function and type: cyclomatic and cognitive complexity, length, parameters, nesting, and struct member count.\n- SQL facts are extracted: tables, columns, foreign keys, functions and policies.\n- Changed files get a tree-sitter syntax check on every run, and a clang -fsyntax-only check on demand.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:B0C64BE8-0555-4F53-AF96-00F4332EAE68][Build the include graph]] | BACKLOG | | | Resolve every #include through compile_commands.json and compute fan-in, fan-out and total lines compiled. |\n| [[id:AF98EA25-ADE1-4662-A603-2F8C2FB95B35][Read build timings]] | BACKLOG | | | Load per-target times from .ninja_log and per-header and per-template times from clang -ftime-trace. |\n| [[id:153865FE-D5FE-4C61-8F5A-79F72B1F6C4D][Report rebuild cost and hotspots]] | BACKLOG | | | Weight fan-in by compile time and by change frequency from git log. |\n| [[id:55543165-6D1F-436C-B71B-673F240C4E0F][Compute component metrics]] | BACKLOG | | | Compute Lakos levels, CCD, ACD, NCCD, Martin's metrics and include cycles per component. |\n| [[id:C5945DF3-6991-4B8D-BF16-DB345F1BBECD][Compute complexity metrics]] | BACKLOG | | | Compute complexity metrics per function and type from the tree-sitter parse. |\n| [[id:68CF3E80-A299-4031-9AE6-7333E7834FD4][Extract SQL facts]] | BACKLOG | | | Extract tables, columns, foreign keys, functions and policies from ORE Studio SQL. |\n| [[id:A241A4E2-0062-4BD4-B241-6F96DC1ACDF9][Check syntax of changed files]] | BACKLOG | | | Report tree-sitter parse errors in changed files, and run clang -fsyntax-only on demand. |\n\n* Decisions\n\n* Out of scope\n\n-\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:B0C64BE8-0555-4F53-AF96-00F4332EAE68",
+   "target": {
+    "org_id": "B0C64BE8-0555-4F53-AF96-00F4332EAE68",
+    "anchor": "",
+    "title": "Task: Build the include graph"
+   }
+  },
+  {
+   "written": "id:AF98EA25-ADE1-4662-A603-2F8C2FB95B35",
+   "target": {
+    "org_id": "AF98EA25-ADE1-4662-A603-2F8C2FB95B35",
+    "anchor": "",
+    "title": "Task: Read build timings"
+   }
+  },
+  {
+   "written": "id:153865FE-D5FE-4C61-8F5A-79F72B1F6C4D",
+   "target": {
+    "org_id": "153865FE-D5FE-4C61-8F5A-79F72B1F6C4D",
+    "anchor": "",
+    "title": "Task: Report rebuild cost and hotspots"
+   }
+  },
+  {
+   "written": "id:55543165-6D1F-436C-B71B-673F240C4E0F",
+   "target": {
+    "org_id": "55543165-6D1F-436C-B71B-673F240C4E0F",
+    "anchor": "",
+    "title": "Task: Compute component metrics"
+   }
+  },
+  {
+   "written": "id:C5945DF3-6991-4B8D-BF16-DB345F1BBECD",
+   "target": {
+    "org_id": "C5945DF3-6991-4B8D-BF16-DB345F1BBECD",
+    "anchor": "",
+    "title": "Task: Compute complexity metrics"
+   }
+  },
+  {
+   "written": "id:68CF3E80-A299-4031-9AE6-7333E7834FD4",
+   "target": {
+    "org_id": "68CF3E80-A299-4031-9AE6-7333E7834FD4",
+    "anchor": "",
+    "title": "Task: Extract SQL facts"
+   }
+  },
+  {
+   "written": "id:A241A4E2-0062-4BD4-B241-6F96DC1ACDF9",
+   "target": {
+    "org_id": "A241A4E2-0062-4BD4-B241-6F96DC1ACDF9",
+    "anchor": "",
+    "title": "Task: Check syntax of changed files"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,68 @@
+{
+ "document": {
+  "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+  "title": "Task: Generate release notes as ORE Studio does",
+  "type": "task",
+  "description": "Port ORE Studio's release-notes pipeline (create, charts, export, commit, draft) to compass: collect the merged PRs, render the sprint's release notes from its stories, export them to Markdown and open a draft GitHub release from a signed tag.",
+  "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+  "tags": [
+   "publish_installable_binaries",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-19"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: FCFB1139-0388-4648-8B30-879A0FC6C82E\n:END:\n#+title: Task: Generate release notes as ORE Studio does\n#+description: Port ORE Studio's release-notes pipeline (create, charts, export, commit, draft) to compass: collect the merged PRs, render the sprint's release notes from its stories, export them to Markdown and open a draft GitHub release from a signed tag.\n#+type: task\n#+level: s1\n#+filetags: :publish_installable_binaries:sprint_01:v0:\n#+owner: marco\n#+branch: feature/release-notes\n#+pr: https://github.com/MASD-Project/compass/pull/95\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-19\n#+updated: 2026-11-19\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nAt sprint close, a maintainer runs five =compass release-notes= verbs and\ngets what ORE Studio gets: the sprint's release notes rendered from its\nstories and merged PRs, health charts, a GitHub-flavoured Markdown body\nwhose images and links resolve on GitHub, and a draft GitHub release\ntitled =<tag>, \"<Codename>\"=. The first compass release, which has no\nearlier tag, works the same way.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |\n| Now          | Merged as PR #95, and used for v0.0.1: create, charts, export, commit and draft. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-19 |\n\n* Acceptance\n\n- =./compass.sh release-notes create|charts|export|commit|draft= exist and\n  behave as ORE Studio's do.\n- =create= for sprint 1 renders =release_notes.org= with compass's\n  stories grouped into sections that fit compass.\n- =export= with the real Emacs writes =release_notes.md= in which chart\n  images point at =raw.githubusercontent.com/MASD-Project/compass/main=\n  and =proj:= and =id:= links point at =github.com/MASD-Project/compass=.\n- =draft= is proved without touching GitHub: no tag, release or push.\n- =./compass.sh lint= passes; the Python tests pass.\n- Every departure from ORE Studio is listed under Notes with its reason.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\nCopy, then adapt, in two commits so the second shows every adaptation as\na diff against ORE Studio's main:\n\n1. Copy verbatim from ORE Studio: =compass_release_notes.py= into\n   =projects/compass.legacy/src/=, =collect_release_pr_data.py= and\n   =generate_release_notes.py= into =build/scripts/=,\n   =ores-build-release-notes.el= into =projects/compass.legacy/lisp/=\n   beside =ores-org-ids.el=, and the pipeline design into\n   =doc/knowledge/compass/release_notes_pipeline.org=.\n2. Adapt every ORE value: repository, product name, paths, the venv that\n   provides pystache, the screenshot convention and the section grouping.\n   Wire =release-notes= into =compass.py= as ORE Studio does.\n3. Point the recipe and the skill, which compass already had, at the\n   ported pipeline document and at compass's own recipes.\n4. Run =create=, =charts= and =export= on sprint 1, look at the result,\n   then remove it: sprint 1 is not closed.\n5. Test =draft= against a temporary repository with a stubbed =gh=.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| PRs merged since the first commit | 94 | =./compass.sh release-notes create --sprint 1= | feature/release-notes on 73b0ec5 |\n| Sprint 1 stories in the notes | 9 DONE in 7 sections, 10 postponed | same | same |\n| Sprint duration in the notes | 2026-10-27 → 2026-11-18 | same | same |\n| ids the exporter resolves | 541 in 501 files | =./compass.sh release-notes export --sprint 1= | same |\n| Charts rendered for sprint 1 | 4 of 4: 6 days, 94 PRs, 9 story transitions | =./compass.sh sprint charts --sprint 1 --start-date 2026-10-27 --end-date 2026-11-19 --branch HEAD= | same |\n| Release-notes tests | 12 passed | =projects/compass.legacy/venv/bin/python -m pytest projects/compass.legacy/tests/test_release_notes.py= | same |\n| compass.legacy suite | 47 passed | =projects/compass.legacy/venv/bin/python -m pytest projects/compass.legacy/tests/= | same |\n| Tests that fail on a seeded defect | 3: dropping =--draft= fails one, ignoring =#+start_date= fails two | the same pytest after editing the source | same |\n\n* Notes\n\n** Departures from ORE Studio\n\n- *Location.* The verbs live in =projects/compass.legacy/src/=, the\n  tool =compass.sh= forwards to, not =projects/ores.compass/src/=. The\n  exporter lives in =projects/compass.legacy/lisp/= beside\n  =ores-org-ids.el=, which it loads; compass has no =ores.lisp=. It\n  keeps its ORE name, =ores-build-release-notes.el=, and the =ores/=\n  prefix, as the other files in that directory do.\n- *Sections.* =TAG_SECTIONS= and =KEYWORD_SECTIONS= are replaced by\n  sections drawn from the filetags of sprint 1's stories: Parsing &\n  Data Model, Pipeline & Store, Codegen, Gates & Checks, Documents &\n  Search, CLI & Tooling, Code Analysis, Build, CI & Release, Agile &\n  Documentation. ORE's sections (Financial Features, Market Data, and\n  so on) name nothing compass builds. The scoring is unchanged.\n- *id: links.* ORE Studio exports an =id:= link to its published site.\n  compass publishes no site, so the link becomes the github.com blob URL\n  of the linked =.org= file, which GitHub renders.\n- *First release.* ORE's collector exits when no =v*= tag exists.\n  compass has no tag yet, so the collector falls back to the first\n  commit, and the time summary says \"since the first commit\".\n- *Sprint duration.* ORE derives it from the stories' dates, which a\n  carried story stretches back into an earlier sprint; ORE Studio's\n  capture \"Release notes Sprint duration uses carried-over story dates\"\n  records the bug. compass reads the sprint's =#+start_date= and\n  =#+end_date= first (then the Status table), and falls back to story\n  dates only while the sprint has no end.\n- *Names.* The title reads =compass-ng Sprint N – Release Notes=; the\n  screenshot convention is =compass-v<tag>.png=; pystache comes from the\n  compass.legacy venv. The recipe makes the screenshot optional: compass\n  is a command-line tool, and the readme does not show one.\n- *PR step.* ORE's =commit= tells the user to run =compass pr create=;\n  compass.legacy has no =pr= command, so it says =gh pr create=, and the\n  recipe and skill link [[id:CC928252-E0C5-4C3C-A7A8-D613593E4E37][How do I create a PR?]] where ORE names its\n  PR Manager skill.\n- *Template.* Unchanged. compass's copy differs from ORE's only in the PR\n  cycle legend: ORE changed its chart to a log-scale dot plot, and\n  compass's chart, in =doc/agile/sprint_charts.org=, is still one bar\n  per PR, which compass's text describes.\n- *Chart scripts.* ORE commits =scripts/sprint_*.gnuplot=; compass never\n  tangled them from =doc/agile/sprint_charts.org=, so =sprint charts=\n  skipped every chart. They are tangled and committed.\n- *Ignored files.* =/tmp/= (the collector's PR data) and\n  =/.org-id-locations-file= (written by the exporter and by\n  =compass index --org-ids=) are added to =.gitignore=.\n- *Docs.* The pipeline design is ported with its ORE id, so the recipe's\n  and skill's links, which pointed at a placeholder id, resolve. The\n  recipe's link to \"How do I bump the project version?\" is dropped:\n  compass has no such recipe. Sprint closure step 4 now names the verbs.\n- *Tests.* ORE has none for this pipeline. =test_release_notes.py= runs\n  =draft= in a temporary repository whose origin is a local bare\n  repository, with =gh= a PATH stub that records its arguments; it also\n  tests the collector's first-release fallback, the sprint duration and\n  the section grouping.\n- *Not taken.* ORE Studio's capture \"Merge release notes collector\n  script into compass\" would fold the collector into a compass verb.\n  This task copies first; the collector stays a script.\n\n** Proof on sprint 1\n\n=create=, =charts= and =export= ran on sprint 1 at its real path. The\ngenerated =release_notes.org=, =release_notes.md=, the four PNGs and the\nlink =create= appends to =sprint.org= were then removed, because sprint 1\nis not closed. The Markdown groups the stories as listed in Measurements;\nits chart images point at\n=https://raw.githubusercontent.com/MASD-Project/compass/main/doc/agile/versions/v0/sprint_01/=;\na =proj:= link and an =id:= link added to the notes by hand exported to\n=github.com/MASD-Project/compass/blob/main/...= URLs; =data_model=\nstayed literal rather than becoming a subscript. =commit= and =draft=\nwere not run against GitHub.\n\n** Found on the way\n\n=release-notes charts= on sprint 1 while it is open charts the seven days\nfrom =Start= (the sprint has no =End=), and no PR merged in them, so\n=sprint charts= stopped with a Python traceback. Captured as\n[[id:A44C3E33-9DFB-4944-B11E-0D68857660F6][Sprint charts crash when the sprint window has no merged PRs]]. Once\nsprint 1 records its =End=, the window covers the sprint.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/95][#95]] | Port ORE Studio's release-notes pipeline |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nThe pipeline made the sprint 1 notes (PR #96) and the v0.0.1 release: a signed tag on 747d629 and a draft release whose body is release_notes.md, published once its packages were attached. =release-notes charts= still fails on a sprint with no end date; the charts came from =sprint charts= with explicit dates.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "notes-departures-from-ore-studio",
+  "notes-proof-on-sprint-1",
+  "notes-found-on-the-way",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+   "target": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "anchor": "",
+    "title": "Story: Publish installable binaries"
+   }
+  },
+  {
+   "written": "id:CC928252-E0C5-4C3C-A7A8-D613593E4E37",
+   "target": {
+    "org_id": "CC928252-E0C5-4C3C-A7A8-D613593E4E37",
+    "anchor": "",
+    "title": "How do I create a PR?"
+   }
+  },
+  {
+   "written": "id:A44C3E33-9DFB-4944-B11E-0D68857660F6",
+   "target": {
+    "org_id": "A44C3E33-9DFB-4944-B11E-0D68857660F6",
+    "anchor": "",
+    "title": "Sprint charts crash when the sprint window has no merged PRs"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "35F12CD3-E765-42D8-A6D6-641FB0EC7F1F",
+  "title": "Task: Add inline exceptions",
+  "type": "task",
+  "description": "Parse exception comments with reason, expiry and approver, and report expired or incomplete ones.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_add_inline_exceptions.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 35F12CD3-E765-42D8-A6D6-641FB0EC7F1F\n:END:\n#+title: Task: Add inline exceptions\n#+description: Parse exception comments with reason, expiry and approver, and report expired or incomplete ones.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/add-inline-exceptions\n#+pr: https://github.com/MASD-Project/compass/pull/40\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nParse exception comments with reason, expiry and approver, and report expired or incomplete ones.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- An expired exception becomes a diagnostic on the line it covers.\n\n* Plan\n\n- Survey how ORE Studio excuses violations today: baselines, allowlists,\n  registry exceptions and comment markers each gate reads. The exception\n  format should be able to replace them.\n- One comment form for any file type, naming the rule, a reason, an expiry\n  date and an approver. It covers the next line, or the same line.\n- The codec runtime suppresses a finding that a valid exception covers. A\n  missing reason, expiry or approver, an expired date, a malformed exception,\n  or one that covers no finding is itself a diagnostic.\n- Ratchet mode and =--commit= see exceptions as they are in each tree.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Planted exceptions on ORE, =--today 2026-11-16= | 2 excused; expired reported on the covered line with its finding; stale and incomplete reported | =e2e_plant.sh= | 8539a0d |\n| Same tree, =--today 2027-07-01= | every planted exception expired | =e2e_plant.sh= | 8539a0d |\n| Exceptions step, warm ORE check | 23 ms; check 2.65-2.67 s against 2.63-2.64 s before (agent, 5 rounds) | =compass check --timings= | 8539a0d |\n| ctest | 12 of 12 suites pass | =ctest --preset linux-clang-release= | 8539a0d |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/40][#40]] | [codec] Add inline exceptions |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nA comment of the form\n\n#+begin_example\ncompass:except(<codec>/<rule>) expires=<YYYY-MM-DD> approver=<name> reason=<text>\n#+end_example\n\nexcuses one finding in any file type. After code it covers its own line; alone\non a line it covers the next line, so exceptions stack. =compass:except-file=\ncovers a rule across a file. Only a valid exception excuses; =exception/=\n=malformed=, =incomplete=, =expired= (on the covered line, the acceptance) and\n=stale= are diagnostics. Exceptions are applied after the run and never\ncached, so a reused result cannot hide an expiry, and =--today= fixes the date.\n\nSurvey of how ORE Studio excuses violations today: a dozen baseline and ignore\nfiles (the largest =validation_ignore.txt=, 186 wildcard rules), registry\nexceptions with no expiry, two org registers, and 364 =noqa= plus a few\nlinter markers. None of ORE's own gates reads an inline marker. Inline\nexceptions can replace the line- and file-shaped baselines (core-link edges,\nentity table writes, forward-declarable includes) as their gates are ported,\nbut not the component-level registry exceptions, the database validator's\nwildcard ignores or other tools' markers.\n\nDecisions to revisit:\n\n- An exception in a file no enabled codec reads is never seen, so never\n  reported stale.\n- Ratchet uses one date for both sides, so an expiry is not new; only a plain\n  check fails on it. =--commit= uses today, not the commit's date.\n- Approver is free text, and there is no limit on how far the expiry is.\n- =compass/unmarked= records content IDs of files with no marker, so warm runs\n  skip reading them; it cut the step from 130 ms to 23 ms.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

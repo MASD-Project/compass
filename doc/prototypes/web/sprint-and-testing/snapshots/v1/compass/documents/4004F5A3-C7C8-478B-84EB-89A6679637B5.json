@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "4004F5A3-C7C8-478B-84EB-89A6679637B5",
+  "title": "Task: Measure include scanning",
+  "type": "task",
+  "description": "Scan every #include in ORE Studio, resolve it through compile_commands.json, and time building the include graph.",
+  "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/task_measure_include_scanning.org",
+  "tags": [
+   "measure_the_baseline",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 4004F5A3-C7C8-478B-84EB-89A6679637B5\n:END:\n#+title: Task: Measure include scanning\n#+description: Scan every #include in ORE Studio, resolve it through compile_commands.json, and time building the include graph.\n#+type: task\n#+level: s1\n#+filetags: :measure_the_baseline:sprint_01:v0:\n#+owner: marco\n#+branch: feature/measure-include-scanning\n#+pr: https://github.com/MASD-Project/compass/pull/8\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:68ED0D5D-9A25-4886-B869-A30FF4A679A5][Measure the baseline]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nScan every #include in ORE Studio, resolve it through compile_commands.json, and time building the include graph.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:68ED0D5D-9A25-4886-B869-A30FF4A679A5][Measure the baseline]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- The include graph for all ORE Studio C++ is built and timed; unresolved includes are counted.\n\n* Plan\n\n- Add an =includes= stage to =compass-bench=. It scans every C and C++ file in\n  the file table (=.hpp=, =.cpp=, =.h=, =.hh=, =.cc=, =.cxx=, =.ipp=, =.tpp=)\n  for =#include= lines with a hand-written scanner over the mapped bytes: no\n  regex, no preprocessor, skipping comments and string literals.\n- Resolution reads =compile_commands.json= once: the =-I=, =-iquote= and\n  =-isystem= directories per translation unit, rebased from the build's source\n  root onto the checkout being measured. Quoted includes try the includer's\n  directory first. A target inside the checkout is an edge; a target found\n  outside it (vcpkg, the system) is external; anything else is unresolved.\n- Data shape: an include table in struct-of-arrays form (includer file id,\n  target file id or external or unresolved, line), and the graph as compressed\n  sparse rows over file ids, built once after scanning.\n- Report: scan time and resolve time separately, includes found, edges,\n  external, unresolved (with the top unresolved names), and the top headers by\n  direct fan-in. Transitive fan-in is computed and timed too, so its cost is\n  known before Analyse C++ and SQL depends on it.\n- The measurement uses an archive of the ORE Studio commit that the\n  =compile_commands.json= was generated from, so paths agree.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| C and C++ files scanned | 24,518 (193 MB) | =compass-bench includes <archive> --compile-commands <cc> --source-root <root> --isystem <clang dirs> --repeat 5= | ORE Studio 4e41d25 |\n| Scan, 8 threads (median of 5) | 132 ms | same run | ORE Studio 4e41d25 |\n| Scan, 1 thread | 509 ms | same with =-j 1= | ORE Studio 4e41d25 |\n| Resolve, 1 thread | 120 ms | same run | ORE Studio 4e41d25 |\n| Build the CSR graph | 1.1 ms | same run | ORE Studio 4e41d25 |\n| Transitive fan-in for every header | 1.8 ms | same run | ORE Studio 4e41d25 |\n| Includes found | 206,485 | same run | ORE Studio 4e41d25 |\n| Resolved in checkout, external, unresolved | 120,340, 86,093, 52 | same run | ORE Studio 4e41d25 |\n| Highest transitive fan-in | =ores.utility/export.hpp=, 11,304 files | same run | ORE Studio 4e41d25 |\n\nTaken on a shared machine (load average 5 to 10 on 8 cores) with a warm page\ncache, so the timings are indicative. The counts were identical across runs.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/8][#8]] | [bench] Add the include scanning stage |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- =compass-bench includes= scans every C and C++ file with a hand-written\n  scanner, resolves each include through =compile_commands.json= rebased onto\n  the checkout, builds the include graph as CSR and computes transitive fan-in.\n- The whole ORE Studio include graph costs about a quarter of a second: 132 ms\n  to scan on 8 threads, 120 ms to resolve on one, and under 3 ms for the graph\n  and every header's transitive fan-in. Resolving is single-threaded and is the\n  obvious next speed-up.\n- 52 of 206,485 includes stay unresolved, each with a known cause: Windows-only\n  headers under =#ifdef=, files no compile command builds (prototypes, scripts,\n  vendored ORE tools), one cross-component test fixture, and one stale\n  generated include.\n- ORE Studio builds in unity mode, so its compile commands name generated\n  =unity_N_cxx.cxx= files; =--source-root= is required, and each command is\n  anchored at the build directory above =CMakeFiles=.\n- A header takes its component's include directories. The compiler uses the\n  directories of whichever translation unit includes it, so a header shared\n  across components can resolve differently; this caused one of the 52.\n- Review found that a relative =--source-root= resolved nothing inside the\n  checkout while still exiting 0. Paths are now made absolute at the CLI\n  boundary, and every path form gives the same counts.\n- 15 defects injected into the scanner and resolver were all caught.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+   "target": {
+    "org_id": "68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+    "anchor": "",
+    "title": "Story: Measure the baseline"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

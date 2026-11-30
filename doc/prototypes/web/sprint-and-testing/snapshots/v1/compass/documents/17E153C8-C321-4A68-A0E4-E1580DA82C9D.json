@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "17E153C8-C321-4A68-A0E4-E1580DA82C9D",
+  "title": "Task: Collect the cache, keeping a few runs per worktree",
+  "type": "task",
+  "description": "No run collects the result cache, so it keeps every result ever written. Collect it as part of the runs, keeping each worktree's last two or three results of each unit and nothing older.",
+  "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/task_collect_the_cache_keeping_a_few_runs_per_worktree.org",
+  "tags": [
+   "keep_the_result_cache_small",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-21"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 17E153C8-C321-4A68-A0E4-E1580DA82C9D\n:END:\n#+title: Task: Collect the cache, keeping a few runs per worktree\n#+description: No run collects the result cache, so it keeps every result ever written. Collect it as part of the runs, keeping each worktree's last two or three results of each unit and nothing older.\n#+type: task\n#+level: s1\n#+filetags: :keep_the_result_cache_small:sprint_01:v0:\n#+owner: marco\n#+branch: feature/collect-keeping-a-few-runs\n#+pr: 125\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-20\n#+updated: 2026-11-21\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679][Keep the result cache small]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe result cache stops growing without bound. Each worktree keeps its last\nthree runs, the one its record names and the two before it, and a run\ncollects the store when it has doubled since the last collection, so no\none has to remember to run =compass gc=.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                 |\n| Parent story | [[id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679][Keep the result cache small]] |\n| Now          | Merged in #125 and released in v0.0.4; ORE Studio's store went from 20.3 GB to 2.88 GB on its first run. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-21                               |\n\n* Acceptance\n\n- A run that writes a new record records the keys it retired; a worktree's\n  retired file keeps two runs, so collection keeps three.\n- A run collects the store when its packs hold at least 256 MB and twice\n  what the last collection left, or none is recorded, and not otherwise.\n- A collection a run starts does not wait for the lock, and one that\n  fails is reported and fails nothing.\n- =compass gc= keeps working as before and also records what it left.\n\n* Plan\n\n- Retention by what a run retired rather than by keeping old records: a\n  record is 300 MB on ORE Studio, while what one edit retires is a few\n  hundred keys. =ops::retired_keys= takes the units of the previous record\n  whose result the new record no longer names, and drops the keys their\n  replacements, the fresh units, still need. Over-keeping a key another\n  unit still needs is harmless; collection only keeps.\n- =io::retire_keys= writes =compass/retired= under the worktree's git\n  directory, newest run first, two runs; =io::action_keys= adds them.\n- Collection when grown rather than on a timer or every run: rewriting\n  the live set once per doubling bounds the copying by what runs wrote,\n  as the geometric repack does for merging. The floor keeps small stores\n  from ever paying for it.\n- =collect= takes the lock first, and gives up at once when asked not to\n  wait, so two runs never queue behind each other's collection.\n- After a code change every unit runs again, so the run before it, a\n  whole build's results, is retired and kept: the store holds two builds\n  until the third run.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| First collection a run started | 7.1 s on 861 MB of entries in tmpfs; removed nothing, as all of it was under an hour old | =compass check --timings= on the snapshot of ORE Studio's main, after a rebuild of compass made every unit run | ORE =cddb56fd15= |\n| Store after that run | 906 MB, recorded in =compass/collected= | =du -sb .git/compass/packs= | the same |\n| Retired file after a run that reran every unit | 448,969 keys, 9 MB | a script over =compass/retired= | the same |\n| What a collection with no grace period would drop | 25,666 entries, 208 MB, of 861 MB: runs older than the last two | =compass gc --dry-run --grace 0= | the same |\n| ORE Studio's store, first run of v0.0.4 | 20.3 GB in 5 packs before; 2.88 GB in 2 packs after; 834,119 entries and 17.6 GB removed; run 63 s, collection 38 s | =compass-ng check --timings= in =ores_dev_festive_dijkstra=, =du -sb ores.git/compass/packs= around it | ORE =9ed8b54cd2= |\n| What that store kept | 452k manifests 0.89 GB, 681k results 1.86 GB, 11.6k objects 0.08 GB; with no grace period only 79 MB more would go | =compass-ng gc --dry-run --grace 0=; =build/probes/result_cache/packstat.py= | the same |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/125][#125]] | [store] Collect the store as part of the runs, keeping three per worktree |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #125 and released in v0.0.4. Each worktree keeps its last three\nruns, through the keys each run retired, and a run collects the store once\nits packs reach 256 MB and have doubled since the last collection. On ORE\nStudio, after the store moved back to the SSD, the first run of v0.0.4\ncollected the 20.3 GB the cache had grown to since 2026-11-17 down to 2.88\nGB, nearly all of it the other worktrees' v0.0.3 results their records\nstill name. Those go once each worktree has run v0.0.4 three times, at the\nnext collection, when the store reaches twice 2.88 GB.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+   "target": {
+    "org_id": "A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+    "anchor": "",
+    "title": "Story: Keep the result cache small"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

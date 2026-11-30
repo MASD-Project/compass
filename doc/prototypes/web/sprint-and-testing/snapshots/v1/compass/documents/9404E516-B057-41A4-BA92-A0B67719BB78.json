@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "9404E516-B057-41A4-BA92-A0B67719BB78",
+  "title": "Task: Report each Catch2 test to CDash",
+  "type": "task",
+  "description": "Register every Catch2 test case as its own CTest test with catch_discover_tests, so CDash shows each test's result and time instead of one entry per suite.",
+  "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_report_each_catch2_test_to_cdash.org",
+  "tags": [
+   "publish_installable_binaries",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 9404E516-B057-41A4-BA92-A0B67719BB78\n:END:\n#+title: Task: Report each Catch2 test to CDash\n#+description: Register every Catch2 test case as its own CTest test with catch_discover_tests, so CDash shows each test's result and time instead of one entry per suite.\n#+type: task\n#+level: s1\n#+filetags: :publish_installable_binaries:sprint_01:v0:\n#+owner: marco\n#+branch: feature/report-each-catch2-test-to-cdash\n#+pr: https://github.com/MASD-Project/compass/pull/88\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-18\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nCDash shows every Catch2 test case's result and time, so a failure names the\ntest rather than its suite.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |\n| Now          | Merged in #86 and #88; the debug nightly runs 1,979 test cases under memcheck in about 45 minutes. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- Every Catch2 suite registers its test cases with Catch2's\n  =catch_discover_tests=, prefixed by the suite's name, keeping the Windows\n  =~[posix]= filter.\n- A Continuous Linux build on CDash lists the individual test cases.\n- The cost is measured: local =ctest= time before and after, and the valgrind\n  debug nightly's test time.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Local ctest, suites | 4.5 to 5.3 s, 16 tests, load 20 | =ctest -j2= | d3f3810 |\n| Local ctest, cases | 6.2 to 6.3 s, 1228 tests, load 30 | =ctest -j2= | branch |\n| valgrind, compass.org.tests whole | 2.1 s | =valgrind -q compass.org.tests= | branch |\n| valgrind, the same 38 cases singly | 53.5 s, load 37 | one =valgrind= per case | branch |\n| CDash tests per Continuous Linux build | 1228 passed | run 44363298398 | branch |\n| valgrind, debug nightly, every case | 1,979 cases in 45.5 minutes (06:12:24 to 06:57:53 UTC) on =linux-gcc-debug= | =gh run view 46231340284 --log= | compass =d3b95ce= |\n\n* Notes\n\nA flat list of 1228 tests is hard to read, so every test carries its\ncomponent as a label, and the dashboard script declares the components as\nCDash subprojects in a Project.xml it submits with each build. CDash does not\ncreate subprojects from labels alone. After Continuous Linux run 44374781754,\nCDash's subprojects view lists all 14 components, each with its own build and\ntest counts.\n\nThree CLI test cases had names beginning with a dash. Run alone through\n=catch_discover_tests=, Catch2 read the name as an option: two failed and the\n=--help= case printed help and exited 0, passing without running. They are\nrenamed to start with \"The\".\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/88][#88]] | Group tests by component on CDash |\n| [[https://github.com/MASD-Project/compass/pull/86][#86]] | Report each Catch2 test to CDash |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #86 and #88 on 2026-11-18. CDash lists every test case under\nits component. The cost of memcheck is measured in the last row of the\nMeasurements.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+   "target": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "anchor": "",
+    "title": "Story: Publish installable binaries"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

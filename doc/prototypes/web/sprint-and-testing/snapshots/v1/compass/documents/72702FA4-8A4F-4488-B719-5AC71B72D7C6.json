@@ -1,0 +1,57 @@
+{
+ "document": {
+  "org_id": "72702FA4-8A4F-4488-B719-5AC71B72D7C6",
+  "title": "Task: Build the limit engine",
+  "type": "task",
+  "description": "Report each C++ type with more data members than a check's ceiling, save the types its Ceilings table records, whose ceilings only come down.",
+  "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/task_build_the_limit_engine.org",
+  "tags": [
+   "let_projects_define_their_checks",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-19"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 72702FA4-8A4F-4488-B719-5AC71B72D7C6\n:END:\n#+title: Task: Build the limit engine\n#+description: Report each C++ type with more data members than a check's ceiling, save the types its Ceilings table records, whose ceilings only come down.\n#+type: task\n#+level: s1\n#+filetags: :let_projects_define_their_checks:sprint_01:v0:\n#+owner: marco\n#+branch: feature/wide-types-check\n#+pr: https://github.com/MASD-Project/compass/pull/112\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-19\n#+updated: 2026-11-19\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nA project states, as a check document, that none of its C++ types holds\nmore than a ceiling of data members. The types already over it are listed\nwith their counts, and those counts only come down. The product owner set\nthe first such check on 2026-11-19: no struct over fifteen fields, as a\nmatter of data-oriented design, apart from MSVC's limits.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                                   |\n| Parent story | [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] |\n| Now          | The limit engine is built; ORE Studio's wide types check is drafted and proven on its main. |\n| Waiting on   | Nothing.                               |\n| Next         | ORE Studio adopts =compass/checks/wide_types.org=.            |\n| Last touched | 2026-11-19                               |\n\n* Acceptance\n\n- A check document with =:ENGINE: limit= and =:FACT: cpp_fields= reports\n  each class, struct or union with more non-static data members than its\n  =CEILING=, at the type's key.\n- A type its =* Ceilings= table records may reach its recorded count and\n  no more; a recorded count its type no longer reaches is reported on its\n  row, so the table only comes down.\n- Over ORE Studio's main, the check with every type over fifteen recorded\n  is quiet, and growing a recorded type, shrinking one, and adding a new\n  wide type each raise the finding that says so.\n- A check whose drawer says =:SEVERITY: warning= reports its findings as\n  warnings and fails no command, so the wide types check gives visibility\n  without gating, as the product owner asked.\n\n* Plan\n\n- =compass.cpp/ops/type_widths=: each named class, struct and union of a\n  lexed source, at any scope, with its non-static data members counted\n  one per declarator. Functions, constructors and their initialisers,\n  static members, aliases, friends, nested types and Qt's macros and\n  access labels do not count. The tokenizer moves from the source model to\n  the lexer so both read the same tokens.\n- =compass.cpp/ops/limit=: the definition (=FILES=, =OUTSIDE=, =FACT=,\n  =CEILING=, one =RECORDED= per row of =* Ceilings=), a per-file fact of\n  the types over the ceiling, and the findings over all files:\n  =over_ceiling= and =below_record=, the rules of\n  =translation_unit_budget='s ratchet.\n- =compass.cpp/codecs/limit=: the scan function, a map per file and a\n  reduce over them, so a run re-reads only the changed files.\n- The check loader accepts =:ENGINE: limit= and reads =* Ceilings= into\n  the definition, so editing a row re-runs the check and editing prose\n  does not.\n- =SEVERITY= in any check's Definition drawer: the descriptor carries the\n  severity, every finding of a warning check is a warning, and =check=,\n  =ratchet= and the edit hook fail or block only on errors.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Types over 10 / 15 / 20 / 30 fields in ORE Studio's C++ | 1,505 / 598 / 240 / 39 | scratch driver over =type_widths=, every =.hpp=, =.cpp= and =.h= under =projects/= | ORE =76d6a65b85= |\n| Of the 598 over 15, structs | 588 | the same | ORE =76d6a65b85= |\n| Findings of the check with no rows recorded | 598 | =compass check -C <snapshot> --codec wide_types= | ORE =76d6a65b85=, compass =feature/wide-types-check= |\n| Findings with the 598 rows recorded | 0 | the same, with [[file:evidence/wide_types_ore_76d6a65b85.org][evidence/wide_types_ore_76d6a65b85.org]] as =compass/checks/wide_types.org= | the same |\n| Cold run of the check alone | 5.1 s | =time= of the first command | the same |\n\n* Notes\n\n- Counts were checked by hand against the source for =session_entity= (18),\n  =fx_vol_surface_calibration= (24), =quadratic_gaussian_process= (16) and\n  =workflow_plan_step= (17).\n- The rows are keyed by path and type name, so moving a file needs its row\n  moved; a type defined twice in one file under one name is measured by its\n  widest definition.\n- Generated types (entities, protocols, =xml/generated=) are most of the\n  598. They are listed like the rest: their width comes from the model, and\n  the fix is in the model.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/112][#112]] | Build the limit engine: report C++ types over a field ceiling |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nThe limit engine runs from a check document. On ORE Studio's main, with\nthe 598 types over fifteen recorded, the check is quiet; with one recorded\ntype grown by a field it reports =over_ceiling= against its recorded count,\nwith one shrunk to fifteen it reports =below_record= on its row, and with a\nnew sixteen-field struct it reports =over_ceiling= against the ceiling.\nWith =:SEVERITY: warning= those findings are printed as warnings and the\ncommand exits 0.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+   "target": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "anchor": "",
+    "title": "Story: Let projects define their own checks"
+   }
+  },
+  {
+   "written": "file:evidence/wide_types_ore_76d6a65b85.org",
+   "target": {
+    "org_id": "9C4E2B71-5A3D-4F86-B0E2-7D1A8C6F3E45",
+    "anchor": "",
+    "title": "Check: wide types"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

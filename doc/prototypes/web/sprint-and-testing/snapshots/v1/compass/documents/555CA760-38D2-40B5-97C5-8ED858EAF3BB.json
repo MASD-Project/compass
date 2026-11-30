@@ -1,0 +1,65 @@
+{
+ "document": {
+  "org_id": "555CA760-38D2-40B5-97C5-8ED858EAF3BB",
+  "title": "Task: Port the large generator gates",
+  "type": "task",
+  "description": "Port the generator gates left over from the first round: conventions-dataset, ore-parameters-seed, file-types-seed, conventions-coverage, xml-bindings-drift, er-diagram, the three value-set gates and lint.",
+  "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/task_port_the_large_generator_gates.org",
+  "tags": [
+   "run_the_gates_as_codecs",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-17"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 555CA760-38D2-40B5-97C5-8ED858EAF3BB\n:END:\n#+title: Task: Port the large generator gates\n#+description: Port the generator gates left over from the first round: conventions-dataset, ore-parameters-seed, file-types-seed, conventions-coverage, xml-bindings-drift, er-diagram, the three value-set gates and lint.\n#+type: task\n#+level: s1\n#+filetags: :run_the_gates_as_codecs:sprint_01:v0:\n#+owner: marco\n#+branch: feature/port-the-large-generator-gates\n#+pr: https://github.com/MASD-Project/compass/pull/47\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-17\n#+updated: 2026-11-17\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\n(Describe what user-visible-or-internal change this task produces.)\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-17                               |\n\n* Acceptance\n\n- Each gate's artefact is a codec output byte-identical to its original generator on the same ORE Studio commit, as it is and after a planted change.\n- The value-set gates' verdict is the one their originals give with the =r.id= defect fixed in =NOT_A_COLUMN=.\n\n* Plan\n\n- The gates: conventions-dataset, ore-parameters-seed, file-types-seed,\n  conventions-coverage, xml-bindings-drift, er-diagram, ore-element-map,\n  ore-parameter-value-sets, parameter-value-sets-only and lint.\n- Port each generator as a codec over the expat reader, the Python literal\n  reader and compass.sql, byte-identical to its original on ORE Studio\n  545cafca45, as it is and after a planted change. xml-bindings-drift formats\n  through the codec formatter mechanism, as codegen does; er-diagram's DDL\n  parsing goes into compass.sql.\n- The value-set gates' verdict is their originals' with the =r.id= defect\n  fixed in =NOT_A_COLUMN=. lint is a diagnostics codec.\n- Keep the warm =compass check= under the story's 10 s budget.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Gates ported | 4 of 10: lint, er-diagram, conventions-dataset, conventions-coverage; each matches its original on ORE 545cafca45, as it is and planted | =lg/cmp.sh=, =lg/verdict.sh= | cfb847d |\n| er-diagram | 22 of 22 diagrams identical, 23 of 23 planted; 2.3 s original, 0.4-0.5 s compass | =lg/cmp.sh= | cfb847d |\n| conventions-coverage, planted | 2,866 of 2,866 findings identical | =lg/verdict.sh= | cfb847d |\n| Warm ORE check, everything enabled | 4.58 s at load 16; 239 findings (agent: 4.0-4.4 s at load 21-23) | =compass check= | cfb847d |\n| ctest | 14 of 14 suites pass, twice | =ctest --preset linux-clang-release= | cfb847d |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/47][#47]] | [crosscheck] Port the lint, ER diagram and conventions gates |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nFour of the ten large gates are compass codecs: lint (a diagnostics scan in\n=compass.docs=), er-diagram (the DDL parsing in =compass.sql=),\nconventions-dataset and conventions-coverage. A warm check of ORE Studio with\nevery ported gate stays well inside the story's 10 s budget.\n\nThe check found one more piece of real drift in ORE Studio:\n=ores_schema.dq_datasets.puml= predates a reworded table description.\n\nThe other six were not ported as copies: xml-bindings-drift depends on Python\nobject identity and dict order, file-types-seed on the unsorted order of\n=os.walk=, ore-parameters-seed on about 7,800 lines of row and release logic,\nand the three value-set gates on about 4,000 lines of value-set code. Copying\nwhat the Python does is the wrong goal for them; [[id:E2B7B4B6-3097-4FFA-9EE1-E0ABDA80ECE4][Rethink the remaining generator gates]]\ndecides what each protects and the best way to do it. Separately, many ported\ngates read the same files; [[id:F51A1EEB-55D4-4AC4-8119-360BF85EB570][Combine gates that read the same data]] merges\nthem into shared passes.\n\nDecisions to revisit:\n\n- A codec whose code changes under an unchanged version replays stale stored\n  results; the verification scripts use a store of their own for that reason.\n- lint reports durable-link advice only with =strict_links=true=, as the gate\n  itself only advises.\n- One full ctest run failed 1 of 14 suites once and passed six reruns; the\n  failing test was not identified. An earlier unexplained single failure is\n  recorded in the CLI story.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+   "target": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "anchor": "",
+    "title": "Story: Run the gates as codecs"
+   }
+  },
+  {
+   "written": "id:E2B7B4B6-3097-4FFA-9EE1-E0ABDA80ECE4",
+   "target": {
+    "org_id": "E2B7B4B6-3097-4FFA-9EE1-E0ABDA80ECE4",
+    "anchor": "",
+    "title": "Task: Rethink the remaining generator gates"
+   }
+  },
+  {
+   "written": "id:F51A1EEB-55D4-4AC4-8119-360BF85EB570",
+   "target": {
+    "org_id": "F51A1EEB-55D4-4AC4-8119-360BF85EB570",
+    "anchor": "",
+    "title": "Task: Combine gates that read the same data"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

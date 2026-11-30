@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "2F227B43-C350-46EE-ADA8-FCDA80F4AC45",
+  "title": "Task: Write only changed outputs",
+  "type": "task",
+  "description": "Compare each output's hash with the recorded one and write only on a difference.",
+  "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/task_write_only_changed_outputs.org",
+  "tags": [
+   "run_codecs_and_write_changes",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 2F227B43-C350-46EE-ADA8-FCDA80F4AC45\n:END:\n#+title: Task: Write only changed outputs\n#+description: Compare each output's hash with the recorded one and write only on a difference.\n#+type: task\n#+level: s1\n#+filetags: :run_codecs_and_write_changes:sprint_01:v0:\n#+owner: marco\n#+branch: feature/write-only-changed-outputs\n#+pr: https://github.com/MASD-Project/compass/pull/20\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8DC60B89-1605-4281-90FF-5AC8B33F629A][Run codecs and write only changes]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nCompare each output's hash with the recorded one and write only on a difference.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:8DC60B89-1605-4281-90FF-5AC8B33F629A][Run codecs and write only changes]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- A second run with no input change writes no file and changes no modification time.\n\n* Plan\n\n- A sink takes the run's file outputs and writes them under an output root,\n  each through a temporary file and a rename.\n- An output is written only when its content hash differs from the hash\n  recorded for that path, or when the file on disk no longer matches the stat\n  data recorded after the last write: a hand-edited or deleted generated file\n  is restored. An output that is written neither way keeps its modification\n  time, so the build does not see it as changed.\n- compass owns the paths it wrote. A path recorded as written by a codec that\n  the codec no longer produces is removed, so a deleted model removes its\n  generated files; files compass never wrote are never touched.\n- The record of written outputs (path, hash, stat) is per-worktree state beside\n  the dependency record, rewritten only on change.\n- =compass-bench codecs --write <root>= runs the sink and reports outputs\n  written, unchanged, restored and removed, and their time.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| First run | 1 written, 0.08 ms | =compass-bench codecs <snapshot> --meta doc/meta --write <root>= | compass-ng fab78f7 snapshot |\n| Nothing changed | 1 unchanged, mtime kept | same | same |\n| Task body edited | 1 unchanged, mtime kept | same | same |\n| Task title edited | 1 written | same | same |\n| Index edited by hand, then deleted | 1 restored each time, byte-identical | same | same |\n| Record deleted | 1 unchanged, mtime kept | same | same |\n\nOne sample each at load average 10; timings are indicative.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/20][#20]] | [codec] Write codec outputs only when they change |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- The sink in =compass.codec= writes an output only when its hash differs from\n  the recorded one, or when the file on disk is missing or its stat data no\n  longer matches (a hand edit or deletion is restored). Unchanged outputs keep\n  their modification time, so the build does not see them change.\n- compass removes only the files it wrote and a codec no longer produces; one\n  edited by hand after compass wrote it is kept and reported. Directories left\n  empty are pruned up to the root.\n- The record at =<gitdir>/compass/outputs= holds path, codec, hash and stat per\n  output and its output root; a record for another root is ignored. A lost\n  record means comparing by content, not rewriting.\n- Refused before anything is written: absolute paths, empty, =.= or =..=\n  components, a path two codecs produce, and (added in review) a path through\n  a symbolic link under the root, which could have written or deleted outside\n  it.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:8DC60B89-1605-4281-90FF-5AC8B33F629A",
+   "target": {
+    "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+    "anchor": "",
+    "title": "Story: Run codecs and write only changes"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

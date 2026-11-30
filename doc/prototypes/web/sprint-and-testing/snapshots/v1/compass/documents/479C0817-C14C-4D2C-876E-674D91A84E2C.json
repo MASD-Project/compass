@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "479C0817-C14C-4D2C-876E-674D91A84E2C",
+  "title": "Task: Cache codec results",
+  "type": "task",
+  "description": "Key codec results by codec version, configuration and input hashes in the shared store.",
+  "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/task_cache_codec_results.org",
+  "tags": [
+   "run_codecs_and_write_changes",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 479C0817-C14C-4D2C-876E-674D91A84E2C\n:END:\n#+title: Task: Cache codec results\n#+description: Key codec results by codec version, configuration and input hashes in the shared store.\n#+type: task\n#+level: s1\n#+filetags: :run_codecs_and_write_changes:sprint_01:v0:\n#+owner: marco\n#+branch: feature/cache-codec-results\n#+pr: https://github.com/MASD-Project/compass/pull/22\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8DC60B89-1605-4281-90FF-5AC8B33F629A][Run codecs and write only changes]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nKey codec results by codec version, configuration and input hashes in the shared store.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:8DC60B89-1605-4281-90FF-5AC8B33F629A][Run codecs and write only changes]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- A second worktree on the same commit reuses the first worktree's codec results without running the codecs.\n\n* Plan\n\n- A codec unit's result is cached in the shared store under an action key:\n  the hash of the codec's name, version and configuration hash and of the\n  unit's sorted inputs (key and content ID, misses included). The value is the\n  unit's outputs: file bytes and diagnostics, as one object.\n- Before running a unit, the runner computes its key from the inputs the\n  dependency record says it read and checks the store; a hit restores the\n  outputs and records the unit as cached. A unit with no record in this\n  worktree runs once to learn its inputs, unless another worktree's result can\n  be found by a key that does not need them (corpus units keyed by their type\n  set).\n- Collection keeps an action object while any worktree's dependency record\n  names its key; otherwise it is an unreferenced object and ages out like the\n  rest.\n- =compass-bench codecs= reports units ran, skipped, and taken from the cache.\n  The test: two worktrees of one repository on the same commit; the second\n  runs no unit that the first already ran.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| First worktree: units ran, run wall, process | 10,118, 64 ms, 0.88 s | =compass-bench codecs <wt1> --meta doc/meta -j 8= | ORE Studio 4ca9411b70 |\n| Second worktree, same commit: ran, cached, run wall, process | 0, 10,118, 67 ms, 0.45 s | same in <wt2> | ORE Studio 4ca9411b70 |\n| Repeated medians: every unit run, every unit cached | 58 ms, 65 ms | same | ORE Studio 4ca9411b70 |\n| Cache: objects, data, disk | 20,236, 5.3 MB, about 81 MB | =du= and =gc --dry-run= | ORE Studio 4ca9411b70 |\n| This repository, linked worktree | ran 0, cached 349, same 50,615 bytes and 58 diagnostics | =compass-bench codecs . --meta doc/meta= | compass-ng 64d3c3c |\n\nLoad around 6 on 8 cores; timings are indicative.\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/22][#22]] | [codec] Share codec results across worktrees |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- Unit results are cached under the git common directory in two levels, as\n  ccache's direct mode does: a manifest keyed by codec, version,\n  configuration and the unit's path and content lists the input sets seen;\n  a result keyed by the manifest key and the full inputs holds the outputs.\n  A fresh worktree finds results without running anything first.\n- A second ORE Studio worktree on the same commit ran no unit, and the two\n  dependency records came out byte-identical.\n- *For the two cheap codecs so far the cache saves nothing*: a fully cached\n  run took 65 ms against 58 ms with every unit running. It is built for\n  codegen and the HTML export.\n- *The cache is wasteful on disk*: 5.3 MB of data in 20,236 small files\n  takes about 81 MB, because each file takes a whole block. Packing action\n  objects is the follow-up.\n- Collection keeps action objects while any worktree's dependency record\n  names them; the store takes a callback for those keys, so it does not\n  depend on the codec component.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:8DC60B89-1605-4281-90FF-5AC8B33F629A",
+   "target": {
+    "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+    "anchor": "",
+    "title": "Story: Run codecs and write only changes"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

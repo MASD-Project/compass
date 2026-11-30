@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "20400E68-85FE-46AB-A8DB-0F902E86AF79",
+  "title": "Task: Investigate where each kind of document lives",
+  "type": "task",
+  "description": "Classify every kind of document compass reads by who writes it, who reads it and when a change may be seen elsewhere, measure how compass stores and scopes them today, and set out the architectures that would share them across projects and environments, codegen models included, for the product owner to choose.",
+  "path": "doc/agile/versions/v0/sprint_01/share_documents_across_projects_and_environments/task_investigate_where_each_kind_of_document_lives.org",
+  "tags": [
+   "share_documents_across_projects_and_environments",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-30"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 20400E68-85FE-46AB-A8DB-0F902E86AF79\n:END:\n#+title: Task: Investigate where each kind of document lives\n#+description: Classify every kind of document compass reads by who writes it, who reads it and when a change may be seen elsewhere, measure how compass stores and scopes them today, and set out the architectures that would share them across projects and environments, codegen models included, for the product owner to choose.\n#+type: task\n#+level: s1\n#+filetags: :share_documents_across_projects_and_environments:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-30\n#+updated: 2026-11-30\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nAn investigation page that answers the story's questions with evidence\nfrom compass's code, its database and ORE Studio's worktrees as they run\ntoday: every kind of document compass reads, classified by who writes it,\nwho reads it and when another environment may see a change; how compass\nstores and scopes each now; and two or three architectures for sharing them\nacross projects and environments, each walked through the story's four\nmotivating cases, codegen models included, with a recommendation for the\nproduct owner to choose from.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]] |\n| Now          | Not yet started.                       |\n| Waiting on   | The story's wait: the compass web front end arc finishing. |\n| Next         | Plan the task once its wait clears. |\n| Last touched | 2026-11-30                               |\n\n* Acceptance\n\n- An investigation page (=compass add investigation=) beside the story holds the classification table, today's behaviour with the code and queries that show it, and the candidate architectures with their trade-offs.\n- Each candidate is walked through the story's four cases (one board across environments, an invisible half-edited codegen model, a link from ORE Studio to a compass document, ORE Studio's board by default) and says what it costs to build.\n- ORE Studio is read only, at a recorded commit; nothing in its worktrees is run or changed.\n- *Sign-off:* the product owner chooses an architecture; the choice goes into the story's Decisions.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34",
+   "target": {
+    "org_id": "4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34",
+    "anchor": "",
+    "title": "Story: Share documents across projects and environments"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

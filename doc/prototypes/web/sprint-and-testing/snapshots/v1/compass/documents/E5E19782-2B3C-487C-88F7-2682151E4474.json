@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "E5E19782-2B3C-487C-88F7-2682151E4474",
+  "title": "Task: Record dependencies",
+  "type": "task",
+  "description": "Record the inputs each codec reads at run time, as compiler dependency files do, and use them to select codecs.",
+  "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/task_record_dependencies.org",
+  "tags": [
+   "run_codecs_and_write_changes",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-16"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: E5E19782-2B3C-487C-88F7-2682151E4474\n:END:\n#+title: Task: Record dependencies\n#+description: Record the inputs each codec reads at run time, as compiler dependency files do, and use them to select codecs.\n#+type: task\n#+level: s1\n#+filetags: :run_codecs_and_write_changes:sprint_01:v0:\n#+owner: marco\n#+branch: feature/record-dependencies\n#+pr: https://github.com/MASD-Project/compass/pull/19\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8DC60B89-1605-4281-90FF-5AC8B33F629A][Run codecs and write only changes]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nRecord the inputs each codec reads at run time, as compiler dependency files do, and use them to select codecs.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:8DC60B89-1605-4281-90FF-5AC8B33F629A][Run codecs and write only changes]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                               |\n| Next         | Nothing. |\n| Last touched | 2026-11-16                               |\n\n* Acceptance\n\n- Changing one document re-runs only the codecs that read it, including codecs that read it through a link.\n\n* Plan\n\n- The =corpus_view= records every read: the documents a codec unit opens, the\n  lookups it makes by ID or path, including lookups that find nothing, and the\n  document path when it reads it. A corpus-unit codec also depends on the set\n  of documents of its declared types, recorded as a hash of their paths and\n  IDs, so adding or removing a document re-runs it.\n- The dependency record maps each codec unit (codec, version, configuration\n  hash, and the document for per-document codecs) to its inputs as\n  (key, content ID) pairs and to the outputs it produced. It is per-worktree\n  state, kept beside the worktree index in =<gitdir>/compass/=, and rewritten\n  only when it changes.\n- Selection compares the record with the current corpus: a unit re-runs when\n  any recorded input's ID changed, when a missed lookup now resolves, when its\n  type set changed, or when its codec's version or configuration changed.\n- =compass-bench codecs= reports how many units ran and how many were skipped,\n  and a test edits one document and checks that only the units that read it\n  re-run, including a unit that reads it through a link.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| ORE Studio first run: units ran, wall | 1 + 10,117, 32.8 ms | =compass-bench codecs <archive> --meta <archive>/doc/meta -j 8 --repeat 5= | ORE Studio 7aa4435e21 |\n| ORE Studio, nothing changed | 0 + 0, 17.7 ms | same | ORE Studio 7aa4435e21 |\n| ORE Studio, one task edited | 1 + 1, 31.6 ms | same | ORE Studio 7aa4435e21 |\n| ORE Studio dependency record | 6.2 MB; read 39 ms, write check 41 ms | same | ORE Studio 7aa4435e21 |\n| This repository: first run, unchanged run | 1 + 348 units in 1.16 ms, 0 units in 0.69 ms, same outputs | =compass-bench codecs . --meta doc/meta= | compass-ng 016c60a |\n\nIndicative timings on a shared machine. Running both codecs over ORE Studio with\nno recording took 12.4 ms (Define the codec interface).\n\n* Notes\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/19][#19]] | [codec] Record codec reads and re-run only what changed |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\n- Codecs record their reads through the view with no opt-in: documents\n  handed out, lookups by ID or path with their answer (misses included), and\n  reads of the type registry. A corpus unit records the hash of its type set.\n- The record at =<gitdir>/compass/deps= keeps each unit's inputs and outputs;\n  a unit re-runs only when an input changed, a missed lookup now resolves, its\n  type set changed, or its codec's version or configuration changed. A skipped\n  unit's outputs come from the record, because the store's collection would\n  remove objects no git index names.\n- On ORE Studio a run with nothing changed runs no unit, and editing one task\n  re-runs one unit per codec.\n- *Recording costs more than it saves for cheap codecs.* An unchanged run over\n  ORE Studio takes 17.7 ms against 12.4 ms for running both codecs with no\n  record: the 6.2 MB record costs about 40 ms to read and 40 ms to check, much\n  of it SHA-1 (estimated, not profiled). It pays off for expensive codecs such\n  as codegen and the HTML export; a cheaper integrity check, or letting cheap\n  codecs opt out, is the follow-up.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:8DC60B89-1605-4281-90FF-5AC8B33F629A",
+   "target": {
+    "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+    "anchor": "",
+    "title": "Story: Run codecs and write only changes"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

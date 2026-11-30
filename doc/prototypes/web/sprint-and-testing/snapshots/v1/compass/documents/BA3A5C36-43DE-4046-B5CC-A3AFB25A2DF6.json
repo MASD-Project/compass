@@ -1,0 +1,49 @@
+{
+ "document": {
+  "org_id": "BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6",
+  "title": "Task: Read the macOS disk image back before converting it",
+  "type": "task",
+  "description": "The macOS release nightly failed packaging with hdiutil convert: corrupt image. hdiutil create exits 0 and leaves an unreadable image while the disk is busy, so CPack now runs it through a script that reads the image back and creates it again.",
+  "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_read_the_macos_disk_image_back_before_converting_it.org",
+  "tags": [
+   "publish_installable_binaries",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-29"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6\n:END:\n#+title: Task: Read the macOS disk image back before converting it\n#+description: The macOS release nightly failed packaging with hdiutil convert: corrupt image. hdiutil create exits 0 and leaves an unreadable image while the disk is busy, so CPack now runs it through a script that reads the image back and creates it again.\n#+type: task\n#+level: s1\n#+filetags: :publish_installable_binaries:sprint_01:v0:\n#+owner: marco\n#+branch: feature/fix-macos-dmg\n#+pr: https://github.com/MASD-Project/compass/pull/203\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-28\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nThe macOS release nightly packages its =.dmg= again. Its\n=macos-clang-release-ninja= job failed at =hdiutil convert= with\n\"corrupt image\" on every run of #200's branch, before it reached a test.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE                              |\n| Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |\n| Now          | Merged in #203; a Nightly MacOS run on main after the merge passes both jobs. |\n| Waiting on   | Nothing. |\n| Next         | Nothing. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- The Nightly MacOS workflow's =macos-clang-release-ninja= job passes and\n  uploads the =.dmg= and the =.tar.gz=.\n- A release build whose first =hdiutil create= leaves an unreadable image\n  still packages.\n\n* Plan\n\n- Rule out the install tree: package the v0.0.13 binary with each variant\n  of =share/compass/masd= in a job that builds nothing.\n- Rerun the release build, keep the =temp.dmg= CPack leaves behind and read\n  its UDIF block table.\n- Find what the failing moment has that a later rerun lacks: loop =cpack=\n  idle, under CPU load and under disk writes.\n- Fix it where CPack calls the tool: =CPACK_COMMAND_HDIUTIL= names a script\n  that accepts a created image only when =hdiutil imageinfo= reads it.\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| Release builds whose own =cpack= failed with \"corrupt image\", unfixed | 4 of 4 | Nightly MacOS with four release jobs, run 46187518188 | =main= =7d66278= |\n| =cpack= reruns minutes later on those four machines that failed | 1 of 61, \"Resource busy\" | the same run, a loop of 15 after each build | =main= =7d66278= |\n| Corrupt images whose block table names an offset past the data fork | 2 of 2; 0 of 10 readable ones | =evidence/udif_chunks_past_data_fork.py= on the =dmg-probe= artifacts of runs 46185020672 and 46187518188 | =main= =7d66278= |\n| Corrupt images with the v0.0.13 binary and today's library, no build before: idle | 0 of 50 | a loop of 25 =cpack= per job, run 46190058222 | =main= =7d66278= |\n| The same under CPU load, 3 busy loops per core | 0 of 75 | the same run | =main= =7d66278= |\n| The same while 4 processes write 600 MB files, HFS+ | 2 of 50 | the same run | =main= =7d66278= |\n| The same under those writes, APFS | 0 of 25 | the same run | =main= =7d66278= |\n| Release builds, fixed, whose first create was unreadable and whose retry packaged | 4 of 4 | Nightly MacOS with four release jobs and the script's messages kept, run 46191584777 | =feature/fix-macos-dmg= =4e88a00= |\n| Tests the fixed release job passed | 1897 of 1897 | Nightly MacOS, run 46191553999 | =feature/fix-macos-dmg= =4e88a00= |\n\n* Notes\n\n- The cause is =hdiutil create= on macOS 26.7.2. It exits 0 and leaves a\n  UDZO image whose block table has an entry at an offset past the end of the\n  data fork. =hdiutil imageinfo=, =verify= and =convert= all answer \"corrupt\n  image\". CPack trusts the exit code and converts next, so the error names\n  =convert=.\n- It needs other processes writing to the disk. The package target runs\n  =cpack= straight after the last of some sixty links, so the build's own\n  =cpack= is the one that fails and a rerun a minute later passes. CPU load\n  alone did not produce it.\n- It is not the install tree. The library has 51 ordinary files with ASCII\n  names, no link and no empty file. Eight jobs packaged variants of the tree\n  in run 46184713485, the library absent, renamed and cut to one byte per\n  file among them, and all eight passed. The install prefix has not changed\n  since v0.0.13.\n- It is not the image's size: the corrupt and the readable images hold the\n  same 23551 sectors.\n- The last good nightly, 45154249439, ran the same macOS build and the same\n  CMake. It ran 599 build steps where main now runs 656, so less was still\n  being written when =cpack= ran. This is an inference; the old runner state\n  cannot be read back.\n- APFS showed no corrupt image in 25 tries under writes, against 2 in 50 for\n  HFS+. That is too few to call APFS safe, so the file system stays.\n- =hdiutil create= also failed once in 61 with \"Resource busy\". The script\n  runs a failed create again as well.\n- The script's messages go to standard error, which CPack shows only when\n  packaging fails.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/203][#203]] | [build] Read the macOS disk image back before CPack converts it |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n\nMerged in #203 on 2026-11-28. Nightly MacOS run 46199478388, started by\nhand on main at =9fee282= after the merge, passed =macos-clang-release-ninja=\nand =macos-clang-debug-ninja=. The scheduled run of 2026-11-29 had not\nfinished when this was written.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "plan",
+  "measurements",
+  "notes",
+  "test-scenarios",
+  "prs",
+  "review",
+  "result"
+ ],
+ "links": [
+  {
+   "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+   "target": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "anchor": "",
+    "title": "Story: Publish installable binaries"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

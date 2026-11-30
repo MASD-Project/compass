@@ -1,0 +1,46 @@
+{
+ "document": {
+  "org_id": "0E48C104-E554-4E34-8395-C611D1DC70B3",
+  "title": "Story: Generate and check the systemd units",
+  "type": "story",
+  "description": "Generate the systemd units of a project's services, compass's own document service among them, from the project's service data, and check that each unit orders and requires every service it depends on and that the deployed units match what would be generated now, so no environment starts its fleet from stale or wrongly wired units.",
+  "path": "doc/agile/versions/v0/sprint_01/check_the_systemd_units/story.org",
+  "tags": [
+   "service",
+   "systemd",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-22"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 0E48C104-E554-4E34-8395-C611D1DC70B3\n:END:\n#+title: Story: Generate and check the systemd units\n#+description: Generate the systemd units of a project's services, compass's own document service among them, from the project's service data, and check that each unit orders and requires every service it depends on and that the deployed units match what would be generated now, so no environment starts its fleet from stale or wrongly wired units.\n#+type: story\n#+level: s2\n#+filetags: :service:systemd:sprint_01:v0:\n#+created: 2026-11-22\n#+updated: 2026-11-22\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nAn environment never starts its fleet from units that are stale or wired\nwrongly. On 2026-11-22 an ORE Studio environment started its services from\nsystemd units deployed on 13 November: nothing deployed them again after\n13 days of changes, the pooler dependency and the =After==/=Requires==\nwiring among them, and nothing reported it. Regenerating would not have been\nenough, because the generated units themselves encode only part of each\nservice's dependencies:\n\n#+begin_example\nores.iam.service:  After=nats-server,            Requires=nats-server\nores.dq.service:   After=nats-server ores.iam,   Requires=nats-server ores.iam\n#+end_example\n\ncompass generates the units itself, from the project's data, and checks\nthem: each unit orders itself after, and requires, every service it depends\non, and the deployed units match what would be generated now. compass needs\nthe same for its own document service, which runs as a unit in every\nenvironment.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | BACKLOG                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Not yet started.                       |\n| Waiting on    | Nothing.                               |\n| Next          | Break the story into tasks.            |\n| Last touched  | 2026-11-22                               |\n\n* Acceptance\n\n- *Generation.* compass generates each service's unit, and its drop-ins,\n  from the project's data: the service registry, a codegen model, with each\n  service's command, environment file, user, restart policy and\n  dependencies. The unit templates are MASD templates in compass, rendered by\n  compass's codegen; nothing about a service is in compass's code.\n- *Templates are literate documents.* Each unit template (the service unit,\n  each drop-in, any target or slice) is an org-mode document of =#+type:\n  archetype=, as ORE Studio's codegen templates are: its header names the\n  facet (a systemd facet, such as =masd.systemd.service=) and the =#+output:=\n  path pattern, its prose explains every directive the unit sets and why, and\n  its =* Template= section holds the Mustache source in a block that compass's\n  tangle codec writes to the =.mustache= file. A template edited outside its\n  document is drift; a template without its document is reported. ORE\n  Studio's =systemd_generate.py= is retired, and its units do not change but\n  for the wiring this story fixes.\n- *compass's own units.* =compass serve= gets its units from the same\n  templates and data, in compass's own repository, per environment.\n- *Wiring.* A check reads each generated unit and the project's data on what\n  a service depends on (its registry: messaging, database or pooler, other\n  services it calls) and reports a unit whose =After== or =Requires== lacks\n  one of them, naming the missing unit. On ORE Studio it reports the gap in\n  the units above.\n- *Generated units are current.* Units the project generates are outputs\n  compass checks for drift like any other, so a change to the registry or the\n  template that is not regenerated fails the gate.\n- *Deployed units are current, by content.* A command generates, in memory,\n  the units the environment would deploy now, and compares each with the\n  deployed file's content: it reports a unit whose content differs, with its\n  diff, one that would be deployed but is missing, and one deployed that no\n  service names any more. A file's modification time decides nothing: an old\n  unit with the right content is current, and a new one with the wrong\n  content is not. The age is shown only as context. It is read-only, as\n  =compass env status= is for =.env=; deploying stays the project's tool.\n- The dependency data is the project's, in a check document or its\n  registry; compass names no ORE Studio service.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n|      |       |       |     |             |\n\n* Decisions\n\n- compass generates the units as well as checking them, from data, because\n  every project with services needs them and compass's own document service\n  needs them too (2026-11-22).\n- Captured from an ORE Studio environment's report of 2026-11-22. Related:\n  the service removal checklist bright faraday proposed the same day, whose\n  remove side covers deployed units left behind.\n\n* Out of scope\n\n- Deploying or restarting units; the project's tooling does that.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}

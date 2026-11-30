@@ -1,0 +1,109 @@
+{
+ "document": {
+  "org_id": "6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+  "title": "Story: Design output for LLMs",
+  "type": "story",
+  "description": "Make every compass command's output fit for an LLM reader: short and to the point, with a next action, and a full grep-able log of the run in the project directory.",
+  "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/story.org",
+  "tags": [
+   "design_output_for_llms",
+   "sprint_01",
+   "v0"
+  ],
+  "updated": "2026-11-17"
+ },
+ "format": "org",
+ "body": ":PROPERTIES:\n:ID: 6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D\n:END:\n#+title: Story: Design output for LLMs\n#+description: Make every compass command's output fit for an LLM reader: short and to the point, with a next action, and a full grep-able log of the run in the project directory.\n#+type: story\n#+level: s2\n#+filetags: :design_output_for_llms:sprint_01:v0:\n#+created: 2026-11-17\n#+updated: 2026-11-17\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nMost of compass's readers are LLM agents working in ORE Studio, and every line\ncompass prints costs them context. Every command answers in a few lines: what\nhappened, what is wrong, and the one thing to do next. Everything else a run\nknows (each step, each unit, every finding, the timings, the full diffs) goes\ninto a log file in the project directory that the agent can grep when it needs\nmore, and the terminal output says where that file is.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | BACKLOG                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Not yet started.                       |\n| Waiting on    | Nothing.                               |\n| Next          | Break the story into tasks.            |\n| Last touched  | 2026-11-17                               |\n\n* Acceptance\n\n- Every command prints a one-line verdict first (pass, fail or error, with counts), then at most a bounded number of findings, grouped by rule when a rule repeats, and ends with the path of the run's log.\n- Every result and every finding carries a next action: the command to run, the file and line to change, or the exception to write.\n- Each run writes a complete, grep-able log to a git-ignored directory inside the checkout: the command, the =--version= facts, every step and unit with its timing and cache source, every finding in full, and every diff; old logs are pruned.\n- Findings have one stable line format, documented and locked by tests, and a machine format (JSON Lines) for tools.\n- =compass explain <rule>= gives the rule's statement, why it exists, the memory or document behind it, how to fix it and how to excuse it.\n- Errors say what failed and what to do about it, never a bare exception text, and exit codes 0, 1 and 2 keep their documented meanings.\n- The output is deterministic: sorted, relative paths, no colour or progress output when not on a terminal, no timings unless asked.\n- =compass hook= follows the same contract within Claude Code's hook payload.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:B92C04DC-53B4-4678-A618-F53DCE2460FC][Define the output contract]] | BACKLOG | | | Write the output contract for LLM readers: the verdict line, finding line format, grouping, limits, next actions, log location and exit codes, with examples for each command. |\n| [[id:0776D15F-F563-4BF6-B9D6-BA88191BF00A][Write a run log to the project]] | BACKLOG | | | Write every run's full detail to a git-ignored log in the checkout, print its path, and prune old logs. |\n| [[id:EFB72301-382E-4302-B5D2-057DAAEFE789][Summarise and bound terminal output]] | BACKLOG | | | Print a verdict line first, bound the findings shown, group repeated rules with counts and examples, and point to the log for the rest. |\n| [[id:14D3F807-A239-4E58-AE29-F919A18DADD5][Give every result a next action]] | BACKLOG | | | Attach a concrete next action to every verdict, finding and error: the command, the file and line, or the exception to write. |\n| [[id:A77F6BE6-D1FA-447B-B75E-04545F1C8318][Add compass explain]] | BACKLOG | | | Add compass explain <rule>, built from the rule metadata: statement, rationale, memory, fix steps and exception syntax. |\n| [[id:F0809AB6-F7AB-4491-84A2-092C0B0F95B9][Add a machine format]] | BACKLOG | | | Emit findings as JSON Lines with a stable schema for tools, alongside the line format. |\n| [[id:5D76B1CC-B785-4AB0-AD76-34D3016C710A][Make errors actionable]] | BACKLOG | | | Turn every exit-2 error into what failed, why and what to do, and document the exit codes. |\n| [[id:5BC5647C-2444-4C68-A874-9DE26EDA7D5B][Lock the contract with tests]] | BACKLOG | | | Apply the contract to every command and the hook, and lock it with golden-output tests. |\n\n* Decisions\n\n* Out of scope\n\n- Output for human dashboards or HTML reports.\n- Changing what any check decides; this story changes only how results are reported.\n",
+ "anchors": [
+  "goal",
+  "status",
+  "acceptance",
+  "tasks",
+  "decisions",
+  "out-of-scope"
+ ],
+ "links": [
+  {
+   "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+   "target": {
+    "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+    "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "title": "Glossary"
+   }
+  },
+  {
+   "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "target": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "anchor": "",
+    "title": "Sprint 1"
+   }
+  },
+  {
+   "written": "id:B92C04DC-53B4-4678-A618-F53DCE2460FC",
+   "target": {
+    "org_id": "B92C04DC-53B4-4678-A618-F53DCE2460FC",
+    "anchor": "",
+    "title": "Task: Define the output contract"
+   }
+  },
+  {
+   "written": "id:0776D15F-F563-4BF6-B9D6-BA88191BF00A",
+   "target": {
+    "org_id": "0776D15F-F563-4BF6-B9D6-BA88191BF00A",
+    "anchor": "",
+    "title": "Task: Write a run log to the project"
+   }
+  },
+  {
+   "written": "id:EFB72301-382E-4302-B5D2-057DAAEFE789",
+   "target": {
+    "org_id": "EFB72301-382E-4302-B5D2-057DAAEFE789",
+    "anchor": "",
+    "title": "Task: Summarise and bound terminal output"
+   }
+  },
+  {
+   "written": "id:14D3F807-A239-4E58-AE29-F919A18DADD5",
+   "target": {
+    "org_id": "14D3F807-A239-4E58-AE29-F919A18DADD5",
+    "anchor": "",
+    "title": "Task: Give every result a next action"
+   }
+  },
+  {
+   "written": "id:A77F6BE6-D1FA-447B-B75E-04545F1C8318",
+   "target": {
+    "org_id": "A77F6BE6-D1FA-447B-B75E-04545F1C8318",
+    "anchor": "",
+    "title": "Task: Add compass explain"
+   }
+  },
+  {
+   "written": "id:F0809AB6-F7AB-4491-84A2-092C0B0F95B9",
+   "target": {
+    "org_id": "F0809AB6-F7AB-4491-84A2-092C0B0F95B9",
+    "anchor": "",
+    "title": "Task: Add a machine format"
+   }
+  },
+  {
+   "written": "id:5D76B1CC-B785-4AB0-AD76-34D3016C710A",
+   "target": {
+    "org_id": "5D76B1CC-B785-4AB0-AD76-34D3016C710A",
+    "anchor": "",
+    "title": "Task: Make errors actionable"
+   }
+  },
+  {
+   "written": "id:5BC5647C-2444-4C68-A874-9DE26EDA7D5B",
+   "target": {
+    "org_id": "5BC5647C-2444-4C68-A874-9DE26EDA7D5B",
+    "anchor": "",
+    "title": "Task: Lock the contract with tests"
+   }
+  }
+ ],
+ "images": [],
+ "synced_at": "2026-11-30T09:00:25Z"
+}
