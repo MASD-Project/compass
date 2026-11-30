@@ -90,28 +90,28 @@ Not started: analyse C++ and SQL, export HTML identical to Emacs, gate the Zette
 
 Dual-axis bar chart. PRs (left axis) and commits (right axis) per day. A high commits-to-PR ratio may indicate scope creep.
 
-![prs_commits.png](https://raw.githubusercontent.com/MASD-Project/compass/main/doc/agile/versions/v0/sprint_01/prs_commits.png)
+![prs_commits.png](https://raw.githubusercontent.com/MASD-Project/compass/v0.0.1/doc/agile/versions/v0/sprint_01/prs_commits.png)
 
 
 ## Daily Line Churn
 
 Lines added (green) and deleted (red) per day. Building work produces mostly additions; refactoring produces a mix.
 
-![line_churn.png](https://raw.githubusercontent.com/MASD-Project/compass/main/doc/agile/versions/v0/sprint_01/line_churn.png)
+![line_churn.png](https://raw.githubusercontent.com/MASD-Project/compass/v0.0.1/doc/agile/versions/v0/sprint_01/line_churn.png)
 
 
 ## PR Cycle Time
 
 Time from PR open to merge, one point per PR, on a log scale. Points high above the upper quartile indicate review bottlenecks.
 
-![pr_cycle.png](https://raw.githubusercontent.com/MASD-Project/compass/main/doc/agile/versions/v0/sprint_01/pr_cycle.png)
+![pr_cycle.png](https://raw.githubusercontent.com/MASD-Project/compass/v0.0.1/doc/agile/versions/v0/sprint_01/pr_cycle.png)
 
 
 ## Cumulative Stories Done
 
 Line chart tracking stories marked DONE during the sprint. Steady upward slope is healthy; plateauing signals a stall.
 
-![stories_done.png](https://raw.githubusercontent.com/MASD-Project/compass/main/doc/agile/versions/v0/sprint_01/stories_done.png)
+![stories_done.png](https://raw.githubusercontent.com/MASD-Project/compass/v0.0.1/doc/agile/versions/v0/sprint_01/stories_done.png)
 
 
 # 📊 Time Summary
