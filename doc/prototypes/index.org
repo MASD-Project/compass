@@ -31,7 +31,7 @@ This page is the top of the tree and the only inventory. compass's
 #+ATTR_HTML: :class hug-leading
 | Group | What it gathers | Prototypes |
 |-------+-----------------+------------|
-| [[file:web/][Web]] | compass.web: the shell, search, the document view, the sprint and testing views, the link graph and the agent | 2 |
+| [[file:web/][Web]] | compass.web: the shell, search, the document view, the sprint and testing views, the link graph and the agent | 3 |
 
 ** Where a prototype sits
 
