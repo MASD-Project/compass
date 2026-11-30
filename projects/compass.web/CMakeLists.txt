@@ -39,32 +39,46 @@ endif()
 
 set(name "compass.web")
 set(web_dir ${CMAKE_CURRENT_SOURCE_DIR})
-set(dependencies_stamp ${CMAKE_CURRENT_BINARY_DIR}/compass_web_dependencies.stamp)
 set(web_staged ${COMPASS_PUBLISH_DIRECTORY}/share/compass/web)
 
 # npm ci is the reproducible install, so it runs only when the manifest or the
-# lockfile changes.
+# lockfile changes, or when node_modules is gone: its output is the lockfile
+# npm writes inside node_modules, not a stamp of the build tree's.
+set(installed_lockfile ${web_dir}/node_modules/.package-lock.json)
 add_custom_command(
-    OUTPUT ${dependencies_stamp}
+    OUTPUT ${installed_lockfile}
     COMMAND ${COMPASS_NPM_EXECUTABLE} ci --no-audit --no-fund
-    COMMAND ${CMAKE_COMMAND} -E touch ${dependencies_stamp}
+    COMMAND ${CMAKE_COMMAND} -E touch ${installed_lockfile}
     DEPENDS ${web_dir}/package.json ${web_dir}/package-lock.json
         ${web_dir}/packages/pages/package.json ${web_dir}/packages/web/package.json
     WORKING_DIRECTORY ${web_dir}
     COMMENT "Installing compass.web's dependencies"
     VERBATIM)
 
-# Staging copies afresh, so a file a new build no longer writes is gone from
-# the publish tree too.
-add_custom_target(${name} ALL
+# The build runs again only when a file it reads changes, or when the staged
+# copy is gone. Staging copies afresh, so a file a new build no longer writes
+# is gone from the publish tree too.
+file(GLOB_RECURSE web_sources CONFIGURE_DEPENDS
+    ${web_dir}/packages/*/src/*
+    ${web_dir}/packages/*/package.json
+    ${web_dir}/packages/*/tsconfig.json
+    ${web_dir}/packages/web/index.html
+    ${web_dir}/packages/web/vite.config.ts)
+set(staged_index ${web_staged}/index.html)
+add_custom_command(
+    OUTPUT ${staged_index}
     COMMAND ${COMPASS_NPM_EXECUTABLE} run build
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${web_staged}"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${web_dir}/packages/web/dist" "${web_staged}"
-    DEPENDS ${dependencies_stamp}
+    COMMAND "${CMAKE_COMMAND}" -E touch "${staged_index}"
+    DEPENDS ${installed_lockfile} ${web_sources}
+        ${web_dir}/tsconfig.base.json ${web_dir}/tsconfig.json
+        ${PROJECT_SOURCE_DIR}/assets/images/compass_rose.svg
     WORKING_DIRECTORY ${web_dir}
     COMMENT "Building compass.web and staging it beside the compass binary"
     VERBATIM)
+add_custom_target(${name} ALL DEPENDS ${staged_index})
 
 install(DIRECTORY ${web_staged}/ DESTINATION share/compass/web)
 

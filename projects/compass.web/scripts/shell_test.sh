@@ -66,7 +66,7 @@ serve_pid=""
 as_postgres=()
 cleanup() {
     [ -n "$serve_pid" ] && kill "$serve_pid" 2>/dev/null && wait "$serve_pid" 2>/dev/null
-    "${as_postgres[@]}" "$pg_bin/pg_ctl" -D "$cluster/data" -m immediate -w -s stop \
+    ${as_postgres[@]+"${as_postgres[@]}"} "$pg_bin/pg_ctl" -D "$cluster/data" -m immediate -w -s stop \
         >/dev/null 2>&1
     rm -rf "$root" "$cluster"
 }
@@ -80,9 +80,9 @@ if [ "$(id -u)" -eq 0 ]; then
     as_postgres=(runuser -u postgres --)
 fi
 
-"${as_postgres[@]}" "$pg_bin/initdb" -D "$cluster/data" -U compass -A trust \
+${as_postgres[@]+"${as_postgres[@]}"} "$pg_bin/initdb" -D "$cluster/data" -U compass -A trust \
     >"$root/initdb.log" 2>&1 || { cat "$root/initdb.log"; fail "initdb failed"; }
-"${as_postgres[@]}" "$pg_bin/pg_ctl" -D "$cluster/data" -l "$cluster/server.log" -w -s \
+${as_postgres[@]+"${as_postgres[@]}"} "$pg_bin/pg_ctl" -D "$cluster/data" -l "$cluster/server.log" -w -s \
     -o "-k $cluster -c listen_addresses=''" start ||
     { cat "$cluster/server.log"; fail "the cluster did not start"; }
 
