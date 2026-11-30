@@ -325,6 +325,15 @@ void service::add_read_routes(net::router& r) {
                 });
             });
         });
+    routes::add_get_sprint_charts(
+        r, [this](const domain::caller& c, const m::sprint_charts_request& q) {
+            return refusing([&] {
+                return pool_.read([&](connection& conn) {
+                    return query::to_message(
+                        db::query::sprint_charts(conn, view_of(c), query::to_db(q)));
+                });
+            });
+        });
     routes::add_list_scenarios_to_test(
         r, [this](const domain::caller& c, const m::what_needs_testing_request& q) {
             return refusing([&] {

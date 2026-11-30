@@ -81,6 +81,18 @@ using list_backlog_handler = std::function<compass::http::messages::backlog_resp
 void add_list_backlog(net::router& r, list_backlog_handler h);
 
 /**
+ * @brief What answers get_sprint_charts: Show a sprint's charts.
+ */
+using get_sprint_charts_handler = std::function<compass::http::messages::sprint_charts_response(
+    const domain::caller&, const compass::http::messages::sprint_charts_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/sprint/charts, the tool get_sprint_charts, to @p r, answered by
+ * @p h.
+ */
+void add_get_sprint_charts(net::router& r, get_sprint_charts_handler h);
+
+/**
  * @brief What answers get_run: Read a test run.
  */
 using get_run_handler = std::function<compass::http::messages::get_run_response(

@@ -90,6 +90,10 @@ db::types::sprint_request to_db(const messages::what_needs_testing_request& r) {
     return {r.environment, r.sprint};
 }
 
+db::types::sprint_request to_db(const messages::sprint_charts_request& r) {
+    return {r.environment, r.sprint};
+}
+
 db::types::work_item_request to_db(const messages::work_item_request& r) {
     return {r.environment, r.id};
 }
@@ -190,6 +194,29 @@ messages::testing_response to_message(const db::types::testing_response& r) {
         }
         out.stories.push_back(std::move(story));
     }
+    return out;
+}
+
+messages::sprint_charts_response to_message(const db::types::sprint_charts_response& r) {
+    messages::sprint_charts_response out;
+    out.sprint = sprint(r.sprint);
+    out.today = r.today;
+    for (const auto& v : r.velocity)
+        out.velocity.push_back({v.org_id, v.title, v.done});
+    for (const auto& b : r.burnup)
+        out.burnup.push_back({b.date, b.done});
+    out.scope = r.scope;
+    for (const auto& d : r.per_day)
+        out.per_day.push_back({d.date, d.day, d.done, d.future});
+    for (const auto& s : r.by_state)
+        out.by_state.push_back({s.state, s.count});
+    for (const auto& d : r.disagreements) {
+        messages::disagreement m{{},     d.story_id, d.story,         d.task_id,
+                                 d.task, d.row_state, d.document_state};
+        assign_text(m.kind, db::types::to_string(d.kind));
+        out.disagreements.push_back(std::move(m));
+    }
+    out.synced_at = r.synced_at;
     return out;
 }
 

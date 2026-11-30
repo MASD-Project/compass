@@ -596,3 +596,22 @@ TEST_CASE("work item answers a story with its sprint only in a view that sees it
     CHECK_THAT(backlog.body,
                ContainsSubstring(R"({"buckets":[{"name":"inbox","items":[]},{"name":"next",)"));
 }
+
+TEST_CASE("sprint charts answer the sprint's series inside the view, and refuse a sprint "
+          "or an environment there is not",
+          "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto charts = r.get("/v1/main/sprint/charts?sprint=SPRINT-1", "public");
+    REQUIRE(charts.status == domain::http_status::ok);
+    CHECK_THAT(charts.body, ContainsSubstring(R"({"sprint":{"org_id":"SPRINT-1")"));
+    CHECK_THAT(charts.body,
+               ContainsSubstring(R"("velocity":[{"org_id":"SPRINT-1","title":"Sprint 1","done":0}])"));
+    CHECK_THAT(charts.body, ContainsSubstring(R"("burnup":[],"scope":0,"per_day":[])"));
+    CHECK_THAT(charts.body, ContainsSubstring(R"("by_state":[],"disagreements":[])"));
+
+    const auto missing = r.get("/v1/main/sprint/charts?sprint=Sprint%209");
+    CHECK(missing.status == domain::http_status::not_found);
+    CHECK_THAT(missing.body, ContainsSubstring("unknown_sprint"));
+    CHECK(r.get("/v1/nowhere/sprint/charts").status == domain::http_status::not_found);
+}

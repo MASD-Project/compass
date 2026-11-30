@@ -157,6 +157,38 @@ void add_list_backlog(net::router& r, list_backlog_handler h) {
 
 namespace {
 
+compass::http::messages::sprint_charts_request bind_get_sprint_charts(const domain::http_request& req) {
+    net::binding b(req);
+    compass::http::messages::sprint_charts_request r;
+    b.path("environment", r.environment);
+    b.query("sprint", r.sprint, false);
+    b.finish();
+    return r;
+}
+
+}
+
+void add_get_sprint_charts(net::router& r, get_sprint_charts_handler h) {
+    r.add_route(r.get("/v1/{environment}/sprint/charts")
+        .summary("Show a sprint's charts")
+        .description("The four sprint charts of a sprint, computed from what sync stored when asked: stories done in each sprint of the environment, the burn-up of tasks done against the sprint's tasks, tasks done on each day of the sprint and tasks by state, with each task the story tables and the task pages disagree on.")
+        .catalogue("get_sprint_charts", "agile", "sprint", false)
+        .caller(domain::caller_need::view)
+        .query_param("sprint", "string", "", false, "The sprint's :ID:, title or directory; the present sprint when absent.")
+        .input<compass::http::messages::sprint_charts_request>()
+        .response<compass::http::messages::sprint_charts_response>()
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::http::messages::sprint_charts_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
+            return net::ready(net::answer(req, domain::caller_need::view,
+                [&](const domain::caller& c) { return h(c, bind_get_sprint_charts(req)); }));
+        })
+        .build());
+}
+
+namespace {
+
 compass::http::messages::get_run_request bind_get_run(const domain::http_request& req) {
     net::binding b(req);
     compass::http::messages::get_run_request r;

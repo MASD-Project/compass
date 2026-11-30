@@ -2,7 +2,7 @@
 :ID: F117FAAE-CA74-45EB-8FEB-6F5D82FB7550
 :END:
 #+title: compass.http.testing_queries
-#+description: Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, one story or task with its sprint, the product backlog, what needs testing in an environment, a run with its step results and a campaign's notes.
+#+description: Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, its four charts, one story or task with its sprint, the product backlog, what needs testing in an environment, a run with its step results and a campaign's notes.
 #+type: masd.codegen.operation
 #+component: http
 #+namespace: compass::http::messages
@@ -372,6 +372,248 @@ Last updated first.
 :END:
 
 The four buckets in that order, each present when empty.
+
+*** synced_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** sprint_charts_request
+:PROPERTIES:
+:tool:        get_sprint_charts
+:area:        agile
+:entity:      sprint
+:writes:      false
+:summary:     Show a sprint's charts
+:response:    sprint_charts_response
+:http_method: get
+:http_path:   /v1/{environment}/sprint/charts
+:caller:      view
+:END:
+
+The four sprint charts of a sprint, computed from what sync stored when
+asked: stories done in each sprint of the environment, the burn-up of tasks
+done against the sprint's tasks, tasks done on each day of the sprint and
+tasks by state, with each task the story tables and the task pages disagree
+on.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment to read: a worktree, branch or release name.
+
+*** sprint
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:http_in:  query
+:END:
+
+The sprint's =:ID:=, title or directory; the present sprint when absent.
+
+** velocity_point
+
+A sprint of the environment and how many of its stories are =DONE=.
+
+*** org_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** done
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+** burnup_point
+
+*** date
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+A day on which a story's =* Tasks= table gives a task as finished.
+
+*** done
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+The tasks finished on or before the date, from the sprint's start.
+
+** day_point
+
+*** date
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** day
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+The day of the sprint, counted from one.
+
+*** done
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+The tasks finished on the date.
+
+*** future
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+Whether the date is after today, so no task is finished on it yet.
+
+** state_count
+
+*** state
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+A task state, or =UNKNOWN= for a page whose state is none of them.
+
+*** count
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+** disagreement
+
+A task on which a story's =* Tasks= table and the story's task pages
+disagree, so a chart that reads one leaves it out of the other's count.
+
+*** kind
+:PROPERTIES:
+:cpp_type: disagreement_kind
+:default:  disagreement_kind::row_without_document
+:values:   row_without_document document_without_row done_without_end_date row_state_differs
+:END:
+
+=row_without_document= when a row names no task page of the story,
+=document_without_row= when a task page has no row, =done_without_end_date=
+when a =DONE= row has no End date, so the burn-up cannot place it, and
+=row_state_differs= when the row's State is not the page's.
+
+*** story_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** story
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The story's title.
+
+*** task_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The task's =:ID:=; empty for a row that links no page.
+
+*** task
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The task page's title, or the row's text when it has no page.
+
+*** row_state
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The row's State, in capitals; empty with no row.
+
+*** document_state
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The page's State; empty with no page.
+
+** sprint_charts_response
+
+*** sprint
+:PROPERTIES:
+:cpp_type: sprint_summary
+:END:
+
+*** today
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The day the charts were computed, in UTC.
+
+*** velocity
+:PROPERTIES:
+:cpp_type: std::vector<velocity_point>
+:END:
+
+Every sprint of the environment, the oldest created first.
+
+*** burnup
+:PROPERTIES:
+:cpp_type: std::vector<burnup_point>
+:END:
+
+The running total of tasks finished, one point for each day a task was
+finished, read from the End dates of the =DONE= rows of the sprint's story
+tables, on or after the sprint's start.
+
+*** scope
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+Every task page of the sprint's stories, which the burn-up is drawn
+against.
+
+*** per_day
+:PROPERTIES:
+:cpp_type: std::vector<day_point>
+:END:
+
+Each day from the sprint's start to its end, or to today while it has no
+end; empty when the sprint has no start date.
+
+*** by_state
+:PROPERTIES:
+:cpp_type: std::vector<state_count>
+:END:
+
+The task pages by state, in the order of the task states, leaving out a
+state no task holds.
+
+*** disagreements
+:PROPERTIES:
+:cpp_type: std::vector<disagreement>
+:END:
+
+By kind, then by story.
 
 *** synced_at
 :PROPERTIES:
@@ -770,11 +1012,18 @@ Absent while the note is open.
   =scenario_status::state= names. A field that lists =:values:= names its
   enumeration in =:cpp_type:=, so the reader refuses a value outside the
   list and the JSON Schema lists the values.
-- The two requests are one struct in C++, =sprint_request=, which
-  =query::sprint_state= and =query::what_needs_testing= both take. A message
-  states one route and one tool, so the model splits it into
-  =sprint_state_request= and =what_needs_testing_request=, with the same
-  members. Generating them changes the two functions' parameter types.
+- The three sprint requests are one struct in C++, =sprint_request=, which
+  =query::sprint_state=, =query::what_needs_testing= and
+  =query::sprint_charts= take. A message states one route and one tool, so
+  the model splits it into =sprint_state_request=,
+  =what_needs_testing_request= and =sprint_charts_request=, with the same
+  members. Generating them changes the functions' parameter types.
+- =sprint_charts_response= follows ORE Studio's =bff/agile/agile-charts.ts=
+  at =9211336f=, but for two choices the product owner signed off in the
+  sprint and testing views prototype: the days run to today while a sprint
+  has no end date, with no cap of 31, and velocity covers every sprint.
+  =disagreements= is compass's own: the acceptance of Draw the sprint charts
+  asks the answer to say where its two sources disagree.
 - =work_item_request= is answered by =query::work_item=, which returns
   nothing when the environment holds no such story or task in the view;
   the route answers 404 then. The service model check pins that wrap.

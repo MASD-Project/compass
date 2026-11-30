@@ -23,6 +23,7 @@ import re
 import sys
 
 SPLIT = {"sprint_state_request": "sprint_request",
+         "sprint_charts_request": "sprint_request",
          "what_needs_testing_request": "sprint_request"}
 
 NEW = {
