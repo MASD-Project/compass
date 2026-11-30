@@ -32,11 +32,18 @@ const PALETTE = ['#4e9cf5', '#f0883e', '#3fb950', '#a371f7', '#2dd4bf', '#f778ba
 const OTHER = '#8b949e';
 
 const THEMES = {
-    dark: { dim: '#2a2c33', edge: '#30363d', edgeDim: '#1d2026', edgeLit: '#58a6ff', label: '#e3e3e6', tip: '#26262b', tipLine: '#4a5568' },
-    light: { dim: '#dcdfe4', edge: '#c3c8cf', edgeDim: '#eceef1', edgeLit: '#0b62c4', label: '#17191c', tip: '#ffffff', tipLine: '#9aa3ad' },
+    dark: { dim: '#2a2c33', edge: '#30363d', edgeLit: '#58a6ff', label: '#e3e3e6', tip: '#26262b', tipLine: '#4a5568' },
+    light: { dim: '#dcdfe4', edge: '#c3c8cf', edgeLit: '#0b62c4', label: '#17191c', tip: '#ffffff', tipLine: '#9aa3ad' },
 };
 
 const SETTLE = { sampleMs: 250, rate: 0.002, samples: 4, capMs: 120000 };
+
+const SEARCH_DEBOUNCE_MS = 120;
+
+/* A hovered node's neighbours show their labels up to this many; a hub's would bury the graph. */
+const NEIGHBOUR_LABELS = 30;
+
+const SOFTWARE_RENDERERS = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
 /* How often the layout's positions reach the graph. Each update makes sigma reprocess every
    node and edge, about 45 ms on ORE Studio's graph, so updating on every iteration held the
@@ -85,7 +92,7 @@ const state = {
 };
 
 const metrics = { start: 0 };
-const app = { state, metrics, ready: false, renders: [], renderCount: 0 };
+const app = { state, metrics, ready: false, renders: [], renderCount: 0, searchDebounceMs: SEARCH_DEBOUNCE_MS };
 window.linkGraph = app;
 
 const escapeHtml = (text) => String(text)
@@ -161,18 +168,13 @@ function topBar(data) {
 
 function build(data) {
     const graph = new Graph({ type: 'directed', multi: false, allowSelfLoops: false });
-    const [ID, TITLE, TYPE, TAGS, STATE, PATH, DEAD] = [0, 1, 2, 3, 4, 5, 6];
+    const column = Object.fromEntries(data.node_columns.map((c, i) => [c, i]));
+    if (column.x === undefined) throw new Error('the export has no positions: run graphs/layout.mjs on it');
+    const { id: ID, title: TITLE, type: TYPE, tags: TAGS, state: STATE, path: PATH, dead_links: DEAD, x: X, y: Y } = column;
     const counts = new Map();
     for (const n of data.nodes) counts.set(n[TYPE], (counts.get(n[TYPE]) || 0) + 1);
     const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     const colour = new Map(ranked.map(([t], i) => [t, PALETTE[i] ?? OTHER]));
-    let seed = 1;
-    const rng = () => {
-        seed = (seed + 0x6d2b79f5) | 0;
-        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
     for (const n of data.nodes) {
         graph.addNode(n[ID], {
             label: n[TITLE] || n[PATH],
@@ -182,12 +184,15 @@ function build(data) {
             state: n[STATE],
             path: n[PATH],
             dead: n[DEAD],
-            x: rng(),
-            y: rng(),
+            x: n[X],
+            y: n[Y],
             size: 3,
         });
     }
-    for (const [s, t, links] of data.edges) graph.addEdge(data.nodes[s][ID], data.nodes[t][ID], { links });
+    for (const [s, t, links] of data.edges) {
+        const [from, to] = [data.nodes[s][ID], data.nodes[t][ID]];
+        graph.addEdge(from, to, { links, from, to });
+    }
     const overlays = { orphans: new Set(), deadends: new Set(), broken: new Set() };
     graph.forEachNode((key, attrs) => {
         const inbound = graph.inDegree(key);
@@ -200,10 +205,59 @@ function build(data) {
         if (attrs.dead > 0) overlays.broken.add(key);
     });
     const legend = ranked.map(([t, n]) => ({ type: data.types[t] || 'untyped', n, colour: colour.get(t) }));
-    return { graph, overlays, legend };
+    return { graph, overlays, legend, layout: data.layout };
 }
 
 const view = { matches: null, local: null, hovered: null, neighbours: null };
+
+/* What each node was last drawn as, so a change of state repaints only the nodes it changes. */
+const painted = new Map();
+
+function look(key, attrs) {
+    const d = nodeReducer(key, { ...attrs });
+    return `${d.hidden ? 1 : 0}|${d.size}|${d.color}|${d.label}|${d.forceLabel}|${d.zIndex}|${d.highlighted}`;
+}
+
+/* sigma reprocesses only the items named, keeping its label grid and draw order. */
+function paint(nodes, edges = []) {
+    const graph = app.model.graph;
+    for (const key of nodes) painted.set(key, look(key, graph.getNodeAttributes(key)));
+    app.sigma.refresh({ partialGraph: { nodes, edges }, skipIndexation: true });
+}
+
+/* A full refresh rebuilds sigma's label grid and draw order and reprocesses every node and edge,
+   which takes about 180 ms on ORE Studio's graph. Only a change of which nodes show, or of their
+   sizes, needs one; any other change repaints the nodes whose look changed. */
+function repaint() {
+    const graph = app.model.graph;
+    const changed = [];
+    let full = false;
+    graph.forEachNode((key, attrs) => {
+        const now = look(key, attrs);
+        const before = painted.get(key);
+        if (before === now) return;
+        painted.set(key, now);
+        changed.push(key);
+        if (!before || before.slice(0, before.indexOf('|', 2)) !== now.slice(0, now.indexOf('|', 2))) full = true;
+    });
+    if (full) app.sigma.refresh();
+    else if (changed.length) app.sigma.refresh({ partialGraph: { nodes: changed }, skipIndexation: true });
+    metrics.lastRepaint = { nodes: changed.length, full };
+}
+
+function hover(key) {
+    const graph = app.model.graph;
+    const before = view.hovered;
+    const edges = before ? graph.edges(before) : [];
+    const nodes = before ? [before, ...view.neighbours] : [];
+    view.hovered = key;
+    view.neighbours = key ? new Set(graph.neighbors(key)) : null;
+    if (key) {
+        nodes.push(key, ...view.neighbours);
+        edges.push(...graph.edges(key));
+    }
+    paint(nodes, edges);
+}
 
 function sizeOf(attrs) {
     return state.size === 'uniform' ? 2 : 1.5 + 1.2 * Math.log2(1 + attrs.inbound);
@@ -218,40 +272,38 @@ function emphasised(key) {
     return (!view.matches || view.matches.has(key)) && (!overlay || overlay.has(key));
 }
 
+/* sigma hands the reducers a copy of the attributes, so they write to it. A dimmed node keeps an
+   empty label rather than none, so it stays in sigma's label grid and its label can come back
+   without a full refresh. */
 function nodeReducer(key, data) {
-    if (view.local && !view.local.has(key)) return { ...data, hidden: true };
-    const theme = THEMES[state.theme];
-    const out = { ...data, size: sizeOf(data) };
-    let lit = emphasised(key);
-    if (view.hovered) lit = key === view.hovered || view.neighbours.has(key);
-    out.color = lit ? data.colour : theme.dim;
-    out.zIndex = lit ? 1 : 0;
-    if (view.matches && view.matches.has(key) && view.matches.size <= 40) out.forceLabel = true;
-    if (key === view.hovered) out.forceLabel = true;
-    if (key === state.focus) {
-        out.highlighted = true;
-        out.forceLabel = true;
-        out.zIndex = 2;
-        out.color = data.colour;
+    if (view.local && !view.local.has(key)) {
+        data.hidden = true;
+        return data;
     }
-    if (!lit && key !== state.focus) out.label = null;
-    return out;
+    const hovered = view.hovered !== null && (key === view.hovered || view.neighbours.has(key));
+    const focus = key === state.focus;
+    const lit = hovered || focus || emphasised(key);
+    data.size = sizeOf(data);
+    data.color = lit ? data.colour : THEMES[state.theme].dim;
+    data.zIndex = focus ? 2 : lit ? 1 : 0;
+    data.highlighted = focus;
+    data.forceLabel = focus || key === view.hovered
+        || (hovered && view.neighbours.size <= NEIGHBOUR_LABELS)
+        || (view.matches !== null && view.matches.size <= 40 && view.matches.has(key));
+    if (!lit) data.label = '';
+    return data;
 }
 
 function edgeReducer(key, data) {
-    const graph = app.model.graph;
-    const s = graph.source(key);
-    const t = graph.target(key);
-    if (view.local && (!view.local.has(s) || !view.local.has(t))) return { ...data, hidden: true };
-    const theme = THEMES[state.theme];
-    if (view.hovered) {
-        const lit = s === view.hovered || t === view.hovered;
-        return { ...data, color: lit ? theme.edgeLit : theme.edgeDim, size: lit ? 1.5 : 0.5, zIndex: lit ? 1 : 0 };
+    if (view.local && (!view.local.has(data.from) || !view.local.has(data.to))) {
+        data.hidden = true;
+        return data;
     }
-    if (view.matches || overlaySet()) {
-        return { ...data, color: emphasised(s) && emphasised(t) ? theme.edge : theme.edgeDim, size: 0.5 };
-    }
-    return { ...data, color: theme.edge, size: 0.5 };
+    const lit = view.hovered !== null && (data.from === view.hovered || data.to === view.hovered);
+    data.color = lit ? THEMES[state.theme].edgeLit : THEMES[state.theme].edge;
+    data.size = lit ? 1.5 : 0.5;
+    data.zIndex = lit ? 1 : 0;
+    return data;
 }
 
 /* sigma's own hover box is white, which hides a light label; this one takes the palette. */
@@ -405,30 +457,36 @@ function protoBar() {
     const g = app.model?.graph;
     if (g) parts.push(html`<span class="note" id="counts">${plural(g.order, 'node')}, ${plural(g.size, 'edge')}</span>`);
     if (m.firstFrameMs) parts.push(html`<span class="note" id="first-frame">first frame ${Math.round(m.firstFrameMs)} ms</span>`);
-    parts.push(html`<span class="note" id="settle">${m.settleMs ? `layout settled in ${(m.settleMs / 1000).toFixed(1)} s` : 'laying out'}</span>`);
-    parts.push(html`<span class="note faint" id="renderer">${m.renderer ?? ''}</span>`);
+    const layout = app.layout
+        ? (m.settleMs ? `laid out again in ${(m.settleMs / 1000).toFixed(1)} s` : 'laying out again')
+        : 'laid out at export';
+    parts.push(html`<span class="note" id="settle">${layout}</span>`);
+    parts.push(html`<span class="note faint${m.software ? ' warn' : ''}" id="renderer">${m.renderer ?? ''}</span>`);
     $('proto-bar').innerHTML = parts.join('');
 }
 
 function layoutState() {
-    $('layout-state').textContent = metrics.settleMs
-        ? `ForceAtlas2 settled in ${(metrics.settleMs / 1000).toFixed(1)} s and stopped.`
-        : 'ForceAtlas2 is running in a web worker.';
+    const done = app.model.layout;
+    const text = !app.layout
+        ? `Laid out once at export by ForceAtlas2 (${done.iterations.toLocaleString('en')} iterations). Laying out again runs it in a web worker from these positions.`
+        : metrics.settleMs
+            ? `ForceAtlas2 settled in ${(metrics.settleMs / 1000).toFixed(1)} s and stopped.`
+            : 'ForceAtlas2 is running in a web worker.';
+    $('layout-state').textContent = text;
 }
 
-function refresh() {
-    applySearch();
+function sync() {
     applyLocal();
     applyOverlay();
     selectedCard();
     remember();
     rail();
-    app.sigma.refresh({ skipIndexation: true });
+    repaint();
 }
 
 function select(key, { zoom } = {}) {
     state.focus = key;
-    refresh();
+    sync();
     if (key && zoom) fit(view.local ?? [key, ...app.model.graph.neighbors(key)]);
 }
 
@@ -499,14 +557,20 @@ function wire() {
     const input = $('search');
     input.value = state.q;
     let timer = 0;
+    const search = () => {
+        clearTimeout(timer);
+        if (state.q === input.value) return;
+        state.q = input.value;
+        applySearch();
+        sync();
+    };
     input.addEventListener('input', () => {
         clearTimeout(timer);
-        timer = setTimeout(() => { state.q = input.value; refresh(); }, 120);
+        timer = setTimeout(search, SEARCH_DEBOUNCE_MS);
     });
     input.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
-        state.q = input.value;
-        refresh();
+        search();
         const first = $('matches').querySelector('a');
         if (first) select(first.dataset.node, { zoom: true });
     });
@@ -519,7 +583,7 @@ function wire() {
     $('hops').addEventListener('input', () => {
         state.hops = Number($('hops').value);
         state.local = Boolean(state.focus);
-        refresh();
+        sync();
         if (view.local) fit(view.local);
     });
     const segs = [['local-seg', 'local'], ['overlay-seg', 'overlay'], ['size-seg', 'size']];
@@ -535,7 +599,7 @@ function wire() {
             } else {
                 state[key] = value;
             }
-            refresh();
+            sync();
             if (key === 'local') fit(view.local ?? app.model.graph.nodes(), 400);
         });
     }
@@ -549,16 +613,8 @@ function wire() {
         e.preventSigmaDefault();
         openDocument(e.node);
     });
-    s.on('enterNode', ({ node }) => {
-        view.hovered = node;
-        view.neighbours = new Set(app.model.graph.neighbors(node));
-        s.refresh({ skipIndexation: true });
-    });
-    s.on('leaveNode', () => {
-        view.hovered = null;
-        view.neighbours = null;
-        s.refresh({ skipIndexation: true });
-    });
+    s.on('enterNode', ({ node }) => hover(node));
+    s.on('leaveNode', () => hover(null));
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && document.activeElement !== input) {
             state.local = false;
@@ -594,6 +650,8 @@ async function main() {
     app.model = build(data);
     metrics.buildMs = performance.now() - t1;
     legend();
+    applySearch();
+    applyLocal();
     let renderStart = 0;
     const t2 = performance.now();
     app.sigma = new Sigma(app.model.graph, $('stage'), {
@@ -610,6 +668,7 @@ async function main() {
         zIndex: true,
     });
     metrics.sigmaMs = performance.now() - t2;
+    app.model.graph.forEachNode((key, attrs) => painted.set(key, look(key, attrs)));
     app.sigma.on('beforeRender', () => { renderStart = performance.now(); });
     app.sigma.on('afterRender', () => {
         app.renders.push(performance.now() - renderStart);
@@ -621,11 +680,14 @@ async function main() {
         protoBar();
     });
     metrics.renderer = rendererName();
+    metrics.software = SOFTWARE_RENDERERS.test(metrics.renderer);
+    $('gpu-warning').hidden = !metrics.software;
+    $('gpu-renderer').textContent = metrics.renderer;
     $('loading').hidden = true;
     wire();
-    refresh();
+    sync();
     if (state.focus && state.local && view.local) fit(view.local, 0);
-    startLayout();
+    layoutState();
     protoBar();
     app.ready = true;
     document.body.dataset.ready = 'true';

@@ -8,6 +8,9 @@ writes the screenshots beside this script. The expected counts come from the
 exported graphs, read here independently of the page. The exit status is 1
 when any check fails.
 
+The last check opens the graph a second time in a browser that draws WebGL in
+SwiftShader, Chromium's software renderer, to see the page's warning.
+
 Usage:
   [CHROMIUM=<chrome binary>] [GPU=0] link_graph_browser_check.py
 """
@@ -28,6 +31,7 @@ WEB = ROOT / "doc/prototypes/web"
 GRAPHS = WEB / "link-graph/graphs"
 SHOTS = HERE / "link_graph"
 GPU_FLAGS = ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu"]
+SWIFTSHADER_FLAGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 
 STORY = "D8019709-7EF9-43E0-AC64-85DB34A078BE"
 
@@ -78,6 +82,8 @@ class Expected:
         self.deadends = {i for i in self.ids if self.inbound[i] and not self.outbound[i]}
         self.broken = {n[0] for n in data["nodes"] if n[6] > 0}
         self.edges = len(data["edges"])
+        x, y = data["node_columns"].index("x"), data["node_columns"].index("y")
+        self.positions = {n[0]: [n[x], n[y]] for n in data["nodes"]}
 
     def within(self, centre, hops):
         seen, frontier = {centre}, {centre}
@@ -113,6 +119,8 @@ def main():
             page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 else None)
             run_checks(page, origin, requests, errors)
             browser.close()
+            check("G14", "a software WebGL renderer shows a warning that points to chrome://gpu",
+                  lambda: software_warning(p, origin))
     finally:
         server.terminate()
         server.wait()
@@ -120,12 +128,27 @@ def main():
     sys.exit(1 if failures else 0)
 
 
-def open_graph(page, origin, query="", settle=True):
+def open_graph(page, origin, query=""):
     page.goto(f"{origin}/link-graph/index.html{query}")
     page.wait_for_selector("body[data-ready=true]", timeout=30000)
-    if settle:
-        page.wait_for_function("window.linkGraph.metrics.settleMs > 0", timeout=180000)
-        page.wait_for_timeout(300)
+    page.wait_for_timeout(300)
+
+
+def software_warning(p, origin):
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=SWIFTSHADER_FLAGS)
+    try:
+        page = browser.new_context(viewport={"width": 1440, "height": 900}).new_page()
+        open_graph(page, origin)
+        renderer = page.evaluate("window.linkGraph.metrics.renderer")
+        expect("swiftshader" in renderer.lower(), f"the renderer is {renderer!r}")
+        warning = page.locator("#gpu-warning")
+        expect(warning.is_visible(), "no warning")
+        text = warning.inner_text()
+        expect("without the GPU" in text and "chrome://gpu" in text and renderer in text, text)
+        shot(page, "10_software_renderer_warning")
+        return f"renderer {renderer!r}: {text.splitlines()[0]!r}"
+    finally:
+        browser.close()
 
 
 def shot(page, name):
@@ -179,8 +202,10 @@ def run_checks(page, origin, requests, errors):
         expect(len(options) == 2, options)
         shot(page, "01_compass_graph")
         renderer = page.evaluate("window.linkGraph.metrics.renderer")
-        return f"rail {labels}, Graph current, environments {options}, WebGL renderer {renderer!r}"
+        expect(not page.locator("#gpu-warning").is_visible(), "the software renderer warning shows on the GPU")
+        return f"rail {labels}, Graph current, environments {options}, WebGL renderer {renderer!r}, no warning"
     check("G01", "the graph opens in compass.web's shell", shell)
+
 
     def counts():
         got = page.evaluate("[window.linkGraph.model.graph.order, window.linkGraph.model.graph.size]")
@@ -270,7 +295,7 @@ def run_checks(page, origin, requests, errors):
     def overlays():
         out = []
         for name, graph, expected in (("compass", "", compass), ("ORE Studio", "?env=ore", ore)):
-            open_graph(page, origin, graph, settle=(name == "compass"))
+            open_graph(page, origin, graph)
             for overlay, want in (("orphans", expected.orphans), ("deadends", expected.deadends),
                                   ("broken", expected.broken)):
                 page.locator(f"#overlay-seg a[data-overlay={overlay}]").click()
@@ -302,7 +327,7 @@ def run_checks(page, origin, requests, errors):
         page.evaluate("(k) => window.linkGraph.sigma.emit('clickNode', { node: k })", no_snapshot)
         page.wait_for_timeout(200)
         expect(page.locator("#no-snapshot").count() == 1 and page.locator("#open-doc").count() == 0, "a document with no snapshot offers a link")
-        open_graph(page, origin, "?env=ore", settle=False)
+        open_graph(page, origin, "?env=ore")
         hub = max(ore.ids, key=lambda k: ore.inbound[k])
         page.evaluate("(k) => window.linkGraph.sigma.emit('clickNode', { node: k })", hub)
         page.wait_for_timeout(200)
@@ -319,6 +344,51 @@ def run_checks(page, origin, requests, errors):
         shot(page, "09_light")
         return "light palette"
     check("G09", "the light palette applies", light)
+
+    def laid_out():
+        out = []
+        for name, query, expected in (("compass", "", compass), ("ORE Studio", "?env=ore", ore)):
+            open_graph(page, origin, query)
+            got = page.evaluate("""() => {
+                const g = window.linkGraph.model.graph;
+                return { running: Boolean(window.linkGraph.layout),
+                         positions: Object.fromEntries(g.mapNodes((k, a) => [k, [a.x, a.y]])) };
+            }""")
+            expect(not got["running"], f"{name}: a layout runs on load")
+            moved = [k for k in expected.ids if got["positions"][k] != expected.positions[k]]
+            expect(not moved, f"{name}: {len(moved)} nodes away from the export's positions")
+            out.append(f"{name} {len(expected.ids)} nodes at the export's positions")
+        return "; ".join(out) + "; no layout runs on load"
+    check("G12", "the graph draws the positions laid out at export, with no layout on load", laid_out)
+
+    def hover_and_relayout():
+        open_graph(page, origin)
+        before = display(page, compass.ids)
+        hub = max(compass.ids, key=lambda k: compass.inbound[k])
+        page.evaluate("(k) => window.linkGraph.sigma.emit('enterNode', { node: k })", hub)
+        during = display(page, compass.ids)
+        edges = page.evaluate("""(k) => {
+            const s = window.linkGraph.sigma, g = window.linkGraph.model.graph;
+            const lit = g.edges(k).map((e) => s.getEdgeDisplayData(e).color);
+            const other = g.filterEdges((e, a, from, to) => from !== k && to !== k).map((e) => s.getEdgeDisplayData(e).color);
+            return { lit: [...new Set(lit)], other: [...new Set(other)], n: lit.length };
+        }""", hub)
+        unchanged = [k for k in compass.ids if k != hub and k not in compass.adjacent[hub] and during[k] != before[k]]
+        expect(not unchanged, f"hovering dims {len(unchanged)} nodes outside the neighbourhood")
+        expect(len(edges["lit"]) == 1 and edges["lit"] != edges["other"] and len(edges["other"]) == 1, edges)
+        page.evaluate("(k) => window.linkGraph.sigma.emit('leaveNode', { node: k })", hub)
+        expect(display(page, compass.ids) == before, "leaving the hub does not restore the graph")
+        page.locator("#relayout").click()
+        expect("web worker" in page.locator("#layout-state").inner_text(), page.locator("#layout-state").inner_text())
+        page.wait_for_function("window.linkGraph.metrics.settleMs > 0", timeout=180000)
+        finite = page.evaluate("""() => window.linkGraph.model.graph.everyNode((k, a) => Number.isFinite(a.x) && Number.isFinite(a.y))""")
+        expect(finite, "a position is not a number after laying out again")
+        settled = page.locator("#layout-state").inner_text()
+        return (f"hovering the hub lights its {edges['n']} edges in {edges['lit'][0]} and leaves the other "
+                f"{len(compass.ids) - 1 - len(compass.adjacent[hub])} nodes as they were; leaving restores every node; "
+                f"Lay out again: {settled!r}")
+    check("G13", "hover lights a node's links without dimming the graph; Lay out again runs and stops", hover_and_relayout)
+
 
     def origin_only():
         own = (origin + "/", f"blob:{origin}/")

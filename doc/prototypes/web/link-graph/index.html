@@ -30,6 +30,12 @@
 <main id="pane">
   <div class="stage" id="stage" aria-label="Link graph"></div>
   <div class="loading" id="loading">Loading the graph…</div>
+  <p class="gpu-warning" id="gpu-warning" role="alert" hidden>
+    <strong>The graph is drawing without the GPU.</strong>
+    The browser gave WebGL a software renderer, <span class="mono" id="gpu-renderer"></span>, so panning, zooming
+    and hovering will be slow. Open <span class="mono">chrome://gpu</span> in a new tab to see why: it lists
+    whether WebGL is hardware accelerated and the problems that turned it off.
+  </p>
   <aside class="panel" id="panel">
     <section>
       <label class="micro" for="search">Search</label>
