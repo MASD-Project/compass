@@ -1,0 +1,32 @@
+{
+  "name": "@compass/web",
+  "version": "0.0.1",
+  "private": true,
+  "description": "compass.web on its own: the shell around @compass/pages that compass serve serves from share/compass/web, with no sign-in.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --build && vite build",
+    "typecheck": "tsc --build --force",
+    "dev": "vite",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "shell-test": "playwright test"
+  },
+  "dependencies": {
+    "@compass/pages": "*",
+    "@tanstack/react-query": "5.103.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-router": "8.4.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.1",
+    "tailwindcss": "^4.3.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.1"
+  }
+}

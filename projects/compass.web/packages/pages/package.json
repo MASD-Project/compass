@@ -1,0 +1,38 @@
+{
+  "name": "@compass/pages",
+  "version": "0.0.1",
+  "private": true,
+  "description": "compass's pages over compass.http, for a host to mount: the compass.web application on its own, or ores.web inside ORE Studio. The host gives the HTTP base, the link builder and what to do on a 401 or 403, and its own React, router and query client.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --build --force",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "5.103.1",
+    "react": "19.3.0",
+    "react-router": "8.4.0"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "5.103.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-router": "8.4.0",
+    "vitest": "5.0.1"
+  }
+}

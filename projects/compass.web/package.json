@@ -1,0 +1,26 @@
+{
+  "name": "compass.web",
+  "version": "0.0.1",
+  "private": true,
+  "description": "compass's web front end over compass.http: its pages as a package, and the application compass serve serves.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.11.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "dev": "npm run dev --workspace @compass/web"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "prettier": "3.9.8",
+    "typescript": "5.9.3"
+  }
+}
