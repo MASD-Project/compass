@@ -969,7 +969,8 @@ TEST_CASE("a scenario answers its story, steps and every run, the newest first, 
     REQUIRE(w.finish(later.run).status == http_status::ok);
     REQUIRE(w.finish(earlier.run).status == http_status::ok);
     w.c.exec("UPDATE activity.run SET finished_at = date_trunc('second', now()) + "
-             "CASE WHEN id = $1::bigint THEN interval '0.7 second' ELSE interval '0.2 second' END "
+             "interval '1 hour' + CASE WHEN id = $1::bigint THEN interval '0.7 second' "
+             "ELSE interval '0.2 second' END "
              "WHERE id IN ($1::bigint, $2::bigint)",
              {std::to_string(later.run), std::to_string(earlier.run)});
     CHECK(w.ok<messages::get_scenario_response>(read("SC-1")).state ==
