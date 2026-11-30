@@ -1,0 +1,113 @@
+:PROPERTIES:
+:ID: E9AE1A3A-C0A3-4989-936F-D84D2EB0E8BA
+:END:
+#+title: Investigation: the agent panel prototype in headless Chromium
+#+description: What the agent panel prototype did in headless Chrome on 2026-11-30: the recorded questions with the compass logo, an answer streamed token by token at the recorded pace, every citation of both models opening the reader at its heading, decision 9 side by side, the light theme and phone width, and every request it made.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:prototype:agent:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] task in a real browser. It was
+written on 2026-11-30, before the pull request was reviewed.
+
+* Context
+
+The prototype is static: =doc/prototypes/web/agent-panel/= and its two
+recordings. This page records what a browser does with it, so the product
+owner signs off what was seen working: that it streams, that its citations
+land on the cited heading, and that it asks nothing of any other host.
+
+* Methodology
+
+- [[file:agent_panel_browser_check.py][agent_panel_browser_check.py]] serves =doc/prototypes/web/= with Python's
+  =http.server= on a free loopback port it starts and stops itself, so a
+  citation can open the shell and reader prototype beside the panel. It
+  drives headless Google Chrome 158.0.8127.88 (named by =CHROMIUM=) at 1440
+  by 900 through Debian's python3-playwright 1.55.0, whose driver path
+  (=/usr/share/nodejs/playwright/cli.js=) is missing on this machine;
+  =PLAYWRIGHT_NODEJS_PATH= points it at a two-line wrapper that runs the
+  installed Playwright 1.64.1 driver instead
+  (=/usr/local/lib/node_modules/playwright/cli.js=).
+- What each answer says and cites is read from the recordings by the script,
+  not from the page. The page's paints are read through =window.agentPanel=.
+- A citation counts as landed when the reader's URL names the cited
+  document, exactly one heading carries the reader's =landed= mark, its =id=
+  is the cited anchor, and it sits within 200 px of the top of the window; a
+  citation of the top of a page must open at the top.
+- It records every request of the browser context, every page error, every
+  console error and every response of 400 or more across every page it
+  opens, the reader's included.
+- It ran on =feature/prototype-the-agent-panel-on-llama-cpp= at =93131048=.
+
+#+begin_src sh
+PLAYWRIGHT_NODEJS_PATH=<wrapper> CHROMIUM=/opt/google/chrome/chrome \
+  python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/agent_panel_browser_check.py
+#+end_src
+
+where the wrapper is:
+
+#+begin_src sh
+#!/bin/sh
+shift
+exec /usr/bin/node /usr/local/lib/node_modules/playwright/cli.js "$@"
+#+end_src
+
+* Findings
+
+#+begin_example
+PASS	A1	the Agent screen opens on its recorded questions with the compass logo	10 recorded questions offered, the compass rose in the top bar and on the home
+PASS	A2	an answer streams token by token at the recorded pace, with no server	q09: 250 paints, one per recorded token, over 14.6 s (recorded 14.6 s); the page took 17.2 s with the first token due at 2.5 s
+PASS	A3	every citation of lfm3-1.7b's ten answers opens the reader at the cited heading	34 citation chips, each linking the reader at its heading; 15 distinct sections opened and landed: q01→how_do_i_register_compass_mcp_with_claude_code.org#answer, q02→how_do_i_build_and_run_compass.org#answer, q03→cap_cpp_builds_at_j2.org#top, q03→rule_table.org#detail-unenforced-memories, q04→ores.cmake.org#top, q04→ores.doc.org#top, q04→technical_space.org#position-in-the-physical-address, q05→story.org#decisions-7-prototypes-as-ore-studio-makes-them, q06→viable_system_model.org#summary, q07→task_prototype_the_link_graph_in_webgl.org#goal, q08→story.org#acceptance, q08→story.org#decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript, q08→system_model.org#application-layer, q08→task_retire_the_html_document_route.org#acceptance, q09→task_generate_release_notes_as_ore_studio_does.org#goal; cited but not in the reader's snapshot, so shown without a link: ['doc/llm/skills/compass-code-run-build/SKILL.org', 'doc/llm/skills/skill_regulatory_functions.org', 'doc/prototypes/index.org', 'doc/prototypes/web/link-graph.org', 'doc/recipes/agile/how_do_i_generate_release_notes.org', 'projects/compass.db/modeling/compass.db.migration.org', 'projects/compass.db/modeling/compass.db.setting.org', 'projects/modeling/assets_facet.org', 'projects/modeling/documentation_facet.org', 'share/masd/templates/masd.cpp.row.org', 'share/masd/templates/masd.sql.schema.org']
+PASS	A4	every citation of qwen2.5-7b's ten answers opens the reader at the cited heading	13 citation chips, each linking the reader at its heading; 11 distinct sections opened and landed: q01→how_do_i_register_compass_mcp_with_claude_code.org#answer, q02→how_do_i_build_and_run_compass.org#answer, q03→cap_cpp_builds_at_j2.org#top, q04→ores.cmake.org#top, q04→ores.doc.org#top, q05→story.org#decisions-7-prototypes-as-ore-studio-makes-them, q06→viable_system_model.org#summary, q07→task_prototype_the_link_graph_in_webgl.org#goal, q08→story.org#decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript, q08→system_model.org#application-layer, q09→task_generate_release_notes_as_ore_studio_does.org#goal; cited but not in the reader's snapshot, so shown without a link: ['doc/prototypes/index.org', 'projects/compass.db/modeling/compass.db.migration.org', 'projects/compass.db/modeling/compass.db.setting.org', 'projects/modeling/assets_facet.org', 'projects/modeling/documentation_facet.org']
+PASS	A5	decision 9 shows lfm3-1.7b's two agents beside one agent for every mixed question	m01 one-agent ORE chips 1; m02 one-agent ORE chips 1; m03 one-agent ORE chips 1
+PASS	A6	decision 9 shows qwen2.5-7b's two agents beside one agent for every mixed question	m01 one-agent ORE chips 1; m02 one-agent ORE chips 0; m03 one-agent ORE chips 0
+PASS	A7	the other model, the light theme and a phone-width screen	Qwen's answer, the light palette, and phone width with no horizontal scroll
+PASS	A8	typing a question	an unrecorded question says so; a recorded one typed in opens its answer
+PASS	A9	no request leaves the page's own origin	678 requests, all to http://127.0.0.1:58245
+PASS	A10	the pages ran clean	no page error, console error or response of 400 or more
+PASS: 0 failed
+#+end_example
+
+- A2 replays q09, LFM3's longest answer, at the recorded pace: the page
+  paints once per recorded token, the text only grows, and the paints span
+  the recorded 14.6 s. The screenshot =02_streaming= catches it part written.
+- A3 and A4 check every chip in every answer against the passage its number
+  names, then click each cited section's link in the sources and check where
+  the reader lands. A document the reader's snapshot lacks has no link to
+  click: 13 of LFM3's 28 citations and 5 of Qwen's 16.
+- A6 shows the one-agent answers that cite no ORE Studio page: Qwen proposed
+  no shorter help query for m02 and m03, so no help passage reached it.
+- A9 counts every request of every page the check opened, the reader's
+  snapshots and the recordings among them.
+- A first run failed A7: the top bar's sync time pushed a phone-width page
+  60 px wide. The panel hides it under 60rem, as it hides the rail.
+
+The screenshots are in =agent_panel/=:
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:agent_panel/01_home.png][01_home]] | The Agent screen's home: the compass rose, the question box and the ten recorded questions |
+| [[file:agent_panel/02_streaming.png][02_streaming]] | q09 part written, the caret at its end |
+| [[file:agent_panel/03_answered.png][03_answered]] | q09 answered: citation chips, sources, times and the folded passages |
+| [[file:agent_panel/04_citation_opened.png][04_citation_opened]] | A citation of q01 opened in the reader, landed on /Answer/ |
+| [[file:agent_panel/05_decision9_lfm3-1.7b.png][05_decision9_lfm3-1.7b]] | m01 with LFM3: two agents beside one agent, and the times |
+| [[file:agent_panel/05_decision9_qwen2.5-7b.png][05_decision9_qwen2.5-7b]] | m01 with Qwen |
+| [[file:agent_panel/06_qwen_answer.png][06_qwen_answer]] | q05 answered by Qwen |
+| [[file:agent_panel/07_light.png][07_light]] | q05 in the light palette |
+| [[file:agent_panel/08_phone.png][08_phone]] | q05 at 390 px wide |
+
+* Conclusions
+
+The panel opens with no model and no server, streams a recorded answer at
+the pace it was written, and every citation either opens the cited document
+at the cited heading or, when the reader's snapshot lacks the document,
+shows its path. The decision 9 view sets both ways side by side for both
+models. The page asks nothing of any host but its own.
+
+* Recommendations
+
+None for the prototype. The design note and [[file:agent_panel_run.org][the run]] carry the
+recommendations.
