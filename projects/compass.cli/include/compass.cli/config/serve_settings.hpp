@@ -47,10 +47,10 @@ struct serve_settings {
  * The page's =* Serve= table, | setting | value |, may set listen, its
  * =* Views= table, | view | documents |, the views, else the default views,
  * and its =* Note kinds= table, | kind | meaning |, the kinds a note may
- * have. The local
- * settings give the database, the gateway's secret, and a listen address
- * over the page's. With no secret there is no gateway, and a request that
- * names no view reads as @p local_subject through the team view.
+ * have. The local settings give the database, the gateway's secret, and a
+ * listen address over the page's. With no secret there is no gateway, and a
+ * request that names no view reads as @p local_subject through the team
+ * view.
  * @return why the settings do not fit together, when they do not.
  */
 [[nodiscard]] std::expected<serve_settings, std::string> read_serve_settings(
