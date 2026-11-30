@@ -97,3 +97,28 @@ test('compass serve opens the shell with its environments, its logo and no sign-
     expect(api.headers()['content-type']).toBe('application/json');
     expect(elsewhere).toEqual([]);
 });
+
+test('the shell fits a phone, with every screen still in the rail', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.goto('/');
+    await expect(page.getByTestId('last-sync')).toBeVisible();
+    const [scrolled, viewport] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        window.innerWidth,
+    ]);
+    expect(scrolled).toBe(viewport);
+    const rail = page.getByRole('navigation', { name: 'Main' });
+    await expect(rail.getByRole('link')).toHaveCount(6);
+    await rail.getByRole('link', { name: /Agent/ }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent');
+});
+
+test('a link on another site opens the shell', async ({ page, baseURL }) => {
+    const target = new URL('/', baseURL).href;
+    await page.route('http://other.test/', (route) =>
+        route.fulfill({ contentType: 'text/html', body: `<a href="${target}">compass</a>` }),
+    );
+    await page.goto('http://other.test/');
+    await page.getByRole('link', { name: 'compass' }).click();
+    await expect(page.getByTestId('last-sync')).toContainText('synced ');
+});
