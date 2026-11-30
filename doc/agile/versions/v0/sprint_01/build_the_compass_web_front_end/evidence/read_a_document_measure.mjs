@@ -132,6 +132,7 @@ const totals = {
     links: 0,
     linksListed: 0,
     linksResolved: 0,
+    linksToImages: 0,
     images: 0,
     imagesListed: 0,
     imagesAddressed: 0,
@@ -139,7 +140,12 @@ const totals = {
 };
 const renderMs = [];
 let slowest = { ms: 0, path: '' };
-const labels = { unresolved: (w) => w, noImage: (w) => w, headingLink: '#' };
+const labels = {
+    unresolved: (w) => w,
+    noImage: (w) => w,
+    imageLink: (w) => w,
+    headingLink: '#',
+};
 for (const id of ids) {
     const response = await get(`v1/${environment}/documents/${encodeURIComponent(id)}?format=org`);
     const started = performance.now();
@@ -165,7 +171,8 @@ for (const id of ids) {
         if (key === undefined) continue;
         totals.links += 1;
         if (!links.has(key)) {
-            if (!images.has(key)) console.log(`unlisted link ${id} ${response.document.path}: ${href}`);
+            if (images.has(key)) totals.linksToImages += 1;
+            else console.log(`unlisted link ${id} ${response.document.path}: ${href}`);
             continue;
         }
         totals.linksListed += 1;

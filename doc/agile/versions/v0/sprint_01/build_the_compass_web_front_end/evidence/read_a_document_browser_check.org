@@ -113,6 +113,29 @@ The first run failed at 375 px: the outline's truncated lines set the
 aside's width to 508 px. Each grid of the view now sizes its column from
 the screen, and the check passes.
 
+** After the review of #243
+
+Both scripts again, at =42744320=, on the same cluster after a fresh
+=compass sync= (762 documents placed, 761 with an =:ID:=). The measure
+now counts a described link to an image (=linksToImages=), which the page
+links to the image's bytes.
+
+#+begin_example
+{"documents":761,"headingsCounted":761,"headingsDrawn":5878,"headingsFit":5878,"links":5004,"linksListed":4935,"linksResolved":4606,"linksToImages":58,"images":28,"imagesListed":28,"imagesAddressed":5,"imagesRead":5}
+render ms: median 7.6, p95 38.2, max 1838.2 (doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/evidence/investigation_failed_builds_by_day.org)
+#+end_example
+
+- 5,878 of 5,878 headings drawn fit their anchor, now placed by each
+  headline's tag rather than by counting.
+- Of 5,004 links, 4,935 are listed under the page's key, 58 are described
+  links to an image, and the 11 =id:= links inside verbatim text remain.
+- The Chrome check passes 11 of 11, with the same lines as above; the
+  screenshots were retaken.
+- A described image link on
+  [[file:search_the_documents_browser_check.org][search_the_documents_browser_check.org]]
+  (=home_dark.png=) carries the image's bytes and Chrome saves it as
+  =home_dark.png=.
+
 * See also
 
 - [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]]: the task this proves.
