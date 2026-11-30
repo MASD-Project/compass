@@ -256,6 +256,7 @@ const pictures& pictured() {
     std::filesystem::create_directories(out->root / ".git/compass");
     std::ofstream(out->root / ".git/compass/local.org") << "#+title: local settings";
     std::ofstream(out->root / ".git/inside.png", std::ios::binary) << "\x89PNG\r\n\x1a\n";
+    std::ofstream(out->root / "notes.txt") << "not an image";
     const auto link = [&](const std::filesystem::path& to, const std::string& at) {
         std::error_code ec;
         std::filesystem::create_symlink(to, out->root / at, ec);
@@ -264,6 +265,7 @@ const pictures& pictured() {
     link(scratch / "secret.png", "doc/escape.png");
     link("../.git/compass/local.org", "doc/settings.png");
     link("../.git/inside.png", "doc/git.png");
+    link("../notes.txt", "doc/named.png");
     const auto sized = [&](const std::string& at, std::uintmax_t bytes) {
         std::ofstream(out->root / at, std::ios::binary) << "\x89PNG\r\n\x1a\n";
         std::filesystem::resize_file(out->root / at, bytes);
@@ -287,7 +289,8 @@ const pictures& pictured() {
              "[[file:pic.png]] and [[proj:assets/logo.svg]], [[file:missing.png]], "
              "[[file:escape.png]] and [[file:../../outside.png]], all in "
              "[[id:IMG][this page]]. [[file:settings.png]], [[file:git.png]], "
-             "[[file:limit.png]] and [[file:over.png]].\n\n* First\n\n* First"));
+             "[[file:limit.png]] and [[file:over.png]]. [[file:named.png]]."
+             "\n\n* First\n\n* First"));
     add(page("HIDDEN", "knowledge", "Hidden", "", "[[file:pic.png]]"));
     add(page("IMG/2 é", "knowledge", "Slashed", "user", "[[file:pic.png]]"));
     db::types::environment e;
@@ -393,6 +396,7 @@ TEST_CASE("document gives each image an address only when the checkout holds it 
     CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:settings.png","address":null})"));
     CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:git.png","address":null})"));
     CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:over.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:named.png","address":null})"));
     CHECK_THAT(doc.body, ContainsSubstring(
         R"({"written":"id:IMG","target":{"org_id":"IMG","anchor":"","title":"Pictures"}})"));
 
@@ -422,6 +426,9 @@ TEST_CASE("document gives each image an address only when the checkout holds it 
           domain::http_status::not_found);
     const auto git = std::to_string(std::stoi(link) + id_link_after_pic + 2);
     CHECK(r.get("/v1/pics/documents/IMG/images/" + git, "public").status ==
+          domain::http_status::not_found);
+    const auto named = std::to_string(std::stoi(link) + id_link_after_pic + 5);
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + named, "public").status ==
           domain::http_status::not_found);
 
     const auto hidden = r.get("/v1/pics/documents/HIDDEN?format=org");
