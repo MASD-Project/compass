@@ -11,7 +11,7 @@
 
 A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
 [[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]] task on this repository's
-own documents, before the pull request was reviewed.
+own documents, after the fixes of its first review.
 
 * Context
 
@@ -26,15 +26,15 @@ and do the views draw what the routes answer.
 
 - A throwaway PostgreSQL 19 cluster on port 5453, =compass db init= and
   =compass sync= of the worktree at =feature/show-the-sprint-board=
-  =40fc1b63= (environment =sprint-board=, 763 documents), and =compass serve
-  --listen 127.0.0.1:8453= from the build tree.
+  =8547bb48=, after the review fixes (environment =sprint-board=, 763 documents), and =compass serve
+  --listen 127.0.0.1:8481= from the build tree.
 - [[file:sprint_board_browser_check.mjs][sprint_board_browser_check.mjs]] asks the routes, then drives Google
   Chrome 158.0.8127.88 headless with Playwright at 1280 by 860, in the light
   theme, and at 375 by 760.
 
 #+begin_src sh
 node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/sprint_board_browser_check.mjs \
-    projects/compass.web --base http://127.0.0.1:8453 --environment sprint-board
+    projects/compass.web --base http://127.0.0.1:8481 --environment sprint-board
 #+end_src
 
 * Findings
@@ -49,7 +49,7 @@ ok   GET /work_items/{id} answers every story and task of the sprint with its sp
 ok   GET /backlog answers the four buckets in order
      inbox 6, next 0, deferred 0, discarded 0
 ok   the board of sprint-board draws Sprint 1's cards
-     first card 412 ms after navigation
+     first card 455 ms after navigation
 ok   the board names its environment
 ok   the board has one card per story of the route
      38
@@ -66,12 +66,12 @@ ok   the ABANDONED column holds the route's 3 stories
 ok   the filter leaves the cards whose story or task titles match
      1 of 38 stories
 ok   a card opens its story in the document view with a row per task
-     19 rows, 288 ms
+     19 rows, 295 ms
 ok   the story view still renders the document below the panel
 ok   a task view shows its story and its branch
-     StoryBuild the compass web front endBranchfeature/show-the-sprint-boardPull requestNoneBlocked onNoneStart2026-11-30EndNone
+     StoryBuild the compass web front endBranchfeature/show-the-sprint-boardPull request246Blocked onNoneStart2026-11-30EndNone
 ok   the panel's sprint link opens that sprint's board
-     http://127.0.0.1:8453/sprint-board/sprint?sprint=850C1BC8-FE02-4EE0-A5D6-6085DC34CE27
+     http://127.0.0.1:8481/sprint-board/sprint?sprint=850C1BC8-FE02-4EE0-A5D6-6085DC34CE27
 ok   the backlog tab lists the inbox as the route does
      6 items
 ok   08_board_phone fits a phone's width
@@ -88,9 +88,11 @@ ok   every request was a read
   =get_work_item= with Sprint 1 and the same story, tasks and fields as
   =get_sprint_state=.
 - All 140 DONE tasks have an end date read from their story's table; 25 of
-  the 38 stories have a start date in the sprint's Stories table.
+  the 38 stories have a start date in the sprint's Stories table. Both
+  are read only from the parent's Stories or Tasks section, and only from
+  cells that are dates; the counts are the same as at =40fc1b63=.
 - The board's five columns hold the route's stories, 38 cards in all; the
-  first card drew 412 ms after navigation.
+  first card drew 455 ms after navigation.
 - No request left the origin and none was other than =GET=.
 
 * Screenshots

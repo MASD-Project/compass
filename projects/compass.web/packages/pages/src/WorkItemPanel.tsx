@@ -332,7 +332,7 @@ function Panel({
                     <p role="alert" className="text-xs">
                         {t('workItem.testingFailed', { reason: testing.error.message })}
                     </p>
-                ) : scenarios.length === 0 ? (
+                ) : !testing.isSuccess ? null : scenarios.length === 0 ? (
                     <p className="text-xs text-ink-faint">
                         {task === undefined
                             ? t('workItem.noStoryScenarios')

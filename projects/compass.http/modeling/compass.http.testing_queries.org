@@ -241,7 +241,10 @@ The story's tasks, in the order of its tasks table.
 
 A story or a task with the sprint its story belongs to and its story's
 tasks, with their states, so a page that shows one work item need not know
-its sprint.
+its sprint. A task's story is the first story its opening sentence links
+that names a sprint, else the first story it links, as the sprint board
+places it. A story that names several sprints belongs to the STARTED one,
+else to the one created last.
 
 *** environment
 :PROPERTIES:
@@ -295,8 +298,8 @@ The story, or the task's story, with its tasks.
 :END:
 
 The product backlog of =doc/agile/product_backlog/= by bucket: each
-capture directly in a bucket's directory and the =story.org= of each
-directory in it, as the backlog indexes list them.
+page of type capture directly in a bucket's directory and each
+=story.org= of type story one directory down, the last updated first.
 
 *** environment
 :PROPERTIES:

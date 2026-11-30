@@ -237,7 +237,7 @@ const charts: SprintChartsResponse = {
     synced_at: '2026-11-30T09:00:00Z',
 };
 
-function draw(address: string): string {
+function draw(address: string, seed: (queries: QueryClient) => void = () => undefined): string {
     const queries = new QueryClient();
     queries.setQueryData(environmentsKey(inputs.httpBase), environments);
     queries.setQueryData(['compass', '/', 'sprint', 'compass', ''], state);
@@ -260,6 +260,7 @@ function draw(address: string): string {
         queries.setQueryData(['compass', '/', 'backlinks', 'compass', id], []);
         queries.setQueryData(['compass', '/', 'work_item', 'compass', id], workItem);
     }
+    seed(queries);
     const router = createMemoryRouter(compassRoutes(), { initialEntries: [address] });
     return renderToStaticMarkup(
         <QueryClientProvider client={queries}>
@@ -414,6 +415,34 @@ describe('a work item in the document view', () => {
         expect(html).toContain('feature/light-the-lamp');
         expect(html).toContain('The lamp lights');
         expect(html).not.toContain('data-testid="work-item-tasks"');
+    });
+});
+
+describe("a work item's scenarios", () => {
+    const none = 'This story has no test scenarios.';
+
+    it("say there are none only once the sprint's testing has answered", () => {
+        const answered = draw('/compass/docs/STORY-1', (q) =>
+            q.setQueryData(['compass', '/', 'testing', 'compass', 'SPRINT-1'], {
+                ...testing,
+                stories: [],
+            }),
+        );
+        expect(answered).toContain(none);
+
+        const loading = draw('/compass/docs/STORY-1', (q) =>
+            q.removeQueries({ queryKey: ['compass', '/', 'testing'] }),
+        );
+        expect(loading).not.toContain(none);
+
+        const unplanned = draw('/compass/docs/STORY-1', (q) =>
+            q.setQueryData(['compass', '/', 'work_item', 'compass', 'STORY-1'], {
+                ...workItem,
+                sprint: null,
+            }),
+        );
+        expect(unplanned).toContain('In no sprint');
+        expect(unplanned).not.toContain(none);
     });
 });
 

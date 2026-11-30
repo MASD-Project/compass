@@ -80,6 +80,10 @@ std::expected<serve_settings, std::string> read_serve_settings(
             const auto value = std::string(verbatim(c[1]));
             if (c[0] == "listen")
                 page_listen = value;
+            else if (c[0] == "link_template" || c[0] == "image_template")
+                return std::unexpected(std::format("* Serve sets '{}', which "
+                    "compass serve no longer reads since it stopped serving "
+                    "documents as HTML; fix: delete the row", c[0]));
             else
                 return std::unexpected(std::format("* Serve sets '{}', which "
                     "compass serve does not read; it reads listen", c[0]));

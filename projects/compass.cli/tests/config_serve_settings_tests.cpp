@@ -129,11 +129,16 @@ TEST_CASE("serve refuses a listen address, a setting or a view it cannot use",
                                            {}, "", "ana")
                    .error(),
                ContainsSubstring("'colour'"));
-    CHECK_THAT(config::read_serve_settings("* Serve\n\n| setting | value |\n|-+-|\n"
-                                           "| link_template | /docs/{id}#{anchor} |\n",
-                                           {}, "", "ana")
-                   .error(),
-               ContainsSubstring("'link_template'"));
+    for (const auto* retired : {"link_template", "image_template"}) {
+        const auto error = config::read_serve_settings(
+                               std::string("* Serve\n\n| setting | value |\n|-+-|\n| ")
+                                   + retired + " | /docs/{id} |\n",
+                               {}, "", "ana")
+                               .error();
+        CHECK_THAT(error, ContainsSubstring(std::string("'") + retired + "'"));
+        CHECK_THAT(error, ContainsSubstring("no longer reads"));
+        CHECK_THAT(error, ContainsSubstring("delete the row"));
+    }
     CHECK_THAT(config::read_serve_settings("* Views\n\n| view | documents |\n|-+-|\n"
                                            "| odd | colour: red |\n",
                                            {}, "", "ana")

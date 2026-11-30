@@ -126,30 +126,43 @@ story AS (
 ))sql";
 }
 
-/**
- * @brief A work item's row in its parent's table reads
- * | link | State | Start | End | ...; each date is the split_part of the
- * row at '|' that holds it.
- */
-enum class row_date { start = 4, end = 5 };
+enum class row_column { start = 4, end = 5 };
 
-std::string row_cell(std::string_view source, std::string_view id,
-    row_date date) {
-    return std::format(R"sql(coalesce(btrim(split_part((regexp_match({0},
-        '^[ \t]*\|[ \t]*\[\[id:' || regexp_replace({1}, '(\W)', '\\\1', 'g')
-        || '\].*$', 'in'))[1], '|', {2})), ''))sql", source, id,
-        std::to_underlying(date));
+std::string section_body(std::string_view source, std::string_view heading) {
+    return std::format(R"sql((regexp_match({0} || E'\n',
+        '(?:^|\n)\*[ \t]+{1}[ \t]*\n((?:(?:[^*\n]|\*[^ \t\n])[^\n]*\n|\*?\n)*)'
+        ))[1])sql", source, heading);
 }
 
-std::string item_columns(std::string_view parent_source) {
+std::string first_row_linking(std::string_view text, std::string_view id) {
+    return std::format(R"sql((regexp_match({0}, '(?:^|\n)([ \t]*\|[ \t]*\[\[id:'
+        || regexp_replace({1}, '(\W)', '\\\1', 'g') || '\][^\n]*)', 'i'))[1])sql",
+        text, id);
+}
+
+std::string iso_date_or_empty(std::string_view text) {
+    return std::format(
+        R"sql(coalesce(substring(btrim({0}) from '^\d{{4}}-\d{{2}}-\d{{2}}$'), ''))sql",
+        text);
+}
+
+std::string row_cell(std::string_view source, std::string_view section,
+    std::string_view id, row_column column) {
+    return iso_date_or_empty(std::format("split_part({0}, '|', {1})",
+        first_row_linking(section_body(source, section), id),
+        std::to_underlying(column)));
+}
+
+std::string item_columns(std::string_view parent_source,
+    std::string_view section) {
     return std::format(R"sql(d.org_id, coalesce(d.title, '') AS title,
            coalesce(d.state, '') AS state, p.path,
            coalesce(d.keywords->'branch'->>0, '') AS branch,
            coalesce(d.keywords->'pr'->>0, '') AS pr,
            coalesce(d.keywords->'blocked_on'->>0, '') AS blocked_on,
            {0} AS start_date, {1} AS end_date)sql",
-        row_cell(parent_source, "d.org_id", row_date::start),
-        row_cell(parent_source, "d.org_id", row_date::end));
+        row_cell(parent_source, section, "d.org_id", row_column::start),
+        row_cell(parent_source, section, "d.org_id", row_column::end));
 }
 
 constexpr std::size_t item_width = 9;
@@ -177,8 +190,8 @@ task AS (
     WHERE l.heading_ord IS NULL AND d.type = 'task' AND d.org_id IS NOT NULL
       AND ({1})
     ORDER BY d.org_id, p.path, l.ord
-))sql", item_columns(sprint_source), v.condition, which,
-        item_columns("st.source"));
+))sql", item_columns(sprint_source, "Stories"), v.condition, which,
+        item_columns("st.source", "Tasks"));
 }
 
 std::vector<types::story_state> read_stories(const io::result& rows) {
@@ -354,7 +367,14 @@ SELECT CASE WHEN d.type = 'story' THEN d.org_id ELSE (
     JOIN corpus.placement sp ON sp.hash = s.hash
         AND sp.environment = $1::bigint
     WHERE l.hash = d.hash AND l.heading_ord IS NULL
-    ORDER BY l.ord LIMIT 1) END
+    ORDER BY EXISTS (
+        SELECT 1 FROM corpus.link sl
+        JOIN corpus.document sd ON sd.org_id = sl.target_id
+            AND sd.type = 'sprint'
+        JOIN corpus.placement spp ON spp.hash = sd.hash
+            AND spp.environment = $1::bigint
+        WHERE sl.hash = s.hash AND sl.heading_ord IS NULL) DESC, l.ord
+    LIMIT 1) END
 FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash
 WHERE p.environment = $1::bigint AND d.org_id = $2
   AND d.type IN ('story', 'task') AND ()sql" + v.condition + R"sql()
@@ -377,7 +397,7 @@ WHERE p.environment = $1::bigint AND d.type = 'sprint'
     JOIN corpus.placement sp ON sp.hash = s.hash
         AND sp.environment = $1::bigint
     WHERE s.org_id = $2 AND s.type = 'story' AND l.heading_ord IS NULL)
-ORDER BY d.created DESC NULLS LAST, p.path
+ORDER BY d.state IS NOT DISTINCT FROM 'STARTED' DESC, d.created DESC NULLS LAST, p.path
 LIMIT 1
 )sql", sprint_columns, v.condition), {e.id, story_id});
     std::optional<std::string> sprint_id;

@@ -110,7 +110,7 @@ compass::http::messages::work_item_request bind_get_work_item(const domain::http
 void add_get_work_item(net::router& r, get_work_item_handler h) {
     r.add_route(r.get("/v1/{environment}/work_items/{id}")
         .summary("Show a story or a task")
-        .description("A story or a task with the sprint its story belongs to and its story's tasks, with their states, so a page that shows one work item need not know its sprint.")
+        .description("A story or a task with the sprint its story belongs to and its story's tasks, with their states, so a page that shows one work item need not know its sprint. A task's story is the first story its opening sentence links that names a sprint, else the first story it links, as the sprint board places it. A story that names several sprints belongs to the STARTED one, else to the one created last.")
         .catalogue("get_work_item", "agile", "work_item", false)
         .caller(domain::caller_need::view)
         .input<compass::http::messages::work_item_request>()
@@ -140,7 +140,7 @@ compass::http::messages::backlog_request bind_list_backlog(const domain::http_re
 void add_list_backlog(net::router& r, list_backlog_handler h) {
     r.add_route(r.get("/v1/{environment}/backlog")
         .summary("Show the product backlog")
-        .description("The product backlog of doc/agile/product_backlog/ by bucket: each capture directly in a bucket's directory and the story.org of each directory in it, as the backlog indexes list them.")
+        .description("The product backlog of doc/agile/product_backlog/ by bucket: each page of type capture directly in a bucket's directory and each story.org of type story one directory down, the last updated first.")
         .catalogue("list_backlog", "agile", "backlog", false)
         .caller(domain::caller_need::view)
         .input<compass::http::messages::backlog_request>()
