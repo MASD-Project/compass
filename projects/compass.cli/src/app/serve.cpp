@@ -38,8 +38,10 @@
 #include "compass.db/io/connection.hpp"
 #include "compass.db/io/schema.hpp"
 #include "compass.db/query/scope.hpp"
+#include "compass.platform/process/executable.hpp"
 #include "compass.platform/process/run_program.hpp"
 #include "compass.http/app/service.hpp"
+#include "compass.http/web/bundle.hpp"
 
 namespace compass::cli::app {
 
@@ -120,6 +122,11 @@ int run_serve(const types::invocation& i, std::ostream& out,
         service.add_write_routes(router);
         service.add_mcp_routes(router);
         service.add_openapi_routes(router);
+        auto web = http::web::read_bundle(
+            http::web::bundle_directory(platform::process::executable_path()));
+        const bool web_installed = web.holds_application();
+        const auto web_directory = web.directory;
+        http::web::add_routes(router, std::move(web));
         if (const auto refused = router.uncatalogued(); !refused.empty())
             throw std::runtime_error("a route the catalogue cannot accept: " +
                 refused.front());
@@ -156,7 +163,14 @@ int run_serve(const types::invocation& i, std::ostream& out,
                 ? ", for local callers through the team view"
                 : ", behind the gateway")
             << "\ncompass: MCP at http://" << s->server.address << ":"
-            << server.port() << "/mcp\n" << std::flush;
+            << server.port() << "/mcp\n";
+        if (web_installed)
+            out << "compass: compass.web at http://" << s->server.address << ":"
+                << server.port() << "/\n";
+        else
+            out << "compass: compass.web is not installed beside this compass: "
+                << web_directory.generic_string() << " holds no index.html\n";
+        out << std::flush;
         server.run();
         out << "compass: stopped serving\n";
         return exit_success;
