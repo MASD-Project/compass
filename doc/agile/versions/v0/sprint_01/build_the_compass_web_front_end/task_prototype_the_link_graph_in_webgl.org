@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/prototype-the-link-graph-in-webgl
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -34,12 +34,12 @@ budget on ORE Studio's graph.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Work in flight to settle; product owner direction: start once it has. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | In review, awaiting the product owner's sign-off. Both real graphs draw in compass.web's shell with every interaction working; on the GPU, ORE Studio's graph shows in 1.4 s, pans and zooms at 60 fps once laid out and at 36 fps while ForceAtlas2 lays it out for 35 s. |
+| Waiting on   | The product owner's sign-off of the interactions, the numbers and the proposed budget. |
+| Next         | Record the sign-off and the budget in the story's Decisions; Draw the link graph in WebGL builds from it. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -51,9 +51,32 @@ budget on ORE Studio's graph.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Read ORE Studio's main, commit
+   =9b9696a971348d9d7f05f2d22bf4fdf03affeaf2=, from the remote-tracking ref
+   of the =ores_dev_brave_hopper= clone: its tree's =.org= files and
+   ores.web's =styles.css=, which is unchanged since the shell and reader
+   prototype copied it.
+2. Name the data first: a node per document with an =:ID:= (=:ID:=, title,
+   type, tags, state, path, broken links) and an edge per pair of documents
+   that one =id:= link or more joins, resolved through document and heading
+   =:ID:=s as compass's =corpus.link= and =corpus.heading= hold them.
+3. Write =graphs/export.py= beside the prototype: one =SELECT= in a
+   read-only transaction, compact JSON, gzip for a path ending in =.gz=.
+   Export compass's graph from the live compass and ORE Studio's from a copy
+   of its org tree synced into a throwaway cluster.
+4. Build sigma.js, graphology and ForceAtlas2 into one browser file in a
+   scratch directory with esbuild, as the shell and reader prototype builds
+   uniorg, and commit the file, its licence notice and its build files.
+5. Write the prototype inside the signed-off shell: the Graph screen with
+   search, local graph, overlays, sizing, colour by type and the document
+   card that opens the reader; states by query parameter.
+6. Prove it in headless Chromium with =evidence/link_graph_browser_check.py=,
+   against counts computed from the exports rather than read from the page.
+7. Measure the first frame, the frame rate while panning and zooming, and
+   the layout's settle time on both graphs with
+   =evidence/link_graph_measure.py=, on the GPU and in SwiftShader; propose
+   a budget; measure cosmos.gl only if sigma.js misses it on ORE Studio's
+   graph.
 
 * Measurements
 
@@ -67,9 +90,70 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Browser checks passing | 11 of 11 | =CHROMIUM=… evidence/link_graph_browser_check.py=; output in [[file:evidence/link_graph_browser_check.org][the browser check]] | =b50a0755= |
+| Requests to a host other than the page's | 0 of 135 | the same, G10 | =b50a0755= |
+| compass's graph | 741 nodes, 2,933 edges (4,448 =id:= links), 1 broken link, 14 orphans, 65 dead ends | =python3 doc/prototypes/web/link-graph/graphs/export.py --environment compass --out …/compass.json=; counts from the browser check, G02 and G07 | =compass= at =05588abd=, synced 2026-11-29T23:30:20Z; file at =89e90e6a= |
+| ORE Studio's graph | 11,854 nodes, 46,557 edges (59,583 =id:= links), 0 broken links, 197 orphans, 969 dead ends | =export.py --database "host=127.0.0.1 port=5455 dbname=ore" --environment ore …=; the same checks | ORE Studio =9b9696a971348d9d7f05f2d22bf4fdf03affeaf2=; file at =89e90e6a= |
+| ORE Studio's export | 3,494,703 bytes of JSON, 864,424 gzipped | =export.py= prints the first; =ls -l doc/prototypes/web/link-graph/graphs= | =89e90e6a= |
+| First frame, cold (median of 3) | compass 0.56 s; ORE Studio 1.37 s | =evidence/link_graph_measure.py --renderer gpu --runs 3=; every run in [[file:evidence/link_graph_measurements.org][the measurements]] | =b50a0755= |
+| Pan and zoom, laid out (median of 3) | 60 fps and a p95 frame of 16.8 ms on both | the same | =b50a0755= |
+| Pan and zoom while the layout runs (median of 3) | compass 60 fps; ORE Studio 35.7 fps, p95 frame 117 ms | the same | =b50a0755= |
+| Layout settle (median of 3) | compass 11.3 s (2,091 iterations); ORE Studio 35.3 s (289 iterations) | the same | =b50a0755= |
+| Pan and zoom while the layout runs, before pacing (3 runs) | ORE Studio 19.9, 18.6 and 21.9 fps; settle 41.8 to 43.8 s | the same | =89e90e6a= |
+| The same in SwiftShader (1 run) | laid out: compass 5.7 fps, ORE Studio 1.0 fps; first frame 0.91 s and 2.17 s | =link_graph_measure.py --renderer swiftshader --runs 1 --settle-cap 300= | =b50a0755= |
+| WebGL renderer on the GPU flags | =ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2), OpenGL ES 3.2)= | read by the page from =WEBGL_debug_renderer_info=, in every row above | =b50a0755= |
+| =prototypes= check diagnostics | 0 | =compass check -C . --codec prototypes= with =/home/marco/.local/opt/compass-dev/bin/compass= | working tree on =b50a0755= with this page's docs |
+| =compass check= diagnostics | 71, the same 71 as at =f21928c2= (#234's head) by file, line and rule; none in this task's files | =compass check -C .= and =compass check -C . --commit f21928c2= | the same |
+| =vendor/sigma.js= | 177,613 bytes, SHA-256 =bac2de0adbb588d194043a179384d60d8b8e6c7e7ba869cedd4af8d144a88b5c= | =vendor/build.sh <scratch dir>= | =b50a0755= |
 
 * Notes
+
+- *ORE Studio read.* Main at =9b9696a971348d9d7f05f2d22bf4fdf03affeaf2=, from
+  the remote-tracking ref of the =ores_dev_brave_hopper= clone: its file
+  list, its 11,942 =.org= files through =git archive=, and the history of
+  ores.web's =styles.css= (unchanged since =14be52e7=). Nothing there was
+  checked out, fetched, modified or run, and compass never ran against it.
+- *ORE Studio's graph.* The =.org= files went into a scratch directory,
+  =git init= and one commit, then =compass db init= and =compass sync
+  --environment ore= with compass-dev against a PostgreSQL 18 cluster
+  initialised in the scratchpad on port 5455 (TCP on 127.0.0.1: the
+  scratchpad's path is too long for a Unix socket). Sync placed 11,941
+  documents in 24 s. =export.py= read it and the cluster was stopped. sync
+  gives ID links: every =id:= link carries its target, and all of ORE
+  Studio's resolve to a document or a heading.
+- *compass's graph* came from the live database with one =SELECT= in a
+  read-only transaction; nothing was written and the server was not
+  touched.
+- *sigma.js 4.0.6 loses the GPU.* The newest sigma.js was tried first. On the
+  UHD 630 it lost the WebGL context on the first frame of 4,000 nodes or
+  more, with no edges and no labels, under ANGLE's OpenGL and Vulkan back
+  ends; 2,000 nodes drew. In SwiftShader 4,000 nodes did not draw in 150 s.
+  3.0.3 draws all 11,854. The probe was a scratch page outside the
+  repository; the design note records the finding for the build.
+- *Pacing the layout.* ForceAtlas2's supervisor applies each iteration to the
+  graph and waits for that before the next. A CPU profile put the main
+  thread's time in sigma reprocessing every node and edge per update, so
+  the page ran near 20 fps and the layout at the main thread's pace. The
+  page now lets the worker iterate and applies its newest positions every
+  200 ms. The browser check caught the first try, which left positions
+  =NaN= on stop.
+- *Budget.* The design note proposes it: first frame 2 s, pan and zoom 50
+  fps with a p95 frame of 33 ms once laid out, 30 fps while laying out, and
+  settle within 60 s, on ORE Studio's graph. sigma.js meets each, so
+  cosmos.gl was not measured. The budget was written after the numbers were
+  seen; the product owner sets it at sign-off.
+- *For the build.* Serve positions with the graph, laid out once per sync:
+  the layout, not sigma, is the slow part (about 120 ms a ForceAtlas2
+  iteration on ORE Studio's graph). WebGL must run on the GPU: in
+  SwiftShader ORE Studio's graph draws one frame a second.
+- *Where the graph sits.* Inside the signed-off shell with Graph current in
+  the rail, so it reads as the same app; the rail's other screens open the
+  shell and reader prototype, and a selected document opens there when its
+  snapshot holds it (111 of compass's 741).
+- *Browser.* Playwright 1.65.2 in a scratch virtual environment with the
+  cached =chromium-1248=, as for the shell and reader prototype. The GPU
+  flags are =--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist
+  --enable-gpu=; the RTX 2080 Ti's driver is not loaded, so the UHD 630 drew.
 
 * Test Scenarios
 

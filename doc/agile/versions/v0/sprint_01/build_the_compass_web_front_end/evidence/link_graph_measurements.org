@@ -1,0 +1,118 @@
+:PROPERTIES:
+:ID: 38689061-868D-4034-8810-6B0E126F07C1
+:END:
+#+title: Investigation: the link graph prototype's numbers on the product owner's machine
+#+description: The time to the first frame, the frame rate while panning and zooming, and the layout's settle time of the link graph prototype on compass's graph and ORE Studio's, on the GPU and in SwiftShader, measured on 2026-11-30.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:prototype:performance:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that measures the prototype of
+[[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]]. It was written on 2026-11-30, before
+the pull request was reviewed.
+
+* Context
+
+The task asks for the time to the first frame, the frame rate while panning
+and zooming, and the time for the layout to settle, on compass's graph and on
+ORE Studio's, measured on the product owner's machine, and for a budget.
+
+* Methodology
+
+- The machine: an Intel Core i7-9700K (8 cores), 62 GB of memory, Linux
+  7.3.5, an Intel UHD Graphics 630 under Mesa, and a GeForce RTX 2080 Ti
+  whose driver is not loaded, so no browser can use it.
+- [[file:link_graph_measure.py][link_graph_measure.py]] serves =doc/prototypes/web/= on a free loopback
+  port and opens the prototype in Chrome for Testing 156.0.8078.4
+  (Playwright 1.65.2's =chromium-1248=), headless, at 1440 by 900, in a
+  fresh browser for each run. Its docstring defines each column.
+- *GPU.* =--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist
+  --enable-gpu=. WebGL reports =ANGLE (Intel, Mesa Intel(R) UHD Graphics 630
+  (CFL GT2), OpenGL ES 3.2)= on every run: it ran on the GPU. Without flags,
+  headless Chromium draws WebGL in SwiftShader on the CPU.
+- *SwiftShader.* =--use-angle=swiftshader --enable-unsafe-swiftshader=, one
+  run, for comparison.
+- Frame rates count =requestAnimationFrame= callbacks while the camera
+  follows a fixed five-second path, panning and zooming between ratios 0.35
+  and 1, set on every frame as a drag or a wheel would. Headless Chromium
+  paces frames at 60 a second, so 60 is the ceiling; the median time sigma
+  spends in one render is the headroom under it.
+- Every run below ran at =b50a0755= on
+  =feature/prototype-the-link-graph-in-webgl=, one after another, with
+  nothing else measuring on the machine.
+
+#+begin_src sh
+export CHROMIUM=$HOME/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome
+python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/link_graph_measure.py --renderer gpu --runs 3
+python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/link_graph_measure.py --renderer swiftshader --runs 1 --settle-cap 300
+#+end_src
+
+* Findings
+
+On the GPU (the renderer column, the same on every row, is dropped):
+
+#+begin_example
+graph	run	nodes	edges	first_frame_ms	warm_first_frame_ms	layout_fps	layout_p95_ms	layout_render_ms	settle_ms	layout_iterations	settled_fps	settled_p95_ms	settled_render_ms
+compass	1	741	2933	527.2	264.7	60.0	16.8	0.4	12031.9	2230	60.0	16.7	0.4
+compass	2	741	2933	601.1	339.7	60.0	16.8	0.4	11288.7	2080	60.0	16.7	0.4
+compass	3	741	2933	556.1	259.5	60.0	16.7	0.4	11038.2	2091	60.0	16.8	0.4
+ore	1	11854	46557	1419.6	1229.8	37.5	100.1	0.7	34405.9	279	60.0	16.8	0.9
+ore	2	11854	46557	1341.7	1558.3	35.1	116.7	0.7	35335	289	60.0	16.7	0.8
+ore	3	11854	46557	1374.2	1474	35.7	116.6	0.7	38775.9	305	60.0	16.8	0.8
+compass	median	741	2933	556.1	264.7	60.0	16.8	0.4	11288.7	2091	60.0	16.7	0.4
+ore	median	11854	46557	1374.2	1474	35.7	116.6	0.7	35335	289	60.0	16.8	0.8
+#+end_example
+
+In SwiftShader:
+
+#+begin_example
+graph	run	nodes	edges	first_frame_ms	warm_first_frame_ms	layout_fps	layout_p95_ms	layout_render_ms	settle_ms	layout_iterations	settled_fps	settled_p95_ms	settled_render_ms
+compass	1	741	2933	914.6	1336.1	5.8	366.7	2.8	11959.5	2030	5.7	400	0.4
+ore	1	11854	46557	2168	4396.1	0.5	2400	105.4	43905.6	306	1.0	1966.5	1.4
+#+end_example
+
+- *First frame.* ORE Studio's graph shows in 1.37 s (median), compass's in
+  0.56 s. A warm reload, with the files cached and the shaders compiled,
+  halves compass's but is no faster on ORE Studio's, so on the large graph
+  the time goes to decoding 3.5 MB of JSON, building the graph and sigma's
+  first pass over 58,000 items (inferred from the two columns, not
+  profiled).
+- *Pan and zoom, laid out.* 60 frames a second on both graphs, the 95th
+  percentile frame 16.8 ms; a camera move costs sigma under 1 ms a render.
+- *Pan and zoom while the layout runs.* compass's graph holds 60. ORE
+  Studio's holds 35.7, with a 95th percentile frame of 117 ms. Every 200 ms
+  the layout's newest positions reach the graph and sigma reprocesses every
+  node and edge; a CPU profile of that phase put nearly all the main
+  thread's time in sigma's processing, not in the page's reducers, so the
+  frame after each update is late.
+- *Before pacing.* The first version applied every ForceAtlas2 iteration to
+  the graph. Three runs of the same script at =89e90e6a= (whose working
+  tree, for the ORE Studio runs, also held the next commit's overlay edits,
+  which do not touch the layout) gave ORE Studio's graph 19.9, 18.6 and 21.9
+  frames a second while laying out, and a settle of 41.8 to 43.8 s.
+- *Layout settle.* compass's graph settles in 11.3 s over about 2,100
+  ForceAtlas2 iterations, ORE Studio's in 35.3 s over about 290: each
+  Barnes-Hut iteration on 11,854 nodes and 46,557 edges takes about 120 ms in
+  the worker. The settle time is the layout worker's pace, not sigma's.
+- *SwiftShader.* Without the GPU the page is not usable on ORE Studio's
+  graph: about one frame a second. compass's graph manages under 6.
+
+* Conclusions
+
+On this machine's integrated GPU, sigma.js draws ORE Studio's graph within
+the budget the design note proposes: the first frame under 2 s, 60 frames a
+second when panning and zooming the laid-out graph, and over 30 while the
+layout runs. The weak number is the layout, 35 s in the browser on ORE
+Studio's graph. The page needs WebGL on the GPU; in software it is a slide
+show.
+
+* Recommendations
+
+- Draw the link graph in WebGL should serve positions with the graph, laid
+  out once per sync, so the browser draws a settled graph at its first frame
+  and runs a layout only when asked.
+- cosmos.gl is not needed under the proposed budget. If the product owner
+  sets a tighter layout budget, such as under 10 s on ORE Studio's graph in
+  the browser, measure cosmos.gl's GPU layout against it then.

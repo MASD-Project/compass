@@ -7,14 +7,14 @@
 #+level: cross
 #+filetags: :prototype:index:ui:web:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 
 * Summary
 
 compass.web, the web front end over compass.http: its shell, search, the
 document view, the sprint and testing views, the link graph and the agent.
 
-1 prototype answers to this group. Each one is a static page under
+2 prototypes answer to this group. Each one is a static page under
 =doc/prototypes/=, opens with no build and no session, and reads snapshots
 only. The table below opens each one and says what it argues. Where a
 prototype carries a Gemini review, the last column opens it: a review is a
@@ -30,6 +30,7 @@ generated alternative kept beside the agreed design, never instead of it.
 | Prototype | What it argues | Open it | Review |
 |-----------+----------------+---------+--------|
 | [[file:shell-and-reader.org][Shell and reader]] | compass.web's shell with its rail of six screens; a search screen in the style of a web search engine, results closest first, each opening its document at the matched section; and a document view that renders org with uniorg from the response compass.http would answer: the org, the stored anchors, links resolved under the view and image addresses. | [[file:shell-and-reader/][prototype]] | none |
+| [[file:link-graph.org][Link graph]] | The ID-link graph of an environment's documents drawn in WebGL with sigma.js and graphology inside compass.web's shell, on compass's real graph and ORE Studio's (11,854 documents): colour by type, size by inbound links, search highlight, a local graph of 1 to 4 hops, orphans and dead ends as an overlay, and a click that opens the document in the reader; with the frame rate and layout time measured on the product owner's machine. | [[file:link-graph/][prototype]] | none |
 
 ** Adding a prototype
 
