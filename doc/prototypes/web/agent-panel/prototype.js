@@ -165,7 +165,7 @@ async function play({ answerEl, statusEl, startMs, tokens, passages, views, labe
             statusEl.querySelector('.text').textContent = `Writing · ${label}`;
         }
         text += piece;
-        answerEl.innerHTML = render(text, passages, views) + '<span class="caret"></span>';
+        answerEl.innerHTML = render(text, passages, views).replace(/<\/(p|ul|ol)>$/, '<span class="caret"></span></$1>');
         app.paints.push({ at: performance.now(), length: text.length, target: answerEl.id });
     }
     clearInterval(tick);
