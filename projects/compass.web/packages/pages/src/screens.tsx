@@ -21,8 +21,8 @@
 import type { ReactNode } from 'react';
 
 /**
- * The six screens of compass.web, in the rail's order, as the shell prototype
- * signed off. The rail, the routes and the screens' titles all read this
+ * The six screens of compass.web, in the menu's order, as the shell prototype
+ * signed off. The menu, the routes and the screens' titles all read this
  * table; a screen's catalogue entries are `screens.<key>.title`, `.task` (the
  * task that builds it) and `.what` (what that task builds).
  */

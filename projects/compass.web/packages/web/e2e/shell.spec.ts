@@ -64,14 +64,14 @@ test('compass serve opens the shell with its environments, its logo and no sign-
     expect(served.headers()['content-type']).toBe('image/svg+xml');
     expect(await served.text()).toContain('<title id="title">compass-ng</title>');
 
-    const rail = page.getByRole('navigation', { name: 'Main' });
-    await expect(rail.getByRole('link')).toHaveCount(6);
+    const menu = page.getByRole('navigation', { name: 'Main' });
+    await expect(menu.getByRole('link')).toHaveCount(6);
     await expect(page.getByTestId('screen-environment')).toHaveText(`Environment ${latest}`);
     if (screenshots !== undefined) {
         await page.screenshot({ path: join(screenshots, 'shell_search.png') });
     }
 
-    await rail.getByRole('link', { name: /Sprint/ }).click();
+    await menu.getByRole('link', { name: /Sprint/ }).click();
     await expect(page).toHaveURL(`/${encodeURIComponent(latest)}/sprint`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sprint');
     await expect(page.getByTestId('screen-environment')).toHaveText(`Environment ${latest}`);
@@ -98,7 +98,7 @@ test('compass serve opens the shell with its environments, its logo and no sign-
     expect(elsewhere).toEqual([]);
 });
 
-test('the shell fits a phone, with every screen still in the rail', async ({ page }) => {
+test('the shell fits a phone, with every screen still in the menu', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     await page.goto('/');
     await expect(page.getByTestId('last-sync')).toBeVisible();
@@ -107,9 +107,9 @@ test('the shell fits a phone, with every screen still in the rail', async ({ pag
         window.innerWidth,
     ]);
     expect(scrolled).toBe(viewport);
-    const rail = page.getByRole('navigation', { name: 'Main' });
-    await expect(rail.getByRole('link')).toHaveCount(6);
-    await rail.getByRole('link', { name: /Agent/ }).click();
+    const menu = page.getByRole('navigation', { name: 'Main' });
+    await expect(menu.getByRole('link')).toHaveCount(6);
+    await menu.getByRole('link', { name: /Agent/ }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent');
 });
 

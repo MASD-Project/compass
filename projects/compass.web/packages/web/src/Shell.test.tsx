@@ -52,7 +52,7 @@ describe('the shell', () => {
         expect(html).toContain('synced 2026-11-30T09:00:00Z · 742 documents');
     });
 
-    it('links every screen of the rail in the environment the address names', () => {
+    it('links every screen of the menu in the environment the address names', () => {
         const html = draw('/agent-a/graph');
         for (const screen of ['search', 'documents', 'sprint', 'testing', 'graph', 'agent']) {
             expect(html).toContain(`href="/agent-a/${screen}"`);
