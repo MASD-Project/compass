@@ -1,6 +1,9 @@
 const { chromium } = require('@playwright/test');
 const out = process.argv[2];
-const base = process.argv[3] ?? "http://127.0.0.1:8475";
+const base = process.argv[3] ?? 'http://127.0.0.1:8475';
+const environment = process.argv[4] ?? 'sprint-charts';
+const typo = process.argv[5];
+const CHARTS = { velocity: 'Velocity', burnup: 'Burn-up', 'per-day': 'Tasks done each day', 'by-state': 'Tasks by state' };
 (async () => {
     const browser = await chromium.launch({ executablePath: '/opt/google/chrome/chrome' });
     const results = [];
@@ -19,10 +22,18 @@ const base = process.argv[3] ?? "http://127.0.0.1:8475";
         results.push(`${name}: charts ${await page.locator('[data-chart]').count()}, page errors ${errors.length}, sideways scroll ${sideways}`);
         await ctx.close();
     };
-    const url = `/${process.argv[4] ?? 'sprint-charts'}/sprint?view=charts`;
-    await shot('01_charts_dark', { viewport: { width: 1440, height: 1100 }, colorScheme: 'dark' }, url);
+    const url = `/${environment}/sprint?view=charts`;
+    const phone = { viewport: { width: 375, height: 812 }, colorScheme: 'dark', isMobile: true };
+    await shot('01_charts_dark', { viewport: { width: 1440, height: 1100 }, colorScheme: 'dark' }, url, async (p) => {
+        for (const [id, name] of Object.entries(CHARTS)) {
+            const named = await p.getByRole('img', { name, exact: true }).count();
+            results.push(`chart ${id}: ${named} image named "${name}"`);
+        }
+        results.push(`buttons with aria-pressed: ${await p.locator('[data-chart] button[aria-pressed]').count()}`);
+        results.push(`native titles: ${await p.locator('[data-chart] svg title').count()}`);
+    });
     await shot('02_charts_hover', { viewport: { width: 1440, height: 1100 }, colorScheme: 'dark' }, url, async (p) => {
-        await p.locator('[data-chart="burnup"] rect.cursor-crosshair').nth(20).hover();
+        await p.locator('[data-chart="burnup"] rect.cursor-crosshair').last().hover();
         results.push('tooltip: ' + (await p.getByRole('tooltip').textContent()));
     });
     await shot('03_disagreements_open', { viewport: { width: 1440, height: 1100 }, colorScheme: 'dark' }, url, async (p) => {
@@ -34,7 +45,39 @@ const base = process.argv[3] ?? "http://127.0.0.1:8475";
     await shot('05_charts_light', { viewport: { width: 1440, height: 1100 }, colorScheme: 'light' }, url, async (p) => {
         await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
     });
-    await shot('06_charts_phone', { viewport: { width: 375, height: 812 }, colorScheme: 'dark', isMobile: true }, url);
+    await shot('06_charts_phone', phone, url);
+    await shot('07_phone_tooltips', phone, url, async (p) => {
+        for (const id of Object.keys(CHARTS)) {
+            for (const which of ['first', 'last']) {
+                const card = p.locator(`[data-chart="${id}"]`);
+                const mark = card.locator('rect.cursor-crosshair')[which]();
+                await mark.scrollIntoViewIfNeeded();
+                await mark.hover({ force: true });
+                const tip = p.getByRole('tooltip');
+                await tip.waitFor();
+                const m = await p.evaluate((chart) => {
+                    const c = document.querySelector(`[data-chart="${chart}"]`).getBoundingClientRect();
+                    const t = document.querySelector('[role="tooltip"]').getBoundingClientRect();
+                    return {
+                        scrollWidth: document.documentElement.scrollWidth,
+                        inside: t.left >= c.left - 0.5 && t.right <= c.right + 0.5,
+                    };
+                }, id);
+                results.push(`${id} ${which} mark at 375 px: scrollWidth ${m.scrollWidth}, tooltip inside its card ${m.inside}`);
+            }
+        }
+        await p.locator('[data-chart="velocity"] rect.cursor-crosshair').last().hover({ force: true });
+    });
+    if (typo !== undefined) {
+        const answer = await fetch(`${base}/v1/${environment}/sprint/charts?sprint=${typo}`);
+        const body = await answer.text();
+        const charts = JSON.parse(body);
+        results.push(`sprint ${typo}: ${body.length} bytes, ${charts.per_day.length} days from ${charts.per_day[0]?.date} to ${charts.per_day.at(-1)?.date}, per_day_truncated ${charts.per_day_truncated}`);
+        await shot('08_typo_start', { viewport: { width: 1440, height: 1100 }, colorScheme: 'dark' }, `/${environment}/sprint?sprint=${typo}&view=charts`, async (p) => {
+            await p.locator('[data-chart="per-day"] svg').waitFor();
+            results.push(`per-day note: ${await p.locator('[data-chart="per-day"] p').last().textContent()}`);
+        });
+    }
     results.push(`requests off origin: ${elsewhere.length}`);
     console.log(results.join('\n'));
     await browser.close();
