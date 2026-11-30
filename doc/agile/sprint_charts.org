@@ -29,7 +29,9 @@ The charts read two sources that should agree:
   on that date. The burn-up and the tasks done each day come from here.
   Every table directly under the heading counts, each with its own header
   row; a table under a sub-heading such as =** Follow-ups= does not, on the
-  charts or on the board. A task with rows in two stories counts once.
+  charts or on the board. A task listed twice is read from its first row,
+in its own story first, on the charts and on the board. A date is a day on
+the calendar; =2026-02-30= is no date.
 - The [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] pages themselves. The scope (how many tasks the sprint
   holds) and the count of tasks in each [[id:8A246D60-6A87-4B54-A023-564EC1965C61][TODO state]] come from here.
 
