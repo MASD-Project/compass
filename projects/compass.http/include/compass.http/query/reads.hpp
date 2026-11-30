@@ -20,6 +20,7 @@
 #ifndef COMPASS_HTTP_QUERY_READS_HPP
 #define COMPASS_HTTP_QUERY_READS_HPP
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -32,6 +33,9 @@
 #include "compass.http/messages/testing_queries_protocol.hpp"
 
 namespace compass::http::query {
+
+/// The largest image file the image route reads.
+constexpr std::uintmax_t max_image_bytes = 16U * 1024U * 1024U;
 
 /**
  * @brief Whether the view @p v sees, in the environment the parameter

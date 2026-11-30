@@ -84,8 +84,6 @@ std::optional<std::string> optional_text(const result& r, std::size_t row, std::
     return std::string(r.value(row, col));
 }
 
-constexpr std::uintmax_t max_image_bytes = 16U * 1024U * 1024U;
-
 /// The directory of the document at @p path, empty at the root.
 std::string parent_directory(std::string_view path) {
     const auto slash = path.rfind('/');
@@ -155,10 +153,6 @@ std::string media_type(std::string_view path) {
     return {};
 }
 
-bool is_image(std::string_view path) {
-    return !media_type(path).empty();
-}
-
 std::optional<std::filesystem::path> checkout_root(db::io::connection& c,
                                                    const std::string& environment_id) {
     const auto r = c.exec("SELECT root FROM corpus.environment WHERE id = $1::bigint",
@@ -168,13 +162,19 @@ std::optional<std::filesystem::path> checkout_root(db::io::connection& c,
     return std::filesystem::path(std::string(r.value(0, 0)));
 }
 
-/**
- * @brief The file at @p path from @p root, when it is a regular file no
- * larger than max_image_bytes whose real path is inside the real @p root,
- * so a symbolic link cannot lead out of the checkout.
- */
-std::optional<std::filesystem::path> image_file(const std::filesystem::path& root,
-                                                const std::string& path) {
+struct checkout_image final {
+    std::filesystem::path file;
+    std::string media_type;
+};
+
+bool inside_checkout_outside_git(const std::filesystem::path& base,
+                                 const std::filesystem::path& file) {
+    const auto [outside, inside] = std::ranges::mismatch(base, file);
+    return outside == base.end() && std::find(inside, file.end(), ".git") == file.end();
+}
+
+std::optional<checkout_image> image_file(const std::filesystem::path& root,
+                                         const std::string& path) {
     namespace fs = std::filesystem;
     std::error_code ec;
     const auto base = fs::canonical(root, ec);
@@ -183,14 +183,32 @@ std::optional<std::filesystem::path> image_file(const std::filesystem::path& roo
     const auto file = fs::canonical(base / path, ec);
     if (ec)
         return std::nullopt;
-    if (std::ranges::mismatch(base, file).in1 != base.end())
+    if (!inside_checkout_outside_git(base, file))
         return std::nullopt;
-    if (!fs::is_regular_file(file, ec) || ec)
+    auto type = media_type(file.filename().string());
+    if (type.empty() || !fs::is_regular_file(file, ec) || ec)
         return std::nullopt;
     const auto size = fs::file_size(file, ec);
     if (ec || size > max_image_bytes)
         return std::nullopt;
-    return file;
+    return checkout_image{file, std::move(type)};
+}
+
+std::string path_segment(std::string_view text) {
+    constexpr std::string_view hex = "0123456789ABCDEF";
+    std::string out;
+    for (const auto c : text) {
+        const auto b = static_cast<unsigned char>(c);
+        if ((b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') ||
+            b == '-' || b == '.' || b == '_' || b == '~') {
+            out += c;
+        } else {
+            out += '%';
+            out += hex[b >> 4U];
+            out += hex[b & 0x0FU];
+        }
+    }
+    return out;
 }
 
 /**
@@ -327,12 +345,12 @@ document_references references(db::io::connection& c, const db::types::view_filt
             continue;
         }
         const auto resolved = environment_path(type, directory, path);
-        if (is_image(path.substr(0, path.find("::")))) {
+        if (!media_type(path.substr(0, path.find("::"))).empty()) {
             messages::document_image i;
             i.written = std::move(w);
             if (root && image_file(*root, resolved))
-                i.address = "/v1/" + environment + "/documents/" + d.summary.org_id +
-                    "/images/" + std::string(rows.value(row, 0));
+                i.address = "/v1/" + path_segment(environment) + "/documents/" +
+                    path_segment(d.summary.org_id) + "/images/" + std::string(rows.value(row, 0));
             out.images.push_back(std::move(i));
             continue;
         }
@@ -389,14 +407,14 @@ std::optional<messages::get_image_response> read_image(db::io::connection& c,
     const auto resolved = environment_path(type, parent_directory(found.value(0, 0)),
                                            found.value(0, 2));
     const auto root = checkout_root(c, e.id);
-    if (!is_image(resolved) || !root)
+    if (!root)
         return std::nullopt;
     const auto file = image_file(*root, resolved);
     if (!file)
         return std::nullopt;
-    std::ifstream in(*file, std::ios::binary);
+    std::ifstream in(file->file, std::ios::binary);
     messages::get_image_response out;
-    out.media_type = media_type(resolved);
+    out.media_type = file->media_type;
     out.bytes.bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     if (!in.good() && !in.eof())
         return std::nullopt;
