@@ -2,7 +2,7 @@
 :ID: 493B7D68-516E-4430-B4CE-688C6FBE1271
 :END:
 #+title: compass.db
-#+description: compass's own PostgreSQL database: a small RAII wrapper over libpq, the versioned migrations of the corpus, test and activity schemas, the corpus rows a parsed document becomes, the transaction that writes an environment's documents and placements, and collection.
+#+description: compass's own PostgreSQL database: a small RAII wrapper over libpq, the versioned migrations of the corpus, test and activity schemas, the corpus rows a parsed document becomes, the transaction that writes an environment's documents and placements, the link graph and its layout, and collection.
 #+type: component
 #+level: cross
 #+filetags: :database:postgresql:corpus:component:
@@ -214,6 +214,23 @@ The component has four parts.
   =drop_environment= deletes =corpus.environment=, which a campaign names by
   text; an export marks a campaign and deletes nothing. Should a run ever
   need to go, deleting its actions first is the decision, made in the open.
+- *The link graph.* =query::graph= answers an environment's documents that
+  have an =:ID:= and the =id:= links between them, inside a view: a node is
+  the first document by path of each =:ID:=, an edge the links of one node
+  that name another by its =:ID:= or a heading's, and a link is broken when
+  no document of the environment holds its target. Asked =around= a
+  document, it answers only the nodes within so many links of it.
+- *Laying the graph out.* =lay_out= runs in one transaction that holds the
+  environment's row against a sync. It reads the whole graph and takes the
+  SHA-1 of its =:ID:=s and edges; when =corpus.layout= holds that
+  fingerprint it writes nothing. Otherwise it runs =force_atlas2=, a port of
+  graphology-layout-forceatlas2 0.10.1 that gives the same single precision
+  positions as the package to the last bit, from the stored positions, a new
+  node starting beside its neighbours, or from seeds when nothing is stored.
+  It stops as the link graph prototype's layout does, then replaces the
+  environment's =corpus.position= rows and upserts =corpus.layout=. Above
+  2,000 nodes the repulsion is Barnes-Hut, on up to eight threads that each
+  write only their own nodes, so the positions do not depend on the threads.
 - *Collection.* =collect= takes an advisory lock and gives up at once when
   another collection holds it. It deletes every document that no placement
   and no =activity.run= names, skipping a row a sync has locked
@@ -242,6 +259,11 @@ The component has four parts.
 | =include/compass.db/types/campaign_export.hpp= | =campaign_rows= and what it holds, =exported_file=. |
 | =include/compass.db/query/campaign_export.hpp= | =read_campaigns=, =mark_exported=. |
 | =include/compass.db/ops/campaign_page.hpp= | =render_campaign=, =derived_id=, =test_campaign_contract_id=. |
+| =include/compass.db/types/graph.hpp= | =graph_request=, =graph_response=, =graph_node=, =graph_edge=, =graph_layout=. |
+| =include/compass.db/query/graph.hpp= | =graph=. |
+| =include/compass.db/types/layout.hpp= | =point=, =link=, =settled_layout=. |
+| =include/compass.db/ops/force_atlas2.hpp= | =force_atlas2=, =seed_positions=, =start_positions=, =settle=. |
+| =include/compass.db/io/layout.hpp= | =lay_out=, =layout_result=. |
 | =include/compass.db/ops/copy_text.hpp= | =copy_writer=: COPY's text format. |
 | =include/compass.db/io/corpus.hpp= | =present=, =write_environment=, =collect=, =collect_when_grown=, =environments=, =drop_environment=. |
 | =tests/ops_extract_tests.cpp= | Metadata, headings, anchors, sections, links, test scenarios and their definition hash. |
@@ -250,6 +272,9 @@ The component has four parts.
 | =tests/io_corpus_tests.cpp= | Writing, sharing between environments, scoped writes, the retry, search weights, the test schema, collection. |
 | =tests/query_search_tests.cpp= | Ranking order and the type tie-break, hit fields and snippets, each filter, the view, environment isolation, facets, paging. |
 | =tests/query_testing_tests.cpp= | Each scenario state, the latest run, a changed definition, environment isolation, open note counts, the present and a named sprint, the view, sprint state. |
+| =tests/query_graph_tests.cpp= | Nodes, edges and broken links, the view, a local graph by hops, an unknown document and environment. |
+| =tests/ops_force_atlas2_tests.cpp= | Positions equal to graphology's with and without Barnes-Hut, the seeds, the stop rule, where a layout starts. |
+| =tests/io_layout_tests.cpp= | A first layout, an unchanged graph written nowhere, a changed graph laid out from the stored positions, one layout per environment. |
 | =tests/ops_run_outcome_tests.cpp= | The outcome rule. |
 | =tests/ops_campaign_page_tests.cpp= | The page's paths, frontmatter, runs, steps, screenshots, notes open and addressed by kind, the agents beside the person, escaping of what a tester types, purity, and =derived_id=. |
 

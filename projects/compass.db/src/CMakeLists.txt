@@ -24,6 +24,7 @@ add_library(${lib_target_name}
     io/corpus.cpp
     io/document_copy.cpp
     io/heading_copy.cpp
+    io/layout.cpp
     io/link_copy.cpp
     io/placement_copy.cpp
     io/scenario_copy.cpp
@@ -37,6 +38,7 @@ add_library(${lib_target_name}
     ops/campaign_page.cpp
     ops/run_outcome.cpp
     query/campaign_export.cpp
+    query/graph.cpp
     query/scope.cpp
     query/search.cpp
     query/testing.cpp
