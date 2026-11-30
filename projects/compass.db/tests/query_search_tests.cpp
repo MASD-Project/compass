@@ -24,6 +24,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include "compass.db/io/corpus.hpp"
 #include "compass.db/io/schema.hpp"
@@ -76,6 +78,28 @@ void place(io::connection& c, const std::string& environment,
         placed.push_back({"doc" + std::to_string(i) + ".org", batch[i].hash});
     io::write_environment(c, worktree(environment), batch, placed);
 }
+
+/**
+ * @brief Places each document at the path paired with it.
+ */
+void place_at(io::connection& c, const std::string& environment,
+    const std::vector<std::pair<std::string, types::corpus_document>>& batch) {
+    std::vector<types::corpus_document> documents;
+    std::vector<types::placement> placed;
+    for (const auto& [path, d] : batch) {
+        documents.push_back(d);
+        placed.push_back({path, d.hash});
+    }
+    io::write_environment(c, worktree(environment), documents, placed);
+}
+
+/**
+ * @brief Twenty words with no term any test searches for, so a section that
+ * holds them has the substance the ranking asks of a section.
+ */
+constexpr std::string_view filler = "one two three four five six seven "
+    "eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen twenty";
 
 const types::view_filter everything{"true"};
 
@@ -507,5 +531,121 @@ TEST_CASE("a heading with no text of its own ranks below a section with text",
     CHECK(r.hits[1].heading_path ==
         std::vector<std::string>{"Key improvements"});
     CHECK(r.hits[1].snippet.empty());
-    CHECK(r.hits[1].rank > r.hits[0].rank);
+    CHECK(r.hits[1].rank == 0);
+}
+
+TEST_CASE("knowledge outranks the history of the work that matches alike",
+    "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    const auto body = "#+title: Lantern\n\n* Detail\n\nThe lantern is lit. " +
+        std::string(filler) + "\n";
+    place_at(c, "main", {
+        {"doc/agile/v0/task_lantern.org", docs.add(":PROPERTIES:\n:ID: WORK\n"
+            ":END:\n" + body)},
+        {"doc/knowledge/lantern.org", docs.add(":PROPERTIES:\n:ID: KNOW\n"
+            ":END:\n" + body)},
+    });
+    const auto r = query::search(c, everything, request("lantern"));
+    REQUIRE(r.hits.size() == 2);
+    CHECK(r.hits[0].org_id == "KNOW");
+    CHECK(r.hits[0].kind == "knowledge");
+    CHECK(r.hits[1].org_id == "WORK");
+    CHECK(r.hits[1].kind == "work_history");
+    CHECK(r.hits[1].rank == Catch::Approx(r.hits[0].rank * 0.5));
+
+    types::ranking alike;
+    alike.work_history_weight = 1;
+    const auto even = query::search(c, everything, request("lantern"), alike);
+    REQUIRE(even.hits.size() == 2);
+    CHECK(even.hits[0].rank == Catch::Approx(even.hits[1].rank));
+}
+
+TEST_CASE("a finished or abandoned work item ranks below current work",
+    "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    const auto task = [&](std::string id, std::string state) {
+        return docs.add(":PROPERTIES:\n:ID: " + id + "\n:END:\n"
+            "#+title: Task: Polish the lantern\n#+type: task\n\n"
+            "* Status\n\n| Field | Value |\n|-------+-------|\n| State | " +
+            state + " |\n\n* Goal\n\nThe lantern shines. " +
+            std::string(filler) + "\n");
+    };
+    place_at(c, "main", {
+        {"doc/agile/a.org", task("DONE-1", "DONE")},
+        {"doc/agile/b.org", task("ABANDONED-1", "ABANDONED")},
+        {"doc/agile/c.org", task("STARTED-1", "STARTED")},
+    });
+    auto r = request("lantern shines");
+    const auto s = query::search(c, everything, r);
+    REQUIRE(s.hits.size() == 3);
+    CHECK(ids_of(s) ==
+        std::vector<std::string>{"STARTED-1", "DONE-1", "ABANDONED-1"});
+}
+
+TEST_CASE("a meta page and an index page rank below a recipe",
+    "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    const auto page = [&](std::string id, std::string type) {
+        return docs.add(":PROPERTIES:\n:ID: " + id + "\n:END:\n"
+            "#+title: Lanterns\n#+type: " + type + "\n\n* Detail\n\n"
+            "Light the lantern. " + std::string(filler) + "\n");
+    };
+    place_at(c, "main", {
+        {"doc/meta/lanterns.org", page("META", "meta")},
+        {"doc/recipes/lanterns/lanterns.org", page("INDEX", "knowledge")},
+        {"doc/recipes/lanterns/how_do_i_light_one.org",
+            page("RECIPE", "recipe")},
+    });
+    const auto r = query::search(c, everything, request("light lantern"));
+    REQUIRE(r.hits.size() == 3);
+    CHECK(r.hits[0].org_id == "RECIPE");
+    CHECK(r.hits[1].rank == Catch::Approx(r.hits[0].rank * 0.5));
+    CHECK(r.hits[2].rank == Catch::Approx(r.hits[0].rank * 0.5));
+}
+
+TEST_CASE("an empty table and a See also list rank below the content",
+    "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    place(c, "main", {
+        docs.add("#+title: Lighthouse keeping\n\n"
+                 "* Duties\n\nKeep the lamp lit through the night. " +
+                 std::string(filler) + "\n\n"
+                 "* Review\n\n| # | Comment | File |\n|---+---+---|\n"
+                 "|   |   |   |\n\n"
+                 "* See also\n\n- Harbour notes, "
+                 "the boats and the keepers' rota of the coast " +
+                 std::string(filler) + "\n"),
+    });
+    const auto rank_under = [&](const types::ranking& how,
+                                std::string_view heading) {
+        const auto r = query::search(c, everything, request("lighthouse"),
+            how);
+        REQUIRE(r.hits.size() == 3);
+        for (const auto& h : r.hits)
+            if (h.heading_path == std::vector<std::string>{std::string(heading)})
+                return h.rank;
+        FAIL("no hit under " << heading);
+        return 0.0;
+    };
+    const auto r = query::search(c, everything, request("lighthouse"));
+    REQUIRE(r.hits.size() == 3);
+    CHECK(r.hits[0].heading_path == std::vector<std::string>{"Duties"});
+
+    types::ranking bare;
+    bare.substance_words = 1;
+    bare.heading_weights.clear();
+    const auto unweighted = query::search(c, everything,
+        request("lighthouse"), bare);
+    REQUIRE(unweighted.hits.size() == 3);
+    CHECK(unweighted.hits[0].heading_path ==
+        std::vector<std::string>{"Review"});
+
+    types::ranking no_headings;
+    no_headings.heading_weights.clear();
+    CHECK(rank_under({}, "See also") ==
+        Catch::Approx(rank_under(no_headings, "See also") * 0.3));
 }
