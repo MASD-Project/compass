@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: E24550EE-C118-4F30-B9B8-70D33E5603DB
+:END:
+#+title: Investigation: PageRank as a search-ranking signal
+#+description: PageRank computed over compass's own ID-link graph on 2026-11-30, to judge whether it helps rank search results; it ranks the pages the document template links to, not the pages that answer questions.
+#+type: investigation
+#+level: s1
+#+filetags: :search:ranking:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] for open decision 10 of
+[[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]], how search ranks pages.
+
+* Context
+
+The product owner asked on 2026-11-30: /yes this is the key, we need to rank
+pages differently. I am wondering if page rank would also be helpful, but
+given these are internal documents not sure how valuable that signal is./
+This page measures it on this repository rather than guessing.
+
+* Method
+
+The link graph prototype's export reads every document and every resolved
+ID link of the =compass= environment from the live compass database, with one
+SELECT. [[file:search_ranking_pagerank.py][search_ranking_pagerank.py]] runs PageRank on it (damping 0.85, 80
+iterations, a page with no links out spreads its rank evenly) and prints the
+top pages, overall and outside =doc/agile/=, and where recipes land.
+
+#+begin_src sh
+python3 doc/prototypes/web/link-graph/graphs/export.py --environment compass --out graph.json
+python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/search_ranking_pagerank.py graph.json --top 12
+#+end_src
+
+Run at main 9174ba3e. A score is the page's rank times the number of pages,
+so 1.0 is an average page.
+
+* Output
+
+#+begin_example
+environment compass at 9174ba3e5a54f81a0d2c2d7eb11d8070ee19d07a, synced 2026-11-30T09:48:29.435559+00:00: 755 documents, 2980 links
+
+| all | score | links in | type | where |
+| Glossary | 48.3 | 309 | meta | knowledge |
+| Page Not Found | 35.1 | 201 | meta | knowledge |
+| Document Types | 21.9 | 68 | meta | knowledge |
+| Meta | 19.2 | 3 | knowledge | knowledge |
+| Compass | 18.2 | 10 | meta | knowledge |
+| Version 0 | 16.4 | 3 | version | work history |
+| Product Identity | 15.1 | 14 | product_identity | knowledge |
+| Sprint 1 | 13.6 | 40 | sprint | work history |
+| Regulatory Functions | 10.5 | 37 | knowledge | knowledge |
+| Cybernetic Levels | 10.4 | 24 | meta | knowledge |
+| Lifecycle | 7.4 | 19 | meta | knowledge |
+| masd.cpp.json | 6.3 | 8 | facet | knowledge |
+
+| outside doc/agile/ | score | links in | type | where |
+| Glossary | 48.3 | 309 | meta | knowledge |
+| Page Not Found | 35.1 | 201 | meta | knowledge |
+| Document Types | 21.9 | 68 | meta | knowledge |
+| Meta | 19.2 | 3 | knowledge | knowledge |
+| Compass | 18.2 | 10 | meta | knowledge |
+| Product Identity | 15.1 | 14 | product_identity | knowledge |
+| Regulatory Functions | 10.5 | 37 | knowledge | knowledge |
+| Cybernetic Levels | 10.4 | 24 | meta | knowledge |
+| Lifecycle | 7.4 | 19 | meta | knowledge |
+| masd.cpp.json | 6.3 | 8 | facet | knowledge |
+| Component architecture | 5.9 | 15 | knowledge | knowledge |
+| masd.cpp.codec | 5.7 | 18 | facet | knowledge |
+
+recipes: 71; best placed 22, median 266, of 755
+#+end_example
+
+* Findings
+
+- *PageRank measures the document template.* Every document's intro
+  sentence links to its type's page and many link to the glossary, so
+  Glossary (309 links in), Document Types (68) and the 404 page (201) lead.
+  Every task and story links to its sprint and version, so Sprint 1 and
+  Version 0 rank in the top eight. These are the pages links point at by
+  convention, not the pages a reader wants.
+- *The pages that answer questions rank low.* The 71 recipes, which answer
+  most how-to questions, place 22nd at best and 266th at the median of 755.
+- *It does not separate work history from knowledge.* The work-history
+  pages near the top are there only because every task points up to them.
+- Not measured: PageRank over links written in a page's body alone, with the
+  template's links left out. It may carry some signal; on a corpus of this
+  size, with few hand-written links, it is likely weak.
+
+* Recommendation
+
+Leave PageRank out of ranking. Rank first by what the product owner named
+and by what the prototypes found: the kind of page (=doc/agile/= is work
+history, the rest knowledge; within knowledge, recipes and reference before
+meta and index pages), the state of a work item (a DONE or ABANDONED task is
+history, a STARTED one current work), and the section's substance, so an
+empty table or a /See also/ list no longer outranks the content.
