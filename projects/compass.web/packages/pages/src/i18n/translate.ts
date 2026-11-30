@@ -18,13 +18,16 @@
  *
  */
 
+import { z } from 'zod';
+
 /**
  * Translation, as ores.web does it: a nested catalogue whose dot paths are the
  * keys, `{name}` placeholders and plural forms chosen by `Intl.PluralRules`.
  *
- * English is the only language for now; the story leaves translations to a
- * later story, so there is no language choice and no check of one catalogue
- * against another yet.
+ * English is the source. Every other catalogue is checked against it by
+ * `catalogueSchema` when its module loads, so a missing or stray key fails the
+ * tests rather than falling back to English in front of someone who cannot
+ * read it.
  */
 
 export type Catalogue = {
@@ -67,21 +70,50 @@ export interface Translator {
     readonly plural: (key: string, count: number, values?: InterpolationValues) => string;
 }
 
-export function createTranslator(language: string, catalogue: Record<string, string>): Translator {
+function pluralForm(
+    catalogue: Record<string, string>,
+    key: string,
+    category: string,
+): string | undefined {
+    return catalogue[`${key}.${category}`] ?? catalogue[`${key}.other`] ?? catalogue[key];
+}
+
+/** A translator for @p language, falling back to the @p source catalogue. */
+export function createTranslator(
+    language: string,
+    source: Record<string, string>,
+    target: Record<string, string>,
+): Translator {
     const rules = new Intl.PluralRules(language);
     return {
         language,
         t: (key, values) => {
-            const message = catalogue[key] ?? key;
+            const message = target[key] ?? source[key] ?? key;
             return values === undefined ? message : interpolate(message, values);
         },
         plural: (key, count, values) => {
+            const category = rules.select(count);
             const chosen =
-                catalogue[`${key}.${rules.select(count)}`] ??
-                catalogue[`${key}.other`] ??
-                catalogue[key] ??
-                key;
+                pluralForm(target, key, category) ?? pluralForm(source, key, category) ?? key;
             return interpolate(chosen, { count, ...values });
         },
     };
+}
+
+/**
+ * The schema a translation must pass: every key of the source and no other,
+ * since a stray key is one translated after its message was renamed.
+ */
+export function catalogueSchema(source: Record<string, string>): z.ZodType<Record<string, string>> {
+    const keys = Object.keys(source);
+    return z.record(z.string(), z.string()).superRefine((value, ctx) => {
+        const missing = keys.filter((key) => !(key in value));
+        const extra = Object.keys(value).filter((key) => !(key in source));
+        if (missing.length > 0) {
+            ctx.addIssue({ code: 'custom', message: `Missing key(s): ${missing.join(', ')}` });
+        }
+        if (extra.length > 0) {
+            ctx.addIssue({ code: 'custom', message: `Unknown key(s): ${extra.join(', ')}` });
+        }
+    });
 }

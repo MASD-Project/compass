@@ -21,8 +21,8 @@
 import { flatten, type Catalogue } from './translate.js';
 
 /**
- * English, the source catalogue and for now the only one. Keys are grouped by
- * area and named for what the message is, not where it shows.
+ * English, the source catalogue every other language is checked against. Keys
+ * are grouped by area and named for what the message is, not where it shows.
  */
 export const en: Catalogue = {
     app: {
@@ -32,6 +32,11 @@ export const en: Catalogue = {
         mainNav: 'Main',
         environment: 'Environment',
         later: 'later',
+        language: 'Language',
+        theme: {
+            toLight: 'Switch to the light theme',
+            toDark: 'Switch to the dark theme',
+        },
     },
     environments: {
         loading: 'Reading the environments from compass.http…',
@@ -52,6 +57,54 @@ export const en: Catalogue = {
         notBuilt: 'Not built yet',
         builtBy: '{task} builds {what}.',
         unknown: 'compass.web has no screen named {screen}.',
+    },
+    search: {
+        label: 'Search the documents',
+        hint: 'Type words, "a phrase", or, or -a word to leave out.',
+        count: {
+            one: '{count} section matches',
+            other: '{count} sections match',
+        },
+        showing: 'showing {from} to {to}, closest first',
+        searching: 'Searching…',
+        none: 'No section matches {query}.',
+        noneFix: 'Try fewer words, or clear a filter.',
+        failed: 'compass.http did not answer the search: {reason}',
+        unreadable:
+            'compass.http answered the search in a shape this compass.web cannot read. Rebuild compass.web with the compass that serves it.',
+        top: 'Top of the page',
+        noId: 'This document has no :ID:, so compass.web cannot open it.',
+        otherSections: 'Other sections that match',
+        filters: 'Filters',
+        any: 'Any',
+        clear: 'Clear the filters',
+        removeTag: 'Remove the tag {tag}',
+        facet: {
+            type: 'Type',
+            state: 'State',
+            sprint: 'Sprint',
+            tag: 'Tag',
+            level: 'Level',
+            audience: 'Audience',
+        },
+        option: '{value} ({count})',
+        kind: {
+            knowledge: 'Knowledge',
+            work_history: 'Work history',
+        },
+        kindTitle: {
+            knowledge: 'A page of the knowledge base',
+            work_history: 'The history of the work: a page under doc/agile/',
+        },
+        pages: 'Pages of results',
+        previous: 'Previous',
+        next: 'Next',
+        page: 'Page {page} of {pages}',
+    },
+    document: {
+        loading: 'Reading the document…',
+        failed: 'compass.http did not answer the document: {reason}',
+        openedAt: 'Opened at the section {anchor}.',
     },
     screens: {
         search: {

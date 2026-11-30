@@ -18,18 +18,63 @@
  *
  */
 
-import { createContext, use, useMemo, type ReactNode } from 'react';
+import {
+    createContext,
+    use,
+    useCallback,
+    useEffect,
+    useMemo,
+    useState,
+    type ReactNode,
+} from 'react';
 import { enFlat } from './en.js';
+import { frFlat } from './fr.js';
+import { initialLanguage, LANGUAGES, storeLanguage, type Language } from './languages.js';
+import { ptFlat } from './pt.js';
 import { createTranslator, type Translator } from './translate.js';
 
-const TranslationContext = createContext<Translator | undefined>(undefined);
+const CATALOGUES: Readonly<Record<Language, Record<string, string>>> = {
+    en: enFlat,
+    pt: ptFlat,
+    fr: frFlat,
+};
 
-export function TranslationProvider({ children }: { readonly children: ReactNode }): ReactNode {
-    const translator = useMemo(() => createTranslator('en', enFlat), []);
-    return <TranslationContext value={translator}>{children}</TranslationContext>;
+export interface TranslationContextValue extends Translator {
+    readonly language: Language;
+    readonly languages: readonly Language[];
+    /** Speaks @p language from now on, and remembers it in this browser. */
+    readonly setLanguage: (language: Language) => void;
 }
 
-export function useTranslation(): Translator {
+const TranslationContext = createContext<TranslationContextValue | undefined>(undefined);
+
+export function TranslationProvider({ children }: { readonly children: ReactNode }): ReactNode {
+    const [language, setLanguageState] = useState<Language>(initialLanguage);
+
+    const setLanguage = useCallback((next: Language) => {
+        setLanguageState(next);
+        storeLanguage(next);
+    }, []);
+
+    // The document states its language, so a screen reader pronounces it and
+    // the browser offers the right dictionary.
+    useEffect(() => {
+        globalThis.document?.documentElement.setAttribute('lang', language);
+    }, [language]);
+
+    const value = useMemo<TranslationContextValue>(
+        () => ({
+            ...createTranslator(language, enFlat, CATALOGUES[language]),
+            language,
+            languages: LANGUAGES,
+            setLanguage,
+        }),
+        [language, setLanguage],
+    );
+    return <TranslationContext value={value}>{children}</TranslationContext>;
+}
+
+export function useTranslation(): TranslationContextValue {
     const value = use(TranslationContext);
     if (value === undefined) {
         throw new Error('useTranslation called outside TranslationProvider');

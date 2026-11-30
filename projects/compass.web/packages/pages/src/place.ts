@@ -28,13 +28,20 @@ export interface CurrentPlace {
 
 /**
  * The environment and screen the address names, read from the deepest route
- * matched, so a host's shell above the pages' routes knows them too. Needs a
- * data router, as ores.web and compass.web both use.
+ * matched, so a host's shell above the pages' routes knows them too: the
+ * screen is the address's, or the route's handle names it, as a document's
+ * route does. Needs a data router, as ores.web and compass.web both use.
  */
 export function usePlace(): CurrentPlace {
-    const params = useMatches().at(-1)?.params ?? {};
+    const deepest = useMatches().at(-1);
+    const params = deepest?.params ?? {};
     const environment = params['environment'];
-    const screen = params['screen'];
+    const handle: unknown = deepest?.handle;
+    const screen =
+        params['screen'] ??
+        (typeof handle === 'object' && handle !== null && 'screen' in handle
+            ? String(handle.screen)
+            : undefined);
     return {
         ...(environment === undefined ? {} : { environment }),
         ...(screen !== undefined && isScreenKey(screen) ? { screen } : {}),

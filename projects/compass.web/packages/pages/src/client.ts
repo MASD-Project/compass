@@ -44,11 +44,99 @@ export const refusalSchema = z.object({
 
 export type Environment = z.infer<typeof environmentSchema>;
 
-/** Where a page is: an environment, and a screen of it once one is chosen. */
-export interface Place {
-    readonly environment: string;
-    readonly screen?: ScreenKey;
+/**
+ * Whether a hit is the history of the work (a page under doc/agile/) or the
+ * knowledge base (every other page), as compass.http ranks and labels it.
+ */
+export const HIT_KINDS = ['knowledge', 'work_history'] as const;
+
+export const searchHitSchema = z.object({
+    org_id: z.string(),
+    title: z.string(),
+    type: z.string(),
+    description: z.string(),
+    path: z.string(),
+    heading_path: z.array(z.string()),
+    anchor: z.string(),
+    snippet: z.string(),
+    rank: z.number(),
+    kind: z.enum(HIT_KINDS),
+});
+
+export const searchResponseSchema = z.object({
+    hits: z.array(searchHitSchema),
+    total: z.number().int().nonnegative(),
+    synced_at: z.string(),
+});
+
+const facetCountSchema = z.object({
+    value: z.string(),
+    label: z.string(),
+    count: z.number().int().nonnegative(),
+});
+
+export const facetsResponseSchema = z.object({
+    documents: z.number().int().nonnegative(),
+    types: z.array(facetCountSchema),
+    tags: z.array(facetCountSchema),
+    states: z.array(facetCountSchema),
+    sprints: z.array(facetCountSchema),
+    levels: z.array(facetCountSchema),
+    audiences: z.array(facetCountSchema),
+});
+
+export const documentSummarySchema = z.object({
+    org_id: z.string(),
+    title: z.string(),
+    type: z.string(),
+    description: z.string(),
+    path: z.string(),
+    tags: z.array(z.string()),
+    updated: z.string(),
+});
+
+const documentResponseSchema = z.object({
+    document: documentSummarySchema,
+});
+
+export type SearchHit = z.infer<typeof searchHitSchema>;
+export type HitKind = SearchHit['kind'];
+export type SearchResponse = z.infer<typeof searchResponseSchema>;
+export type FacetCount = z.infer<typeof facetCountSchema>;
+export type FacetsResponse = z.infer<typeof facetsResponseSchema>;
+export type DocumentSummary = z.infer<typeof documentSummarySchema>;
+
+/** The document filters a search and its facets take, as compass.http names them. */
+export interface SearchFilter {
+    readonly type?: string;
+    readonly tags: readonly string[];
+    readonly state?: string;
+    readonly sprint?: string;
+    readonly level?: string;
+    readonly audience?: string;
 }
+
+/** A search of an environment: the query, its filters and the page of hits asked for. */
+export interface SearchQuery {
+    readonly environment: string;
+    readonly q: string;
+    readonly filter: SearchFilter;
+    readonly limit: number;
+    readonly offset: number;
+}
+
+/**
+ * Where a page is: an environment, a screen of it once one is chosen, and on
+ * the documents screen a document by its :ID: and the anchor of a heading.
+ */
+export type Place =
+    | { readonly environment: string; readonly screen?: ScreenKey }
+    | {
+          readonly environment: string;
+          readonly screen: 'documents';
+          readonly document: string;
+          readonly anchor?: string;
+      };
 
 /**
  * What the host gives the pages. On its own, compass.web is served by
@@ -96,6 +184,28 @@ export class CompassRequestError extends Error {
 
 export interface CompassClient {
     readonly environments: () => Promise<Environment[]>;
+    readonly search: (query: SearchQuery) => Promise<SearchResponse>;
+    readonly facets: (query: Omit<SearchQuery, 'limit' | 'offset'>) => Promise<FacetsResponse>;
+    readonly document: (environment: string, id: string) => Promise<DocumentSummary>;
+}
+
+/** The query string of a filter, each member its own parameter as compass.http binds them. */
+export function filterParameters(filter: SearchFilter): URLSearchParams {
+    const params = new URLSearchParams();
+    for (const name of ['type', 'state', 'sprint', 'level', 'audience'] as const) {
+        const value = filter[name];
+        if (value !== undefined) {
+            params.set(name, value);
+        }
+    }
+    for (const tag of filter.tags) {
+        params.append('tag', tag);
+    }
+    return params;
+}
+
+function environmentPath(environment: string): string {
+    return `v1/${encodeURIComponent(environment)}`;
 }
 
 /**
@@ -137,5 +247,30 @@ export function createClient(
 
     return {
         environments: async () => (await read('v1/environments', environmentsSchema)).environments,
+        search: (query) => {
+            const params = filterParameters(query.filter);
+            params.set('q', query.q);
+            params.set('limit', String(query.limit));
+            params.set('offset', String(query.offset));
+            return read(
+                `${environmentPath(query.environment)}/search?${params}`,
+                searchResponseSchema,
+            );
+        },
+        facets: (query) => {
+            const params = filterParameters(query.filter);
+            params.set('q', query.q);
+            return read(
+                `${environmentPath(query.environment)}/facets?${params}`,
+                facetsResponseSchema,
+            );
+        },
+        document: async (environment, id) =>
+            (
+                await read(
+                    `${environmentPath(environment)}/documents/${encodeURIComponent(id)}?format=org`,
+                    documentResponseSchema,
+                )
+            ).document,
     };
 }
