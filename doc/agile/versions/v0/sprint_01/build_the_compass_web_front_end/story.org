@@ -39,7 +39,7 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234), Prototype the link graph in WebGL (#236), Prototype the agent panel on llama.cpp (#237) and Prototype the sprint and testing views (#239) are signed off. Stand up compass.web on the ores.web stack is started. |
+| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234), Prototype the link graph in WebGL (#236), Prototype the agent panel on llama.cpp (#237) and Prototype the sprint and testing views (#239) are signed off. Stand up compass.web on the ores.web stack is built and waits for its sign-off. |
 | Waiting on    | Nothing. |
 | Next          | Stand up compass.web on the ores.web stack. |
 | Last touched  | 2026-11-30 |

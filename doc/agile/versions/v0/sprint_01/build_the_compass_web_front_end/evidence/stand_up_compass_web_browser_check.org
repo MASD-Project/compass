@@ -1,0 +1,84 @@
+:PROPERTIES:
+:ID: 602720FE-E4AC-481A-9F95-E1C286DDB47B
+:END:
+#+title: Investigation: compass.web's shell from compass serve in Chrome
+#+description: What compass.web's shell did in headless Chrome on 2026-11-30, served by compass serve from share/compass/web on this checkout and on a throwaway repository: the redirect to the latest environment, the picker over GET /v1/environments, the logo and page icon, the rail, a screen reloaded at its address, the environment switched, and no request leaving the origin.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]] task in a real browser. It
+was written on 2026-11-30, before the pull request was reviewed.
+
+* Context
+
+compass serve reads compass.web's build from =share/compass/web= beside its
+binary and serves it at =/=. This page records what a browser does with it,
+so the product owner signs off what was seen working.
+
+* Methodology
+
+- The test is the repository's own:
+  =projects/compass.web/packages/web/e2e/shell.spec.ts=, Playwright 1.64.1,
+  driving Google Chrome 158.0.8127.88 (=COMPASS_WEB_CHROME=) headless at
+  1280 by 720. It reads =GET /v1/environments= itself and expects the page
+  to agree with it, so it runs against any compass serve.
+- *This checkout.* =compass serve --listen 127.0.0.1:8461= from the build
+  tree's =publish/bin=, on the repository's own database, which held 23
+  environments. Both screenshots below come from this run
+  (=COMPASS_WEB_SCREENSHOTS=).
+- *A throwaway repository.* =ctest -L '^compass\.web$'= runs the same test
+  through =projects/compass.web/scripts/shell_test.sh=, which makes a
+  PostgreSQL cluster and a repository with two worktrees, syncs both and
+  serves the first on a free port. CI runs this one.
+- *The development server.* The same test against =vite= on port 5199 with
+  =COMPASS_HTTP=http://127.0.0.1:8461=, which proves the proxy of =/v1=.
+- It ran on =feature/stand-up-compass-web= at =204b8125=.
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8461 &
+cd projects/compass.web/packages/web
+COMPASS_WEB_URL=http://127.0.0.1:8461 COMPASS_WEB_CHROME=/opt/google/chrome/chrome \
+  ../../node_modules/.bin/playwright test
+#+end_src
+
+* Findings
+
+#+begin_example
+compass: serving 27 routes on http://127.0.0.1:8461, for local callers through the team view
+compass: MCP at http://127.0.0.1:8461/mcp
+compass: compass.web at http://127.0.0.1:8461/
+
+  ✓  1 [chromium] › e2e/shell.spec.ts:31:1 › compass serve opens the shell with its environments, its logo and no sign-in (1.9s)
+  1 passed (3.0s)
+#+end_example
+
+What the test asserts, each seen to pass in all three runs:
+
+- =/= opens with no sign-in and moves to =/{environment}/search=, the
+  environment synced last when the browser chose none (=compass= on this
+  checkout).
+- The picker lists every environment =GET /v1/environments= answered, in its
+  order, with that one chosen; the top bar states its last sync.
+- The top bar's logo loads (its natural width is not zero), and the page's
+  icon is an SVG file of the build whose =<title>= is the compass rose's.
+- The rail has six links. Sprint opens =/{environment}/sprint=, whose
+  heading is Sprint, which names its environment and the task that builds
+  it. A reload at that address opens the same screen, which compass.http
+  answers with =index.html=.
+- Choosing another environment keeps the screen and names the new
+  environment.
+- =GET /v1/nowhere= is a JSON 404, not the page.
+- No request leaves the page's origin.
+
+Beside the test: a =Host= of =evil.example= at =/= is refused with 403, as
+every other route refuses it.
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:stand_up_compass_web/shell_search.png][shell_search]] | =/compass/search= on this checkout: the logo, the picker on =compass= and its last sync, the rail with Search current, and the screen naming its environment and its task |
+| [[file:stand_up_compass_web/shell_other_environment.png][shell_other_environment]] | The Sprint screen after the picker chose another environment |

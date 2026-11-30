@@ -34,9 +34,9 @@ workspace, so ores.web later adds it as a dependency and mounts its pages
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Planned: the built files served from share/compass/web beside the binary, two workspace packages, CI building and testing them. Building. |
-| Waiting on   | Nothing. |
-| Next         | compass.http's web routes, then the workspace. |
+| Now          | Built: compass serve serves compass.web from share/compass/web, with the shell, the environment picker and the logo; CI builds it, runs its unit tests and opens the shell with Playwright. Seen working in Chrome on this checkout. |
+| Waiting on   | CI on the pull request, then the product owner's sign-off in a browser. |
+| Next         | The product owner opens the address compass serve prints and signs off the shell. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -175,9 +175,51 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| compass.web's routes in compass.http's suite | 7 test cases, 73 assertions, passing | =publish/bin/compass.http.tests "[web]"= | =204b8125= |
+| compass.http's whole suite | 216 test cases, 5529 assertions, passing | =publish/bin/compass.http.tests= | =204b8125= |
+| compass.web's unit tests | 17 in =@compass/pages= and 3 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =204b8125= |
+| compass.web's ctest entries | 4 of 4 pass: typecheck, format, tests, shell | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= in the build tree | =204b8125= |
+| Routes =compass serve= serves | 27, two of them compass.web's | the first line of =compass serve= | =204b8125= |
+| The shell in Chrome on this checkout | passes, over 23 environments | [[file:evidence/stand_up_compass_web_browser_check.org][stand_up_compass_web_browser_check.org]] | =204b8125= |
+| compass.web's script, as built | 439 kB, 135 kB gzipped | =npm run build= in =projects/compass.web= (Vite's report) | =204b8125= |
+| compass check against main | 0 new diagnostics | =compass check --no-blame -j 2 --set document_index.enabled=false --ratchet 9174ba3e= | =204b8125= |
 
 * Notes
+
+** How to run it
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8461
+#+end_src
+
+=compass serve= prints =compass: compass.web at http://127.0.0.1:8461/=;
+open that address. A build with no npm prints that compass.web is not
+installed. To work on the pages, run =npm ci= and =npm run dev= in
+=projects/compass.web= with =COMPASS_HTTP= naming a running compass serve,
+and open =http://localhost:5173/=.
+
+** Decisions taken while building
+
+- *The shell is the application's, not the package's.* ores.web mounts the
+  pages in its own shell, so =@compass/pages= exports the picker, the last
+  sync, the screen table and =usePlace()= for a shell to use, and
+  =@compass/web= owns the top bar and the rail.
+- *React, react-router and TanStack Query are peers of =@compass/pages=.* A
+  host gives its own, so the pages share ores.web's router and query client
+  rather than carrying a second copy.
+- *The environment an address with none opens* is the one the browser chose
+  last, else the one synced most recently. compass.http does not say which
+  environment its checkout is, and the most recent sync is the checkout the
+  person worked in last.
+- *The page's icon is set from the imported logo* in =main.tsx=, and the
+  build writes the logo as a file of its own (=assetsInlineLimit: 0=). A
+  link in =index.html= by the logo's path worked for the build but not for
+  the development server, which serves the repository's =assets/= only
+  through an import.
+- *Vite.* =npm= hoists the Vite that Vitest asks for (8.4.0) to the
+  workspace root and keeps ores.web's 8.3.4 for =@compass/web=, which its
+  =build= and =dev= scripts run.
 
 * Test Scenarios
 
