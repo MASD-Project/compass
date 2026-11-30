@@ -202,6 +202,9 @@ sync_report sync_environment(db::io::connection& c, const sync_request& r) {
     timed(out, "collect", [&] {
         out.collection = db::io::collect_when_grown(c);
     });
+    timed(out, "layout", [&] {
+        out.layout = db::io::lay_out(c, r.environment);
+    });
     out.ms = since(start);
     return out;
 }
@@ -219,6 +222,9 @@ sync_report sync_file(db::io::connection& c, const fs::path& checkout,
     std::error_code ec;
     if (!fs::is_regular_file(checkout / path, ec)) {
         out.written = db::io::write_environment(c, e, {}, {}, scope);
+        timed(out, "layout", [&] {
+            out.layout = db::io::lay_out(c, environment);
+        });
         out.ms = since(start);
         return out;
     }
@@ -252,6 +258,10 @@ sync_report sync_file(db::io::connection& c, const fs::path& checkout,
         if (!out.written.retry)
             break;
     }
+    if (out.errors.empty() && !out.written.retry)
+        timed(out, "layout", [&] {
+            out.layout = db::io::lay_out(c, environment);
+        });
     out.ms = since(start);
     return out;
 }
