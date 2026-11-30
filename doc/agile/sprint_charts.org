@@ -27,6 +27,9 @@ The charts read two sources that should agree:
 - Each [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]]'s =* Tasks= table. A row whose state is =DONE= and whose
   /End/ date falls on or after the sprint's start counts as one task done
   on that date. The burn-up and the tasks done each day come from here.
+  Every table directly under the heading counts, each with its own header
+  row; a table under a sub-heading such as =** Follow-ups= does not, on the
+  charts or on the board. A task with rows in two stories counts once.
 - The [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] pages themselves. The scope (how many tasks the sprint
   holds) and the count of tasks in each [[id:8A246D60-6A87-4B54-A023-564EC1965C61][TODO state]] come from here.
 
@@ -34,7 +37,8 @@ Velocity reads the state of the stories in every sprint.
 
 When the two sources disagree, the answer names each task they disagree
 on: a table row with no task page, a task page with no table row, a =DONE=
-row with no /End/ date, or a row whose state differs from its page. The
+row with no /End/ date, a =DONE= row whose /End/ date is before the
+sprint's start, or a row whose state differs from its page. The
 Charts view lists those tasks, so a gap between the burn-up and the scope
 can be traced to the rows that cause it. Fix the table or the page and sync
 again.
@@ -47,7 +51,8 @@ again.
   towards the scope line is healthy. A flat stretch is a stall. A rising
   scope line means work was added mid-sprint.
 - Tasks done each day :: How many tasks reached =DONE= on each day of the
-  sprint. Long runs of empty days point to a blocker or to tasks that are
+  sprint, at most 366 days from its start; the card says when a sprint runs
+  on past them. Long runs of empty days point to a blocker or to tasks that are
   too large. A spike on the last day usually means /End/ dates were filled
   in at closure rather than when the work finished.
 - Tasks by state :: How the sprint's tasks split across their states right
