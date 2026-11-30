@@ -41,6 +41,9 @@ opens the document at its heading. The model runs locally on llama.cpp.
 - The browser talks only to compass's HTTP component, never to =llama-server=.
 - The agent only reads in this task; the panel shows the model, its health, and when =llama-server= is not running says so and how to start it.
 - The ten questions of the prototype are asked again and their answers and timings recorded.
+- The model is Qwen2.5-7B-Instruct at Q4_K_M, as signed off.
+- When the search returns no passages, the model is still asked, with a prompt telling it to tell the user that no document matched; a test asks a question that matches nothing and checks the answer says so and cites nothing.
+- A citation to a passage number that was not given is dropped from the answer's sources and shown as such.
 
 * Plan
 

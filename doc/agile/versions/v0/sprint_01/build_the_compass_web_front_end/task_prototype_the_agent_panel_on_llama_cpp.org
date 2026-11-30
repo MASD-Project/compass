@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/prototype-the-agent-panel-on-llama-cpp
+#+pr: 237
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -35,12 +35,12 @@ panel, and decides where the loop runs (decision 4, still open).
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Work in flight to settle; product owner direction: start once it has. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Signed off by the product owner on 2026-11-30 with Qwen2.5-7B, decision 4 (a) and decision 9 (b), and merged in #237. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Talk to the compass agent in the browser builds from it. |
+| Last touched | 2026-11-30 |
 
 * Acceptance
 
@@ -53,9 +53,40 @@ panel, and decides where the loop runs (decision 4, still open).
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Read ORE Studio's main, commit
+   =642fc1a04b13e42af0484102125dbe27214e55e9=, from the remote-tracking ref of
+   the =ores_dev_brave_hopper= clone: the investigation of how the assistant
+   answers from the knowledge base, the target-state task, the small-model
+   measurement, the prototype findings and =projects/ores.agent=
+   (=inference-lock.json=, =src/help.ts=, =src/agent.ts=, =src/mcp.ts=).
+   Nothing there runs.
+2. Build llama.cpp =b12172=, the release ores.agent pins, from source for
+   the CPU under =~/.local/opt/llama.cpp/b12172/= at =-j2=. The RTX 2080 Ti's
+   driver is not loaded, so every number is CPU only.
+3. Download ORE Studio's pinned LFM3-1.7B QAD Q4_0 and one larger model,
+   Qwen2.5-7B-Instruct Q4_K_M, into =~/.local/share/compass/models/=, each
+   pinned to a repository revision and checked against its SHA-256.
+4. Name the data first: a question with the documents it should cite; a
+   passage (document, heading path, anchor, text); an answer as timed token
+   deltas with its citations, the passage numbers it named; a recording per
+   model holding every question's retrieval, answer and score.
+5. Write =evidence/agent_panel_run.py=, the loop: search compass.http with
+   the question's keywords (each clause of a compound question on its own,
+   leaving keywords out while too few sections match), take the five best
+   sections with text, number them in the prompt, stream the answer from
+   =llama-server= on loopback, and build citations from the numbers named,
+   dropping any that no passage has.
+6. Decision 9: assemble ORE Studio's MCP as a recording from its committed
+   =help.ts= (=evidence/agent_panel_ore_mcp.py=), and run three questions
+   that need both: two agents (compass's loop, and ores.agent's help path)
+   and one ORE Studio agent whose loop searches compass's =/mcp= and
+   ORE Studio's =search_help= and answers once.
+7. Build the panel inside the signed-off shell, replaying the recordings
+   token by token at the recorded pace, its citations opening the shell and
+   reader prototype at the cited heading; the decision 9 view sets both ways
+   side by side.
+8. Prove it in headless Chromium with =evidence/agent_panel_browser_check.py=
+   and record the numbers and the recommendation for decisions 4 and 9.
 
 * Measurements
 
@@ -69,9 +100,83 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| llama.cpp build | =b12172=, commit =5d3ed2ae7e2144bdd4bf13685f7e016629ed1de5=, CPU only (=-DGGML_CUDA=OFF=, =-march=native=), built at =-j2=; source and build 306 MB in =~/.local/opt/llama.cpp/b12172/= | the =git clone= and =cmake= lines in [[file:evidence/agent_panel_run.org][the run]]; =du -sh= | outside the repository |
+| LFM3-1.7B QAD Q4_0 | 1,049,615,680 bytes, SHA-256 =43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452=, from =LiquidAI/LFM3-1.7B-GGUF= at revision =cd0c74c5= | =curl= from the URL in [[file:evidence/agent_panel_run.org][the run]]; =sha256sum= | outside the repository |
+| Qwen2.5-7B-Instruct Q4_K_M | 4,683,074,240 bytes, SHA-256 =65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423=, from =bartowski/Qwen2.5-7B-Instruct-GGUF= at revision =8911e8a4= | the same | outside the repository |
+| LFM3-1.7B over the ten questions, CPU only | first token after asking: median 4.0 s, 2.5 to 7.3 s; 16.3 tokens a second writing, 158 reading the prompt; cites an expected document 9 of 10; right 5, partly 4, says the passages do not answer 1 | =evidence/agent_panel_run.py lfm3-1.7b=, then =evidence/agent_panel_summary.py=; every answer in [[file:evidence/agent_panel_run.org][the run]] | =2ca0d1eb= (script), compass synced 2026-11-30T01:49:47Z |
+| Qwen2.5-7B over the ten questions, CPU only | first token after asking: median 13.8 s, 9.5 to 27.0 s; 4.9 tokens a second writing, 43 reading the prompt; cites an expected document 8 of 10; right 5, partly 4, wrong 1 | =evidence/agent_panel_run.py qwen2.5-7b=, then the summary | =2ca0d1eb=, the same sync |
+| LFM3-1.7B with thinking on | all 10 answers stopped at the 400-token limit; 9 showed no answer | the script before its =--thinking= switch, prompt cache on; =evidence/agent_panel/lfm3-1.7b.thinking.json= | =2ca0d1eb= (file) |
+| LFM3 q01: How do I register compass's MCP server with Claude Code? | First token 4.5 s after asking, 15.9 tokens a second, 99 tokens. Cites how_do_i_register_compass_mcp_with_claude_code#answer. By my reading: partly. Begins: To register compass's MCP server with Claude Code, first run `compass db init --database "host=/run/postgresql dbname=compass"` and then execute `compass sync … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| LFM3 q02: How do I build and run compass? | First token 3.4 s after asking, 15.9 tokens a second, 181 tokens. Cites how_do_i_build_and_run_compass#answer, SKILL#reference, SKILL#recipes. By my reading: right. Begins: (1) To build and run compass, first fetch vcpkg with `git submodule update --init`. Then configure and build using the release preset via `cmake --preset … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| LFM3 q03: Why are C++ builds capped at -j2? | First token 4.7 s after asking, 16.3 tokens a second, 204 tokens. Cites cap_cpp_builds_at_j2, rule_table#detail-unenforced-memories. By my reading: right. Begins: (1) Cap C++ compilation builds at -j2. Run C++ compilation as: make -C build/output/linux-clang-debug-make -j2 <target>. Never use -j $(nproc). Non-compilation doc … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| LFM3 q04: What is a technical space in MASD? | First token 3.0 s after asking, 16.2 tokens a second, 101 tokens. Cites ores.cmake, ores.doc, technical_space#position-in-the-physical-address, masd.cpp.row, masd.sql.schema. By my reading: partly. Begins: A technical space in MASD is part of the codegen physical-space address graph, representing a node that gathers facets generated for it (e.g., `ores.cmake` or … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| LFM3 q05: What does the prototypes check enforce? | First token 6.9 s after asking, 17.4 tokens a second, 103 tokens. Cites index#summary, story#decisions-7-prototypes-as-ore-studio-makes-them. By my reading: partly. Begins: The question asks what the "prototypes check" enforces. According to passage (1), "compass's =prototypes= check enforces it." and in (2) it states that "compass's own … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| LFM3 q06: What is the viable system model and how does compass use it? | First token 3.6 s after asking, 17.5 tokens a second, 87 tokens. Cites viable_system_model#summary. By my reading: right. Begins: The Viable System Model (VSM) is Stafford Beer's cybernetic framework for designing organizations that can survive and adapt, consisting of five interacting systems … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| LFM3 q07: Which graph library draws compass.web's link graph? | First token 7.3 s after asking, 15.9 tokens a second, 95 tokens. Cites task_prototype_the_link_graph_in_webgl#goal, link-graph#summary. By my reading: right. Begins: (2) states that the prototype uses "sigma.js and graphology, the library the product owner accepted on 2026-11-29" to draw the real ID-link graph in WebGL. (1) mentions … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| LFM3 q08: Does compass.http serve HTML documents? | First token 7.2 s after asking, 16.2 tokens a second, 114 tokens. Cites story#acceptance, story#decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript, system_model#application-layer, task_retire_the_html_document_route#acceptance. By my reading: right. Begins: No, according to passage (3) "No HTML. compass.http serves org, never HTML; compass.web renders it in TypeScript." This is also reiterated in (1) and (4), which state … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| LFM3 q09: How are compass's release notes generated? | First token 2.5 s after asking, 17.0 tokens a second, 251 tokens. Cites task_generate_release_notes_as_ore_studio_does#goal, how_do_i_generate_release_notes#question, how_do_i_generate_release_notes#tested-by. By my reading: partly. Begins: (1) At sprint close, a maintainer runs five "compass" release-notes verbs and gets what ORE Studio gets: the sprint's release notes rendered from its stories and merged … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| LFM3 q10: What is a facet in MASD? | First token 2.7 s after asking, 16.9 tokens a second, 173 tokens. Cites assets_facet#summary, documentation_facet#summary, compass.db.setting#c, compass.db.migration#c, skill_regulatory_functions#detail-the-classification-criterion-regulatory-functions-and-facets. By my reading: says the passages do not answer. Begins: (1) Assets facet › Summary states that the assets facet groups non-code artefacts =ores.codegen= projects for a component: the PlantUML ER diagram and the shell … | =evidence/agent_panel_run.py lfm3-1.7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/lfm3-1.7b.json= | =2ca0d1eb= |
+| Qwen q01: How do I register compass's MCP server with Claude Code? | First token 18.2 s after asking, 4.7 tokens a second, 101 tokens. Cites how_do_i_register_compass_mcp_with_claude_code#answer. By my reading: partly. Begins: To register compass's MCP server with Claude Code, you need to initialize and sync your database, then serve it on a specific port. Run `compass db init --database … | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Qwen q02: How do I build and run compass? | First token 11.4 s after asking, 4.5 tokens a second, 40 tokens. Cites how_do_i_build_and_run_compass#answer. By my reading: partly. Begins: To build and run compass, first fetch vcpkg if it's not already fetched, then configure and build with the release preset using CMake, and finally run the executable. (1) | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Qwen q03: Why are C++ builds capped at -j2? | First token 15.3 s after asking, 5.1 tokens a second, 41 tokens. Cites cap_cpp_builds_at_j2. By my reading: right. Begins: C++ builds are capped at -j2 because machine crashes occurred when running full-tree make all with -j$(nproc), specifically due to Qt/shared-library link steps being … | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Qwen q04: What is a technical space in MASD? | First token 10.6 s after asking, 5.2 tokens a second, 52 tokens. Cites ores.cmake, ores.doc. By my reading: partly. Begins: A technical space in MASD, such as `masd.cpp` or `masd.sql`, is represented by a node in the physical address graph. Each technical space contains facets, and each facet … | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Qwen q05: What does the prototypes check enforce? | First token 24.8 s after asking, 4.8 tokens a second, 65 tokens. Cites index#summary, story#decisions-7-prototypes-as-ore-studio-makes-them. By my reading: partly. Begins: The prototypes check enforces that every prototype follows ORE Studio's specific format as detailed in =doc/prototypes/index.org= at =main=. (1) This includes using … | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Qwen q06: What is the viable system model and how does compass use it? | First token 12.4 s after asking, 5.0 tokens a second, 55 tokens. Cites viable_system_model#summary. By my reading: right. Begins: The Viable System Model (VSM) is Stafford Beer's cybernetic framework for designing organizations capable of surviving and adapting in changing environments (1). Compass … | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Qwen q07: Which graph library draws compass.web's link graph? | First token 27.0 s after asking, 4.3 tokens a second, 17 tokens. Cites task_prototype_the_link_graph_in_webgl#goal. By my reading: right. Begins: The graph library that draws compass.web's link graph is sigma.js (2). | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Qwen q08: Does compass.http serve HTML documents? | First token 24.9 s after asking, 4.9 tokens a second, 18 tokens. Cites story#decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript, system_model#application-layer. By my reading: right. Begins: No, compass.http serves org files, not HTML. (1) (4) | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Qwen q09: How are compass's release notes generated? | First token 9.5 s after asking, 4.9 tokens a second, 83 tokens. Cites task_generate_release_notes_as_ore_studio_does#goal. By my reading: right. Begins: Compass's release notes are generated by running five specific verbs at sprint close, which mirrors what ORE Studio does (1). This process results in the sprint's … | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Qwen q10: What is a facet in MASD? | First token 9.7 s after asking, 5.0 tokens a second, 50 tokens. Cites assets_facet#summary, documentation_facet#summary, compass.db.setting#c, compass.db.migration#c. By my reading: wrong. Begins: A facet in MASD refers to specific components or aspects like non-code artefacts (1), documentation (2), C++ code related to database operations (3)(4). These facets … | =evidence/agent_panel_run.py qwen2.5-7b=; the whole answer in =doc/prototypes/web/agent-panel/recordings/qwen2.5-7b.json= | =2ca0d1eb= |
+| Decision 9, LFM3-1.7B | m01: two agents first token 7.6 s, total 19.2 s, compass's answer wrong; one agent 11.4 s, 14.6 s, both halves right. m02: 4.7 s, 19.4 s, compass's muddled; 9.1 s, 13.8 s, partly. m03: 7.6 s, 25.0 s; 12.2 s, 22.4 s, both right. ORE Studio's help matched every time after one rephrasing | =evidence/agent_panel_run.py lfm3-1.7b=; [[file:evidence/agent_panel_run.org][the run]] and the design note | =2ca0d1eb= |
+| Decision 9, Qwen2.5-7B | m01: 28.2 s, 72.4 s; 49.1 s, 67.0 s. m02: 16.6 s, 45.6 s; 31.3 s, 43.7 s. m03: 27.5 s, 56.2 s; 42.7 s, 56.1 s. ORE Studio's help matched only m01: no shorter query proposed for m02 or m03 | =evidence/agent_panel_run.py qwen2.5-7b= | =2ca0d1eb= |
+| ORE Studio's help on the decision 9 questions as asked | 0 matches of 6 calls per model | the same runs | =2ca0d1eb= |
+| Requests to compass per model's run | 88 GETs, 53 MCP requests (=initialize=, =search_documents=, =get_document=, =DELETE=) | the recordings' =compass.requests= and =mcp_requests= | =2ca0d1eb= |
+| Browser checks passing | 10 of 10 | =PLAYWRIGHT_NODEJS_PATH=<wrapper> CHROMIUM=/opt/google/chrome/chrome evidence/agent_panel_browser_check.py=; output in [[file:evidence/agent_panel_browser_check.org][the browser check]] | =93131048= |
+| Citations that open the reader at the cited heading | LFM3 15 of 15 distinct sections the snapshot holds, Qwen 11 of 11; 13 of LFM3's 28 citations and 5 of Qwen's 16 name documents the reader's snapshot lacks, shown as paths | the same, A3 and A4 | =93131048= |
+| Streaming | q09 replayed in 250 paints, one per recorded token, over 14.6 s against 14.6 s recorded | the same, A2 | =93131048= |
+| Requests to a host other than the page's | 0 of 678 | the same, A9 | =93131048= |
+| =prototypes= check diagnostics | 0 | =/home/marco/.local/opt/compass-dev/bin/compass check -C . --codec prototypes= | =93131048= with this page's docs |
+| =compass check= diagnostics | 71, the same 71 as at =8d2515a3= by rule, file and line; none in this task's files | =compass check -C .= and =compass check -C . --commit 8d2515a3= | the same |
 
 * Notes
+
+- *ORE Studio read, not run.* Main at
+  =642fc1a04b13e42af0484102125dbe27214e55e9=, from the remote-tracking ref of
+  the =ores_dev_brave_hopper= clone, with =git show= and =git ls-tree= only.
+  Its MCP in decision 9 is assembled from one committed file,
+  =projects/ores.agent/src/help.ts=; [[file:evidence/agent_panel_run.org][the run]] says how.
+- *The machine.* The RTX 2080 Ti's driver is not loaded, so every number is
+  CPU only, eight threads of an i7-9700K, with other work on the machine.
+  ORE Studio's own measurement of LFM3 used CUDA on the same card; these
+  numbers are not comparable with it.
+- *The llama.cpp build.* The first build failed fetching its web UI from
+  Hugging Face; =-DLLAMA_USE_PREBUILT_UI=OFF= leaves the UI out, which
+  =--no-ui= does not use anyway.
+- *Thinking.* LFM3 thinks first by default; with thinking on, every answer
+  hit the 400-token limit and nine showed nothing. The loop turns it off as
+  ores.agent does for its extraction calls. A thinking answer streamed to the
+  panel would need its own lane, as ores.agent's reasoning stream has.
+- *The prompt cache.* The first full run left llama-server's prompt cache
+  on, and the one-agent answers of decision 9, asked right after the
+  two-agent ones over the same compass passages, reached their first token in
+  half the time. Every request now sets =cache_prompt: false=; the numbers
+  above are from that run.
+- *Retrieval decides.* Both models missed where the search missed
+  (=facet.org=, =check_inventory.org=) and both lost q01's last step to the
+  900-character passage cut. The search is compass's own, unchanged; the loop
+  only chooses keywords, falls back by leaving keywords out, and skips
+  sections with no text.
+- *Citations outside the reader.* The reader's snapshot was taken for its
+  own prototype, so 18 of the 44 citations name documents it lacks; they show
+  their path with no link, as the link graph does for a document with no
+  snapshot.
+- *The browser check's driver.* Debian's python3-playwright looks for its
+  driver at a path this machine no longer has; =PLAYWRIGHT_NODEJS_PATH= points
+  it at the installed Playwright driver. [[file:evidence/agent_panel_browser_check.org][The browser check]] gives the wrapper.
+- *Nothing left running.* Each run started =llama-server= on a free loopback
+  port and stopped it by its PID; no server runs now.
+- *Model choice, and decisions 4 and 9.* Recommended in the design note,
+  [[id:95519216-D477-4329-B984-D34D36C67CEE][Agent panel prototype]], for the product owner to decide at sign-off: LFM3-1.7B;
+  decision 4 (a); decision 9 (b).
 
 * Test Scenarios
 
@@ -88,7 +193,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/237][#237]] | [web] Prototype the agent panel on llama.cpp |
 
 * Review
 
@@ -97,3 +202,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The product owner chose Qwen2.5-7B over the recommended LFM3-1.7B, on CPU
+until the machine's NVIDIA driver is back. Before signing off they asked
+questions live, through a harness outside the repository that ran this task's
+loop against llama-server and the running compass. /how do i build qwen/
+matched no document, and the model answered anyway, citing a passage [3] that
+did not exist. /how do i build compass/ answered well. The sign-off therefore
+adds a rule: on zero search results the model is prompted to tell the user
+so. Decisions 4 (a) and 9 (b) were signed off as recommended. The story's
+Decisions record the words.

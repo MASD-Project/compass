@@ -1,0 +1,240 @@
+:PROPERTIES:
+:ID: 09A05131-A064-4476-9CBA-4A8191113ACF
+:END:
+#+title: Investigation: the agent panel's recorded run on llama.cpp
+#+description: How the agent panel's answers were recorded on 2026-11-30: the llama-server build, the two model files and their checksums, the command that starts the server, the loop over compass.http, the recording of ORE Studio's MCP, and every answer's times, citations and correctness.
+#+type: investigation
+#+level: s1
+#+filetags: :agent:llm:prototype:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that records the answers the
+[[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] task's prototype replays. It was
+written on 2026-11-30, before the pull request was reviewed. It is the
+README the task's acceptance asks for.
+
+* Context
+
+The prototype has no backend, so it replays answers. This page says how they
+were made, so the product owner judges a real run of a real model, and so
+anyone can make them again.
+
+* Methodology
+
+** The machine
+
+An Intel Core i7-9700K (8 cores, no hyperthreading) with 62 GB of memory, on
+Linux 7.3.5. The RTX 2080 Ti's NVIDIA driver is not loaded (=nvidia-smi=
+fails), so *every number here is CPU only*. Other work shared the machine
+during the run.
+
+** llama-server
+
+llama.cpp release =b12172=, the release ores.agent pins
+(=projects/ores.agent/inference-lock.json= at ORE Studio's main), commit
+=5d3ed2ae7e2144bdd4bf13685f7e016629ed1de5=, built from source for the CPU
+outside every repository:
+
+#+begin_src sh
+git clone --depth 1 --branch b12172 https://github.com/ggml-org/llama.cpp.git ~/.local/opt/llama.cpp/b12172
+cd ~/.local/opt/llama.cpp/b12172
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=OFF -DLLAMA_CURL=OFF \
+  -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_USE_PREBUILT_UI=OFF
+cmake --build build --config Release -j2 --target llama-server llama-cli
+#+end_src
+
+=-DLLAMA_USE_PREBUILT_UI=OFF= leaves the web UI out: with it on, the build
+downloads the UI from Hugging Face, the =b1= tag was missing and the
+fallback failed its file check. ores.agent runs the server with =--no-ui=
+too. GNU 16.2.0 built it with =-march=native=. =llama-server --version=
+prints =build 1, commit 5d3ed2a=: a shallow clone has no tag history to
+count.
+
+** The models
+
+| Model | File | Bytes | SHA-256 | Source |
+|-------+------+-------+---------+--------|
+| LFM3-1.7B QAD Q4_0 | =LFM3-1.7B-QAD-Q4_0.gguf= | 1,049,615,680 | =43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452= | https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LFM3-1.7B-QAD-Q4_0.gguf |
+| Qwen2.5-7B-Instruct Q4_K_M | =Qwen2.5-7B-Instruct-Q4_K_M.gguf= | 4,683,074,240 | =65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423= | https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/8911e8a47f92bac19d6f5c64a2e2095bd2f7d031/Qwen2.5-7B-Instruct-Q4_K_M.gguf |
+
+Both live in =~/.local/share/compass/models/=. LFM3's revision and checksum
+are the ones ores.agent pins; Hugging Face's =x-linked-etag= gave Qwen's, and
+=sha256sum= matched both after download. The run script refuses a file whose
+checksum differs.
+
+** The server command
+
+[[file:agent_panel_run.py][agent_panel_run.py]] starts and stops the server itself, on a free loopback
+port, and stops it by its PID. For LFM3:
+
+#+begin_src sh
+~/.local/opt/llama.cpp/b12172/build/bin/llama-server \
+  --model ~/.local/share/compass/models/LFM3-1.7B-QAD-Q4_0.gguf --alias lfm3-1.7b \
+  --host 127.0.0.1 --port <free port> --ctx-size 8192 --parallel 1 \
+  --threads 8 --threads-batch 8 --n-gpu-layers 0 --jinja --no-ui
+#+end_src
+
+Each request sets temperature 0.1, top_k 50 and repeat penalty 1.1
+(ores.agent's), seed 42, at most 400 tokens, thinking off
+(=chat_template_kwargs: {enable_thinking: false}=) and the prompt cache off
+(=cache_prompt: false=). Each recording holds the exact command and settings.
+
+** The run
+
+#+begin_src sh
+python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/agent_panel_run.py lfm3-1.7b
+python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/agent_panel_run.py qwen2.5-7b
+python3 doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/agent_panel_summary.py
+#+end_src
+
+- The questions and the documents each should cite are
+  [[file:agent_panel/questions.json][agent_panel/questions.json]]: ten about compass's own documents, and three
+  for open decision 9 that need ORE Studio's help as well.
+- The loop is the design note's (Agent panel prototype, /The loop/). It read
+  the live dogfood compass at =http://127.0.0.1:8433=, environment =compass=,
+  synced at 2026-11-30T01:49:47Z, with GETs only for compass's agent; the
+  one-agent way of decision 9 used =/mcp= with =initialize=, the read-only
+  =search_documents= and =get_document=, and the session's =DELETE=. Each
+  model's run made 88 GETs and 53 MCP requests to compass. Nothing went beyond localhost but the
+  model downloads before the run.
+- The recordings are =doc/prototypes/web/agent-panel/recordings/<model>.json=,
+  which the prototype replays; the server logs are
+  [[file:agent_panel/lfm3-1.7b.server.log][agent_panel/lfm3-1.7b.server.log]] and [[file:agent_panel/qwen2.5-7b.server.log][agent_panel/qwen2.5-7b.server.log]],
+  and what the script printed is [[file:agent_panel/lfm3-1.7b.run.txt][lfm3-1.7b.run.txt]] and
+  [[file:agent_panel/qwen2.5-7b.run.txt][qwen2.5-7b.run.txt]].
+- /First token after asking/ is the loop's searching plus the model's time
+  to its first token, measured by the script; /tokens a second/ and the
+  prompt's speed are llama-server's own =timings=.
+- A first run, at 01:58Z, left LFM3's thinking on and the prompt cache on:
+  [[file:agent_panel/lfm3-1.7b.thinking.json][agent_panel/lfm3-1.7b.thinking.json]] and its server log. It is kept as the
+  evidence for turning thinking off.
+
+** ORE Studio's MCP
+
+[[file:agent_panel_ore_mcp.py][agent_panel_ore_mcp.py]] read one committed file of ORE Studio with
+=git show=: =projects/ores.agent/src/help.ts= at main
+=642fc1a04b13e42af0484102125dbe27214e55e9= (blob
+=035076c29ce6b9e9fba627fdfdb27c0dcddd92dc=), from the remote-tracking ref of
+the =ores_dev_brave_hopper= clone. It wrote
+[[file:agent_panel/ore_mcp_recording.json][agent_panel/ore_mcp_recording.json]]: the =search_help= tool as ores.agent's
+MCP server lists it (=src/mcp.ts= registers every tool of =src/tools.ts=),
+its stop words, and the 14 entries of its hand-written help index with the
+URL each answers with. The run answers =search_help= from that file with a
+port of =searchHelp=, and follows ores.agent's help path (=src/agent.ts=):
+search with the message; on no match, ask the model once, with ores.agent's
+own prompt and the tool, for a shorter query. Nothing in ORE Studio ran.
+
+#+begin_src sh
+python3 agent_panel_ore_mcp.py ~/Development/OreStudio/ores_dev_brave_hopper > agent_panel/ore_mcp_recording.json
+#+end_src
+
+* Findings
+
+** Each answer
+
+=agent_panel_summary.py= printed these from the recordings.
+
+*** LFM3-1.7B QAD Q4_0
+
+| Question | First token after asking | Model's first token | Tokens a second | Prompt tokens | Generated | Retrieved an expected document | Cites an expected document | Cited |
+|----------+--------------------------+---------------------+-----------------+---------------+-----------+--------------------------------+----------------------------+-------|
+| q01 | 4.5 s | 4.5 s | 15.86 | 824 | 99 | yes | yes | how_do_i_register_compass_mcp_with_claude_code |
+| q02 | 3.4 s | 3.4 s | 15.94 | 527 | 181 | yes | yes | how_do_i_build_and_run_compass, SKILL |
+| q03 | 4.7 s | 4.7 s | 16.31 | 695 | 204 | yes | yes | cap_cpp_builds_at_j2, rule_table |
+| q04 | 3.0 s | 3.0 s | 16.24 | 476 | 101 | yes | yes | ores.cmake, ores.doc, technical_space, masd.cpp.row, masd.sql.schema |
+| q05 | 6.9 s | 6.9 s | 17.4 | 1071 | 103 | yes | yes | prototypes index, story |
+| q06 | 3.6 s | 3.6 s | 17.51 | 559 | 87 | yes | yes | viable_system_model |
+| q07 | 7.3 s | 7.3 s | 15.91 | 1195 | 95 | yes | yes | task_prototype_the_link_graph_in_webgl, link-graph |
+| q08 | 7.2 s | 7.2 s | 16.23 | 1124 | 114 | yes | yes | story, system_model, task_retire_the_html_document_route |
+| q09 | 2.5 s | 2.5 s | 17.04 | 405 | 251 | yes | yes | task_generate_release_notes_as_ore_studio_does, how_do_i_generate_release_notes |
+| q10 | 2.7 s | 2.7 s | 16.89 | 439 | 173 | no | no | assets_facet, documentation_facet, compass.db.setting, compass.db.migration, skill_regulatory_functions |
+
+Median first token after asking 4.0 s (2.5 to 7.3 s); median 16.3 tokens a
+second writing and 158 reading the prompt; cites an expected document 9 of
+10; no answer cut at the token limit; no citation dropped; server ready in
+1.5 s.
+
+*** Qwen2.5-7B-Instruct Q4_K_M
+
+| Question | First token after asking | Model's first token | Tokens a second | Prompt tokens | Generated | Retrieved an expected document | Cites an expected document | Cited |
+|----------+--------------------------+---------------------+-----------------+---------------+-----------+--------------------------------+----------------------------+-------|
+| q01 | 18.2 s | 18.2 s | 4.73 | 792 | 101 | yes | yes | how_do_i_register_compass_mcp_with_claude_code |
+| q02 | 11.4 s | 11.3 s | 4.45 | 494 | 40 | yes | yes | how_do_i_build_and_run_compass |
+| q03 | 15.3 s | 15.3 s | 5.11 | 661 | 41 | yes | yes | cap_cpp_builds_at_j2 |
+| q04 | 10.6 s | 10.5 s | 5.22 | 448 | 52 | yes | no | ores.cmake, ores.doc |
+| q05 | 24.8 s | 24.7 s | 4.78 | 1037 | 65 | yes | yes | prototypes index, story |
+| q06 | 12.4 s | 12.3 s | 5.03 | 552 | 55 | yes | yes | viable_system_model |
+| q07 | 27.0 s | 27.0 s | 4.35 | 1158 | 17 | yes | yes | task_prototype_the_link_graph_in_webgl |
+| q08 | 24.9 s | 24.8 s | 4.93 | 1073 | 18 | yes | yes | story, system_model |
+| q09 | 9.5 s | 9.5 s | 4.94 | 390 | 83 | yes | yes | task_generate_release_notes_as_ore_studio_does |
+| q10 | 9.7 s | 9.7 s | 5.02 | 427 | 50 | no | no | assets_facet, documentation_facet, compass.db.setting, compass.db.migration |
+
+Median first token after asking 13.8 s (9.5 to 27.0 s); median 4.9 tokens a
+second writing and 43 reading the prompt; cites an expected document 8 of
+10; no answer cut at the token limit; no citation dropped; server ready in
+3.1 s.
+
+** Whether the answers are right
+
+My reading of each answer against the document that answers it. /Cites an
+expected document/ above is mechanical; this is whether the words are right.
+
+| Question | LFM3-1.7B | Qwen2.5-7B |
+|----------+-----------+------------|
+| q01 register the MCP | partly: the database and =compass serve= steps, not =claude mcp add=, which the 900-character passage cut off | partly: the same |
+| q02 build and run | right, with the commands | partly: the steps without the commands |
+| q03 =-j2= | right: the machine crashed on =-j$(nproc)=, link steps are memory-heavy | right |
+| q04 technical space | partly: a node of the physical address graph; cites three templates beside it | partly: the same, citing only templates |
+| q05 prototypes check | partly: that prototypes follow ORE Studio's shape, not the check's rules (=check_inventory.org= was not retrieved) | partly: the same, better worded |
+| q06 viable system model | right | right |
+| q07 graph library | right: sigma.js and graphology | right, naming sigma.js only |
+| q08 HTML | right: org, never HTML | right |
+| q09 release notes | partly: right but rambling, repeats a passage's question | right |
+| q10 facet | says the passages do not define it (=facet.org= was not retrieved) | wrong: a vague definition from unrelated passages |
+
+** Decision 9
+
+| Question | Model | Way | Answers | First token after asking | Total | Cites compass's | Cites ORE Studio's | search_help queries (matches) |
+|----------+-------+-----+---------+--------------------------+-------+-----------------+--------------------+-------------------------------|
+| m01 | LFM3 | two agents | 2 | 7.6 s | 19.2 s | yes | yes | the question (0) → =run a report in the web app= (1) |
+| m01 | LFM3 | one agent | 1 | 11.4 s | 14.6 s | yes | yes | the same |
+| m02 | LFM3 | two agents | 2 | 4.7 s | 19.4 s | no | yes | the question (0) → =create a book in OreStudio= (1) |
+| m02 | LFM3 | one agent | 1 | 9.1 s | 13.8 s | no | yes | the same |
+| m03 | LFM3 | two agents | 2 | 7.6 s | 25.0 s | yes | yes | the question (0) → =Acme demo market data source= (1) |
+| m03 | LFM3 | one agent | 1 | 12.2 s | 22.4 s | yes | yes | the same |
+| m01 | Qwen | two agents | 2 | 28.2 s | 72.4 s | yes | yes | the question (0) → =How do I run a report in ORE Studio's web app= (1) |
+| m01 | Qwen | one agent | 1 | 49.1 s | 67.0 s | yes | yes | the same |
+| m02 | Qwen | two agents | 2 | 16.6 s | 45.6 s | no | no | the question (0); no shorter query proposed |
+| m02 | Qwen | one agent | 1 | 31.3 s | 43.7 s | no | no | the same |
+| m03 | Qwen | two agents | 2 | 27.5 s | 56.2 s | yes | no | the question (0); no shorter query proposed |
+| m03 | Qwen | one agent | 1 | 42.7 s | 56.1 s | yes | no | the same |
+
+/Cites compass's/ counts only the compass documents the question names as
+expected; m02's one-agent answers cite the story's decision 8 instead,
+which says the same thing less exactly. Whether each answer is right is in
+the design note's decision 9 table. ores.agent's =helpQuery= would not send
+m03 (/Where does …/) down its help path at all; the run asked the help
+anyway.
+
+* Conclusions
+
+- Retrieval decides most answers. Both models answered when the passage
+  held the answer and missed together when the search did not find
+  =facet.org= or =check_inventory.org=; the 900-character cut lost q01's last
+  step for both.
+- LFM3-1.7B on the CPU starts answering in 2.5 to 7.3 seconds and writes at
+  about 16 tokens a second. Qwen2.5-7B takes 9.5 to 27 seconds and writes at
+  about 5, for answers that are terser but not more often right.
+- LFM3 needs thinking off to answer within 400 tokens.
+- ORE Studio's help matches no compound question as asked; the one
+  rephrasing by the model decides its half of every decision 9 answer.
+
+* Recommendations
+
+- For the build (Talk to the compass agent in the browser): search with
+  the question's keywords and fall back by leaving keywords out; skip
+  sections with no text; give passages longer than 900 characters, or the
+  whole of a short document; and measure retrieval against these questions
+  before changing the model.
+- The model, decision 4 and decision 9 are recommended in the design note.

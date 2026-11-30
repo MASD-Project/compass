@@ -39,9 +39,9 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234) and Prototype the link graph in WebGL (#236) are signed off. Open decisions 4 and 9 (the agent) wait on the agent panel prototype. |
-| Waiting on    | Work in flight to settle; product owner direction: start once it has. |
-| Next          | Prototype the agent panel on llama.cpp, then the sprint and testing views. |
+| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234), Prototype the link graph in WebGL (#236) and Prototype the agent panel on llama.cpp (#237) are signed off. |
+| Waiting on    | Nothing. |
+| Next          | The sprint and testing views. |
 | Last touched  | 2026-11-30 |
 
 * Acceptance
@@ -96,7 +96,7 @@ its own documentation screens in its favour.
 | [[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's documentation screens]] | DONE | | | List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind. |
 | [[id:035104F6-EF08-4889-84DF-F74B1EBBA979][Prototype the shell and the document view]] | DONE | | | Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response. |
 | [[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]] | DONE | | | Prototype the ID-link graph in WebGL with sigma.js and graphology on compass's and ORE Studio's real link graphs, measuring it against the budget with cosmos.gl as the fallback, for the product owner to sign off the interactions and the numbers. |
-| [[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] | BACKLOG | | | Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel. |
+| [[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] | DONE | | | Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel. |
 | [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]] | BACKLOG | | | Prototype the sprint board, the backlog, the story and task views and a test scenario run with screenshots as static pages, starting from the inventory of ORE Studio's documentation screens, for the product owner to sign off the views compass.web builds. |
 | [[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]] | BACKLOG | | | Create projects/compass.web on ores.web's stack as an npm workspace whose pages are a package, build it in CI, and have compass.http serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it and no sign-in. |
 | [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]] | BACKLOG | | | Add the search page: search as you type over the service's search route, with snippets, facets and filters, each result opening its document at the matched section. |
@@ -152,7 +152,7 @@ its own documentation screens in its favour.
   whose =html= format goes. The sprint views use
   =GET /v1/{environment}/sprint=, whose =story_state= already carries each
   story's tasks.
-- *The agent*, as recommended under open decision 4, runs its loop in
+- *The agent*, as signed off for decision 4 on 2026-11-30, runs its loop in
   compass.http: it retrieves through the same query layer as the search
   route and MCP, hands the sections to =llama-server= on localhost and
   streams the answer over server-sent events. The browser never calls
@@ -160,29 +160,8 @@ its own documentation screens in its favour.
 
 * Open decisions
 
-The product owner's answers of 2026-11-29 settled the rest; see Decisions.
-
-4. *The agent.* Options: (a) =llama-server= as its own process, with the loop
-   in compass.http; (b) llama.cpp linked into compass.http; (c) the loop in
-   the browser. *Recommendation: (a).* It keeps GPU builds out of compass's
-   build and crash domain, matches ORE Studio's target design (Bring the
-   assistant into ores.web: inference on plain llama.cpp or a service around
-   it, the chat through ores.http only) and its finding that the loop, not
-   the model, retrieves and writes links. ORE Studio's own choice is still
-   open (Settle the assistant's inference and machine operations), so
-   compass's agent is a concrete answer it can adopt. The agent reads only
-   in this story. The product owner's answer did not cover it; Prototype the
-   agent panel on llama.cpp asks again with a measured run.
-9. *ORE Studio's agent and compass.* The inventory found ORE Studio's agent
-   answering help questions from a hand-written index (=ores.agent='s
-   =search_help=). The product owner asked on 2026-11-29: /we need 2 agents
-   or the ore studio agent needs to have access to both ORE Studio MCP and
-   compass MCP/. Options: (a) two agents, compass's answering about documents
-   and ORE Studio's about the system; (b) one ORE Studio agent given both
-   MCP servers, compass's =/mcp= reached through ores.http. Not yet
-   recommended: Prototype the agent panel on llama.cpp tries both against
-   recorded questions that need each server, and the product owner decides
-   with decision 4.
+None. The product owner's answers of 2026-11-29 and 2026-11-30 settled every
+decision; see Decisions.
 
 * Dependencies
 
@@ -370,7 +349,31 @@ ore studio agent needs to have access to both ORE Studio MCP and compass MCP.
 - ORE Studio's API page stays as it is.
 - ORE Studio's published site is decommissioned once compass covers
   everything.
-- How ORE Studio's agent reaches compass is open decision 9.
+- How ORE Studio's agent reaches compass was open decision 9; the agent
+  panel's sign-off of 2026-11-30 settled it.
+
+** The product owner's sign-off of the agent panel, 2026-11-30
+
+[[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]]: /ok qwen is fine. we need to restart the machine to regain
+NVidia GPU so for now we need to rely on CPU/, then, after asking a live
+harness /how do i build qwen/ and getting an answer with a citation to no
+source, /ok now I tried "how do i build compass" and that was much better. ok
+signed off. we must make sure when we get zero search results we prompt the
+model to tell the user that. otherwise signed off./
+
+- The model is Qwen2.5-7B-Instruct at Q4_K_M, on CPU until the machine's
+  NVIDIA driver is back.
+- The loop, the panel and the citations are what Talk to the compass agent
+  in the browser builds.
+- When compass's search returns nothing, the loop still asks the model, with
+  a prompt that has it tell the user no document matched; it never answers
+  from no passages. A citation to a passage that was not given is dropped
+  and shown as such.
+- Decision 4 is (a): =llama-server= runs as its own process and the loop runs
+  in compass.http. Decision 9 is (b): one ORE Studio agent given compass's
+  =/mcp= as a second server, its own code searching both. Both were the
+  recommendations put to the product owner at this sign-off; the sign-off
+  named no change to them.
 
 ** The product owner's sign-off of the link graph, 2026-11-30
 

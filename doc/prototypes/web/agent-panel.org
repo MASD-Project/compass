@@ -1,0 +1,293 @@
+:PROPERTIES:
+:ID: 95519216-D477-4329-B984-D34D36C67CEE
+:END:
+#+title: Agent panel prototype
+#+description: compass.web's Agent screen answering questions about the documents with a local model on llama.cpp, replayed from a recorded CPU run of two models, with the loop that retrieves through compass.http and the two ways ORE Studio's agent could reach compass set side by side.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:web:agent:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+| Item          | Where                                                     |
+|---------------+-----------------------------------------------------------|
+| Prototype     | [[file:agent-panel/][the prototype]]                      |
+| Gemini review | none                                                      |
+| Group         | [[file:index.org][Web prototypes]]                        |
+| Task          | [[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] |
+
+* Summary
+
+The Agent screen of compass.web's shell asks a question about the
+documents and answers it with a local model served by llama.cpp's
+=llama-server=. The model never decides to search and never writes a link.
+The loop searches compass.http itself, hands the model the best sections
+numbered with their heading paths, streams the answer, and turns each
+passage number the answer names into a citation that opens the document at
+that heading in the shell and reader prototype.
+
+A prototype has no backend, so the page replays answers recorded from a real
+run, token by token at the pace they came. Two models were recorded on this
+machine's CPU: ORE Studio's pinned LFM3-1.7B and Qwen2.5-7B-Instruct. A
+second view runs open decision 9: three questions that need both ORE
+Studio's help and compass's documents, answered by two agents and by one
+ORE Studio agent given both MCP servers.
+
+Serve the group's folder, so citations reach the reader beside it, and open
+the panel:
+
+#+begin_src sh
+python3 -m http.server -d doc/prototypes/web 8000
+#+end_src
+
+Then browse =http://127.0.0.1:8000/agent-panel/=.
+
+* Detail
+
+** The verdict
+
+Signed off by the product owner on 2026-11-30, with Qwen2.5-7B as the model
+in place of the recommended LFM3-1.7B, and decisions 4 (a) and 9 (b) as
+recommended. One rule was added: when compass's search returns nothing, the
+model is prompted to tell the user no document matched, rather than answering
+from no passages.
+
+** The screen
+
+The Agent screen sits in the shell the product owner signed off, with the
+compass rose in the top bar and on the screen's home. The home is a question
+box and the ten recorded questions beneath it. A question shows:
+
+- the question, and a status line that says what the loop is doing while
+  the model has not written yet (/Searching compass/, then /Reading 5
+  sections/), with the seconds elapsed;
+- the answer as it streams, with each passage number as a small chip that
+  opens the cited document at its heading, and a dashed, struck-through chip
+  for a number no passage had;
+- the sources: each cited section's document title, type, heading and path,
+  linked to the reader; a document the reader's snapshot lacks shows its path
+  with no link;
+- the times (first token after asking, tokens a second, prompt and answer
+  tokens), whether the answer cites a document it should, and a folded
+  /What the loop searched and handed the model/ that shows every query and
+  every passage word for word.
+
+Typing a question that was not recorded says so; typing a recorded one opens
+its answer.
+
+** The loop
+
+=evidence/agent_panel_run.py= under the task is the loop, run once per
+model. For each question it:
+
+1. Splits a compound question at /, and what/ (/which/, /how/ and the rest),
+   so each part is searched on its own.
+2. Searches compass.http's search route with the part's keywords: the
+   question less its function words and the word /compass/, which every
+   document matches. When fewer than three sections match, it searches again
+   leaving each keyword out in turn, then each pair.
+3. Takes the best sections, interleaving the parts, and reads each one's text
+   from the document's org: the heading's own lines, links reduced to their
+   text, empty table rows dropped, cut at 900 characters. When the match is a
+   section with almost nothing in it, or a /See also/, /PRs/, /Review/ or
+   similar, it gives the document's first section with text instead and
+   says so.
+4. Numbers five passages in the prompt, each headed with its document title
+   and heading path, and asks for an answer of at most five sentences that
+   cites each passage it uses as =[n]=.
+5. Streams the answer from =llama-server= and keeps each piece with the
+   milliseconds since the request.
+6. Builds the citations from the numbers the answer names. A number no
+   passage has is dropped and shown struck through.
+
+Two settings came from the run itself. LFM3-1.7B thinks before it answers by
+default: with thinking on, every one of the ten answers ran into the 400-token
+limit, and nine of them were still thinking and showed no answer, so the loop turns thinking off, as ores.agent
+does for its extraction calls (=chat_template_kwargs=, =enable_thinking:
+false=). And the prompt cache is off for every request, so one question's
+passages never shorten the next one's first token; with it on, the
+one-agent answers of decision 9 reused the two-agent prompts and looked twice
+as fast as they were.
+
+** The models
+
+| | LFM3-1.7B QAD Q4_0 | Qwen2.5-7B-Instruct Q4_K_M |
+|-+--------------------+----------------------------|
+| Why | ORE Studio's pinned model (=projects/ores.agent/inference-lock.json=) | The larger comparison: a 7B instruct model at Q4_K_M, the most a CPU of this machine answers with in under half a minute |
+| File | 1,049,615,680 bytes | 4,683,074,240 bytes |
+| Median first token after asking | 4.0 s (2.5 to 7.3 s) | 13.8 s (9.5 to 27.0 s) |
+| Tokens a second, writing | 16.3 | 4.9 |
+| Tokens a second, reading the prompt | 158 | 43 |
+| Cites a document it should | 9 of 10 | 8 of 10 |
+| Right, by my reading | 5 right, 4 partly, 1 says the passages do not answer | 5 right, 4 partly, 1 wrong |
+
+Every number is CPU only: llama.cpp =b12172= built for the CPU, eight
+threads of an Intel Core i7-9700K, no GPU (its driver is not loaded). The
+task's Measurements give each question.
+
+Qwen2.5-7B was chosen over a newer 7 to 8B model because it is a
+long-standing instruct model with a plain chat template and no thinking
+mode, so the comparison measures size alone, and bartowski's single-file
+Q4_K_M is pinned by revision. Larger models were not tried: at 4.9 tokens a
+second and 43 prompt tokens a second, a 7B model already takes 10 to 27
+seconds to start answering on this CPU.
+
+What the two answers show:
+
+- *They are right about as often.* Retrieval, not the model, decides most
+  answers: when the passage holds the answer both models give it, and when it
+  does not (/What is a facet in MASD?/, where the search misses
+  =facet.org=) neither does.
+- *LFM3 writes more and cites more loosely.* It cites every passage it was
+  given on two questions, and sometimes repeats a passage's sentence. Qwen is
+  terse, at times too terse (/How do I build and run compass?/ gives the
+  steps without the commands).
+- *LFM3 is three to four times faster* to start and to write. On this CPU
+  that is 4 seconds against 14 before the first word.
+
+*Recommendation:* LFM3-1.7B, ORE Studio's pinned model, with the loop doing
+the work. The larger model buys tone, not correctness, at three times the
+wait. The product owner chooses.
+
+** Decision 9: two agents, or one agent with both MCP servers
+
+The decision 9 view (=?view=decision9=) asks three questions that need
+both an ORE Studio fact and a compass document, and runs them both ways on
+the same model and the same =llama-server=:
+
+- *(a) Two agents.* compass's agent runs the loop above over compass.http.
+  ORE Studio's agent runs ores.agent's help path: =search_help= with the
+  question; when nothing matches, the model is asked once for a shorter
+  query (ores.agent's own prompt), and the help reply is the matched
+  excerpts as written, with no model writing.
+- *(b) One ORE Studio agent with both MCP servers.* Its loop searches
+  compass's =/mcp= (=search_documents= and =get_document=, with
+  =Compass-View: team= as ores.http would forward it) and ORE Studio's
+  =search_help= the same way, numbers the passages of both together and
+  answers once, citing either.
+
+ORE Studio's MCP is a recording: =evidence/agent_panel_ore_mcp.py= reads
+=projects/ores.agent/src/help.ts= at ORE Studio's main
+(=642fc1a04b13e42af0484102125dbe27214e55e9=, blob =035076c2=) and writes its
+=search_help= tool and its 14-entry hand-written help index to
+=evidence/agent_panel/ore_mcp_recording.json=; a port of help.ts's
+=searchHelp= answers each call from it. Nothing in ORE Studio ran.
+
+| Question | Model | Way | Answers | First token | Total | compass right | ORE Studio right |
+|----------+-------+-----+---------+-------------+-------+---------------+------------------|
+| m01 report, help tool | LFM3 | (a) | 2 | 7.6 s | 19.2 s | no: says to run =inventory.sh= | yes |
+| | | (b) | 1 | 11.4 s | 14.6 s | yes | yes |
+| m02 book, inventory task | LFM3 | (a) | 2 | 4.7 s | 19.4 s | no: muddled | yes |
+| | | (b) | 1 | 9.1 s | 13.8 s | partly: decision 8, not the task | yes |
+| m03 Acme data, rendering | LFM3 | (a) | 2 | 7.6 s | 25.0 s | yes, then guesses the ORE half | yes |
+| | | (b) | 1 | 12.2 s | 22.4 s | yes | yes |
+| m01 | Qwen | (a) | 2 | 28.2 s | 72.4 s | yes, says the report steps are missing | yes |
+| | | (b) | 1 | 49.1 s | 67.0 s | partly | yes |
+| m02 | Qwen | (a) | 2 | 16.6 s | 45.6 s | partly | no: proposed no shorter query |
+| | | (b) | 1 | 31.3 s | 43.7 s | partly | no |
+| m03 | Qwen | (a) | 2 | 27.5 s | 56.2 s | no: says the passages do not answer | no |
+| | | (b) | 1 | 42.7 s | 56.1 s | no | no |
+
+/First token/ is when the user first sees words: in (a) compass's agent's,
+with ORE Studio's reply arriving at the end of /Total/; in (b) after both
+searches and the help rephrasing. The two agents ran one after the other on
+one =llama-server=, as one slot serves them; with two slots /Total/ for (a)
+would be nearer the longer of the two.
+
+What it shows:
+
+- *ORE Studio's help never matches a compound question.* =search_help=
+  needs most of the query's words in one entry, so all six first calls found
+  nothing. LFM3 proposed a shorter query every time and it matched; Qwen
+  proposed one only for m01. In both ways the ORE half depends on that one
+  rephrasing.
+- *In (a) compass's agent tries to answer the whole question.* It sees only
+  compass's passages, finds ORE Studio's half in them or not, and with LFM3
+  invented an answer for it twice. Two agents need a router that splits the
+  question and tells each agent its half, or the user reads two answers, one
+  of them wrong.
+- *In (b) one answer covers both halves*, with each citation opening where
+  it came from: a compass document in compass.web, an ORE Studio page on its
+  site. With LFM3 it was right on both halves of m01 and m03, and partly right
+  on m02.
+- *(b) is slower to the first word* (the help search and its rephrasing come
+  first) but no slower in total.
+
+** Recommendations for the open decisions
+
+These are recommendations; the product owner decides.
+
+*Decision 4, where the loop runs: (a), =llama-server= as its own process
+with the loop in compass.http.* The run supports the story's earlier
+recommendation. The loop is plain code around a search the service already
+has: keywords, a fallback search, section text from the org compass already
+serves, a prompt, a stream, and citations from passage numbers. All of it
+wants the query layer and the view, which only compass.http holds; the
+browser has neither (option c), and the citations must name the anchors
+compass stores. =llama-server= in its own process kept the model's build
+(=-march=native=, and CUDA when the driver is back) and its 1 to 5 GB of
+weights out of compass's build and crash domain: building it was a separate
+CMake tree, and a model was swapped by restarting one process. Its
+OpenAI-style stream maps one to one onto the server-sent events the panel
+replays. Linking llama.cpp in (option b) buys nothing the run needed.
+
+*Decision 9, how ORE Studio's agent reaches compass: (b), one ORE Studio
+agent given compass's MCP as a second server, with its loop, not the model,
+searching both.* On ORE Studio's pinned model it gave one answer that
+covered both halves, where two agents gave two answers and compass's agent
+answered ORE Studio's half wrongly twice. It needs nothing new from compass:
+=/mcp= already serves =search_documents= and =get_document= as read-only
+tools under the forwarded view. Two things ORE Studio would have to change,
+both visible here: its help search must match a part of a question rather
+than all of it (or be replaced by the knowledge search its investigation
+recommends), and its loop must search compass for every question rather
+than let the model choose, as its own investigation concluded. compass's own
+agent (decision 4) stays for compass on its own, with no ORE Studio.
+
+** Variants and states
+
+| Parameter | Values | What it switches |
+|-----------+--------+------------------|
+| =view=    | =questions= (default), =decision9= | The ten questions, or decision 9's side-by-side |
+| =q=       | =q01= to =q10=; =m01= to =m03= | The question replayed; none shows the home |
+| =model=   | =lfm3-1.7b= (default), =qwen2.5-7b= | Whose recording plays |
+| =speed=   | =recorded= (default), =fast= (4×), =instant= | The pace of the replay |
+| =theme=   | =dark= (default), =light= | ores.web's two palettes |
+
+The bar at the foot switches each one.
+
+** What is fake
+
+- No model runs: every answer is a recording, replayed at its recorded
+  times. Only the ten questions and the three of decision 9 have answers.
+- The documents a citation opens are the shell and reader prototype's
+  snapshot of =compass= at 2026-11-29T23:30:20Z, while the answers were
+  recorded against =compass= synced at 2026-11-30T01:49:47Z. A cited
+  document the snapshot lacks (18 of the 44 citations the two models made in the ten answers) shows
+  its path with no link.
+- ORE Studio's side of decision 9 is a recording of its committed help
+  index, not ORE Studio's running agent, and its links point at ORE
+  Studio's published site, which the panel never fetches.
+- The panel reads its recordings with =fetch=, so it needs a static server;
+  opened from a file, it says so and shows the command.
+
+** Where the code lives
+
+| File | What it is |
+|------+------------|
+| =agent-panel/index.html= | The page |
+| =agent-panel/prototype.css= | ores.web's tokens and the shell's styles, as the link graph copies them, and the panel's |
+| =agent-panel/prototype.js= | The shell, the replay, the citation chips and the decision 9 view |
+| =agent-panel/recordings/= | One recording per model: each question's searches, passages, timed answer, citations and score |
+| =agent-panel/compass_rose.svg= | compass's logo, copied from the other prototypes |
+
+The run, the questions, the recording of ORE Studio's MCP and the browser
+check are the task's evidence; see the task's Measurements.
+
+* See also
+
+- [[file:index.org][Web prototypes]]: the group page.
+- [[file:shell-and-reader.org][Shell and reader prototype]]: the shell and the reader the citations open.
+- [[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]]: the task this answers.
+- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: the story, with open decisions 4 and 9.
+- [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]]: builds the agent.
