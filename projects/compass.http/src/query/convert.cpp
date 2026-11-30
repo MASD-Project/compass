@@ -85,9 +85,12 @@ messages::search_response to_message(const db::types::search_response& r) {
     messages::search_response out;
     out.total = r.total;
     out.synced_at = r.synced_at;
-    for (const auto& h : r.hits)
-        out.hits.push_back({h.org_id, h.title, h.type, h.description, h.path, h.heading_path,
-                            h.anchor, h.snippet, h.rank});
+    for (const auto& h : r.hits) {
+        messages::search_hit hit{h.org_id, h.title, h.type, h.description, h.path,
+                                 h.heading_path, h.anchor, h.snippet, h.rank};
+        assign_text(hit.kind, h.kind);
+        out.hits.push_back(std::move(hit));
+    }
     return out;
 }
 

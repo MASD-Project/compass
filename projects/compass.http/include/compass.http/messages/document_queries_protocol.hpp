@@ -101,6 +101,36 @@ enum class environment_kind { worktree, branch, release };
 }
 #endif
 
+#ifndef COMPASS_HTTP_MESSAGES_HIT_KIND_ENUM
+/**
+ * @brief The values :values: lists for hit_kind.
+ */
+enum class hit_kind { knowledge, work_history };
+
+/**
+ * @brief Each value of hit_kind as the wire names it.
+ */
+[[nodiscard]] constexpr std::string_view to_string(hit_kind v) {
+    switch (v) {
+    case hit_kind::knowledge: return "knowledge";
+    case hit_kind::work_history: return "work_history";
+    }
+    throw std::invalid_argument("Not a hit_kind: the value is not one of knowledge, work_history");
+}
+
+/**
+ * @brief The hit_kind @p text names, or none for any other text.
+ */
+[[nodiscard]] constexpr std::optional<hit_kind> hit_kind_of(
+    std::string_view text) noexcept {
+    if (text == "knowledge")
+        return hit_kind::knowledge;
+    if (text == "work_history")
+        return hit_kind::work_history;
+    return std::nullopt;
+}
+#endif
+
 struct metadata_match {
     std::string name;
     std::string value;
@@ -183,6 +213,7 @@ struct search_hit {
     std::string anchor;
     std::string snippet;
     double rank = 0;
+    hit_kind kind{};
 
     friend bool operator==(const search_hit&, const search_hit&) = default;
 };
@@ -202,6 +233,7 @@ struct search_hit {
         ::compass::db::codec::field{"anchor", &search_hit::anchor},
         ::compass::db::codec::field{"snippet", &search_hit::snippet},
         ::compass::db::codec::field{"rank", &search_hit::rank, true},
+        ::compass::db::codec::field{"kind", &search_hit::kind},
     };
 }
 
@@ -681,6 +713,32 @@ struct text_form<compass::http::messages::environment_kind> {
             return *v;
         throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
                                     std::string(text) + "' is not one of worktree, branch, release");
+    }
+};
+#endif
+
+#ifndef COMPASS_HTTP_MESSAGES_HIT_KIND_ENUM
+#define COMPASS_HTTP_MESSAGES_HIT_KIND_ENUM
+/**
+ * @brief hit_kind travels as the name of its value.
+ */
+template <>
+struct text_form<compass::http::messages::hit_kind> {
+    static constexpr std::string_view wire_name = "a hit_kind";
+
+    static constexpr std::string_view names[] = { "knowledge", "work_history" };
+
+    static constexpr compass::http::messages::hit_kind values[] = { compass::http::messages::hit_kind::knowledge, compass::http::messages::hit_kind::work_history };
+
+    static std::string to_text(compass::http::messages::hit_kind v) {
+        return std::string(to_string(v));
+    }
+
+    static compass::http::messages::hit_kind from_text(std::string_view text) {
+        if (const auto v = compass::http::messages::hit_kind_of(text))
+            return *v;
+        throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
+                                    std::string(text) + "' is not one of knowledge, work_history");
     }
 };
 #endif
