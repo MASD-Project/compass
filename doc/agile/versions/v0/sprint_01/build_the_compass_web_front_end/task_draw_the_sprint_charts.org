@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/draw-the-sprint-charts
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -39,12 +39,12 @@ charts=, which writes PNG images onto each sprint page from a script.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Show the sprint board, its stories and its tasks. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Built on Show the sprint board's branch: the route, the charts on the sprint view and the images' retirement. |
+| Waiting on   | The product owner's sign-off. |
+| Next         | Sign-off; then the root merges it after Show the sprint board, its stories and its tasks. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -57,9 +57,62 @@ charts=, which writes PNG images onto each sprint page from a script.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: ORE Studio's =bff/agile/agile-charts.ts=,
+=bff/agile/file-agile-store.ts=, =web/development/charts.ts= and
+=web/package.json= at =9211336f=, the commit the inventory read; the
+signed-off sprint and testing views prototype, its design note
+(=doc/prototypes/web/sprint-and-testing.org=, /The charts' series/, the
+differences C1 to C5 and /Missing routes/) and its =snapshot.py=; and the
+sprint board's =compass::db::query::sprint_state=.
+
+** The route
+
+=GET /v1/{environment}/sprint/charts?sprint== in the testing queries model,
+tool =get_sprint_charts=, the shape the design note proposes, generated like
+every read. =compass::db::query::sprint_charts= computes each series in SQL
+when asked, from what sync stored, as ORE Studio defines it:
+
+| Series | Read from |
+|--------+-----------|
+| velocity | every sprint of the environment, oldest created first: its stories, as =corpus.sprint_members= finds them, whose state is =DONE= |
+| burn-up | the End dates of the =DONE= rows of each story's =* Tasks= table, on or after the sprint's start, added up by date |
+| scope | every task page whose opening sentence names one of the sprint's stories |
+| per day | each day from the sprint's =#+start_date= to its =#+end_date=, or to today while it has none (C1), the burn-up's days; =future= after today |
+| by state | the task pages by state in ORE Studio's order, =UNKNOWN= for any other |
+| disagreements | a row with no task page, a task page with no row, a =DONE= row with no End date, a row whose State is not the page's |
+
+The table rows are parsed from the story's source: the lines of its
+=* Tasks= section up to the next heading, below the header rule. A date
+that is not a day on the calendar counts as none, without an error.
+
+** The page
+
+The sprint screen gains a Charts view, =?view=charts=, between Board and
+Backlog. Four cards as the prototype draws them: value axis with hairline
+gridlines, a tooltip on every mark, a table view of each series, future days
+as a dashed outline, and the disagreements named above the charts. The
+charts are hand-written SVG in =@compass/pages= (=charts.ts= the geometry,
+=SprintCharts.tsx= the cards), as ores.web draws its own.
+
+** Retiring the images
+
+=compass sprint charts=, its gnuplot scripts and =release-notes charts= go;
+the four PNGs of sprint 1 go from main, and the release notes of v0.0.1 point
+at the copies the tag holds. The templates stop writing a charts section,
+and the knowledge page of the sprint charts describes the four charts
+compass.web draws.
+
+** Steps
+
+1. Record this plan and the task's STARTED state.
+2. =compass.db=: =sprint_charts= and its tests.
+3. =compass.http=: the model, regenerated, the route wired; the test that a
+   change in an org file changes the route's answer after a sync.
+4. =compass.web=: the client's read, the Charts view, unit tests and the
+   Playwright test against =compass serve=.
+5. Retire =compass sprint charts= and its images.
+6. Prove it: build at =-j2=, the touched suites, =ctest -L '^compass\.web$'=,
+   and the page in Chrome on compass serve over a throwaway database.
 
 * Measurements
 
