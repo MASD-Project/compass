@@ -427,7 +427,9 @@ endif()
 # Only run tests if the build succeeded.
 if(configure_result EQUAL 0 AND build_result EQUAL 0)
     if(USE_MEMCHECK)
-        ctest_memcheck(PARALLEL_LEVEL ${nproc} RETURN_VALUE test_result)
+        # compass.web's checks are Node processes, which valgrind cannot check.
+        ctest_memcheck(PARALLEL_LEVEL ${nproc} EXCLUDE_LABEL "^compass\\.web$"
+            RETURN_VALUE test_result)
     else()
         ctest_test(PARALLEL_LEVEL ${nproc} RETURN_VALUE test_result)
     endif()

@@ -261,11 +261,22 @@ jobs:
         with:
           doNotCache: false
 
-      - name: Install Node.js for the MCP conformance runner
-        # The CI image has no Node.js.
+      - name: Install Node.js for the MCP conformance runner and compass.web
+        # The CI image has no Node.js. A pull request builds in the image its
+        # own inputs name, which ci-image.yml publishes only from main, so
+        # Node is installed here rather than in the image.
         uses: actions/setup-node@v7
         with:
           node-version: 22
+
+      - name: Install the browser of compass.web's shell test
+        # compass.web.shell opens compass.web in Chromium against a compass
+        # serve of its own; with no browser it is skipped, not run. The build
+        # runs npm ci again from its own stamp.
+        working-directory: projects/compass.web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
 
       - name: Fetch the MCP conformance runner
         # compass.http.tests runs the runner from npx's cache with --offline,

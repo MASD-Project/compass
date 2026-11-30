@@ -1,0 +1,132 @@
+:PROPERTIES:
+:ID: 602720FE-E4AC-481A-9F95-E1C286DDB47B
+:END:
+#+title: Investigation: compass.web's shell from compass serve in Chrome
+#+description: What compass.web's shell did in headless Chrome on 2026-11-30, served by compass serve from share/compass/web on this checkout and on a throwaway repository: the redirect to the latest environment, the picker over GET /v1/environments, the logo and page icon, the rail, a screen reloaded at its address, the environment switched, and no request leaving the origin.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]] task in a real browser. It
+was written on 2026-11-30, before the pull request was reviewed.
+
+* Context
+
+compass serve reads compass.web's build from =share/compass/web= beside its
+binary and serves it at =/=. This page records what a browser does with it,
+so the product owner signs off what was seen working.
+
+* Methodology
+
+- The test is the repository's own:
+  =projects/compass.web/packages/web/e2e/shell.spec.ts=, Playwright 1.64.1,
+  driving Google Chrome 158.0.8127.88 (=COMPASS_WEB_CHROME=) headless at
+  1280 by 720. It reads =GET /v1/environments= itself and expects the page
+  to agree with it, so it runs against any compass serve.
+- *This checkout.* =compass serve --listen 127.0.0.1:8461= from the build
+  tree's =publish/bin=, on the repository's own database, which held 23
+  environments. Both screenshots below come from this run
+  (=COMPASS_WEB_SCREENSHOTS=).
+- *A throwaway repository.* =ctest -L '^compass\.web$'= runs the same test
+  through =projects/compass.web/scripts/shell_test.sh=, which makes a
+  PostgreSQL cluster and a repository with two worktrees, syncs both and
+  serves the first on a free port. CI runs this one.
+- *The development server.* The same test against =vite= on port 5199 with
+  =COMPASS_HTTP=http://127.0.0.1:8461=, which proves the proxy of =/v1=.
+- It ran on =feature/stand-up-compass-web= at =204b8125=.
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8461 &
+cd projects/compass.web/packages/web
+COMPASS_WEB_URL=http://127.0.0.1:8461 COMPASS_WEB_CHROME=/opt/google/chrome/chrome \
+  ../../node_modules/.bin/playwright test
+#+end_src
+
+* Findings
+
+#+begin_example
+compass: serving 27 routes on http://127.0.0.1:8461, for local callers through the team view
+compass: MCP at http://127.0.0.1:8461/mcp
+compass: compass.web at http://127.0.0.1:8461/
+
+  ✓  1 [chromium] › e2e/shell.spec.ts:31:1 › compass serve opens the shell with its environments, its logo and no sign-in (1.9s)
+  1 passed (3.0s)
+#+end_example
+
+What the test asserts, each seen to pass in all three runs:
+
+- =/= opens with no sign-in and moves to =/{environment}/search=, the
+  environment synced last when the browser chose none (=compass= on this
+  checkout).
+- The picker lists every environment =GET /v1/environments= answered, in its
+  order, with that one chosen; the top bar states its last sync.
+- The top bar's logo loads (its natural width is not zero), and the page's
+  icon is an SVG file of the build whose =<title>= is the compass rose's.
+- The rail has six links. Sprint opens =/{environment}/sprint=, whose
+  heading is Sprint, which names its environment and the task that builds
+  it. A reload at that address opens the same screen, which compass.http
+  answers with =index.html=.
+- Choosing another environment keeps the screen and names the new
+  environment.
+- =GET /v1/nowhere= is a JSON 404, not the page.
+- No request leaves the page's origin.
+
+Beside the test: a =Host= of =evil.example= at =/= is refused with 403, as
+every other route refuses it. Since the review of #241 the shell test also
+opens the shell at 375px and follows a link to it from another site; see
+After the review below.
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:stand_up_compass_web/shell_search.png][shell_search]] | =/compass/search= on this checkout: the logo, the picker on =compass= and its last sync, the rail with Search current, and the screen naming its environment and its task |
+| [[file:stand_up_compass_web/shell_other_environment.png][shell_other_environment]] | The Sprint screen after the picker chose another environment |
+
+* After the review
+
+The independent review of #241 found that a link from another site got a
+JSON 403, that a refused or misshapen =GET /v1/environments= showed
+"loading" for about seven seconds, and that the shell did not fit a phone.
+After the fixes, at =89cd3bfe=, the review's own scripts ran against a
+=compass serve --listen 127.0.0.1:8462= over a throwaway cluster and a
+repository with two worktrees, =shell-test= and =shell-test-other=, in
+Google Chrome headless.
+
+A page on =http://other.test/= and one on =http://localhost:5173/=, each
+holding a link to =http://127.0.0.1:8462/shell-test/search=, followed it:
+
+#+begin_example
+http://other.test/ -> http://127.0.0.1:8462/shell-test/search | compass / ENVIRONMENT / shell-test / shell-test-other / synced 2026-11-30T10:38:47Z · 1 document / Search / later / ...
+http://localhost:5173/ -> http://127.0.0.1:8462/shell-test/search | compass / ENVIRONMENT / shell-test / shell-test-other / synced 2026-11-30T10:38:47Z · 1 document / Search / later / ...
+#+end_example
+
+The page's answer carries =X-Frame-Options: DENY= and
+=Content-Security-Policy: frame-ancestors 'none'=, and the same navigation
+headers sent to =/v1/environments= are still refused with 403.
+
+=GET /v1/environments= answered by a stub with a 403, then with a body of
+the wrong shape, counting the requests the page made. The seconds include
+loading the page; three runs gave 0.3 to 2.3 s.
+
+#+begin_example
+403 alert after 0.6s requests 1 | compass.http did not answer the environments: no
+200 alert after 2.3s requests 1 | compass.http answered the environments in a shape this compass.web cannot read. Rebuild compass.web with the compass that serves it.
+#+end_example
+
+The width of =/shell-test/search=:
+
+#+begin_example
+375px: scrollWidth=375 innerWidth=375 fits=True
+1280px: scrollWidth=1280 innerWidth=1280 fits=True
+#+end_example
+
+Before the fix, on the same server, the 375px page was 489px wide; the
+review measured 542px on this checkout's database, whose environment names
+are longer.
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:stand_up_compass_web/shell_phone.png][shell_phone]] | =/shell-test/search= at 375px: the top bar wrapped, the rail a row under it, the screen at the full width |

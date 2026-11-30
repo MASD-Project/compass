@@ -1,0 +1,118 @@
+/*
+ * Tailwind, with ores.web's design tokens declared as theme variables, copied
+ * from projects/ores.web/packages/web/src/styles.css at ORE Studio's main, so
+ * compass.web's pages look like ores.web's when ores.web mounts them. The
+ * tokens are named for their role, not their colour. ores.web's asset-class
+ * colours are left out: compass draws no trades.
+ */
+@import 'tailwindcss';
+
+/* The pages' package is a dependency, so Tailwind is told to read its classes. */
+@source '../../pages/src';
+
+@theme {
+  --color-bg-primary: #121214;
+  --color-bg-secondary: #1a1a1e;
+  --color-surface-base: #121214;
+  --color-surface-raised: #1a1a1e;
+  --color-surface-overlay: #26262b;
+  --color-surface-hover: #26262b;
+
+  --color-line-subtle: #21262d;
+  --color-line: #30363d;
+  --color-line-strong: #4a5568;
+
+  --color-ink: #e3e3e6;
+  --color-ink-muted: #a1a1aa;
+  --color-ink-faint: #71717a;
+  --color-ink-inverse: #0d1117;
+
+  --color-accent: #58a6ff;
+  --color-accent-bright: #8ab4f8;
+  --color-accent-dim: #202835;
+  --color-accent-line: #26364b;
+
+  /* Content that is not built yet, so it is never mistaken for a control. */
+  --color-roadmap: #8957e5;
+  --color-roadmap-dim: #252032;
+  --color-roadmap-line: #302646;
+
+  --color-flow: #2dd4bf;
+  --color-flow-dim: #14302d;
+  --color-flow-line: #1d4a45;
+
+  --color-up: #3fb950;
+  --color-down: #f85149;
+  --color-warn: #d29922;
+  --color-stale: #e3b341;
+
+  /* Named first so a machine that has them uses them; nothing is fetched. */
+  --font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --radius-chip: 0.25rem;
+  --radius-card: 0.5rem;
+  --radius-tile: 0.75rem;
+
+  --shadow-glow: 0 10px 15px -3px color-mix(in oklab, var(--color-accent) 8%, transparent);
+
+  --text-micro: 0.6875rem;
+  --tracking-label: 0.05em;
+}
+
+:root[data-theme='light'] {
+  --color-bg-primary: #f6f7f9;
+  --color-bg-secondary: #ffffff;
+  --color-surface-base: #f6f7f9;
+  --color-surface-raised: #ffffff;
+  --color-surface-overlay: #ffffff;
+  --color-surface-hover: #eef0f3;
+
+  --color-line-subtle: #e6e8eb;
+  --color-line: #d3d7dc;
+  --color-line-strong: #9aa3ad;
+
+  --color-ink: #17191c;
+  --color-ink-muted: #4d545c;
+  --color-ink-faint: #6c757e;
+  --color-ink-inverse: #f6f7f9;
+
+  --color-accent: #0b62c4;
+  --color-accent-bright: #0a4f9e;
+  --color-accent-dim: #e4eefb;
+  --color-accent-line: #b9d3f2;
+
+  --color-roadmap: #6b3fb5;
+  --color-roadmap-dim: #f0e9fb;
+  --color-roadmap-line: #ddcff4;
+
+  --color-flow: #0f766e;
+  --color-flow-dim: #ddf3f0;
+  --color-flow-line: #b7e4de;
+
+  --color-up: #1a7f37;
+  --color-down: #c0392b;
+  --color-warn: #8a6100;
+  --color-stale: #8a6100;
+
+  --shadow-glow: 0 10px 15px -3px color-mix(in oklab, var(--color-accent) 12%, transparent);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-bg-primary text-ink font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}

@@ -64,7 +64,8 @@ add_library(${lib_target_name}
     query/writes.cpp
     routes/campaign_writes_routes.cpp
     routes/document_queries_routes.cpp
-    routes/testing_queries_routes.cpp)
+    routes/testing_queries_routes.cpp
+    web/bundle.cpp)
 
 set_target_properties(${lib_target_name} PROPERTIES OUTPUT_NAME ${name})
 

@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :service:http:mcp:component:
 #+created: 2026-11-23
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 
 This page is the component overview for =compass.http=, a simple component
 of the [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System Model]]. It is
@@ -76,8 +76,10 @@ it writes and that its schema allows it.
 |------+------|
 | =include/compass.http/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_write_routes=; =from_another_site=, the local-mode origin rule; =connection_pool=, whose =read= runs a read again on a new connection after the database restarts, and whose =write= drops the idle connections and runs again only a write whose =BEGIN= broke. |
 | =include/compass.http/openapi/document.hpp= | =document_json=, the OpenAPI 3.0.3 document of every route the router holds; =swagger_page= and =swagger_asset=, Swagger UI as compass ships it. =service::add_openapi_routes= serves them at =/openapi.json=, =/swagger= and =/swagger/{file}=. |
+| =include/compass.http/web/bundle.hpp= | =read_bundle=, compass.web's build read into memory from =bundle_directory=, =share/compass/web= beside the binary, naming what it could not read; =add_routes=, which serves it at =GET /= and =GET /{path}= after every other route: a file by its path, =index.html= for a screen's address, and a 404 for a path under another route or an asset the build did not write. Every answer forbids framing. It returns =pages=, whose =opened_by= tells the admission a browser's top-level navigation to a page, which a link on another site may make. |
 | =include/compass.http/query/reads.hpp= | The reads of documents, backlinks, environments, a run and a campaign's notes. |
 | =include/compass.http/query/writes.hpp= | =start_run=, =record_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =rejected_write=. Each takes the caller and records one =activity.action= row. |
+| =tests/web_bundle_tests.cpp= | compass.web's bundle and routes over a build in a temporary directory: files by their path, a screen's address on =index.html=, no API address, missing asset or file outside the build answered with the page, a link from another site admitted and a fetch, a frame, a rebound =Host= or a navigation to the API refused, and an unreadable directory skipped. |
 | =tests/query_writes_tests.cpp= | Each write and its refusals through the router: no subject, invalid, not found and conflict, the environment and the view, the action rows, screenshots stored once, states moved by recorded runs. |
 
 * Dependencies

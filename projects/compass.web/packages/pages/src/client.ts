@@ -1,0 +1,141 @@
+/** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+
+import { z } from 'zod';
+import type { ScreenKey } from './screens.js';
+
+/**
+ * compass.http's answers, as zod schemas of the JSON its operation models
+ * generate. Every response is parsed here, so a page holds only what passed.
+ */
+export const environmentSchema = z.object({
+    name: z.string().min(1),
+    kind: z.enum(['worktree', 'branch', 'release']),
+    synced_at: z.string(),
+    documents: z.number().int().nonnegative(),
+});
+
+export const environmentsSchema = z.object({
+    environments: z.array(environmentSchema),
+});
+
+/** A refusal: a code a page can act on and a sentence it can show. */
+export const refusalSchema = z.object({
+    code: z.string(),
+    message: z.string(),
+});
+
+export type Environment = z.infer<typeof environmentSchema>;
+
+/** Where a page is: an environment, and a screen of it once one is chosen. */
+export interface Place {
+    readonly environment: string;
+    readonly screen?: ScreenKey;
+}
+
+/**
+ * What the host gives the pages. On its own, compass.web is served by
+ * compass.http and asks it at `/`; inside ORE Studio, ores.web mounts the pages
+ * and they ask through ores.http's prefix, on ores.web's session.
+ */
+export interface CompassInputs {
+    /** Where compass.http's routes are, ending in a slash: `/`, or a gateway's prefix. */
+    readonly httpBase: string;
+    /** The address in the host of a place, for links and navigation. */
+    readonly linkTo: (place: Place) => string;
+    /** Called when compass.http, or the gateway in front of it, refuses the caller. */
+    readonly onDenied: (status: 401 | 403) => void;
+}
+
+/** The code of a failure whose answer was not the shape compass.http states. */
+export const UNREADABLE = 'unreadable';
+
+/** How many times a query asks again after a failure that may pass. */
+const RETRIES = 2;
+
+/**
+ * Whether a query that failed @p failures times with @p error asks again. A
+ * network failure or a 5xx may pass; a refusal or an answer compass.web
+ * cannot read will not, so asking again only delays saying so.
+ */
+export function retryable(failures: number, error: Error): boolean {
+    if (error instanceof CompassRequestError && (error.status < 500 || error.code === UNREADABLE)) {
+        return false;
+    }
+    return failures < RETRIES;
+}
+
+export class CompassRequestError extends Error {
+    readonly status: number;
+    readonly code: string;
+
+    constructor(status: number, code: string, message: string) {
+        super(message);
+        this.name = 'CompassRequestError';
+        this.status = status;
+        this.code = code;
+    }
+}
+
+export interface CompassClient {
+    readonly environments: () => Promise<Environment[]>;
+}
+
+/**
+ * The client of compass.http for @p inputs. A 401 or a 403 calls `onDenied`
+ * before it is thrown, so the host can send the person to sign in.
+ */
+export function createClient(
+    inputs: Pick<CompassInputs, 'httpBase' | 'onDenied'>,
+    fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init),
+): CompassClient {
+    async function read<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+        const response = await fetchImpl(inputs.httpBase + path, {
+            headers: { Accept: 'application/json' },
+        });
+        const body: unknown = await response.json().catch(() => undefined);
+        if (!response.ok) {
+            if (response.status === 401 || response.status === 403) {
+                inputs.onDenied(response.status);
+            }
+            const refusal = refusalSchema.safeParse(body);
+            throw refusal.success
+                ? new CompassRequestError(response.status, refusal.data.code, refusal.data.message)
+                : new CompassRequestError(
+                      response.status,
+                      'unexpected',
+                      `GET ${path} answered ${response.status}.`,
+                  );
+        }
+        const parsed = schema.safeParse(body);
+        if (!parsed.success) {
+            throw new CompassRequestError(
+                response.status,
+                UNREADABLE,
+                `GET ${path} answered a body that is not the shape compass.http states.`,
+            );
+        }
+        return parsed.data;
+    }
+
+    return {
+        environments: async () => (await read('v1/environments', environmentsSchema)).environments,
+    };
+}

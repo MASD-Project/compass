@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 4F89D755-7F8C-478B-BDB9-BEAE603A8748
+:END:
+#+title: compass.web
+#+description: compass's web front end over compass.http, in TypeScript on ores.web's stack: an npm workspace whose pages are a package ores.web can mount, and the shell compass serve serves on its own with no sign-in.
+#+type: component
+#+level: cross
+#+filetags: :web:ui:typescript:component:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is the component overview for =compass.web=, a TypeScript
+component of the [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System Model]]. It is
+partly built: the shell and the environment picker work, and each of the
+six screens names the task that builds it.
+
+* Summary
+
+=compass.web= is the browser's view of compass. It reads only
+compass.http, parses every answer with zod, and renders compass's org in
+TypeScript (decision 2 of [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]). It holds no
+server: on its own, =compass serve= serves its build; inside ORE Studio,
+ores.web mounts its pages.
+
+The component is an npm workspace with no C++ part, laid out as ORE
+Studio's =projects/ores.web= is, on ores.web's versions:
+
+| Package | Directory | Role |
+|---------+-----------+------|
+| =@compass/pages= | =packages/pages/= | The pages a host mounts: the client of compass.http, the English catalogue, the environment picker, the six screens and their routes. Built with =tsc= into =dist/=. React, react-router and TanStack Query are its peers, so a host's own are used. |
+| =@compass/web= | =packages/web/= | The application =compass serve= serves: the shell (top bar with the logo, the picker and the last sync, the top menu of six screens), the router, the Tailwind tokens of ores.web's =styles.css= and =index.html=. Built with Vite into =dist/=. |
+
+* Inputs
+
+- compass.http's JSON routes, at the HTTP base the host gives.
+- The pages' three inputs (=CompassInputs=): =httpBase=, where compass.http's
+  routes are (=/= on its own); =linkTo=, the host's address of an
+  environment and a screen; =onDenied=, called on a 401 or a 403.
+- =assets/images/compass_rose.svg=, the logo, taken at build time through
+  the =@compass-images= alias; the repository keeps one copy.
+- For the development server, =COMPASS_HTTP=, the compass serve it proxies
+  =/v1= to (=http://127.0.0.1:8433= by default).
+
+* Outputs
+
+- =packages/web/dist/=: =index.html= and =assets/=. CMake stages it at
+  =publish/share/compass/web= and installs it at =share/compass/web=, where
+  =compass serve= reads it (=compass.http/web/bundle.hpp=).
+- =packages/pages/dist/=: the package ores.web will depend on.
+
+* Entry points
+
+| Path | Role |
+|------+------|
+| =packages/pages/src/index.ts= | What the package exports. |
+| =packages/pages/src/client.ts= | =CompassInputs=, the zod schemas and =createClient=. |
+| =packages/pages/src/screens.tsx= | The table of the six screens: key, icon, and whether each is still a placeholder. |
+| =packages/pages/src/pages.tsx= | =compassRoutes()=, relative routes a host mounts, and the screens. |
+| =packages/pages/src/place.ts= | =usePlace()=, the environment and screen of the address, for a host's shell. |
+| =packages/web/src/main.tsx=, =app.tsx=, =Shell.tsx= | The application on its own. |
+| =packages/web/e2e/shell.spec.ts=, =scripts/shell_test.sh= | The Playwright test, and the script that runs it against a compass serve of its own. |
+| =CMakeLists.txt= | The npm build in CMake's, its staging and its ctest entries. |
+
+* Commands
+
+From =projects/compass.web=: =npm ci=, then =npm run build=, =npm test=,
+=npm run typecheck=, =npm run format:check= and =npm run dev= (the
+development server on port 5173, proxying =/v1=). =ctest -L
+'^compass\.web$'= runs them in a build tree, and the shell test, which needs
+PostgreSQL's server programs and Playwright's Chromium (=npx playwright
+install chromium=) or =COMPASS_WEB_CHROME=.
+
+* Dependencies
+
+- compass.http, over HTTP only.
+- Node.js 22 or later to build; nothing at run time.
+- React, react-router, TanStack Query, zod, Vite, Tailwind CSS, Vitest,
+  Playwright and prettier, at ores.web's versions.
+- No C++ library.
+
+* See also
+
+- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: the story, its decisions and the
+  tasks that build each screen.
+- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]]: the routes compass.web reads, and the routes that serve
+  its build.
+- [[id:261253DD-7963-4C8C-AEF0-24B67B554027][Shell and reader prototype]]: the shell signed off on 2026-11-30.

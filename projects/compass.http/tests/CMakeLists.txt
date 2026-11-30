@@ -31,7 +31,8 @@ add_executable(${tests_target_name}
     messages_testing_queries_protocol_tests.cpp
     openapi_document_tests.cpp
     query_reads_tests.cpp
-    query_writes_tests.cpp)
+    query_writes_tests.cpp
+    web_bundle_tests.cpp)
 
 target_link_libraries(${tests_target_name}
     PRIVATE

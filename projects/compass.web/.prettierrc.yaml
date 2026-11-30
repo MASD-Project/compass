@@ -1,0 +1,13 @@
+# ORE Studio's TypeScript house style, from its repository's .prettierrc.yaml:
+# four spaces and a hundred columns, as its C++ and compass's are.
+printWidth: 100
+tabWidth: 4
+singleQuote: true
+
+overrides:
+    - files:
+          - '*.json'
+          - '*.md'
+          - '*.css'
+      options:
+          tabWidth: 2
