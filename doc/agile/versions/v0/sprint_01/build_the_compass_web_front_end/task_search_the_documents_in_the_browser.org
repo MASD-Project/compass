@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/search-the-documents-in-the-browser
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -28,12 +28,12 @@ or any keyword with the facets the service returns.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Stand up compass.web on the ores.web stack. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Built: the search screen with facets, paging and the language menu and theme toggle; search ranked by the kind of page, a work item's state and the section's substance (decision 10, proposed: top-1 21 to 27 of 32 probes). Proven in Chrome on compass serve at 127.0.0.1:8462. |
+| Waiting on   | The product owner's sign-off of the screen and of decision 10's ranking. |
+| Next         | Address the review of the pull request, then close the task at sign-off. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -46,9 +46,67 @@ or any keyword with the facets the service returns.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: the shell prototype's search screen and ranking
+findings (=doc/prototypes/web/shell-and-reader/=), decision 10 and
+[[id:E24550EE-C118-4F30-B9B8-70D33E5603DB][PageRank as a search-ranking signal]], =compass.db='s search query, and
+at ORE Studio's main ores.web's =LanguageMenu.tsx=, =ThemeToggle.tsx=,
+=theme/theme.ts=, =i18n/= and =index.html=.
+
+** The ranking (decision 10)
+
+The search route and MCP's =search_documents= share one query,
+=compass::db::query::search=. The ranking stays there, as weights on the
+text rank, every weight a member of =types::ranking=:
+
+| Signal | Weight |
+|--------+--------|
+| A page under =doc/agile/= is work history; every other page is knowledge | work history 0.5 |
+| A work item's state | DONE 0.8, ABANDONED 0.5, any other 1 |
+| A meta page, or an index page (named for its directory, or =index.org=) | 0.5 |
+| A section of /n/ distinct words, under 20 | /n/ / 20 |
+| A section under /See also/ | 0.3 |
+
+No PageRank. Each hit gains =kind=, =knowledge= or =work_history=, in the
+operation model, so the page, the OpenAPI document and MCP all carry it.
+
+The measurement is built first, so the weights are chosen on numbers: 32
+probe queries with the document that best answers each
+(=evidence/search_ranking_probes.tsv=, the prototype's 18 and 14 more,
+written before measuring), scored over HTTP by
+=evidence/search_ranking_measure.py=, top-1, top-3 and MRR, before and
+after.
+
+** The page
+
+- =@compass/pages= gains the client's =search=, =facets= and =document=
+  reads with zod schemas, the search as the address holds it
+  (=search.ts=), and =SearchScreen=: the query box that searches as the
+  person types (200 ms after the last key), the documents closest first with
+  the section and snippet of the best hit and the other matching sections
+  beneath, the work-history or knowledge label, facets of type, state,
+  sprint, level, audience and tags, and pages of 20 sections with the
+  server's total.
+- A result opens =/{environment}/documents/{id}#{anchor}=. Read a document
+  in the browser draws that page; until then it names the document and the
+  section it was opened at.
+- The screens' table holds each built screen's page; the rest stay
+  placeholders.
+- i18n as ores.web's: English the source, Portuguese and French checked
+  against its keys when they load and in a test; the choice kept in the
+  browser. The theme as ores.web's: a module store, the system's preference
+  first, a script in =index.html= before the first paint.
+
+** Steps
+
+1. Record this plan and the task's STARTED state.
+2. Probes and the measure; the measure on main for /before/.
+3. =compass.db=: the weights and their tests; =compass.http=: =kind= in the
+   operation model, regenerated.
+4. =compass.web=: client, search screen, document route, i18n, theme,
+   language menu, unit tests and the Playwright test.
+5. Prove it: build at =-j2=, the touched suites, =ctest -L '^compass\.web$'=,
+   the measure after, and the page in Chrome on compass serve at 8462.
+6. The evidence pages, the component overviews, decision 10's proposal.
 
 * Measurements
 
@@ -62,13 +120,67 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Search over 32 probes, text rank alone | top-1 21/32, top-3 28/32, MRR 0.787 | =search_ranking_measure.py= on compass serve; [[file:evidence/search_ranking.org][search_ranking.org]] | =92aa226c= |
+| Search over 32 probes, weighted | top-1 27/32, top-3 30/32, MRR 0.895 | =search_ranking_measure.py= on compass serve; [[file:evidence/search_ranking.org][search_ranking.org]] | =ae10a922= |
+| First hits on an empty section or a See also list | 9 of 32 before, 0 after | the /its section/ column of the two runs in [[file:evidence/search_ranking.org][search_ranking.org]] | =92aa226c=, =ae10a922= |
+| compass.db's search tests | 15 test cases, 109 assertions, passing | =publish/bin/compass.db.tests "[search]"= | =64fab6ec= |
+| compass.db's whole suite | 120 test cases, 817 assertions, passing | =publish/bin/compass.db.tests= | =64fab6ec= |
+| compass.http's whole suite | 219 test cases, 5581 assertions, passing | =publish/bin/compass.http.tests= | =ae10a922= |
+| compass.web's unit tests | 39 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =f4ea0ae3= |
+| compass.web's ctest entries | 4 of 4 pass; the shell entry runs 6 Playwright tests, 3 of them the search's | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= in the build tree | =f4ea0ae3= |
+| The search page in Chrome on compass serve at 8462 | 8 checks pass: typed search, result opened at its section, light theme, Portuguese, both kept on reload, a filter in the address, 375 px wide with no sideways scroll | [[file:evidence/search_the_documents_browser_check.org][search_the_documents_browser_check.org]] | =f4ea0ae3= |
+| compass.web's script, as built | 470 kB, 143 kB gzipped | =npm run build= (Vite's report) | =f4ea0ae3= |
 
 * Notes
 
 - How results are ranked is open decision 10 of the story, with the
   measurement in [[id:E24550EE-C118-4F30-B9B8-70D33E5603DB][PageRank as a search-ranking signal]]; this task builds
   the ranking the product owner signs off there.
+
+** How to run it
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8462
+#+end_src
+
+Open =http://127.0.0.1:8462/= and type. To measure the ranking, run
+=evidence/search_ranking_measure.py= against that serve; to try other
+weights without rebuilding, =evidence/search_ranking_replica.py= with the
+database's connection.
+
+** Decisions taken while building
+
+- *The ranking lives in the query layer*, =compass::db::query::search=,
+  which the search route and MCP's =search_documents= both call, so the
+  page and an agent see the same order. Its weights are members of
+  =types::ranking= with their values as defaults, one place to read and
+  change.
+- *Substance replaces the no-text rule.* A heading with no text weighs 0
+  under the substance weight, so the separate ordering that put such
+  sections last went.
+- *Work history is decided by the path*, =doc/agile/=, as the product owner
+  named it, not by the document type. /Sprint themes/ lives there and is
+  labelled work history.
+- *The document page is a stub.* A result opens
+  =/{environment}/documents/{id}#{anchor}=, the address Read a document in
+  the browser will draw; it names the document, its path and the section
+  it was opened at, so the Playwright test proves the right document
+  opens.
+- *Search as you type* waits 200 ms after the last key and replaces the
+  address, so Back leaves the search rather than each letter; pressing
+  Enter, a filter or a page adds a history entry. A query the box wrote is
+  never written back into the box, so typing is never undone.
+- *The pages own the language; the application owns the theme.* The
+  catalogues and the translation context are in =@compass/pages=; the
+  language menu, the theme toggle and the theme store are in =@compass/web=,
+  as ores.web keeps its own theme. Inside ORE Studio the pages keep their
+  own language choice until Open compass.web from ores.web hands them
+  ores.web's.
+- *Task titles stay in English* in the Portuguese and French catalogues:
+  they are the names of documents.
+- *Snippets are drawn as text*, split at the =<b>= marks compass.http puts
+  around each match, so nothing in a snippet runs as markup.
 
 * Test Scenarios
 
