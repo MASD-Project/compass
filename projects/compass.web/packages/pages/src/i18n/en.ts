@@ -168,6 +168,8 @@ export const en: Catalogue = {
         perDayNote:
             'Tasks finished on each day of the sprint. Days after today are drawn as an outline.',
         noStart: 'This sprint has no start date.',
+        perDayTruncated:
+            'The sprint runs on past its first {days} days, so only those are drawn. Is its start date right?',
         dayTip: 'Day {day}, {date}: {done} done',
         dayTipFuture: 'Day {day}, {date}: {done} done (after today)',
         byState: 'Tasks by state',
@@ -197,6 +199,8 @@ export const en: Catalogue = {
             row_without_document: 'A row with no task page ({count}):',
             document_without_row: 'A task page with no row ({count}):',
             done_without_end_date: "Done with no end date in the story's * Tasks table ({count}):",
+            done_before_start:
+                "Done before the sprint's start, so the burn-up leaves it out ({count}):",
             row_state_differs: "The row's state is not the page's ({count}):",
         },
         inStory: 'in {story}',

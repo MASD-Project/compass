@@ -166,6 +166,8 @@ const pt: Catalogue = {
         perDayNote:
             'Tarefas terminadas em cada dia do sprint. Os dias depois de hoje são desenhados em contorno.',
         noStart: 'Este sprint não tem data de início.',
+        perDayTruncated:
+            'O sprint continua além dos seus primeiros {days} dias, só esses são desenhados. A data de início está certa?',
         dayTip: 'Dia {day}, {date}: {done} concluídas',
         dayTipFuture: 'Dia {day}, {date}: {done} concluídas (depois de hoje)',
         byState: 'Tarefas por estado',
@@ -196,6 +198,8 @@ const pt: Catalogue = {
             document_without_row: 'Uma página de tarefa sem linha ({count}):',
             done_without_end_date:
                 'Concluída sem data de fim na tabela * Tasks da história ({count}):',
+            done_before_start:
+                'Concluída antes do início do sprint, o burn-up deixa-a de fora ({count}):',
             row_state_differs: 'O estado da linha não é o da página ({count}):',
         },
         inStory: 'em {story}',
