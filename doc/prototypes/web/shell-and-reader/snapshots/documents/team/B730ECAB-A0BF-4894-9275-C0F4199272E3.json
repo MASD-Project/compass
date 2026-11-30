@@ -1,0 +1,178 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+   "title": "Viable System Model",
+   "type": "knowledge",
+   "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+   "path": "doc/meta/viable_system_model.org",
+   "tags": [
+    "meta",
+    "cybernetics",
+    "vsm",
+    "knowledge"
+   ],
+   "updated": "2026-05-28"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: B730ECAB-A0BF-4894-9275-C0F4199272E3\n:END:\n#+title: Viable System Model\n#+description: Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.\n#+type: knowledge\n#+level: cross\n#+filetags: :meta:cybernetics:vsm:knowledge:\n#+created: 2026-05-28\n#+updated: 2026-05-28\n\n* Summary\n\nThe Viable System Model (VSM) is Stafford Beer's [[id:74C5D8A2-F781-4E23-A6FC-2921AD5879AD][cybernetic]] framework\nfor designing organisations that can survive and adapt. A viable system\nis one capable of independent existence in a changing environment; the\nVSM describes the minimum structural conditions for viability. It\nconsists of five interacting systems (S1–S5) and an independent audit\nchannel (S3*), each operating at a different time horizon. The model is\nrecursive: every S1 unit is itself a viable system with its own\ninternal S1–S5 structure. compass-ng uses the VSM's five-level\nseparation of concerns as the basis for its [[id:926B916E-A57E-498E-99AB-720B583C0362][Cybernetic Levels]].\n\n* Detail\n\n** The five systems\n\n#+ATTR_HTML: :class hug-leading\n| System | Name         | Time horizon | Concern                                                          |\n|--------+--------------+--------------+------------------------------------------------------------------|\n| S1     | Operations   | Immediate    | Does the actual work; interacts directly with the environment.   |\n| S2     | Coordination | Short        | Prevents oscillation and collision between S1 units.            |\n| S3     | Control      | Medium       | Allocates resources; integrates S2 signals; manages the inside. |\n| S3*    | Audit        | Continuous   | Independent channel; observes S1 directly to detect drift.      |\n| S4     | Intelligence | Long         | Watches the environment; adapts the system to future demands.   |\n| S5     | Policy       | Indefinite   | Carries identity; defines what the system is and is not.        |\n\n** System 1 — Operations\n\nS1 units are the operational elements that interact with the\nenvironment to produce the system's outputs. Each S1 is autonomous\nwithin constraints set by S3. In Beer's original formulation, S1 units\nare factories, branches, or teams — the things that do the work.\nMultiple S1 units can run concurrently; S2 exists precisely to stop\nthem from colliding.\n\n** System 2 — Coordination\n\nS2 is not a management layer but an anti-oscillation mechanism. It\ncarries scheduling, shared protocols, and coordination signals that\nprevent S1 units from inadvertently disrupting each other. S2 has no\nauthority to direct S1; it only smooths.\n\n** System 3 — Control\n\nS3 manages the operational cluster (S1 + S2) from inside. It allocates\nresources, sets performance targets, and integrates the signals coming\nup from S2. S3 is the highest level with direct access to operational\ndetail — S4 and S5 must work through S3 to affect operations.\n\n** System 3* — Audit\n\nS3* (\"three-star\") is Beer's answer to the problem of information\ndistortion: by the time signals travel from S1 through S2 to S3, they\nhave been aggregated and filtered. S3* bypasses this chain and samples\nS1 directly. It reports to S3 but is organisationally independent of\nit. The audit channel is not a spy network; it is a structural\ncorrection for the inevitable loss of granularity in hierarchical\nreporting.\n\n** System 4 — Intelligence\n\nS4 looks outward and forward. It models the environment, identifies\ntrends, and feeds that intelligence back to S5 as strategic input. S4\nis where the system senses the need to adapt before a crisis forces it.\nWithout S4, the system is blind to change until it is too late.\n\n** System 5 — Policy\n\nS5 carries the identity of the whole system — the answer to \"what are\nwe?\". It adjudicates conflicts between S3 (inside, now) and S4\n(outside, future), sets policy, and maintains the values that make the\nsystem coherent over time. S5 is not a chief executive; it is a\nconstitutional function.\n\n** Recursion\n\nThe VSM is recursive: each S1 unit, if it is non-trivial, is itself a\nviable system with its own internal S1–S5 structure. There is no fixed\nbottom level. The model applies at every scale at which a system needs\nto be self-regulating.\n\n** Viability\n\nA system is viable if and only if all five systems are present and\nconnected. Missing S4 produces strategic blindness. Missing S3* allows\noperational drift to go undetected. A weak S5 produces identity\nconfusion — the system pursues incoherent goals because it does not\nknow what it is.\n\n* See also\n\n- [[id:74C5D8A2-F781-4E23-A6FC-2921AD5879AD][Cybernetics]] — the broader science from which the VSM derives.\n- [[id:926B916E-A57E-498E-99AB-720B583C0362][Cybernetic Levels]] — how compass-ng maps S1–S5 onto its agile roles, and where it diverges.\n",
+  "anchors": [
+   "summary",
+   "detail",
+   "detail-the-five-systems",
+   "detail-system-1-—-operations",
+   "detail-system-2-—-coordination",
+   "detail-system-3-—-control",
+   "detail-system-3-—-audit",
+   "detail-system-4-—-intelligence",
+   "detail-system-5-—-policy",
+   "detail-recursion",
+   "detail-viability",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:74C5D8A2-F781-4E23-A6FC-2921AD5879AD",
+    "target": {
+     "org_id": "74C5D8A2-F781-4E23-A6FC-2921AD5879AD",
+     "anchor": "",
+     "title": "Cybernetics"
+    }
+   },
+   {
+    "written": "id:926B916E-A57E-498E-99AB-720B583C0362",
+    "target": {
+     "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+     "anchor": "",
+     "title": "Cybernetic Levels"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "4228EE16-D5FD-499D-992B-6FFED05C95ED",
+    "title": "The Cybernetic Skills Framework",
+    "type": "knowledge",
+    "description": "Specifies the skills framework as a regulator over an agent. Derives the scope of regulation from the good regulator theorem, requisite variety and the black box, and derives the regulatory functions from the primitive structure of a control loop.",
+    "path": "doc/llm/skills/cybernetic_skills_framework.org",
+    "tags": [
+     "llm",
+     "skills",
+     "cybernetics",
+     "architecture",
+     "framework"
+    ],
+    "updated": "2026-08-28"
+   },
+   "anchor": "detail-prior-work-cybernetic-foundations",
+   "text": "Viable System Model"
+  },
+  {
+   "document": {
+    "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+    "title": "Cybernetic Levels",
+    "type": "meta",
+    "description": "Definitions of System 1–5, what each is responsible for, and how they interact.",
+    "path": "doc/meta/cybernetic_levels.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "levels"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "",
+   "text": "Viable System Model"
+  },
+  {
+   "document": {
+    "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+    "title": "Cybernetic Levels",
+    "type": "meta",
+    "description": "Definitions of System 1–5, what each is responsible for, and how they interact.",
+    "path": "doc/meta/cybernetic_levels.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "levels"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "connection-to-and-divergence-from-the-vsm",
+   "text": "Viable System Model"
+  },
+  {
+   "document": {
+    "org_id": "74C5D8A2-F781-4E23-A6FC-2921AD5879AD",
+    "title": "Cybernetics",
+    "type": "knowledge",
+    "description": "What cybernetics is, its key ideas (feedback, variety, regulation), Stafford Beer's contribution, and how it informs compass-ng.",
+    "path": "doc/meta/cybernetics.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "summary",
+   "text": "Viable System Model"
+  },
+  {
+   "document": {
+    "org_id": "74C5D8A2-F781-4E23-A6FC-2921AD5879AD",
+    "title": "Cybernetics",
+    "type": "knowledge",
+    "description": "What cybernetics is, its key ideas (feedback, variety, regulation), Stafford Beer's contribution, and how it informs compass-ng.",
+    "path": "doc/meta/cybernetics.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "detail-stafford-beer-and-management-cybernetics",
+   "text": "Viable System Model"
+  },
+  {
+   "document": {
+    "org_id": "74C5D8A2-F781-4E23-A6FC-2921AD5879AD",
+    "title": "Cybernetics",
+    "type": "knowledge",
+    "description": "What cybernetics is, its key ideas (feedback, variety, regulation), Stafford Beer's contribution, and how it informs compass-ng.",
+    "path": "doc/meta/cybernetics.org",
+    "tags": [
+     "meta",
+     "cybernetics",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "see-also",
+   "text": "Viable System Model"
+  },
+  {
+   "document": {
+    "org_id": "82F08C3E-D00F-4888-8C11-CC4358AA9FB7",
+    "title": "Meta",
+    "type": "knowledge",
+    "description": "Index of the document-contract docs — the rules every document in the graph follows.",
+    "path": "doc/meta/meta.org",
+    "tags": [
+     "meta",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-05-24"
+   },
+   "anchor": "",
+   "text": "Viable System Model"
+  }
+ ]
+}

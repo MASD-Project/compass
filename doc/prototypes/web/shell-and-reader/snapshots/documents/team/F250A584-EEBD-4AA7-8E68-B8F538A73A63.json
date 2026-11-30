@@ -1,0 +1,96 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+   "title": "Task: Export test campaigns to git",
+   "type": "task",
+   "description": "Write an environment's test campaigns into their stories' folders as test_campaign documents with their runs, notes and PNG screenshots, idempotently, and draft the test_campaign contract.",
+   "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_export_test_campaigns_to_git.org",
+   "tags": [
+    "serve_the_documents",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: F250A584-EEBD-4AA7-8E68-B8F538A73A63\n:END:\n#+title: Task: Export test campaigns to git\n#+description: Write an environment's test campaigns into their stories' folders as test_campaign documents with their runs, notes and PNG screenshots, idempotently, and draft the test_campaign contract.\n#+type: task\n#+level: s1\n#+filetags: :serve_the_documents:sprint_01:v0:\n#+owner: marco\n#+branch: feature/export-test-campaigns\n#+pr: 194\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-22\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nTesters have no git. What they record in compass's service, runs, step\nresults, screenshots and notes, reaches git when a developer runs =compass\ntest export --environment <env> [--story <id>]=: each campaign becomes a\n=test_campaign= page in its story's folder, with its screenshots beside it,\nready to commit. Exporting again rewrites the same files and leaves an\nunchanged campaign untouched. The type gets its contract page, drafted in\ncompass for ORE Studio's contract, which compass's mirrors.\n\n* Status\n\n| Field        | Value                                                                                |\n|--------------+--------------------------------------------------------------------------------------|\n| State        | DONE |\n| Parent story | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]                     |\n| Now          | Merged: the export in #194 and the fixes from its review in #197. The contract page and a handoff note are left for ORE Studio. |\n| Waiting on   | Nothing. |\n| Next         | ORE Studio adopts the contract page, as part of the story's last acceptance item. |\n| Last touched | 2026-11-29 |\n\n* Acceptance\n\n- =compass test export --environment <env> [--story <id>]= writes, for each\n  campaign of the environment, or the one of that story, a =test_campaign=\n  page at =<story folder>/test_campaign_<id>.org=:\n  - a heading per scenario, linking the scenario page, and under it a\n    heading per run with the tester, the times, the definition's version\n    and the outcome, a table of step results with their notes, and the\n    screenshots, linked;\n  - the campaign's notes grouped by kind, each a heading, =TODO= while open\n    and =DONE= once addressed, naming its scenario or step and its author,\n    with the reply when there is one.\n- Screenshots are files in =test_campaign_<id>/= beside the page, named by\n  the blob ID of their bytes. A PNG is a =.png=; JPEG, GIF and WebP are\n  written as attached, with their own extension, and the command says so.\n- The page's =:ID:= and file name come from the campaign's id, and each run's\n  and note's =:ID:= from theirs, so a second export rewrites the same files\n  and duplicates nothing. Files are written through\n  =platform::filesystem::update_file=, so an unchanged campaign touches\n  nothing. =exported_at= is set.\n- Scenario pages are not modified.\n- Text a tester typed cannot become org structure: a line org would read as\n  a heading or keyword is escaped in an example block, a =|= in a table\n  cell is written =\\vert{}=, and a =[[=, a =]]= or the colon of a plain\n  link such as =id:X= in a cell, a caption or a link's description is\n  broken by a zero-width space, so it forms no link.\n- The export's input is the campaign's rows and its output (path, bytes)\n  files; the rendering is a pure function of the rows, tested without a\n  database. No JSON.\n- =doc/meta/document_type_test_campaign.org= is the type's contract, and\n  =required_sections= holds exported pages to it; exported pages pass it.\n  The same page and a handoff note are left for ORE Studio.\n- Catch2 covers the renderer (runs, steps, notes open and addressed,\n  screenshots, escaping), IDs stable across exports, and an unchanged\n  campaign writing nothing; injected faults make them fail.\n\n* Plan\n\nThe data shape comes first. The input is =types::campaign_rows=\n(=compass.db/types/campaign_export.hpp=): the campaign, its story's page and\nsprint, each scenario it ran or a note names with its runs, each run's steps\nfrom the definition it followed and their results, its screenshots, the\nnotes, and each screenshot's bytes once. The output is a list of\n=types::exported_file=, a path relative to the checkout and its bytes.\n\n1. =query::read_campaigns= reads the rows of every campaign of an\n   environment, or of one story, in one =REPEATABLE READ, READ ONLY=\n   transaction, so a page is never a mix of two moments. A campaign whose\n   story the environment no longer holds comes back with an empty path; the\n   command skips it with a warning and exits 1.\n2. =ops::render_campaign= renders the page and lists the screenshots. It is\n   pure. =#+created:= is the day the campaign opened and =#+updated:= the\n   day of its latest run or note, never the day of the export, or an\n   unchanged campaign would be rewritten every day. =ops::derived_id= lays\n   the SHA-1 of a name out as a version 5 UUID; the names are =compass\n   test_campaign <environment> <story :ID:> <campaign id>=, with = run <id>=\n   or = note <id>= after it.\n3. =app::export_campaigns= writes each file through =update_file= and then\n   sets =exported_at=. A crash part way leaves whole files, and a rerun\n   converges.\n4. =compass test export= parses as =db= and =sync= do, with =--story= its own.\n5. The contract page, =doc/meta/document_type_test_campaign.org=, follows\n   the other =document_type_*.org= pages, so the type registry reads its\n   folder, level, TODO vocabulary and the three required sections.\n6. =compass-bench campaign= gains =campaign <id> <tester>=, to add a note to\n   a campaign whose runs are done, and takes an attached image's type from\n   its extension, so the evidence can attach a JPEG.\n\nNo schema change: =activity.campaign.exported_at= is in migration 1.\n\n* Measurements\n\nRaw output is in [[file:evidence/export_ore_studio.txt][evidence/export_ore_studio.txt]], from\n=evidence/export_ore_studio.sh <compass checkout> <compass bin dir>\n<scratch>=, which syncs an archive of ORE Studio main into an =initdb=\ncluster on a Unix socket with no TCP port, with the contract page copied into\nits =doc/meta=, records campaigns with =compass-bench campaign= and exports\nthem.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n| First export | 2 campaigns, 5 files: 2 pages, 2 PNG and 1 JPEG screenshot; only new files in the tree, no scenario page touched; =exported_at= set on both | =export_ore_studio.sh= | ORE =bc0702ad46=, this branch |\n| =compass check= with =required_sections=, =lint=, =org_links=, =evidence_location=, =heading_numbers= | no finding on either exported page | as above | as above |\n| The checks see the pages | without the contract page, =lint/dangling_link= on both pages; a page without =* Notes= gives =required_sections/missing_section= | as above | as above |\n| Second export, nothing recorded since | 0 files written, 5 unchanged; inode, size and modification time of all 5 identical | as above | as above |\n| A note added, third export | 1 file written, 4 unchanged: only that campaign's page, +15 −1 lines, every =:ID:= kept | as above | as above |\n| Catch2 tests | renderer: 7 cases, 38 assertions (=compass.db.tests '[campaign_page]'=); export: 4 cases, 40 assertions (=compass.cli.tests '[test_export]'=) | as named | this branch |\n| Injected faults | no escape of a =*= line: 1 case, 3 assertions fail; always rewriting a file: 2 cases, 4 assertions fail; a run's =:ID:= depending on the note count: 1 case fails in each suite; code restored, all pass | as above, with the fault | this branch |\n\n* Notes\n\n- Which environment a story's folder is read from: the exported\n  environment's placement of the story page. The files are written into the\n  checkout given with =-C=, so a developer exports a tester's environment\n  into their own worktree.\n- The screenshot bytes are written as the tester attached them. Nothing\n  shrinks a large PNG; the service could refuse or downscale one at attach\n  time if that matters.\n- A screenshot file is never deleted by the export: the service has no way to\n  remove an attachment, so nothing goes stale.\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/194][#194]] | Export test campaigns to git |\n| [[https://github.com/MASD-Project/compass/pull/197][#197]] | [cli] Address the review of compass test export |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "plan",
+   "measurements",
+   "notes",
+   "test-scenarios",
+   "prs",
+   "review",
+   "result"
+  ],
+  "links": [
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "target": {
+     "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+     "anchor": "",
+     "title": "Story: Serve the documents"
+    }
+   },
+   {
+    "written": "file:evidence/export_ore_studio.txt",
+    "target": null
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Export test campaigns to git"
+  },
+  {
+   "document": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "tasks",
+   "text": "Export test campaigns to git"
+  }
+ ]
+}

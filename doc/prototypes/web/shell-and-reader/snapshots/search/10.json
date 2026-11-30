@@ -1,0 +1,146 @@
+{
+ "query": "release notes pipeline",
+ "type": "",
+ "answer": "doc/knowledge/compass/release_notes_pipeline.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF",
+    "title": "The compass release-notes pipeline",
+    "type": "knowledge",
+    "description": "Design of compass release-notes: the five verbs (create, charts, export, commit, draft), why each exists, the raw.githubusercontent.com image-resolution mechanism, tag/release idempotency, and the release-title convention.",
+    "path": "doc/knowledge/compass/release_notes_pipeline.org",
+    "heading_path": [
+     "Detail",
+     "Release title convention"
+    ],
+    "anchor": "detail-release-title-convention",
+    "snippet": "ORE Studio's house convention",
+    "rank": 0.04040404
+   },
+   {
+    "org_id": "BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF",
+    "title": "The compass release-notes pipeline",
+    "type": "knowledge",
+    "description": "Design of compass release-notes: the five verbs (create, charts, export, commit, draft), why each exists, the raw.githubusercontent.com image-resolution mechanism, tag/release idempotency, and the release-title convention.",
+    "path": "doc/knowledge/compass/release_notes_pipeline.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "Agile Add <b>Release</b> <b>Notes</b> — the skill that drives this <b>pipeline</b>.\n- How do I generate <b>release</b> <b>notes</b>? — the step-by-step recipe.\n- Sprint closure — the lifecycle",
+    "rank": 0.03931287
+   },
+   {
+    "org_id": "BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF",
+    "title": "The compass release-notes pipeline",
+    "type": "knowledge",
+    "description": "Design of compass release-notes: the five verbs (create, charts, export, commit, draft), why each exists, the raw.githubusercontent.com image-resolution mechanism, tag/release idempotency, and the release-title convention.",
+    "path": "doc/knowledge/compass/release_notes_pipeline.org",
+    "heading_path": [
+     "Summary"
+    ],
+    "anchor": "summary",
+    "snippet": "compass <b>release</b>-<b>notes</b>= (=projects/compass.legacy/src/compass_release_notes.py=)\ncloses a sprint through five independent, idempotent verbs —\n=create=, =charts=, =export=, =commit=, =draft= — run in that order\nfrom a task branch ... main=. Splitting the <b>pipeline</b> this way lets\neach step be re-run in isolation to fix a mistake (wrong\ncategorisation, a formatting bug, the wrong",
+    "rank": 0.0131180715
+   },
+   {
+    "org_id": "BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF",
+    "title": "The compass release-notes pipeline",
+    "type": "knowledge",
+    "description": "Design of compass release-notes: the five verbs (create, charts, export, commit, draft), why each exists, the raw.githubusercontent.com image-resolution mechanism, tag/release idempotency, and the release-title convention.",
+    "path": "doc/knowledge/compass/release_notes_pipeline.org",
+    "heading_path": [
+     "Detail",
+     "Tag/release idempotency"
+    ],
+    "anchor": "detail-tag-release-idempotency",
+    "snippet": "The tag-creation and up",
+    "rank": 0.010458003
+   },
+   {
+    "org_id": "BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF",
+    "title": "The compass release-notes pipeline",
+    "type": "knowledge",
+    "description": "Design of compass release-notes: the five verbs (create, charts, export, commit, draft), why each exists, the raw.githubusercontent.com image-resolution mechanism, tag/release idempotency, and the release-title convention.",
+    "path": "doc/knowledge/compass/release_notes_pipeline.org",
+    "heading_path": [
+     "Detail",
+     "Image resolution: raw.githubusercontent.com, not an upload API"
+    ],
+    "anchor": "detail-image-resolution-raw-githubusercontent-com-not-an-upload-api",
+    "snippet": "There is no GitHub API",
+    "rank": 0.008799172
+   },
+   {
+    "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+    "title": "Task: Generate release notes as ORE Studio does",
+    "type": "task",
+    "description": "Port ORE Studio's release-notes pipeline (create, charts, export, commit, draft) to compass: collect the merged PRs, render the sprint's release notes from its stories, export them to Markdown and open a draft GitHub release from a signed tag.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+    "heading_path": [
+     "PRs"
+    ],
+    "anchor": "prs",
+    "snippet": "Title |\n|----+-------|\n| #95 | Port ORE Studio's <b>release</b>-<b>notes</b> <b>pipeline</b>",
+    "rank": 0.005882353
+   },
+   {
+    "org_id": "BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF",
+    "title": "The compass release-notes pipeline",
+    "type": "knowledge",
+    "description": "Design of compass release-notes: the five verbs (create, charts, export, commit, draft), why each exists, the raw.githubusercontent.com image-resolution mechanism, tag/release idempotency, and the release-title convention.",
+    "path": "doc/knowledge/compass/release_notes_pipeline.org",
+    "heading_path": [
+     "Detail",
+     "Why five verbs, not one"
+    ],
+    "anchor": "detail-why-five-verbs-not-one",
+    "snippet": "An single \"generate and publish",
+    "rank": 0.004339236
+   },
+   {
+    "org_id": "A44C3E33-9DFB-4944-B11E-0D68857660F6",
+    "title": "Sprint charts crash when the sprint window has no merged PRs",
+    "type": "capture",
+    "description": "compass sprint charts, and so compass release-notes charts, stops with a Python traceback when no PR merged in the sprint window, because gnuplot refuses to plot the empty PR cycle file.",
+    "path": "doc/agile/product_backlog/inbox/sprint_charts_crash_with_no_merged_prs.org",
+    "heading_path": [
+     "Why"
+    ],
+    "anchor": "why",
+    "snippet": "charts= delegates to this command, so an\nempty window stops the <b>release</b>-<b>notes</b> <b>pipeline</b> with a traceback\ninstead of a message",
+    "rank": 0.004166667
+   },
+   {
+    "org_id": "BF22B2B0-21F9-42DF-9683-7E58E95B72AD",
+    "title": "compass-ng Sprint 1 – Release Notes",
+    "type": "release_notes",
+    "description": "Sprint 1 release notes (November 2026).",
+    "path": "doc/agile/versions/v0/sprint_01/release_notes.org",
+    "heading_path": [
+     "🛠️ Key Improvements",
+     "Pipeline & Store"
+    ],
+    "anchor": "🛠️-key-improvements-pipeline-store",
+    "snippet": "- *Share a content-addressed store",
+    "rank": 0.0038986355
+   },
+   {
+    "org_id": "6F7A122F-BC0F-4F3E-BA46-8B793FF15D10",
+    "title": "compass.legacy",
+    "type": "ores.codegen.component",
+    "description": "Python repository compass: temporal orientation, semantic doc search, and agile scaffolding over the org-roam graph.",
+    "path": "projects/compass.legacy/modeling/component_overview.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "complements.\n- ores.codegen — the codegen backend for scaffolding and listing.\n- The compass <b>release</b>-<b>notes</b> <b>pipeline</b> — design of the =<b>release</b>-<b>notes</b>=\n  command family (=create=/=charts=/=export=/=commit",
+    "rank": 0.003888889
+   }
+  ],
+  "total": 24,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

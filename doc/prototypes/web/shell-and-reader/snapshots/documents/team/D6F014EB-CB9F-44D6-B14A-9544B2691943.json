@@ -1,0 +1,74 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "D6F014EB-CB9F-44D6-B14A-9544B2691943",
+   "title": "Task: Serve compass behind ORE Studio's gateway",
+   "type": "task",
+   "description": "Run compass.http behind ores.http as its gateway and compass.web inside ores.web on ores.web's session, while compass on its own keeps running with no sign-in, and hand ORE Studio the forwarder and view mapping its side needs.",
+   "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_compass_behind_ore_studios_gateway.org",
+   "tags": [
+    "build_the_compass_web_front_end",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: D6F014EB-CB9F-44D6-B14A-9544B2691943\n:END:\n#+title: Task: Serve compass behind ORE Studio's gateway\n#+description: Run compass.http behind ores.http as its gateway and compass.web inside ores.web on ores.web's session, while compass on its own keeps running with no sign-in, and hand ORE Studio the forwarder and view mapping its side needs.\n#+type: task\n#+level: s1\n#+filetags: :build_the_compass_web_front_end:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr:\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nOne compass runs two ways, as the product owner directed on 2026-11-29\n(decision 6 and Views and roles in the story's Decisions).\n\n- *On its own,* with no sign-in: =compass serve= listens on a loopback\n  address with no secret, reads every request through the =team= view, and\n  serves compass.web. compass.http does all but the last today.\n- *Inside ORE Studio,* ores.http is the gateway. It signs the user in with\n  ORE Studio's own machinery, maps the user's roles to a compass view name,\n  and forwards the request to compass.http with the shared secret and the\n  =Compass-View=, =Compass-Subject= and =Compass-Actor= headers.\n  compass.web's pages run inside ores.web on ores.web's session and call\n  compass through ores.http, never directly.\n\ncompass needs no new authentication for either; this task makes compass.web\nwork under both and proves compass.http keeps the view's documents to itself\nbehind a gateway. ORE Studio's side is written down here for ORE Studio's\nproduct owner, not done from this repository.\n\n* Status\n\n| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |\n| Now          | Not yet started.                       |\n| Waiting on   | Stand up compass.web on the ores.web stack; Serve the OpenAPI document. |\n| Next         | Plan the task once its wait clears. |\n| Last touched | 2026-11-29                               |\n\n* Acceptance\n\n- compass.web takes its HTTP base as an input and sends no credentials and no =Compass-*= header of its own, so the same build reads =/v1= on compass.http and a prefix under ores.http.\n- On a 401 or 403 compass.web shows the service's message on its own, and calls a function the host supplies when embedded, so ores.web can send the user to sign in.\n- An integration test runs compass.http with =#+serve_secret:= set behind a stand-in gateway that forwards with the secret and the three headers, and shows that a request naming the =knowledge= view finds no sprint page in search, facets, list, read, backlinks, the graph or a link target; that a request without the secret is refused; and that a write without a subject is refused.\n- The same build, with no secret, still refuses a non-loopback =Host= and a cross-site page, as today.\n- Notes hold ORE Studio's side as a hand-off: what ores.http forwards, how it maps roles to views, the =* Views= ORE Studio's =.compass.org= declares and where the secret lives.\n\n* Plan\n\n(Implementation strategy. Written when work starts; key decisions\nare distilled into the parent story's =* Decisions= at close, but the\nplan itself stays — it is the historical record of what we did.)\n\n* Measurements\n\nEvery number this task claims about a tree, with the command that produced it\nand the commit it was measured at. A number without both is not a measurement,\nbecause a clean-up record describes a tree and trunk moves under a branch: a\nconsumer count, a gate's component count and a suite's size all change with no\ncode changing, and the reader of a bare number cannot tell which tree it came\nfrom. Where the raw output matters, put it in an =evidence/= file beside the\ntask and name that file in the Command column.\n\n| What | Value | Command | Commit |\n|------+-------+---------+--------|\n|      |       |         |        |\n\n* Notes\n\n** ORE Studio's side, a hand-off\n\nNone of this changes ORE Studio from this repository; ORE Studio's product\nowner decides it.\n\n1. *Forward.* ores.http forwards compass's routes to compass.http, as\n   proposal P3 of Design: aligning the document service with ORE Studio's\n   HTTP and MCP describes: the shared secret and the three caller headers,\n   never the user's token, and =503= with =Retry-After= when compass is down.\n   It reads compass's =/openapi.json= to know the routes and to list them in\n   its own Swagger.\n2. *Map roles to views.* ores.http turns the signed-in user's roles or\n   permissions into one compass view name, for example a developer to\n   =team= and every other user to =knowledge=. The mapping is ORE Studio's\n   data; compass never sees a role.\n3. *Declare the views.* ORE Studio's =.compass.org= gains a =* Views= table\n   with the names the mapping uses; it has none at =main= on 2026-11-29.\n4. *Keep the secret.* The secret is in compass's local settings\n   (=#+serve_secret:=) on the compass host and in ores.http's configuration,\n   never in a repository.\n5. *Mount the pages.* ores.web adds compass.web's package as a dependency and\n   mounts its pages under its own routes, with ores.http's prefix as the HTTP\n   base (Open compass.web from ores.web).\n\n* Test Scenarios\n\nManual QA scenarios (scaffolded via =compass add test_scenario=)\nthat verify this task. Link\nnew ones here as they're created; the scenario doc itself links back\nvia its \"Verifies task\" field.\n\n| Scenario | State | Notes |\n|----------+-------+-------|\n|          |       |       |\n\n* PRs\n\n| PR | Title |\n|----+-------|\n|    |       |\n\n* Review\n\n| # | Comment summary | File | Decision | Notes |\n|---+-----------------+------+----------+-------|\n|   |                 |      |          |       |\n\n* Result\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "plan",
+   "measurements",
+   "notes",
+   "notes-ore-studio-s-side-a-hand-off",
+   "test-scenarios",
+   "prs",
+   "review",
+   "result"
+  ],
+  "links": [
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "target": {
+     "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+     "anchor": "",
+     "title": "Story: Build the compass web front end"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "tasks",
+   "text": "Serve compass behind ORE Studio's gateway"
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "B99A4028-CA7F-495E-855B-D3A8DDBBEED4",
+   "title": "How do I build and run compass?",
+   "type": "recipe",
+   "description": "Build the compass executable from a fresh checkout and run it.",
+   "path": "doc/recipes/compass/how_do_i_build_and_run_compass.org",
+   "tags": [
+    "compass",
+    "cli"
+   ],
+   "updated": "2026-11-16"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: B99A4028-CA7F-495E-855B-D3A8DDBBEED4\n:END:\n#+title: How do I build and run compass?\n#+description: Build the compass executable from a fresh checkout and run it.\n#+type: recipe\n#+level: cross\n#+filetags: :compass:cli:\n#+created: 2026-11-16\n#+updated: 2026-11-16\n\n(One- or two-sentence pointer to the component model and any knowledge\ndoc this recipe relies on.)\n\n* Question\n\nHow do I build the =compass= executable and run it on a checkout?\n\n* Answer\n\n1. /Fetch vcpkg/, the first time only:\n\n   #+begin_src sh :results verbatim\ngit submodule update --init\n#+end_src\n\n2. /Configure and build/ with the release preset. The preset caps the build\n   at two jobs; the first configure builds the dependencies and takes about a\n   minute, later ones take seconds:\n\n   #+begin_src sh :results verbatim\ncmake --preset linux-clang-release-ninja && cmake --build --preset linux-clang-release-ninja\n#+end_src\n\n3. /Run it/. The executable is =compass=; =--help= lists the commands:\n\n   #+begin_src sh :results verbatim\nbuild/output/linux-clang-release-ninja/publish/bin/compass --help\n#+end_src\n\nEvery command works on the current directory's checkout, or on another with\n=-C <dir>=. compass keeps parsed documents and cached results under the\nrepository's git directory (=.git/compass/=), shared by all its worktrees.\n\n* Script\n\n=compass= (=projects/compass.cli=).\n\n* Tested by\n\n=compass.cli.end_to_end= in =ctest=.\n\n* See also\n\n-\n",
+  "anchors": [
+   "question",
+   "answer",
+   "script",
+   "tested-by",
+   "see-also"
+  ],
+  "links": [],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "95A33EA9-DFF9-4937-8A3F-AD82E42A68D3",
+    "title": "Compass recipes",
+    "type": "knowledge",
+    "description": "Inventory of recipes for using the compass developer toolkit: orient, scaffold, capture, search, and journal.",
+    "path": "doc/recipes/compass/compass.org",
+    "tags": [
+     "recipe",
+     "compass",
+     "docs",
+     "search"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "compass-ng",
+   "text": "How do I build and run compass?"
+  },
+  {
+   "document": {
+    "org_id": "92AD0A4C-4A68-431E-8581-55E6C56DC2EB",
+    "title": "How do I install or update the shared compass?",
+    "type": "recipe",
+    "description": "Install a compass build as the one compass every environment runs from the PATH, and tell exactly which build is installed.",
+    "path": "doc/recipes/compass/how_do_i_install_compass.org",
+    "tags": [
+     "compass",
+     "cli"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "answer",
+   "text": "How do I build and run compass?"
+  },
+  {
+   "document": {
+    "org_id": "92AD0A4C-4A68-431E-8581-55E6C56DC2EB",
+    "title": "How do I install or update the shared compass?",
+    "type": "recipe",
+    "description": "Install a compass build as the one compass every environment runs from the PATH, and tell exactly which build is installed.",
+    "path": "doc/recipes/compass/how_do_i_install_compass.org",
+    "tags": [
+     "compass",
+     "cli"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "How do I build and run compass?"
+  }
+ ]
+}

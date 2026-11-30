@@ -1,0 +1,139 @@
+{
+ "query": "serve the documents",
+ "type": "story",
+ "answer": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page <b>documents</b> a story",
+    "rank": 0.03125
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Out of scope"
+    ],
+    "anchor": "out-of-scope",
+    "snippet": "- The front end. Each project",
+    "rank": 0.017857144
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Design"
+    ],
+    "anchor": "design",
+    "snippet": "- Design: the <b>document</b> service: the",
+    "rank": 0.010416667
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Goal"
+    ],
+    "anchor": "goal",
+    "snippet": "A project that uses compass",
+    "rank": 0.007246377
+   },
+   {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "heading_path": [
+     "Decisions"
+    ],
+    "anchor": "decisions",
+    "snippet": "Abandoned on 2026-11-22: <b>Serve</b> the <b>documents</b> <b>serves</b> search to\n  every client from compass's PostgreSQL database, so no Typesense server is\n  needed",
+    "rank": 0.007142857
+   },
+   {
+    "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+    "title": "Story: Search the documents",
+    "type": "story",
+    "description": "Give compass a search command over the documents it already parses: a ranked full-text index built as a codec output, with filters by type, tags, state and sprint, and related pages from the link graph, replacing compass.legacy's index, search, find and debug.",
+    "path": "doc/agile/versions/v0/sprint_01/search_the_documents/story.org",
+    "heading_path": [
+     "Out of scope"
+    ],
+    "anchor": "out-of-scope",
+    "snippet": "search service; <b>Serve</b> the <b>documents</b> does that.\n- Semantic or embedding search",
+    "rank": 0.0069067297
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Status"
+    ],
+    "anchor": "status",
+    "snippet": "Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED                              |\n| Parent sprint | Sprint 1 |\n| Now           | compass <b>serves</b> the <b>documents</b> over HTTP and MCP from its own database, and exports test campaigns ... compass <b>serves</b> itself: =evidence/prove_compass_on_compass.py= passes 53 of 53 against the live service. Name exported test campaigns by their stable id is in the backlog. |\n| Waiting",
+    "rank": 0.006898699
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Decisions"
+    ],
+    "anchor": "decisions",
+    "snippet": "compass owns <b>document</b> <b>serving</b>; every project needs it, compass included.\n  Proposed by ORE Studio after it built a pipeline ... search with Typesense is abandoned; PostgreSQL's text search <b>serves</b>\n  every client.\n- Search the <b>documents</b> is abandoned: agents search through the service's MCP\n  tools",
+    "rank": 0.0052725347
+   },
+   {
+    "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+    "title": "Story: Publish the compass website",
+    "type": "story",
+    "description": "Publish compass's documentation as a website built from its org documents with Emacs org-publish, as ORE Studio's site is, and move the site machinery into compass so ORE Studio builds its site with compass's rather than its own.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_the_compass_website/story.org",
+    "heading_path": [
+     "Decisions"
+    ],
+    "anchor": "decisions",
+    "snippet": "Studio's does, not compass's own\n  HTML renderer; the renderer <b>serves</b> <b>documents</b> at run time",
+    "rank": 0.004761905
+   },
+   {
+    "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+    "title": "Story: Publish the compass website",
+    "type": "story",
+    "description": "Publish compass's documentation as a website built from its org documents with Emacs org-publish, as ORE Studio's site is, and move the site machinery into compass so ORE Studio builds its site with compass's rather than its own.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_the_compass_website/story.org",
+    "heading_path": [
+     "Out of scope"
+    ],
+    "anchor": "out-of-scope",
+    "snippet": "Search on the static site; the <b>document</b> service <b>serves</b> search",
+    "rank": 0.004166667
+   }
+  ],
+  "total": 33,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

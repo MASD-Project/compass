@@ -1,0 +1,145 @@
+{
+ "query": "product vision",
+ "type": "",
+ "answer": "doc/identity/product_identity.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "F5426198-ACAF-41DA-A043-FF15785E4A1D",
+    "title": "Sprint planning",
+    "type": "knowledge",
+    "description": "The first sprint phase: define the mission, choose stories from the backlog, scaffold the sprint, promote captures into stories, and decompose them into tasks.",
+    "path": "doc/agile/sprint_planning.org",
+    "heading_path": [
+     "Detail",
+     "Ownership"
+    ],
+    "anchor": "detail-ownership",
+    "snippet": "Owned by* System 3. System 5 vets each candidate against the\n<b>product</b> <b>vision</b>; System 4 sanity-checks the sprint mission\nagainst the version mission; System",
+    "rank": 0.0035714286
+   },
+   {
+    "org_id": "2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+    "title": "Product Identity",
+    "type": "product_identity",
+    "description": "A fast, data-oriented C++ pipeline that loads a project's org documents and source code into memory and runs codecs over them: code generation, HTML export, gates and code analysis, doing the least work possible.",
+    "path": "doc/identity/product_identity.org",
+    "heading_path": [
+     "Vision",
+     "Qualities"
+    ],
+    "anchor": "vision-qualities",
+    "snippet": "- *Fast.* All of ORE Studio",
+    "rank": 0.0031397175
+   },
+   {
+    "org_id": "B69989F6-19E1-430D-AC6D-B2416E4C433F",
+    "title": "Compass",
+    "type": "meta",
+    "description": "Entry point for the compass-ng documentation tree. Read this first to orient yourself.",
+    "path": "doc/compass.org",
+    "heading_path": [
+     "Folder layout"
+    ],
+    "anchor": "folder-layout",
+    "snippet": "file; read first\n├── meta/             ← the contract: how documents are shaped\n├── identity/         ← <b>product</b> <b>vision</b> and scope\n├── agile/\n│   └── versions/     ← version → sprint → story → task\n└── knowledge/        ← cross-cutting reference",
+    "rank": 0.0020408165
+   },
+   {
+    "org_id": "2F71292F-CDB0-4E2E-B50F-4F02E10597C4",
+    "title": "Product Identity",
+    "type": "product_identity",
+    "description": "A fast, data-oriented C++ pipeline that loads a project's org documents and source code into memory and runs codecs over them: code generation, HTML export, gates and code analysis, doing the least work possible.",
+    "path": "doc/identity/product_identity.org",
+    "heading_path": [
+     "Vision",
+     "Vision statement"
+    ],
+    "anchor": "vision-vision-statement",
+    "snippet": "compass-ng makes the checks",
+    "rank": 0.0015278839
+   },
+   {
+    "org_id": "EECA6981-3240-44D9-ADA7-4B8C64A76B44",
+    "title": "S2 Orchestrator",
+    "type": "system",
+    "description": "System 2 — the orchestrator LLM the user assigns to one story, who decomposes it into tasks and oversees their execution.",
+    "path": "doc/systems/s2_orchestrator.org",
+    "heading_path": [
+     "Boundaries"
+    ],
+    "anchor": "boundaries",
+    "snippet": "identity-fit. If the story turns out to conflict with\n  the <b>product</b> <b>vision</b>, surface that to the user; do not silently\n  shrink it.\n\nEvery heartbeat",
+    "rank": 0.0015151516
+   },
+   {
+    "org_id": "5CAD21DA-21FB-460B-9286-8998B4C6EF52",
+    "title": "S5 Identity Steward",
+    "type": "system",
+    "description": "System 5 — the session, usually run with the user, that maintains the product identity and rules on what is in / out of scope.",
+    "path": "doc/systems/s5_identity_steward.org",
+    "heading_path": [
+     "Pre-reads"
+    ],
+    "anchor": "pre-reads",
+    "snippet": "document\n   you are stewarding).\n2. Document types — the =<b>product</b>_identity= contract (<b>Vision</b> /\n   Out of scope / Relationship to versions).\n3. <b>Product</b> backlog — to understand the buckets",
+    "rank": 0.0012061404
+   },
+   {
+    "org_id": "926B916E-A57E-498E-99AB-720B583C0362",
+    "title": "Cybernetic Levels",
+    "type": "meta",
+    "description": "Definitions of System 1–5, what each is responsible for, and how they interact.",
+    "path": "doc/meta/cybernetic_levels.org",
+    "heading_path": [
+     "System 5: Policy / Identity"
+    ],
+    "anchor": "6DF00A64-7CC3-40A7-950B-55D2B05A31C7",
+    "snippet": "Filters story choice during Sprint planning (does each candidate fit the <b>product</b> <b>vision</b>?); reviews backlog captures for identity-fit and decides accept (the capture stays",
+    "rank": 0.0007633588
+   },
+   {
+    "org_id": "379EC6BB-620D-4A5D-8A17-33B1D7353586",
+    "title": "Compass document model",
+    "type": "knowledge",
+    "description": "The data model of compass as ORE Studio implements it: documents, keywords, types, lifecycles, links, headings and the work hierarchy, with the size of the ORE Studio corpus and the runtime index compass legacy builds.",
+    "path": "doc/knowledge/compass/compass_document_model.org",
+    "heading_path": [
+     "Detail",
+     "Types"
+    ],
+    "anchor": "detail-types",
+    "snippet": "Reference, Artefacts |\n| =investigation=    | s1    | —                                           | Context, Methodology, Paths taken, Conclusions, Recommendations |\n| =<b>product</b>_identity= | s5    | —                                           | <b>Vision</b>, Out of scope, Relationship to versions |\n| =meta=, =system=, =manual=, =release_notes",
+    "rank": 0.00020390071
+   },
+   {
+    "org_id": "F94957C5-382A-4D6E-B292-C02C2772F038",
+    "title": "Tag inventory",
+    "type": "knowledge",
+    "description": "Canonical inventory of all filetags in use across compass-ng, grouped by dimension.",
+    "path": "doc/meta/tag_inventory.org",
+    "heading_path": [
+     "Document type tags"
+    ],
+    "anchor": "document-type-tags",
+    "snippet": "catalogue (=#+type: ores.codegen.module=). |\n| =plan= | Design or implementation plan (archive). |\n| =<b>product</b>_identity= | <b>Product</b> identity: <b>vision</b>, mission, values at S5. |\n| =recipe= | How-to recipe: step-by-step",
+    "rank": 0.00019305019
+   },
+   {
+    "org_id": "5CAD21DA-21FB-460B-9286-8998B4C6EF52",
+    "title": "S5 Identity Steward",
+    "type": "system",
+    "description": "System 5 — the session, usually run with the user, that maintains the product identity and rules on what is in / out of scope.",
+    "path": "doc/systems/s5_identity_steward.org",
+    "heading_path": [
+     "Inputs"
+    ],
+    "anchor": "inputs",
+    "snippet": "current <b>product</b> identity (the document this System maintains).\n- Candidate versions and their proposed missions.\n- Far captures flagged for identity review.\n- The user's <b>vision</b>",
+    "rank": 0.00017482518
+   }
+  ],
+  "total": 13,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

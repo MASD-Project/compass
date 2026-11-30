@@ -1,0 +1,137 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "42967863-F931-4D04-AF82-2CF47C9758FE",
+   "title": "Document type: test_campaign",
+   "type": "meta",
+   "description": "The contract for the test_campaign document type: one story's test runs and notes on one environment, exported.",
+   "path": "doc/meta/document_type_test_campaign.org",
+   "tags": [
+    "meta",
+    "document_types",
+    "test_campaign"
+   ],
+   "updated": "2026-11-23"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 42967863-F931-4D04-AF82-2CF47C9758FE\n:END:\n#+title: Document type: test_campaign\n#+description: The contract for the test_campaign document type: one story's test runs and notes on one environment, exported.\n#+type: meta\n#+level: cross\n#+filetags: :meta:document_types:test_campaign:\n#+created: 2026-11-23\n#+updated: 2026-11-23\n\nThis page defines the =test_campaign= document type — one entry in the\n[[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][document types]] taxonomy. The general contract every document follows\n(frontmatter, state, linking, tags) lives on the taxonomy page; this\npage carries only what is specific to =test_campaign=.\n\n* Contract\n\n- Implements :: recording. See\n  [[id:F5CB5A45-6557-410B-9E4F-542957561A16][Regulatory Functions]]. A test\n  campaign is one story's test scenarios run on one environment: the runs\n  testers recorded, their step results and screenshots, and the notes left\n  on the campaign. Testers record it in compass's service, which has no git;\n  a developer exports it to git with =compass test export --environment\n  <env> [--story <id>]=.\n- Folder :: =<story folder>/test_campaign_<campaign id>.org=, beside the\n  story's =story.org=, with its screenshots in the folder\n  =test_campaign_<campaign id>/= next to the page.\n- Level :: =s1=, like the tasks and scenarios of the story.\n- Title :: =Test Campaign: <story title> on <environment>=.\n- TODO vocabulary :: =TODO | DONE=, for the notes only: an open note is\n  =TODO=, an addressed one =DONE=. The page itself has no state and no\n  =* Status= table.\n- Written, not edited :: the export writes every byte of the page from the\n  database, so an edit by hand is lost at the next export. To change a\n  campaign, record in the service and export again.\n- Live, not evidence :: a campaign page is the record of the campaign, kept\n  up to date by each export, so it carries no =evidence= tag, sits in the\n  story's folder, not under =evidence/=, and is held to this contract.\n- Identity :: the page's =:ID:= and file name come from the campaign's id,\n  each run's and each note's =:ID:= from the run's and the note's, so a\n  second export rewrites the same files and duplicates nothing. An =:ID:=\n  is the SHA-1 of =compass test_campaign <environment> <story :ID:>\n  <campaign id>=, followed by = run <id>= or = note <id>= for a run or a\n  note, laid out as a version 5 UUID.\n- Unchanged is untouched :: a file whose bytes the export would not change\n  is not written, so exporting an unchanged campaign leaves the tree as it\n  is. =#+created:= is the day the campaign opened and =#+updated:= the day\n  of its latest run or note, never the day of the export.\n- Frontmatter :: the standard set, with =#+filetags:= those of a task in\n  the same folder (the story's slug, its sprint and its version) and\n  =#+environment:= the environment the campaign ran on.\n- Screenshots :: each in the screenshot folder, named by the blob ID of its\n  bytes, so a screenshot attached twice is one file. A PNG is =.png=;\n  JPEG, GIF and WebP screenshots are written as the tester attached them,\n  not converted, as =.jpg=, =.gif= and =.webp=. Each is linked with\n  =[[file:test_campaign_<id>/<blob id>.<ext>]]= from the run or note that\n  holds it, with the step and caption.\n- Escaping :: text a tester typed goes into an =example= block, with a\n  line org would read as a heading or a keyword escaped as org escapes it,\n  by a comma after its indentation; in a table cell or a caption it is on\n  one line with each =|= written =\\vert{}= and a zero-width space between\n  the two brackets of each =[[= and =]]=, as =org-link-make-string= writes\n  them, and before the colon of a plain link such as =id:X=. A page title\n  used as a link description is escaped the same way.\n  Nothing a tester types becomes a heading, a cell or a link.\n- Scenario pages :: the export never writes a =test_scenario= page; the\n  results live on the campaign page.\n- How to create :: =compass test export=; never by hand.\n- Required sections (in this order) ::\n  - /Blurb/ — opens with =This page records a\n    [[id:42967863-F931-4D04-AF82-2CF47C9758FE][test campaign]] of\n    [[id:<story id>][<story title>]] on the <environment> environment.=\n  - =* Campaign= — a table of =Story=, =Sprint=, =Environment=, =Opened=,\n    =Runs= (with how many are in progress) and =Notes= (open and\n    addressed).\n  - =* Scenarios= — a heading per scenario the campaign ran or a note\n    names, linking the scenario page, in title order. Under it a heading\n    per run, =Run <id>: <outcome>= (=passed=, =failed=, =blocked= or =in\n    progress=), with its =:ID:=, a table of =Tester=, =Started=,\n    =Finished=, =Definition= (the first twelve digits of the definition's\n    blob ID) and =Outcome=, a table of its steps (=Step= from 1, =Title=,\n    =Outcome=, =Notes=), and its screenshots. A scenario with no run says\n    =No runs.=\n  - =* Notes= — a heading per note kind, in name order, and under it a\n    heading per note, =TODO= or =DONE= =Note <id> on <scenario link>, step\n    <n>= (or =on the campaign=), with its =:ID:=, a table of =Author=,\n    =Written= and, once addressed, =Addressed by= and =Addressed=, its text,\n    the reply when there is one, and its screenshots. With no notes it says\n    =No notes.=\n\n* Example\n\n#+begin_src org\n,:PROPERTIES:\n,:ID: 7D1E0C55-1B0A-5F43-9A2E-5C8B1F4E2D10\n,:END:\n,#+title: Test Campaign: Serve the documents on bright_faraday\n,#+description: The test runs and notes of a story's scenarios on the bright_faraday environment.\n,#+type: test_campaign\n,#+level: s1\n,#+filetags: :serve_the_documents:sprint_01:v0:\n,#+created: 2026-11-20\n,#+updated: 2026-11-23\n,#+environment: bright_faraday\n,#+todo: TODO | DONE\n\nThis page records a [[id:42967863-F931-4D04-AF82-2CF47C9758FE][test campaign]] of ...\n\n,* Campaign\n,* Scenarios\n,** [[id:<scenario id>][Test Scenario: Log in]]\n,*** Run 12: failed\n,* Notes\n,** defect\n,*** DONE Note 2 on [[id:<scenario id>][Test Scenario: Log in]], step 2\n#+end_src\n",
+  "anchors": [
+   "contract",
+   "example"
+  ],
+  "links": [
+   {
+    "written": "id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98",
+    "target": {
+     "org_id": "8B29A8D8-E004-4E87-B81D-ABEAF68F2B98",
+     "anchor": "",
+     "title": "Document Types"
+    }
+   },
+   {
+    "written": "id:F5CB5A45-6557-410B-9E4F-542957561A16",
+    "target": {
+     "org_id": "F5CB5A45-6557-410B-9E4F-542957561A16",
+     "anchor": "",
+     "title": "Regulatory Functions"
+    }
+   },
+   {
+    "written": "file:test_campaign_<id>/<blob id>.<ext>",
+    "target": null
+   },
+   {
+    "written": "id:42967863-F931-4D04-AF82-2CF47C9758FE",
+    "target": {
+     "org_id": "42967863-F931-4D04-AF82-2CF47C9758FE",
+     "anchor": "",
+     "title": "Document type: test_campaign"
+    }
+   },
+   {
+    "written": "id:<story id>",
+    "target": null
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Document type: test_campaign"
+  },
+  {
+   "document": {
+    "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "title": "Design: the document service",
+    "type": "design",
+    "description": "How compass serves a project's org documents from its own PostgreSQL database to people, agents and testers across many environments: the data model, keeping it in sync with the files, search, the HTTP and MCP interfaces, views, test campaigns and their export to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design.org",
+    "tags": [
+     "docs",
+     "search",
+     "service",
+     "design",
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "testing-export-to-git",
+   "text": "Document type: test_campaign"
+  },
+  {
+   "document": {
+    "org_id": "9C7D654B-204C-5C4A-B0F8-76F5496DB307",
+    "title": "Test Campaign: Serve the documents on compass",
+    "type": "test_campaign",
+    "description": "The test runs and notes of a story's scenarios on the compass environment.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_2.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "test campaign"
+  },
+  {
+   "document": {
+    "org_id": "8B29A8D8-E004-4E87-B81D-ABEAF68F2B98",
+    "title": "Document Types",
+    "type": "meta",
+    "description": "Every type of document, its frontmatter contract, folder, and structure.",
+    "path": "doc/meta/document_types.org",
+    "tags": [
+     "meta",
+     "document_types",
+     "frontmatter",
+     "tags"
+    ],
+    "updated": "2026-11-23"
+   },
+   "anchor": "document-types",
+   "text": "test_campaign"
+  }
+ ]
+}

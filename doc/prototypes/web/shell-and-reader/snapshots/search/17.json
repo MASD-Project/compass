@@ -1,0 +1,143 @@
+{
+ "query": "sprint themes",
+ "type": "",
+ "answer": "doc/agile/sprint_themes.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+    "title": "Sprint themes",
+    "type": "knowledge",
+    "description": "Definitions of the six sprint themes (Product, Tooling, Agile, LLMs, Documentation, Infrastructure) and the epic convention used to group stories in sprint backlogs.",
+    "path": "doc/agile/sprint_themes.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "Agile process — the loop: backlog refinement, <b>sprint</b> phases, closure.\n- <b>Sprint</b> — the document type that hosts <b>theme</b> subheadings",
+    "rank": 0.057603817
+   },
+   {
+    "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+    "title": "Sprint themes",
+    "type": "knowledge",
+    "description": "Definitions of the six sprint themes (Product, Tooling, Agile, LLMs, Documentation, Infrastructure) and the epic convention used to group stories in sprint backlogs.",
+    "path": "doc/agile/sprint_themes.org",
+    "heading_path": [
+     "Summary"
+    ],
+    "anchor": "summary",
+    "snippet": "Each <b>sprint</b>'s =* Stories= section is split into six <b>theme</b> subheadings so\nthat the reader can scan the backlog by domain at a glance ... <b>Themes</b> are\npermanent labels — every story in every <b>sprint</b> belongs to exactly one.\nWithin a <b>theme</b>, an /epic/ is an optional sub-grouping",
+    "rank": 0.02499754
+   },
+   {
+    "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+    "title": "Sprint themes",
+    "type": "knowledge",
+    "description": "Definitions of the six sprint themes (Product, Tooling, Agile, LLMs, Documentation, Infrastructure) and the epic convention used to group stories in sprint backlogs.",
+    "path": "doc/agile/sprint_themes.org",
+    "heading_path": [
+     "Detail",
+     "Hotfixes"
+    ],
+    "anchor": "detail-hotfixes",
+    "snippet": "<b>sprint</b>'s =* Stories= section also contains a =** Hotfixes= subsection\nafter the six <b>theme</b> subsections. It is not a <b>theme</b> — it is a holding area",
+    "rank": 0.022908432
+   },
+   {
+    "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+    "title": "Sprint themes",
+    "type": "knowledge",
+    "description": "Definitions of the six sprint themes (Product, Tooling, Agile, LLMs, Documentation, Infrastructure) and the epic convention used to group stories in sprint backlogs.",
+    "path": "doc/agile/sprint_themes.org",
+    "heading_path": [
+     "Detail",
+     "Themes"
+    ],
+    "anchor": "detail-themes",
+    "snippet": "<b>Theme</b>          | What belongs here                                                        |\n|----------------+--------------------------------------------------------------------------|\n| Product        | End-user features: ORE types and imports, trading domain, Qt UI, workspace, data quality, user-facing CLI. |\n| Tooling        | Developer ... tooling: =compass.legacy=, codegen, sqlgen, build scripts, developer CLI. |\n| Agile          | <b>Sprint</b> management: health reviews, charts, captures, backlog refinement, <b>sprint</b> planning. |\n| LLMs           | LLM-facing infrastructure: Claude Code",
+    "rank": 0.0119369365
+   },
+   {
+    "org_id": "A064D838-F127-4DD6-BB42-9A7902039AEE",
+    "title": "Sprint themes",
+    "type": "knowledge",
+    "description": "Definitions of the six sprint themes (Product, Tooling, Agile, LLMs, Documentation, Infrastructure) and the epic convention used to group stories in sprint backlogs.",
+    "path": "doc/agile/sprint_themes.org",
+    "heading_path": [
+     "Detail",
+     "Epics"
+    ],
+    "anchor": "detail-epics",
+    "snippet": "An epic is an optional",
+    "rank": 0.009259259
+   },
+   {
+    "org_id": "F5426198-ACAF-41DA-A043-FF15785E4A1D",
+    "title": "Sprint planning",
+    "type": "knowledge",
+    "description": "The first sprint phase: define the mission, choose stories from the backlog, scaffold the sprint, promote captures into stories, and decompose them into tasks.",
+    "path": "doc/agile/sprint_planning.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "including closing the previous <b>sprint</b>.\n- Product backlog — where candidates come from.\n- <b>Sprint</b> <b>themes</b> — how chosen stories are grouped in the <b>sprint</b>\n  backlog",
+    "rank": 0.0030405405
+   },
+   {
+    "org_id": "4FAC3AE2-04A8-4C35-B72E-78C7A862EED9",
+    "title": "Stories",
+    "type": "knowledge",
+    "description": "What a story is in the project's agile domain: the unit of sprint-level intent, how stories relate to themes and epics, how they are sized, when they are ready and done, and how unfinished work continues across sprints.",
+    "path": "doc/agile/stories.org",
+    "heading_path": [
+     "Detail",
+     "Themes and epics"
+    ],
+    "anchor": "detail-themes-and-epics",
+    "snippet": "Every story sits under one of the six <b>sprint</b> <b>themes</b> (Product,\nTooling, Agile, LLMs, Documentation, Infrastructure) in the <b>sprint</b>'s\n=* Stories= section. Within a <b>theme</b>",
+    "rank": 0.0025876951
+   },
+   {
+    "org_id": "4FAC3AE2-04A8-4C35-B72E-78C7A862EED9",
+    "title": "Stories",
+    "type": "knowledge",
+    "description": "What a story is in the project's agile domain: the unit of sprint-level intent, how stories relate to themes and epics, how they are sized, when they are ready and done, and how unfinished work continues across sprints.",
+    "path": "doc/agile/stories.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "unit stories decompose into.\n- <b>Sprint</b> planning — where captures become stories.\n- <b>Sprint</b> <b>themes</b> — the six <b>themes</b> and the epic convention in full.\n- Agile process — the loop",
+    "rank": 0.0023255814
+   },
+   {
+    "org_id": "46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+    "title": "Agile process",
+    "type": "knowledge",
+    "description": "Overview of the project's agile loop — backlog refinement, the three sprint phases, and version closure — with an inventory of the per-concept pages that carry the detail.",
+    "path": "doc/agile/process.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "Product backlog — what the backlog is and how next/deferred buckets work.\n- <b>Sprint</b> <b>themes</b> — the six <b>themes</b> and epic convention for <b>sprint</b> story tables.\n- <b>Sprint</b> health",
+    "rank": 0.002142857
+   },
+   {
+    "org_id": "E5635EAC-CCE9-C0A4-A00B-C1780FF4A88E",
+    "title": "Agile",
+    "type": "knowledge",
+    "description": "Index of the agile information architecture — versions, sprints, stories, tasks, captures, and the process that connects them.",
+    "path": "doc/agile/agile.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "concept pages below.\n- Stories — what a story is: <b>themes</b> and epics, sizing, ready/done,\n  cross-<b>sprint</b> continuations.\n- Tasks — the one-PR unit of execution: sizing limits ... discovered-work triage.\n- <b>Sprint</b> closure — resolve stories, achievements, release notes,\n  retrospective.\n- <b>Sprint</b> <b>themes</b> — definitions of the six <b>themes</b> and the epic convention used\n  to group",
+    "rank": 0.0008545589
+   }
+  ],
+  "total": 26,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

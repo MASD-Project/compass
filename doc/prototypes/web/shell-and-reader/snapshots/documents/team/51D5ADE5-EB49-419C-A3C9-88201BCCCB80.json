@@ -1,0 +1,82 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "51D5ADE5-EB49-419C-A3C9-88201BCCCB80",
+   "title": "Task: Review the component plan",
+   "type": "task",
+   "description": "Agree the layers, the components and their naming with the product owner.",
+   "path": "doc/agile/versions/v0/sprint_01/project_shape/task_review_the_component_plan.org",
+   "tags": [
+    "project_shape",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-10-27"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 51D5ADE5-EB49-419C-A3C9-88201BCCCB80\n:END:\n#+title: Task: Review the component plan\n#+description: Agree the layers, the components and their naming with the product owner.\n#+type: task\n#+level: s1\n#+filetags: :project_shape:sprint_01:v0:\n#+owner: marco\n#+branch:\n#+pr: https://github.com/MASD-Project/compass/pull/23\n#+blocked_on:\n#+blocked_since:\n#+created: 2026-10-27\n#+updated: 2026-10-27\n#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED\n\nThis page documents a task in the [[id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0][Project shape]] story. It captures the goal, current status, acceptance, and any notes or results.\n\n* Goal\n\nAgree the layers, the components and their naming with the product owner.\n\n* Status\n\n| Field        | Value                                                      |\n|--------------+------------------------------------------------------------|\n| State        | DONE                                                    |\n| Parent story | [[id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0][Project shape]] |\n| Now          | Nothing. |\n| Waiting on   | Nothing.                                                   |\n| Next         | Nothing. |\n| Last touched | 2026-10-27                                                 |\n\n* Acceptance\n\n- The product owner accepts the system model and the component architecture, or the documents record the changes.\n\n* Plan\n\n* Measurements\n\n* Notes\n\n* Test Scenarios\n\n* PRs\n\n| PR | Title |\n|----+-------|\n| [[https://github.com/MASD-Project/compass/pull/23][#23]] | [agile] Record the component plan decisions and the legacy targets |\n\n* Review\n\n* Result\n\nThe product owner decided, on 2026-11-16:\n\n1. The server-design components (=compass.server=, =compass.wire=,\n   =compass.storage=, =compass.documents=, =compass.graph=, =compass.search=,\n   =compass.web=, =compass.viewer=, =compass.utility=, =compass.logging=,\n   =compass.testing=) leave the system model. A component is added when a story\n   needs it.\n2. =compass.cli= is built now: a real =compass= executable hosts the pipeline so\n   the product owner can test it; =compass.bench= returns to measurement only.\n   The Ship the compass CLI story carries it.\n3. The names stand: =compass.platform=, =compass.store=, =compass.org=,\n   =compass.ingest=, =compass.codec=, =compass.bench=, =compass.cli=.\n4. Every component is simple; the composite meta-model and part catalogue are\n   not used until a component needs parts.\n5. Legacy functionality is removed as compass-ng takes it over; the Retire\n   legacy tooling story lists each target with what replaces it.\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "plan",
+   "measurements",
+   "notes",
+   "test-scenarios",
+   "prs",
+   "review",
+   "result"
+  ],
+  "links": [
+   {
+    "written": "id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+    "target": {
+     "org_id": "D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+     "anchor": "",
+     "title": "Story: Project shape"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "related-captures",
+   "text": "Review the component plan"
+  },
+  {
+   "document": {
+    "org_id": "D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+    "title": "Story: Project shape",
+    "type": "story",
+    "description": "Set up the repository layout, the component plan and the document conventions, following ORE Studio and MASD.",
+    "path": "doc/agile/versions/v0/sprint_01/project_shape/story.org",
+    "tags": [
+     "project_shape",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-10-27"
+   },
+   "anchor": "tasks",
+   "text": "Review the component plan"
+  }
+ ]
+}

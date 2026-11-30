@@ -1,0 +1,69 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "9C7D654B-204C-5C4A-B0F8-76F5496DB307",
+   "title": "Test Campaign: Serve the documents on compass",
+   "type": "test_campaign",
+   "description": "The test runs and notes of a story's scenarios on the compass environment.",
+   "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_2.org",
+   "tags": [
+    "serve_the_documents",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 9C7D654B-204C-5C4A-B0F8-76F5496DB307\n:END:\n#+title: Test Campaign: Serve the documents on compass\n#+description: The test runs and notes of a story's scenarios on the compass environment.\n#+type: test_campaign\n#+level: s1\n#+filetags: :serve_the_documents:sprint_01:v0:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment: compass\n#+todo: TODO | DONE\n\nThis page records a [[id:42967863-F931-4D04-AF82-2CF47C9758FE][test campaign]] of [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Story: Serve the documents]] on the compass environment. =compass test export= writes it from compass's database, so an edit here is lost at the next export.\n\n* Campaign\n\n| Field       | Value                                                                   |\n|-------------+-------------------------------------------------------------------------|\n| Story       | [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Story: Serve the documents]] |\n| Sprint      | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]                   |\n| Environment | compass                                                                 |\n| Opened      | 2026-11-29T15:51:27Z                                                    |\n| Runs        | 1, 0 in progress                                                        |\n| Notes       | 0 open, 0 addressed                                                     |\n\n* Scenarios\n\n** [[id:DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66][Test Scenario: Use compass on compass]]\n\n*** Run 2: passed\n:PROPERTIES:\n:ID: 67953EB8-A564-575C-BF63-B7C8359E2133\n:END:\n\n| Field      | Value                                |\n|------------+--------------------------------------|\n| Tester     | Marco Craveiro                       |\n| Agent      | claude-code​:prove_compass_on_compass |\n| Started    | 2026-11-29T15:51:27Z                 |\n| Finished   | 2026-11-29T15:51:27Z                 |\n| Definition | 55e1281aca69                         |\n| Outcome    | passed                               |\n\n| Step | Title                       | Outcome | Notes                                                                                                                                           |\n|------+-----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------------------|\n| 1    | Find the story by searching | pass    | first hit Story: Serve the documents, 10 ms                                                                                                     |\n| 2    | Read the story as HTML      | pass    | anchors on the headings; the 9 task links through /docs/{id}                                                                                    |\n| 3    | Ask where the sprint stands | pass    | Sprint 1 STARTED; 9 tasks of the story, states as filed                                                                                         |\n| 4    | Find this scenario to test  | pass    | Use compass on compass is listed under Serve the documents                                                                                      |\n| 5    | See an edit after a sync    | pass    | dogfoodword1795967487 found on the new untracked page doc/dogfood_dogfoodword1795967487.org after compass sync, gone after the page was removed |\n\nScreenshots:\n\n- [[file:test_campaign_2/8b7bfd25eac1415fa24a861637e529c009495861.png]]: Latency in ms: search p50, search p95, MCP search p50, MCP sprint p50\n\n* Notes\n\nNo notes.\n",
+  "anchors": [
+   "campaign",
+   "scenarios",
+   "scenarios-test-scenario-use-compass-on-compass",
+   "67953EB8-A564-575C-BF63-B7C8359E2133",
+   "notes"
+  ],
+  "links": [
+   {
+    "written": "id:42967863-F931-4D04-AF82-2CF47C9758FE",
+    "target": {
+     "org_id": "42967863-F931-4D04-AF82-2CF47C9758FE",
+     "anchor": "",
+     "title": "Document type: test_campaign"
+    }
+   },
+   {
+    "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "target": {
+     "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+     "anchor": "",
+     "title": "Story: Serve the documents"
+    }
+   },
+   {
+    "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "target": {
+     "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+     "anchor": "",
+     "title": "Sprint 1"
+    }
+   },
+   {
+    "written": "id:DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66",
+    "target": {
+     "org_id": "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66",
+     "anchor": "",
+     "title": "Test Scenario: Use compass on compass"
+    }
+   }
+  ],
+  "images": [
+   {
+    "written": "file:test_campaign_2/8b7bfd25eac1415fa24a861637e529c009495861.png",
+    "address": "/v1/compass/documents/9C7D654B-204C-5C4A-B0F8-76F5496DB307/images/0.png"
+   }
+  ],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": []
+}

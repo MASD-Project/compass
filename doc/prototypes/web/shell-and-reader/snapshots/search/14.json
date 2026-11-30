@@ -1,0 +1,145 @@
+{
+ "query": "load documents by content hash",
+ "type": "",
+ "answer": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_load_and_sync_the_corpus.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Tasks"
+    ],
+    "anchor": "tasks",
+    "snippet": "<b>Load</b> each environment's <b>documents</b> into the corpus schema by <b>content</b> <b>hash</b> and keep it in step with the files: the sync, its triggers",
+    "rank": 3.4399724e-05
+   },
+   {
+    "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+    "title": "Story: Share a content-addressed store",
+    "type": "story",
+    "description": "Cache parsed data by content hash in a store shared by every worktree of a repository, so unchanged content is never parsed twice.",
+    "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/story.org",
+    "heading_path": [
+     "Result"
+    ],
+    "anchor": "result",
+    "snippet": "Parsed org <b>documents</b> are stored once per <b>content</b> in loose objects under the\n  repository's git common directory and <b>loaded</b> by memory-mapping with ... rest.\n- A warm run over ORE Studio with nothing changed <b>hashes</b> nothing, writes\n  nothing and takes about 210 ms (about 330 ms with the file",
+    "rank": 2.7472528e-05
+   },
+   {
+    "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "title": "Design: the document service",
+    "type": "design",
+    "description": "How compass serves a project's org documents from its own PostgreSQL database to people, agents and testers across many environments: the data model, keeping it in sync with the files, search, the HTTP and MCP interfaces, views, test campaigns and their export to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design.org",
+    "heading_path": [
+     "Summary"
+    ],
+    "anchor": "summary",
+    "snippet": "once,\n   each a set of paths pointing at <b>documents</b> stored once by <b>content</b> <b>hash</b>.\n3. *Freshness by sync, not by watching.* Whatever changes the files ... edit, a compass run, a pull, a deploy, runs a sync that <b>loads</b> only\n   new <b>content</b>.\n4. *One query layer, two doors.* An HTTP",
+    "rank": 2.3980816e-05
+   },
+   {
+    "org_id": "7FD52505-1436-4925-A1DE-4A3EC88F0133",
+    "title": "Investigation: How compass generates itself",
+    "type": "investigation",
+    "description": "How compass would generate its own database tables, migrations, row types and HTTP and MCP service from models, which of ORE Studio's meta model and templates are MASD and which are ORE Studio's own, how ORE Studio reads the meta model from compass once it moves, and the order of the work.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/investigation_how_compass_generates_itself.org",
+    "heading_path": [
+     "Paths taken",
+     "Generating them with a MASD table space",
+     "corpus.document"
+    ],
+    "anchor": "paths-taken-generating-them-with-a-masd-table-space-corpus-document",
+    "snippet": "<b>document</b>_org_id=. Exists in ORE Studio's models, read by no template. |\n| =key_kind=   | key column  | =natural=, =<b>content</b>_<b>hash</b>=, =identity=, =ord= | =<b>content</b>_<b>hash</b> ... hand-written =<b>document</b>_row= of #176 field for field: the key is left out\nbecause its =key_kind= is =<b>content</b>_<b>hash</b>=, =<b>loaded</b>_at= because",
+    "rank": 2.2965472e-05
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "pointing at\n  its current corpus. A <b>document</b> is stored once by the <b>hash</b> of its <b>content</b>,\n  as git <b>hashes</b> a blob, and shared by every ... paths\n  and <b>content</b> <b>hashes</b>; a sync compares that set with the database's and <b>loads</b>\n  only the <b>documents</b> whose <b>hash</b> is new, from the parses",
+    "rank": 2.0272792e-05
+   },
+   {
+    "org_id": "4EA2D9C6-CE60-44A0-8B37-EEF23EA614E8",
+    "title": "Design: the object format of the content-addressed store",
+    "type": "design",
+    "description": "The argument for how a parsed org document is stored once and mapped back with no decode step: one loose object per git blob ID under the git common directory, a fixed little-endian header and raw aligned columns, a read-only view the readers share, and the alternatives rejected, measured on the ORE Studio corpus.",
+    "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/design.org",
+    "heading_path": [
+     "Measurements"
+    ],
+    "anchor": "measurements",
+    "snippet": "source bytes, 10,908 objects (two files\n  repeat the <b>content</b> of another), 66,101,434 object bytes: 0.949 bytes of object per\n  byte of source ... <b>loaded</b> object equals the\n  dump of its parse.\n- Parsing alone, =compass-bench org=, took 149.7 ms in the same session. The\n  cold run adds <b>hashing</b>",
+    "rank": 6.377551e-06
+   },
+   {
+    "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "title": "Design: the document service",
+    "type": "design",
+    "description": "How compass serves a project's org documents from its own PostgreSQL database to people, agents and testers across many environments: the data model, keeping it in sync with the files, search, the HTTP and MCP interfaces, views, test campaigns and their export to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design.org",
+    "heading_path": [
+     "The database",
+     "The corpus"
+    ],
+    "anchor": "the-database-the-corpus",
+    "snippet": "<b>hash</b> too. A <b>document</b>'s rows never change once written. What an\nenvironment holds is its =placement= rows: path to <b>hash</b>. Two environments ... with no migration.\n\nAn evidence <b>document</b>, one whose =tags= hold =evidence= (see\n<b>Document</b> Types), is <b>loaded</b> like any other, with its own =type=, so\nsearch",
+    "rank": 6.352837e-06
+   },
+   {
+    "org_id": "2872EB0E-C981-4566-ACED-3957458973A3",
+    "title": "Task: Load and sync the corpus",
+    "type": "task",
+    "description": "Load each environment's documents into the corpus schema by content hash and keep it in step with the files: the sync, its triggers in the edit hook, at the end of each run, in git's hooks, compass sync and at deploy, and collection.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_load_and_sync_the_corpus.org",
+    "heading_path": [
+     "Notes"
+    ],
+    "anchor": "notes",
+    "snippet": "median, as Serve the <b>documents</b> over HTTP found and explained: the\n  planner probes =placement_<b>hash</b>= once per matching section. That is\n  =compass.db='s search plan ... first sync happens\n  once per database; every later one <b>loads</b> only new <b>content</b>.\n- A no-change sync is bound by listing the worktree's files",
+    "rank": 6.0024768e-06
+   },
+   {
+    "org_id": "613AB7F2-385D-4462-BD35-35E7A4A59702",
+    "title": "Design: the org tables",
+    "type": "design",
+    "description": "The argument for the table set an org-mode document becomes in compass-ng: an element tree and object rows in pre-order, detail tables for the fields codecs filter on, document-local handles and names, byte ranges into the source, and the alternatives rejected, sized against a census of the ORE Studio corpus.",
+    "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/design.org",
+    "heading_path": [
+     "Alternatives rejected"
+    ],
+    "anchor": "alternatives-rejected",
+    "snippet": "differ between two\n  worktrees that hold the same <b>content</b>. Every mapped pack would need\n  rewriting on <b>load</b>.\n- *A string pool per corpus or per pack ... pool. A\n  name table per <b>document</b> keeps a parsed <b>document</b> self-contained, for 1.8 MB.\n- *A 64-bit <b>hash</b> of the name",
+    "rank": 5.296056e-06
+   },
+   {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "title": "Sprint 1",
+    "type": "sprint",
+    "description": "Sprint 1 -- establish the project shape, measure ORE Studio's codegen and gates, and hold the Version 0 stories.",
+    "path": "doc/agile/versions/v0/sprint_01/sprint.org",
+    "heading_path": [
+     "Stories",
+     "Product"
+    ],
+    "anchor": "stories-product",
+    "snippet": "mode parser that <b>loads</b> every <b>document</b> into data-oriented tables and knows each <b>document</b>'s type. |\n| Share a <b>content</b>-addressed store | DONE ... Cache parsed data by <b>content</b> <b>hash</b> in a store shared by every worktree of a repository, so unchanged <b>content</b> is never parsed twice. |\n| Run codecs",
+    "rank": 4.7042e-06
+   }
+  ],
+  "total": 22,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

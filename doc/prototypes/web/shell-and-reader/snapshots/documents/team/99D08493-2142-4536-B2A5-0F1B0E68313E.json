@@ -1,0 +1,62 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "99D08493-2142-4536-B2A5-0F1B0E68313E",
+   "title": "Cap C++ compilation builds at -j2",
+   "type": "memory",
+   "description": "Use -j2 for C++ compilation; Emacs-only cmake targets need no cap",
+   "path": "doc/llm/memory/cap_cpp_builds_at_j2.org",
+   "tags": [
+    "memory",
+    "feedback"
+   ],
+   "updated": "2026-06-11"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 99D08493-2142-4536-B2A5-0F1B0E68313E\n:END:\n#+title: Cap C++ compilation builds at -j2\n#+description: Use -j2 for C++ compilation; Emacs-only cmake targets need no cap\n#+type: memory\n#+memory_subtype: feedback\n#+level: cross\n#+filetags: :memory:feedback:\n#+created: 2026-06-11\n#+updated: 2026-06-11\n\nRun C++ compilation as: make -C build/output/linux-clang-debug-make -j2 <target>. Never use -j $(nproc). Non-compilation doc targets (compass build --direct skills/site, or the equivalent cmake deploy_skills target) run directly without a -j cap.\n\n*Why:* Machine crashed on full-tree make all -j$(nproc): Qt/shared-library link steps are memory-heavy. Emacs-only targets don't compile C++ so they carry no risk.\n\n*How to apply:* For C++ compilation: always -j2. For compass build --direct skills, the cmake deploy_skills target, etc: run directly, no -j flag.\n",
+  "anchors": [],
+  "links": [],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+    "title": "Rule table",
+    "type": "knowledge",
+    "description": "Every rule compass checks, with its codec, what it enforces and the memories and documents that state it in prose, and the memories no rule enforces.",
+    "path": "doc/knowledge/compass/rule_table.org",
+    "tags": [
+     "compass",
+     "rules",
+     "gates",
+     "memory",
+     "knowledge"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "detail-unenforced-memories",
+   "text": "Cap C++ compilation builds at -j2"
+  },
+  {
+   "document": {
+    "org_id": "DC0BBA22-9D4F-4FDD-B011-E30B02B4B82F",
+    "title": "Project memory",
+    "type": "knowledge",
+    "description": "Persistent project-scope memories for LLM sessions. One memory per file under doc/llm/memory/. Read at session start; appended to over time.",
+    "path": "doc/llm/memory/memory.org",
+    "tags": [
+     "llm",
+     "memory",
+     "index",
+     "knowledge"
+    ],
+    "updated": "2026-09-17"
+   },
+   "anchor": "catalogue-feedback",
+   "text": "Cap C++ compilation builds at -j2"
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "1CFB94CF-FD55-408E-B11E-EB61CC128AD1",
+   "title": "Investigation: compass serve's OpenAPI document and Swagger page",
+   "type": "investigation",
+   "description": "What a compass serve built from feature/serve-the-openapi-document answered at /openapi.json, /swagger and its files, what a second validator said of the document, and what Swagger UI asked the network for, on 2026-11-29.",
+   "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/serve_the_openapi_document.org",
+   "tags": [
+    "service",
+    "http",
+    "build_the_compass_web_front_end",
+    "sprint_01",
+    "v0",
+    "evidence"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 1CFB94CF-FD55-408E-B11E-EB61CC128AD1\n:END:\n#+title: Investigation: compass serve's OpenAPI document and Swagger page\n#+description: What a compass serve built from feature/serve-the-openapi-document answered at /openapi.json, /swagger and its files, what a second validator said of the document, and what Swagger UI asked the network for, on 2026-11-29.\n#+type: investigation\n#+level: s1\n#+filetags: :service:http:build_the_compass_web_front_end:sprint_01:v0:evidence:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n\nA point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the\n[[id:E0812EF2-D653-4979-A6D1-79D31D89B1CC][Serve the OpenAPI document]] task against a running server. It was\nwritten on 2026-11-29, before the pull request was reviewed.\n\n* Context\n\nThe task's tests validate the document with a validator of their own and\ncall the routes through the router. This page checks the same things from\noutside: a real =compass serve=, curl, a second OpenAPI validator and a\nbrowser that may reach nothing but the server.\n\n* Methodology\n\n- A throwaway PostgreSQL 18 cluster on =127.0.0.1:55471=, created with\n  =initdb= under the session's scratch directory. The live databases on\n  ports 5432 and 5433 were not touched.\n- A copy of the branch's =.compass.org=, =doc/=, =projects/= and =share/=\n  in a scratch directory with a =git init= of its own, so =compass db init=\n  and its local settings wrote only there. =compass db init= and\n  =compass sync= loaded 737 documents.\n- The branch's own build, =linux-clang-release-ninja=, ran\n  =compass serve --listen 127.0.0.1:18471= from that copy. It was stopped\n  with =kill= on its own PID afterwards. The live =compass serve= on port\n  8433 was not touched.\n- The second validator is =openapi-spec-validator= 0.7.2, installed in a\n  scratch virtual environment. It is not part of the build.\n- The browser is Playwright's headless Chromium, driven by\n  [[file:swagger_offline_check.cjs][swagger_offline_check.cjs]], which\n  aborts every request to a host other than the server's and records every\n  request the page makes.\n\n* Paths taken\n\n** The routes, with curl\n\n#+begin_example\n$ curl -s -o openapi.json -w '%{http_code} %{content_type} %{size_download}\\n' http://127.0.0.1:18471/openapi.json\n200 application/json 37238\n$ curl ... http://127.0.0.1:18471/swagger\n200 text/html; charset=utf-8 5871\n$ curl ... http://127.0.0.1:18471/swagger/swagger-ui-bundle.js\n200 text/javascript; charset=utf-8 1510168\n$ curl ... http://127.0.0.1:18471/swagger/swagger-ui.css\n200 text/css; charset=utf-8 155212\n$ curl -s http://127.0.0.1:18471/swagger/nope.js\n{\"code\":\"not_found\",\"message\":\"Swagger UI has no file nope.js.\"} 404\n$ curl -s -H 'Host: evil.example' http://127.0.0.1:18471/openapi.json\n{\"code\":\"forbidden\",\"message\":\"A service with no gateway answers only a Host of localhost or a loopback address.\"} 403\n#+end_example\n\nThe server's start-up line was =compass: serving 25 routes on\nhttp://127.0.0.1:18471, for local callers through the team view=. The script\nit served has the SHA-256 of the vendored file,\n=a600ebf8f885c92373e2210b1fd7422b24a4ff9cad93d3d7d6481f40b7704564=.\n\n** The document, with a second validator\n\n#+begin_example\n$ python -I -c '... from openapi_spec_validator import validate; validate(d) ...'\nopenapi-spec-validator 0.7.2: valid, 3.0.3 22 paths, 25 operations, 17 schemas\n#+end_example\n\n25 operations is the 25 routes the server said it serves.\n\n** The page, with no network\n\n#+begin_example\n$ NODE_PATH=<playwright> node swagger_offline_check.cjs http://127.0.0.1:18471 swagger_offline.png\nGET /swagger: 200\ntitle: compass 0.0.13 OAS 3.0\ntags: documents, agile, qa, mcp\noperations under documents: 12\nrequests: 4\n  http://127.0.0.1:18471/swagger\n  http://127.0.0.1:18471/swagger/swagger-ui.css\n  http://127.0.0.1:18471/swagger/swagger-ui-bundle.js\n  http://127.0.0.1:18471/openapi.json\nrequests beyond 127.0.0.1:18471: 0\nexit 0\n#+end_example\n\nThe page as it rendered: [[file:swagger_offline.png][swagger_offline.png]].\n\n** A route missing from the document\n\nTo show the test detects a missing route, =document_json= was changed by\nhand to skip the route whose tool is =get_swagger_file=, and the\n=[openapi]= tests were run. The change was then reverted.\n\n#+begin_example\nopenapi_document_tests.cpp:383: FAILED:\n  CHECK( operations == s.router.routes().size() )\nwith expansion:\n  24 == 25\nopenapi_document_tests.cpp:389: FAILED:\n  REQUIRE( op.is_object() )\ntest cases:    7 |    6 passed | 1 failed\n#+end_example\n\n** A schema OpenAPI 3.0 refuses\n\nThe first run of the validation test failed on seven places in the\ndocument: the codec writes =\"required\": []= for a type with no required\nmember, and draft-04, which OpenAPI 3.0's schema is written in, requires\nat least one name. =document_json= now leaves an empty list out, and both\nvalidators accept the document.\n\n* Conclusions\n\n- =/openapi.json= answers an OpenAPI 3.0.3 document of all 25 routes, which\n  the vendored schema and =openapi-spec-validator= both accept.\n- =/swagger= renders the document from files compass serves itself and\n  asks nothing of any other host.\n- An unknown Swagger file is 404, and a request with another Host is\n  refused as =/v1/catalogue= is.\n\n* Recommendations\n\nNone beyond the task. Serve compass behind ORE Studio's gateway decides\nwhether the document's =servers= entry, =/=, should follow the gateway's\nprefix.\n\n* See also\n\n- [[id:E0812EF2-D653-4979-A6D1-79D31D89B1CC][Serve the OpenAPI document]], the task this proves.\n- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]], whose \"OpenAPI document\" section lists the vendored files.\n",
+  "anchors": [
+   "context",
+   "methodology",
+   "paths-taken",
+   "paths-taken-the-routes-with-curl",
+   "paths-taken-the-document-with-a-second-validator",
+   "paths-taken-the-page-with-no-network",
+   "paths-taken-a-route-missing-from-the-document",
+   "paths-taken-a-schema-openapi-3-0-refuses",
+   "conclusions",
+   "recommendations",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:E0812EF2-D653-4979-A6D1-79D31D89B1CC",
+    "target": {
+     "org_id": "E0812EF2-D653-4979-A6D1-79D31D89B1CC",
+     "anchor": "",
+     "title": "Task: Serve the OpenAPI document"
+    }
+   },
+   {
+    "written": "file:swagger_offline_check.cjs",
+    "target": null
+   },
+   {
+    "written": "file:swagger_offline.png",
+    "target": null
+   },
+   {
+    "written": "id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0",
+    "target": {
+     "org_id": "277ECB9A-5B6A-4235-9207-D5EC3AB816C0",
+     "anchor": "",
+     "title": "compass.http"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": []
+}

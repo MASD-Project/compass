@@ -1,0 +1,110 @@
+[
+ {
+  "n": 0,
+  "query": "serve the documents",
+  "type": "story",
+  "answer": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org"
+ },
+ {
+  "n": 1,
+  "query": "serve the documents",
+  "type": "",
+  "answer": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org"
+ },
+ {
+  "n": 2,
+  "query": "check inventory",
+  "type": "",
+  "answer": "doc/knowledge/compass/check_inventory.org"
+ },
+ {
+  "n": 3,
+  "query": "rule table",
+  "type": "",
+  "answer": "doc/knowledge/compass/rule_table.org"
+ },
+ {
+  "n": 4,
+  "query": "zettelkasten",
+  "type": "",
+  "answer": "doc/knowledge/documentation/zettelkasten.org"
+ },
+ {
+  "n": 5,
+  "query": "Typesense",
+  "type": "story",
+  "answer": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org"
+ },
+ {
+  "n": 6,
+  "query": "cap C++ builds",
+  "type": "",
+  "answer": "doc/llm/memory/cap_cpp_builds_at_j2.org"
+ },
+ {
+  "n": 7,
+  "query": "technical space",
+  "type": "",
+  "answer": "doc/knowledge/masd/technical_space.org"
+ },
+ {
+  "n": 8,
+  "query": "test campaign document type",
+  "type": "",
+  "answer": "doc/meta/document_type_test_campaign.org"
+ },
+ {
+  "n": 9,
+  "query": "MCP conformance runner",
+  "type": "",
+  "answer": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org"
+ },
+ {
+  "n": 10,
+  "query": "release notes pipeline",
+  "type": "",
+  "answer": "doc/knowledge/compass/release_notes_pipeline.org"
+ },
+ {
+  "n": 11,
+  "query": "viable system model",
+  "type": "",
+  "answer": "doc/meta/viable_system_model.org"
+ },
+ {
+  "n": 12,
+  "query": "component architecture",
+  "type": "",
+  "answer": "projects/modeling/component_architecture.org"
+ },
+ {
+  "n": 13,
+  "query": "product vision",
+  "type": "",
+  "answer": "doc/identity/product_identity.org"
+ },
+ {
+  "n": 14,
+  "query": "load documents by content hash",
+  "type": "",
+  "answer": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_load_and_sync_the_corpus.org"
+ },
+ {
+  "n": 15,
+  "query": "prototype the shell",
+  "type": "",
+  "answer": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org"
+ },
+ {
+  "n": 16,
+  "query": "uniorg",
+  "type": "",
+  "answer": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org"
+ },
+ {
+  "n": 17,
+  "query": "sprint themes",
+  "type": "",
+  "answer": "doc/agile/sprint_themes.org"
+ }
+]

@@ -1,0 +1,632 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+   "title": "Variability",
+   "type": "knowledge",
+   "description": "The MASD variability domain — non-structural variability formalised by the VMM: features, feature bundles, feature templates, binding points, profiles, and configuration scopes. Pure methodology; no project-specific content.",
+   "path": "doc/knowledge/masd/variability.org",
+   "tags": [
+    "masd",
+    "variability",
+    "codegen",
+    "profiles"
+   ],
+   "updated": "2026-07-31"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: CE95C751-2125-4BA9-A78D-C30F9540FC5E\n:END:\n#+title: Variability\n#+description: The MASD variability domain — non-structural variability formalised by the VMM: features, feature bundles, feature templates, binding points, profiles, and configuration scopes. Pure methodology; no project-specific content.\n#+type: knowledge\n#+level: cross\n#+filetags: :masd:variability:codegen:profiles:\n#+created: 2026-06-07\n#+updated: 2026-07-31\n#+startup: inlineimages\n\nThis page occupies a deliberately narrow place in the documentation as\na whole: it is the glossary, not the record. Everything below is drawn\nfrom MASD and its Dogen reference implementation as a methodology in\nthe abstract, independent of any product that happens to adopt it, and\nthe discipline that governs what may appear here follows directly from\nthat: a sentence belongs on this page only if it would remain true were\ncompass-ng to be rewritten from scratch in an entirely different\ngenerator, on an entirely different stack. Nothing here, in\nparticular, may name an actual feature, an actual file, or an actual\nconfiguration value drawn from compass-ng's own code generator — the\nmoment a claim depends on how /this/ product happens to have\ninstantiated the concept, it has left the territory this page covers\nand belongs instead in [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ORE Studio Variability Model]], the sibling document\nwhere the concrete feature catalogue is kept, where the =ores.*=\nactivation graph is described in its real, present-day shape, and\nwhere the citations into the code generator's actual source live —\nand, consequently, where drift between what the documentation claims\nand what the generator actually does is noticed and corrected. A\nreader who wants to know what a /feature/ or a /profile/ /is/, in the\nsense the methodology gives those words, should read on here; a reader\nwho wants to know what compass-ng's own features and profiles /are/,\nconcretely, should turn to that sibling document instead.\n\nMASD separates /what to generate/ (the [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][logical]] and [[id:787A7429-71D5-4295-829B-A9B56275B1F8][physical]] models) from /how\nit is configured/ (the variability model). In MASD the word /variability/ is\nreserved for *non-structural* variability — configuration that does not change\nthe object graph of a model, only how it is rendered. The /Variability\nMetamodel/ (VMM) formalises this dimension; a /Variability Model/ instantiates\nit with concrete runtime configuration.\n\nThe VMM addresses two things:\n\n- *Enabling or disabling regions of physical space* — technical spaces,\n  facets, and individual archetypes.\n- *Configuring projections* — naming, file extensions, and feature toggles.\n\nConfiguration is supplied as tagged values on UML-style stereotypes.\n\nSee [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]] and [[https://mcraveiro.github.io/dogen/docs/the_masd_methodology.html][The MASD Methodology]] for the formal treatment.\n\n* The feature architecture\n\nMASD builds on Feature Modelling, simplified:\n\n- A *feature* is a single configuration point — for example whether the =hash=\n  [[id:B079DA67-8408-4BD0-A93C-D108AC780872][facet]] is enabled, or what the output directory should be. Every feature has\n  a qualified name (e.g. =masd.cpp.hash.enabled=), a type (boolean, string,\n  collection), and a default value.\n- A *feature bundle* groups semantically related features.\n- A *feature template* is an abstract feature instantiated over a domain — for\n  example =masd.archetype=, instantiated once per archetype.\n- A *binding point* is the set of legal meta-entities at which a feature may be\n  used.\n\n#+caption: Figure 38 (Dogen): a fragment of the feature bundles defined within the LMM. Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt A fragment of MASD feature bundles.\n[[proj:assets/images/masd/masd_variability_value.png]]\n\n* Distinguishing a feature from a computed predicate\n\nNot every value a generator's templates branch on is a feature, and\nthe distinction matters more than it first appears: conflating the two\nis precisely what causes a variability model to rot into an\nunreliable, half-duplicated shadow of the logical model it is supposed\nto stay independent of. The operational test is mechanical, not a\nmatter of judgement. A /feature/ is a configuration point the model's\nauthor sets and the generator merely /reads through/, unchanged, to\ndecide how to render an otherwise-fixed logical entity — nobody\ncomputes its value; a human chooses it. A /computed, or structural,\npredicate/, by contrast, is a value the generator itself derives from\nother facts already present in the logical model — some combination of\nthe entity's own attributes, keys, or types — and no human ever\nauthors it directly; it is a /consequence/ of structure, not a choice\nabout projection, and so belongs to the logical model, not the\nvariability model.\n\nThe test survives a subtlety that trips up a naive reading of it: a\nfeature whose effect is to add a field, a column, or a class member to\nthe generated output can still look structural, because what it\nproduces plainly is. It is not, and the distinction is not about what\na feature produces but about how its value came to be. Structure is\nmeasured strictly by what appears in the generated type system — the\nclasses, structs, fields, and methods a facet emits — and a feature is\nnever itself one of those things: authoring a feature's value produces\nno field, method, or class named after the feature anywhere in the\ngenerated code. It is only an internal signal the generator consults\nto decide whether to branch into the template logic that emits some\nstructural element, nothing more. That decision, and every feature\nlike it, is non-structural variability, full stop, whether it goes on\nto add a field to the type system or only changes template behaviour\nthat never touches the type system at all, such as a naming convention\nor a cosmetic default. The resulting field or column, once emitted, is\nof course a structural fact about that particular entity — but the\nfact and the feature that decided it belong to two different models:\nthe fact is logical, the feature is variability.\n\n* Profiles\n\nA /profile/ is a bundle of configuration points that can be bound to logical\nelements. Profiles are the primary mechanism for configuring generation without\nmodifying individual model elements, and they are named after the ability they\nconfer — =serializable=, =hashable=, and so on — so they can be reused across\nproducts and product lines. They compose in a hierarchy:\n\n| Level         | Name              | Applies to                                                       |\n|---------------+-------------------+-----------------------------------------------------------------|\n| Broadest      | *Base profile*    | The entire product — product-wide defaults.                     |\n| Intermediate  | *Component profile* | A single component — overrides product defaults.              |\n| Most specific | *Element profile* | A single model element — overrides everything above.            |\n\nA more specific profile inherits from a broader one and overrides only what it\nneeds to change.\n\n#+caption: Figure 41 (Dogen): sample reference-implementation profiles. Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt Sample profiles binding configuration points to logical elements.\n[[proj:assets/images/masd/masd_configuration_profiles.png]]\n\n* Configuration scopes\n\nFeature values can be set at three scopes, from broadest to most specific:\n\n| Scope     | Applies to                     | Example                                  |\n|-----------+--------------------------------+------------------------------------------|\n| Product   | Every element in the product   | Enable =serialisation= product-wide      |\n| Component | Every element in one component | Disable =odb= for a pure in-memory lib   |\n| Element   | A single logical entity        | Enable =io= on one specific object alone |\n\nA more specific scope always wins. This lets a product set safe defaults and\noverride them surgically at component or element level.\n\n* See also\n\n- [[id:338DCC6D-4913-4FDC-9078-1F0B0486A9E5][MASD]] — the structure note that orders this cluster, and where to read this page in it.\n- [[id:BA0E3273-DC4B-7CD4-447B-06227B7D09A8][MASD]] — methodology overview and the conceptual model.\n- [[id:B079DA67-8408-4BD0-A93C-D108AC780872][Facet]] — what variability most often controls (facet activation).\n- [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] — the space whose regions variability enables or disables.\n- [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][Logical Space]] — the default facet-per-entity-type table that variability\n  overrides.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Applied MASD]] — how one product instantiates this variability model.\n",
+  "anchors": [
+   "the-feature-architecture",
+   "distinguishing-a-feature-from-a-computed-predicate",
+   "profiles",
+   "configuration-scopes",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   },
+   {
+    "written": "id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "target": {
+     "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+     "anchor": "",
+     "title": "Logical Space"
+    }
+   },
+   {
+    "written": "id:787A7429-71D5-4295-829B-A9B56275B1F8",
+    "target": {
+     "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+     "anchor": "",
+     "title": "Physical Space"
+    }
+   },
+   {
+    "written": "id:B079DA67-8408-4BD0-A93C-D108AC780872",
+    "target": {
+     "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+     "anchor": "",
+     "title": "Facet"
+    }
+   },
+   {
+    "written": "id:338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+    "target": {
+     "org_id": "338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+     "anchor": "",
+     "title": "MASD"
+    }
+   },
+   {
+    "written": "id:BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "target": {
+     "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+     "anchor": "",
+     "title": "Model Assisted Software Development"
+    }
+   }
+  ],
+  "images": [
+   {
+    "written": "proj:assets/images/masd/masd_variability_value.png",
+    "address": null
+   },
+   {
+    "written": "proj:assets/images/masd/masd_configuration_profiles.png",
+    "address": null
+   }
+  ],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+    "title": "Facet",
+    "type": "knowledge",
+    "description": "The MASD facet concept — a container for related file artefacts of one technical space, a partitioning of the logical space by artefact role, and the mechanism for composing trivial functions — together with archetypes and the SRPP it encodes. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/facet.org",
+    "tags": [
+     "masd",
+     "facet",
+     "codegen",
+     "archetype"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "activation",
+   "text": "variability model"
+  },
+  {
+   "document": {
+    "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+    "title": "Facet",
+    "type": "knowledge",
+    "description": "The MASD facet concept — a container for related file artefacts of one technical space, a partitioning of the logical space by artefact role, and the mechanism for composing trivial functions — together with archetypes and the SRPP it encodes. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/facet.org",
+    "tags": [
+     "masd",
+     "facet",
+     "codegen",
+     "archetype"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Variability"
+  },
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "default-facets-per-entity-type",
+   "text": "variability model"
+  },
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Variability"
+  },
+  {
+   "document": {
+    "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "title": "Model Assisted Software Development",
+    "type": "knowledge",
+    "description": "The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.",
+    "path": "doc/knowledge/masd/masd.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "methodology",
+     "codegen",
+     "architecture"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "the-conceptual-model",
+   "text": "Variability"
+  },
+  {
+   "document": {
+    "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "title": "Model Assisted Software Development",
+    "type": "knowledge",
+    "description": "The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.",
+    "path": "doc/knowledge/masd/masd.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "methodology",
+     "codegen",
+     "architecture"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "the-four-metamodels-and-the-metamodelling-hierarchy",
+   "text": "Variability"
+  },
+  {
+   "document": {
+    "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "title": "Model Assisted Software Development",
+    "type": "knowledge",
+    "description": "The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.",
+    "path": "doc/knowledge/masd/masd.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "methodology",
+     "codegen",
+     "architecture"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "variability",
+   "text": "Variability"
+  },
+  {
+   "document": {
+    "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "title": "Model Assisted Software Development",
+    "type": "knowledge",
+    "description": "The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.",
+    "path": "doc/knowledge/masd/masd.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "methodology",
+     "codegen",
+     "architecture"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also-masd-concept-docs-this-folder",
+   "text": "Variability"
+  },
+  {
+   "document": {
+    "org_id": "338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+    "title": "MASD",
+    "type": "knowledge",
+    "description": "Structure note for the MASD cluster: the methodology, its four spaces, the variability that shapes generated output, and how compass-ng instantiates it.",
+    "path": "doc/knowledge/masd/masd_hub.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "structure_note",
+     "codegen",
+     "modeling"
+    ],
+    "updated": "2026-09-10"
+   },
+   "anchor": "reading-order-how-one-model-yields-different-output",
+   "text": "Variability"
+  },
+  {
+   "document": {
+    "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+    "title": "Physical Space",
+    "type": "knowledge",
+    "description": "The MASD physical domain — file and folder artefacts, file morphology, the component→part→facet→archetype taxonomy, the physical address, and the PMM and its metamodelling levels. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/physical_space.org",
+    "tags": [
+     "masd",
+     "physical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Variability"
+  },
+  {
+   "document": {
+    "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "title": "Technical Space",
+    "type": "knowledge",
+    "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/technical_space.org",
+    "tags": [
+     "masd",
+     "technical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Variability"
+  },
+  {
+   "document": {
+    "org_id": "22B17BA5-C6FE-438B-A878-F76022832A3B",
+    "title": "Feature: append_insert",
+    "type": "feature",
+    "description": "Append-only series: the repository gains an insert that writes rows without the per-row claim a write makes.",
+    "path": "projects/modeling/variability_feature_append_insert.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-10-04"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "E5C090C8-3532-427B-AE1B-8D52160A80DF",
+    "title": "Feature: cmake_license",
+    "type": "feature",
+    "description": "Licence comment block at the top of every generated CMake artefact.",
+    "path": "projects/modeling/variability_feature_cmake_license.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "517ECD5B-D168-4A1D-AE35-C21B334B5185",
+    "title": "Feature: cpp_license",
+    "type": "feature",
+    "description": "Licence comment block at the top of every generated C++ artefact.",
+    "path": "projects/modeling/variability_feature_cpp_license.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "54EC48CE-B2B1-4A86-BFA1-7B2EB32BBDC3",
+    "title": "Feature: current_state",
+    "type": "feature",
+    "description": "Current-state table shape: one row per key, no valid_from and valid_to axis, no audit tail and no versions sub-resource.",
+    "path": "projects/modeling/variability_feature_current_state.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-09-26"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "3E6A84D4-50B5-420E-909F-D3763823A89B",
+    "title": "Feature: extra_checks",
+    "type": "feature",
+    "description": "Additional CHECK constraints to emit on the table.",
+    "path": "projects/modeling/variability_feature_extra_checks.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "CBA5E1E2-AFD9-4968-8878-9C6825839890",
+    "title": "Feature: extra_delete_sets",
+    "type": "feature",
+    "description": "Extra SET clauses in the soft-delete rule.",
+    "path": "projects/modeling/variability_feature_extra_delete_sets.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "311F35DA-C2A0-425B-B226-7FDEF492A989",
+    "title": "Feature: fk_copy_validations",
+    "type": "feature",
+    "description": "FK validations that also copy/denormalise fields from the referenced row.",
+    "path": "projects/modeling/variability_feature_fk_copy_validations.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "26409919-470E-4820-B8C1-AC816181F894",
+    "title": "Feature: has_pagination",
+    "type": "feature",
+    "description": "Retired behavioural toggle; list views always paginate with a real total since 2026-09-04.",
+    "path": "projects/modeling/variability_feature_has_pagination.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-09-04"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "F6ECC504-CBF4-4120-85D4-7B930C7BFBF0",
+    "title": "Feature: has_parent_id",
+    "type": "feature",
+    "description": "Self-referencing soft foreign key: gates the entity's hierarchy function, repository method, service and NATS handler.",
+    "path": "projects/modeling/variability_feature_has_parent_id.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-09-17"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "75B418EA-E1D1-46AB-8FB3-02C76C1EC020",
+    "title": "Feature: has_parent_scoped_list",
+    "type": "feature",
+    "description": "Paginated fetch filtered by a parent entity's key; paired with parent_key_field/parent_key_param.",
+    "path": "projects/modeling/variability_feature_has_parent_scoped_list.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "9307F2AC-EFBE-4D4A-873A-C609CD94C363",
+    "title": "Feature: has_uuid_primary_key",
+    "type": "feature",
+    "description": "Client treats the primary key as a uuid for id handling.",
+    "path": "projects/modeling/variability_feature_has_uuid_primary_key.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "C8455D8F-0CD3-4AE5-92EA-C9A88C29973A",
+    "title": "Feature: parent_key_field",
+    "type": "feature",
+    "description": "Protocol get-request field naming the parent key, required when has_parent_scoped_list is set.",
+    "path": "projects/modeling/variability_feature_parent_key_field.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "60FB16A9-F3CD-46B3-92B3-0E836CED0B0E",
+    "title": "Feature: parent_key_param",
+    "type": "feature",
+    "description": "C++ member/parameter name for the parent key, required when has_parent_scoped_list is set.",
+    "path": "projects/modeling/variability_feature_parent_key_param.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "E13F0F34-2407-4C66-92F3-AA09E543377E",
+    "title": "Feature: read_only",
+    "type": "feature",
+    "description": "Read-only repository: suppresses every write and remove verb, leaving reads on the wire.",
+    "path": "projects/modeling/variability_feature_read_only.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-09-26"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "C8129304-F3B1-4111-8033-145BC1B632DC",
+    "title": "Feature: sql_license",
+    "type": "feature",
+    "description": "Licence comment block at the top of every generated SQL artefact.",
+    "path": "projects/modeling/variability_feature_sql_license.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "57D55D45-AA9A-48CD-8A23-A4738368279B",
+    "title": "Feature: text_code_validations",
+    "type": "feature",
+    "description": "FK validations against a text lookup column.",
+    "path": "projects/modeling/variability_feature_text_code_validations.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "feature"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "",
+   "text": "MASD feature"
+  },
+  {
+   "document": {
+    "org_id": "F859B6F8-85EB-4F2F-8E19-DDFF24A0CEE0",
+    "title": "Profile: Read model",
+    "type": "profile",
+    "description": "Read-only entity over a database view: list and get on the wire, no write verb, no history, no change event, and a view in place of a table.",
+    "path": "projects/modeling/variability_read_model.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "profile"
+    ],
+    "updated": "2026-10-23"
+   },
+   "anchor": "",
+   "text": "MASD profile"
+  },
+  {
+   "document": {
+    "org_id": "0AB24790-8CF2-466A-9B49-257A1A49C75B",
+    "title": "Profile: Read-only current-state",
+    "type": "profile",
+    "description": "Read-only entity over a current-state table: list, get and get_many on the wire, no write verb and no version read, and the non-temporal table shape.",
+    "path": "projects/modeling/variability_read_only_current_state.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "profile"
+    ],
+    "updated": "2026-09-26"
+   },
+   "anchor": "",
+   "text": "MASD profile"
+  },
+  {
+   "document": {
+    "org_id": "5B0A3DD1-A705-439B-9FA8-E5FEB9C1B267",
+    "title": "Profile: SQL-only store",
+    "type": "profile",
+    "description": "Enablement-only profile: the table is generated, the client surface is not -- for a store whose only reader is a SQL function, so no C++, no TypeScript and no shell recipe is emitted.",
+    "path": "projects/modeling/variability_sql_only_store.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "profile"
+    ],
+    "updated": "2026-10-14"
+   },
+   "anchor": "",
+   "text": "MASD profile"
+  },
+  {
+   "document": {
+    "org_id": "60D7964C-49DB-485B-B4FF-D0DA68B2E7FA",
+    "title": "Profile: Table-less record",
+    "type": "profile",
+    "description": "A record that crosses the wire and is never stored: the domain type and its TypeScript twin, and nothing else.",
+    "path": "projects/modeling/variability_table_less_record.org",
+    "tags": [
+     "codegen",
+     "variability",
+     "profile"
+    ],
+    "updated": "2026-09-22"
+   },
+   "anchor": "",
+   "text": "MASD profile"
+  }
+ ]
+}

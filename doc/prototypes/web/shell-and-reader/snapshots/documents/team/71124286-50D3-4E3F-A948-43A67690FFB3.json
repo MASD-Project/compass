@@ -1,0 +1,87 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "71124286-50D3-4E3F-A948-43A67690FFB3",
+   "title": "ores.cpp.enum",
+   "type": "facet",
+   "description": "C++ enum types.",
+   "path": "share/masd/templates/ores.cpp.enum.org",
+   "tags": [
+    "codegen",
+    "physical-space",
+    "cpp"
+   ],
+   "updated": "2026-07-16"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 71124286-50D3-4E3F-A948-43A67690FFB3\n:END:\n#+title: ores.cpp.enum\n#+description: C++ enum types.\n#+type: facet\n#+model_types: enum\n#+level: cross\n#+facet_group: ores.cpp\n#+filetags: :codegen:physical-space:cpp:\n#+created: 2026-06-27\n#+updated: 2026-07-16\n\nThis page is the node for the =ores.cpp.enum= facet of the codegen\ntemplate library, part of the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp]] [[id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44][technical space]]. Each archetype\nbelow is documented, and holds its =mustache= source, in its own\nlinked page — this page is the facet-level summary and the routing\ntable to them.\n\n* Summary\n\nOne template: the enum class with string conversion, rendered from its\nown enum org-model rather than from an entity. =enum= profile.\n\n* The ores.cpp.enum facet\n\nA standalone model format: an enum org-model is a first-class codegen\ninput that produces exactly one header. Unlike the entity facets there\nis no layered projection — one model, one artefact. Sibling to\n[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp.field-group]].\n\n* Archetypes\n\n| Archetype | Description |\n|-----------+-------------|\n| [[id:4B962D30-2682-467C-A8A9-202FEC80BB82][ores.cpp.enum.enum_header]] | Enum class with string conversion from the enum model. =enum= profile. |\n\n* See also\n\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.cpp]] — the parent technical space's generated facet/archetype catalogue and shared Mustache conventions.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][C++ Technical Space]] — the domain-concept overview of this technical space.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Codegen template library]] — the groups overview.\n",
+  "anchors": [
+   "summary",
+   "the-ores-cpp-enum-facet",
+   "archetypes",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   },
+   {
+    "written": "id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "target": {
+     "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+     "anchor": "",
+     "title": "Technical Space"
+    }
+   },
+   {
+    "written": "id:4B962D30-2682-467C-A8A9-202FEC80BB82",
+    "target": {
+     "org_id": "4B962D30-2682-467C-A8A9-202FEC80BB82",
+     "anchor": "",
+     "title": "ores.cpp.enum.enum_header"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "429AE3F5-A825-8834-0353-9B98F235AE84",
+    "title": "Type definition facet",
+    "type": "",
+    "description": "",
+    "path": "projects/modeling/type_definition_facet.org",
+    "tags": [],
+    "updated": ""
+   },
+   "anchor": "see-also",
+   "text": "ores.cpp.enum"
+  },
+  {
+   "document": {
+    "org_id": "4B962D30-2682-467C-A8A9-202FEC80BB82",
+    "title": "ores.cpp.enum.enum_header",
+    "type": "archetype",
+    "description": "Enum class with string conversion from the enum model. =enum= profile.",
+    "path": "share/masd/templates/ores.cpp.enum.enum_header.org",
+    "tags": [
+     "codegen",
+     "templates",
+     "literate",
+     "archetype"
+    ],
+    "updated": "2026-06-08"
+   },
+   "anchor": "see-also",
+   "text": "ores.cpp.enum"
+  }
+ ]
+}

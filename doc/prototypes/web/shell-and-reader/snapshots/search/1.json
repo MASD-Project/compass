@@ -1,0 +1,135 @@
+{
+ "query": "serve the documents",
+ "type": "",
+ "answer": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "9C7D654B-204C-5C4A-B0F8-76F5496DB307",
+    "title": "Test Campaign: Serve the documents on compass",
+    "type": "test_campaign",
+    "description": "The test runs and notes of a story's scenarios on the compass environment.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_2.org",
+    "heading_path": [
+     "Notes"
+    ],
+    "anchor": "notes",
+    "snippet": "No notes.",
+    "rank": 0.071428575
+   },
+   {
+    "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "title": "Task: Serve the documents over HTTP",
+    "type": "task",
+    "description": "Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_the_documents_over_http.org",
+    "heading_path": [
+     "Review"
+    ],
+    "anchor": "review",
+    "snippet": "| # | Comment summary | File | Decision | Notes",
+    "rank": 0.05
+   },
+   {
+    "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "title": "Task: Serve the documents over HTTP",
+    "type": "task",
+    "description": "Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_the_documents_over_http.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page <b>documents</b> a task in the <b>Serve</b> the <b>documents</b> story. It captures the goal, current status, acceptance, and any notes or results",
+    "rank": 0.033529412
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page <b>documents</b> a story",
+    "rank": 0.03125
+   },
+   {
+    "org_id": "E0812EF2-D653-4979-A6D1-79D31D89B1CC",
+    "title": "Task: Serve the OpenAPI document",
+    "type": "task",
+    "description": "Build compass.http's OpenAPI document from the route declarations its operation models generate and serve it at /openapi.json with a Swagger page at /swagger, as ores.http serves its own.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_the_openapi_document.org",
+    "heading_path": [
+     "PRs"
+    ],
+    "anchor": "prs",
+    "snippet": "Title |\n|----+-------|\n| #230 | [http] <b>Serve</b> the OpenAPI <b>document</b> and Swagger",
+    "rank": 0.028354978
+   },
+   {
+    "org_id": "9C7D654B-204C-5C4A-B0F8-76F5496DB307",
+    "title": "Test Campaign: Serve the documents on compass",
+    "type": "test_campaign",
+    "description": "The test runs and notes of a story's scenarios on the compass environment.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_2.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page records a test campaign of Story: <b>Serve</b> the <b>documents</b> on the compass environment. =compass test export= writes it from compass's database",
+    "rank": 0.023605373
+   },
+   {
+    "org_id": "1CFB94CF-FD55-408E-B11E-EB61CC128AD1",
+    "title": "Investigation: compass serve's OpenAPI document and Swagger page",
+    "type": "investigation",
+    "description": "What a compass serve built from feature/serve-the-openapi-document answered at /openapi.json, /swagger and its files, what a second validator said of the document, and what Swagger UI asked the network for, on 2026-11-29.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/serve_the_openapi_document.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "<b>Serve</b> the OpenAPI <b>document</b>, the task this proves.\n- compass.http, whose \"OpenAPI <b>document</b>\" section lists the vendored files",
+    "rank": 0.018044077
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Out of scope"
+    ],
+    "anchor": "out-of-scope",
+    "snippet": "- The front end. Each project",
+    "rank": 0.017857144
+   },
+   {
+    "org_id": "9C7D654B-204C-5C4A-B0F8-76F5496DB307",
+    "title": "Test Campaign: Serve the documents on compass",
+    "type": "test_campaign",
+    "description": "The test runs and notes of a story's scenarios on the compass environment.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_2.org",
+    "heading_path": [
+     "Campaign"
+    ],
+    "anchor": "campaign",
+    "snippet": "Field       | Value                                                                   |\n|-------------+-------------------------------------------------------------------------|\n| Story       | Story: <b>Serve</b> the <b>documents</b> |\n| Sprint      | Sprint 1                   |\n| Environment | compass                                                                 |\n| Opened      | 2026-11-29T15:51:27Z                                                    |\n| Runs        | 1, 0 in progress                                                        |\n| Notes",
+    "rank": 0.017355371
+   },
+   {
+    "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "title": "Task: Serve the documents over HTTP",
+    "type": "task",
+    "description": "Add compass serve: the query layer and the versioned read endpoints, per environment, with views compiled to SQL and the caller's name taken from the gateway.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_the_documents_over_http.org",
+    "heading_path": [
+     "Status"
+    ],
+    "anchor": "status",
+    "snippet": "Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | DONE |\n| Parent story | <b>Serve</b> the <b>documents</b> |\n| Now          | Merged: the read half in #202, the writes in #205, and the sync route with",
+    "rank": 0.01721763
+   }
+  ],
+  "total": 205,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

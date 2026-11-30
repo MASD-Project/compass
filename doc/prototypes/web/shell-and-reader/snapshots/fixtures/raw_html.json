@@ -1,0 +1,21 @@
+{
+ "view": "fixture",
+ "response": {
+  "document": {
+   "org_id": "FIXTURE-RAW-HTML",
+   "title": "Fixture: raw HTML in a document",
+   "type": "knowledge",
+   "description": "Written by hand for the prototype, because no document compass holds has an export block. Every piece of raw HTML here would set window.rawHtmlRan if it ran.",
+   "path": "doc/prototypes/web/shell-and-reader/snapshots/fixtures/raw_html.json",
+   "tags": ["fixture"],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: FIXTURE-RAW-HTML\n:END:\n#+title: Fixture: raw HTML in a document\n#+type: knowledge\n\n* An export block\n\nThe block below is HTML for the HTML exporter. The reader shows it as text.\n\n#+begin_export html\n<script>window.rawHtmlRan = 'export block script';</script>\n<img src=\"x\" onerror=\"window.rawHtmlRan = 'export block onerror'\">\n<p style=\"color: red\">If this line is red, raw HTML ran.</p>\n#+end_export\n\n* Inline export and a keyword\n\nAn inline snippet, @@html:<b onmouseover=\"window.rawHtmlRan = 'inline'\">bold by HTML</b>@@, shows as text.\n\n#+html: <script>window.rawHtmlRan = 'keyword';</script>\n\n* HTML written as prose\n\nA paragraph that writes <script>window.rawHtmlRan = 'prose'</script> in its text, and a link whose target is script: [[javascript:window.rawHtmlRan='link'][a javascript link]].\n",
+  "anchors": ["an-export-block", "inline-export-and-a-keyword", "html-written-as-prose"],
+  "links": [],
+  "images": [],
+  "synced_at": "2026-11-29T00:00:00Z"
+ },
+ "backlinks": []
+}

@@ -1,0 +1,1703 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+   "title": "Sprint 1",
+   "type": "sprint",
+   "description": "Sprint 1 -- establish the project shape, measure ORE Studio's codegen and gates, and hold the Version 0 stories.",
+   "path": "doc/agile/versions/v0/sprint_01/sprint.org",
+   "tags": [
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 850C1BC8-FE02-4EE0-A5D6-6085DC34CE27\n:END:\n#+title: Sprint 1\n#+description: Sprint 1 -- establish the project shape, measure ORE Studio's codegen and gates, and hold the Version 0 stories.\n#+type: sprint\n#+level: s3\n#+filetags: :v0:\n#+start_date: 2026-10-27\n#+end_date:\n#+created: 2026-10-27\n#+updated: 2026-11-29\n#+todo: STARTED | DONE\n\n* Mission\n\nKnow what we build and what we must beat: the repository shape, and measured baselines for ORE Studio's codegen, gates and parse cost.\n\n* Status\n\n| Field          | Value                                                  |\n|----------------+--------------------------------------------------------|\n| State          | STARTED                                                |\n| Parent version | [[id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23][Version 0]] |\n| Previous       | None.                                                  |\n| Start          | 2026-10-27                                             |\n| End (expected) |                                                        |\n| Release Notes  | Added at end of sprint.                                |\n| Now            | Eight stories in flight: Surface the open blame reports (the blames command in review), Serve the documents (every task done), Own the MASD meta model (the MASD copy in progress), Catch the errors LLMs introduce (LLM error checks in progress in another pull request), Keep MSVC within its template limits (MSVC limit reports in progress in another pull request), Publish installable binaries, Let projects define their own checks and Measure the baseline. |\n| Waiting on     | ORE Studio, which has to adopt the document service before Serve the documents closes. |\n| Next           | Land the MASD meta model copy, the LLM error checks and the MSVC limit reports; fix the MSVC test failures; move the data ORE Studio's tools share into check documents. |\n| Last touched   | 2026-11-29 |\n\n* Stories\n\n** Product\n\n#+ATTR_HTML: :class hug-leading\n| Story                                                                  | State   | Start      | End | Description                                                                                                                                      |\n|------------------------------------------------------------------------+---------+------------+-----+--------------------------------------------------------------------------------------------------------------------------------------------------|\n| [[id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0][Project shape]]             | DONE | 2026-10-27 | 2026-11-16 | Set up the repository layout, the component plan and the document conventions, following ORE Studio and MASD.                                    |\n| [[id:9226D15F-B6A7-458E-970F-BFC839036CBE][Bring up compass legacy]] | DONE | 2026-10-27 | 2026-10-27 | Copy the document-management slice of ores.compass into projects/compass.legacy, so the org documents are created and checked by the tool compass-ng uses until compass-ng replaces it. |\n| [[id:E20F0268-BB77-4E40-9FC3-CB2928C64C23][Extract the data model]]    | DONE | 2026-10-27 | 2026-11-16 | Extract the compass document model from ORE Studio (the doc contract and the ores.compass tool) and decide its data-oriented form in compass-ng. |\n| [[id:41B1692D-7666-4BEE-B724-EDB329A5B5CE][Choose the storage engine]] | ABANDONED |            |     | Decide how compass-ng persists data, given 10 or more concurrent clients with mostly reads and a steady stream of writes.                        |\n| [[id:68ED0D5D-9A25-4886-B869-A30FF4A679A5][Measure the baseline]] | STARTED | 2026-11-16 | | Measure ORE Studio's codegen and gates as they are today, and the cost of parsing the whole ORE Studio tree, so every later story has a number to beat. |\n| [[id:F1C69FBB-C16B-4F10-ACDB-F059C6355730][Parse org documents]] | DONE | 2026-11-16 | 2026-11-16 | A full-fidelity org-mode parser that loads every document into data-oriented tables and knows each document's type. |\n| [[id:10A99211-DCE0-4237-8D23-0599C2D00628][Share a content-addressed store]] | DONE | 2026-11-16 | 2026-11-16 | Cache parsed data by content hash in a store shared by every worktree of a repository, so unchanged content is never parsed twice. |\n| [[id:8DC60B89-1605-4281-90FF-5AC8B33F629A][Run codecs and write only changes]] | DONE | 2026-11-16 | 2026-11-16 | A pipeline of codecs that read the in-memory tables and produce output files or diagnostics, writing only outputs whose content changed and offering a diff mode that writes nothing. |\n| [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] | DONE | 2026-11-16 | 2026-11-16 | Port ores.codegen to compass codecs so that a full regeneration of ORE Studio takes less than 30 seconds and produces byte-identical output. |\n| [[id:B57BF382-3ACA-450A-B19D-3D183A22D989][Run the gates as codecs]] | DONE | 2026-11-16 | 2026-11-18 | Fold every ORE Studio gate that needs no build into one fast compass check, run the same way locally, in CI and from an edit hook. |\n| [[id:C1DC8A0C-83C7-408B-9D63-762562F0D797][Analyse C++ and SQL]] | BACKLOG | | | Load ORE Studio's C++ and SQL, compute the established build-health and design metrics, and report what makes the build slow. |\n| [[id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2][Export HTML identical to Emacs]] | BACKLOG | | | Export org documents to HTML byte-identical to the Emacs export the ORE Studio site uses today, outside the codegen pipeline. |\n| [[id:63D5482E-E1E7-45B0-883F-3B2DDFA2B447][Catch the errors LLMs introduce]] | STARTED | 2026-11-18 | | Mine ORE Studio's failed builds for the errors LLMs introduce, rank the patterns, and ship checks that catch the top five before a build. |\n| [[id:889AD819-48C4-4082-82B3-69268706B6A3][Gate the Zettelkasten]] | BACKLOG | | | Encode the Zettelkasten rules as gates and graph reports over the documentation, with limits measured per document type. |\n| [[id:FEABA8E9-D541-45AA-9278-64DC1264C794][Ship the compass CLI]] | DONE | 2026-11-16 | 2026-11-16 | A real compass executable that hosts the pipeline, so the product owner can run it on ORE Studio: write outputs, show diffs, run checks and collect the store. |\n| [[id:1A7DC6A9-F461-47A6-A585-34F946AD70F5][Retire legacy tooling]] | BACKLOG | | | Remove each piece of legacy tooling, in this repository and in ORE Studio, once compass-ng does its job: the targets, what replaces each, and when it can go. |\n| [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] | STARTED | 2026-11-18 | | Build compass in CI and publish releases with installable binaries, so ORE Studio CI, the fleet and external developers do not build it from source. |\n| [[id:8BACC84D-681B-41D9-A349-236C142B53B4][Report builds and tests to CDash]] | DONE | 2026-11-18 | 2026-11-18 | Submit every CI build and test run of compass to CDash, the way ORE Studio does, with continuous and nightly tracks. |\n| [[id:6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D][Design output for LLMs]] | BACKLOG | | | Make every compass command's output fit for an LLM reader: short and to the point, with a next action, and a full grep-able log of the run in the project directory. |\n| [[id:A99024EF-0A82-4763-A457-D82ABC385E6F][Search the documents]] | ABANDONED | | 2026-11-22 | Give compass a search command over the documents it already parses: a ranked full-text index built as a codec output, with filters by type, tags, state and sprint, and related pages from the link graph, replacing compass.legacy's index, search, find and debug. |\n| [[id:E72BE74F-381C-403E-BCFF-445913C95DEB][Serve search with Typesense]] | ABANDONED | | 2026-11-22 | Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents. |\n| [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] | STARTED | 2026-11-22 | | Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git. |\n| [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] | STARTED | 2026-11-22 | | Move the MASD meta model, its technical spaces, facets, archetypes, variability and the generic templates, out of ORE Studio into compass, and have compass generate its own database schema, row types and HTTP and MCP service from models in its own repository. |\n| [[id:38D18E2E-83D6-4329-94B5-0C3C283379D5][Publish the compass website]] | BACKLOG | | | Publish compass's documentation as a website built from its org documents with Emacs org-publish, as ORE Studio's site is, and move the site machinery into compass so ORE Studio builds its site with compass's rather than its own. |\n| [[id:0E48C104-E554-4E34-8395-C611D1DC70B3][Generate and check the systemd units]] | BACKLOG | | | Generate the systemd units of a project's services, compass's own document service among them, from the project's service data, and check that each unit orders and requires every service it depends on and that the deployed units match what would be generated now, so no environment starts its fleet from stale or wrongly wired units. |\n| [[id:42F4ECEE-2049-4226-9716-123BE0C1B9E4][Query the documents]] | BACKLOG | | | Give compass the read-only document commands agents use to orient themselves: list, show, where, status, bearings and the sprint and story views, replacing their compass.legacy versions. |\n| [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]] | STARTED | 2026-11-18 | | Move the ORE Studio specifics out of compass's codecs into data each project states, so a project adds or tunes its own checks without changing compass. |\n| [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] | DONE | 2026-11-19 | 2026-11-29 | Make the debug nightly's memcheck report nothing: suppress what is not compass's, with ORE Studio's suppression file and its reasons, and fix the rest. |\n| [[id:45379101-8EAB-49D6-9195-24D68E8F9100][Keep MSVC within its template limits]] | STARTED | 2026-11-19 | | Report, before CI, the structs too large to reflect and the translation units whose template instantiation exceeds what MSVC allows, from a model of the limit measured on MSVC itself. |\n| [[id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679][Keep the result cache small]] | DONE | 2026-11-20 | 2026-11-22 | Bound the result cache shared by a repository's worktrees: store what is the same across worktrees and runs once, and keep a few recent results per worktree rather than every result ever written. |\n| [[id:D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C][Port the gates compass-ng lacks]] | DONE | 2026-11-21 | 2026-11-21 | Port the ORE Studio gates that still run as Python, starting with the ones nothing in compass-ng covers: single-writer, which ran only in CI, and xml-bindings-drift, whose port was decided but not done. |\n| [[id:0CC46638-093A-4D82-A465-CB4339DEC6EE][Make a service whole]] | DONE | 2026-11-21 | 2026-11-21 | One check that a service has everything it needs, from the registry entry to its build, generated SQL and certificates, with the obligations stated by the project. |\n| [[id:41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9][Trace a break to its cause]] | DONE | 2026-11-21 | 2026-11-21 | Every commit and pull request states its story, task and environment, and compass traces a finding on main to the commit, pull request and environment that likely caused it. |\n| [[id:67224021-6300-4FEE-BA62-518F2FEB22AB][Move the skill levels to the project]] | BACKLOG | | | The level of each skill becomes the project's data in a check document, compass stamps it and reports the slices, and ORE Studio's apply_skill_levels.py goes. |\n| [[id:F9ED1184-6A62-4B08-A2F7-D109E2C28605][Gate the knowledge titles]] | DONE | 2026-11-22 | 2026-11-22 | A check codec holds every knowledge page's title to a noun phrase and its file name to the title in snake case, from words a project's check document lists. |\n| [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] | STARTED | 2026-11-29 | | Show every environment the blame reports still open on main, its own first, when it lists them, after it merges or rebases main and when it runs a gate, from the report types a project names in its configuration. |\n| [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] | BACKLOG | | | Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass's C++ HTTP endpoints: search, documents, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser and ready to sit inside ores.web. |\n\n* Release Notes\n\nSee [[file:release_notes.org][release_notes.org]] for the full narrative.\n",
+  "anchors": [
+   "mission",
+   "status",
+   "stories",
+   "stories-product",
+   "release-notes"
+  ],
+  "links": [
+   {
+    "written": "id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23",
+    "target": {
+     "org_id": "2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23",
+     "anchor": "",
+     "title": "Version 0"
+    }
+   },
+   {
+    "written": "id:D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+    "target": {
+     "org_id": "D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+     "anchor": "",
+     "title": "Story: Project shape"
+    }
+   },
+   {
+    "written": "id:9226D15F-B6A7-458E-970F-BFC839036CBE",
+    "target": {
+     "org_id": "9226D15F-B6A7-458E-970F-BFC839036CBE",
+     "anchor": "",
+     "title": "Story: Bring up compass legacy"
+    }
+   },
+   {
+    "written": "id:E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+    "target": {
+     "org_id": "E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+     "anchor": "",
+     "title": "Story: Extract the data model"
+    }
+   },
+   {
+    "written": "id:41B1692D-7666-4BEE-B724-EDB329A5B5CE",
+    "target": {
+     "org_id": "41B1692D-7666-4BEE-B724-EDB329A5B5CE",
+     "anchor": "",
+     "title": "Story: Choose the storage engine"
+    }
+   },
+   {
+    "written": "id:68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+    "target": {
+     "org_id": "68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+     "anchor": "",
+     "title": "Story: Measure the baseline"
+    }
+   },
+   {
+    "written": "id:F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+    "target": {
+     "org_id": "F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+     "anchor": "",
+     "title": "Story: Parse org documents"
+    }
+   },
+   {
+    "written": "id:10A99211-DCE0-4237-8D23-0599C2D00628",
+    "target": {
+     "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+     "anchor": "",
+     "title": "Story: Share a content-addressed store"
+    }
+   },
+   {
+    "written": "id:8DC60B89-1605-4281-90FF-5AC8B33F629A",
+    "target": {
+     "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+     "anchor": "",
+     "title": "Story: Run codecs and write only changes"
+    }
+   },
+   {
+    "written": "id:4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "target": {
+     "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+     "anchor": "",
+     "title": "Story: Port ORE Studio codegen"
+    }
+   },
+   {
+    "written": "id:B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "target": {
+     "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+     "anchor": "",
+     "title": "Story: Run the gates as codecs"
+    }
+   },
+   {
+    "written": "id:C1DC8A0C-83C7-408B-9D63-762562F0D797",
+    "target": {
+     "org_id": "C1DC8A0C-83C7-408B-9D63-762562F0D797",
+     "anchor": "",
+     "title": "Story: Analyse C++ and SQL"
+    }
+   },
+   {
+    "written": "id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+    "target": {
+     "org_id": "BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+     "anchor": "",
+     "title": "Story: Export HTML identical to Emacs"
+    }
+   },
+   {
+    "written": "id:63D5482E-E1E7-45B0-883F-3B2DDFA2B447",
+    "target": {
+     "org_id": "63D5482E-E1E7-45B0-883F-3B2DDFA2B447",
+     "anchor": "",
+     "title": "Story: Catch the errors LLMs introduce"
+    }
+   },
+   {
+    "written": "id:889AD819-48C4-4082-82B3-69268706B6A3",
+    "target": {
+     "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+     "anchor": "",
+     "title": "Story: Gate the Zettelkasten"
+    }
+   },
+   {
+    "written": "id:FEABA8E9-D541-45AA-9278-64DC1264C794",
+    "target": {
+     "org_id": "FEABA8E9-D541-45AA-9278-64DC1264C794",
+     "anchor": "",
+     "title": "Story: Ship the compass CLI"
+    }
+   },
+   {
+    "written": "id:1A7DC6A9-F461-47A6-A585-34F946AD70F5",
+    "target": {
+     "org_id": "1A7DC6A9-F461-47A6-A585-34F946AD70F5",
+     "anchor": "",
+     "title": "Story: Retire legacy tooling"
+    }
+   },
+   {
+    "written": "id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "target": {
+     "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+     "anchor": "",
+     "title": "Story: Publish installable binaries"
+    }
+   },
+   {
+    "written": "id:8BACC84D-681B-41D9-A349-236C142B53B4",
+    "target": {
+     "org_id": "8BACC84D-681B-41D9-A349-236C142B53B4",
+     "anchor": "",
+     "title": "Story: Report builds and tests to CDash"
+    }
+   },
+   {
+    "written": "id:6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+    "target": {
+     "org_id": "6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+     "anchor": "",
+     "title": "Story: Design output for LLMs"
+    }
+   },
+   {
+    "written": "id:A99024EF-0A82-4763-A457-D82ABC385E6F",
+    "target": {
+     "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+     "anchor": "",
+     "title": "Story: Search the documents"
+    }
+   },
+   {
+    "written": "id:E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "target": {
+     "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+     "anchor": "",
+     "title": "Story: Serve search with Typesense"
+    }
+   },
+   {
+    "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "target": {
+     "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+     "anchor": "",
+     "title": "Story: Serve the documents"
+    }
+   },
+   {
+    "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "target": {
+     "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+     "anchor": "",
+     "title": "Story: Own the MASD meta model and generate compass with it"
+    }
+   },
+   {
+    "written": "id:38D18E2E-83D6-4329-94B5-0C3C283379D5",
+    "target": {
+     "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+     "anchor": "",
+     "title": "Story: Publish the compass website"
+    }
+   },
+   {
+    "written": "id:0E48C104-E554-4E34-8395-C611D1DC70B3",
+    "target": {
+     "org_id": "0E48C104-E554-4E34-8395-C611D1DC70B3",
+     "anchor": "",
+     "title": "Story: Generate and check the systemd units"
+    }
+   },
+   {
+    "written": "id:42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+    "target": {
+     "org_id": "42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+     "anchor": "",
+     "title": "Story: Query the documents"
+    }
+   },
+   {
+    "written": "id:DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "target": {
+     "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+     "anchor": "",
+     "title": "Story: Let projects define their own checks"
+    }
+   },
+   {
+    "written": "id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+    "target": {
+     "org_id": "8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+     "anchor": "",
+     "title": "Story: Clear the valgrind findings"
+    }
+   },
+   {
+    "written": "id:45379101-8EAB-49D6-9195-24D68E8F9100",
+    "target": {
+     "org_id": "45379101-8EAB-49D6-9195-24D68E8F9100",
+     "anchor": "",
+     "title": "Story: Keep MSVC within its template limits"
+    }
+   },
+   {
+    "written": "id:A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+    "target": {
+     "org_id": "A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+     "anchor": "",
+     "title": "Story: Keep the result cache small"
+    }
+   },
+   {
+    "written": "id:D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C",
+    "target": {
+     "org_id": "D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C",
+     "anchor": "",
+     "title": "Story: Port the gates compass-ng lacks"
+    }
+   },
+   {
+    "written": "id:0CC46638-093A-4D82-A465-CB4339DEC6EE",
+    "target": {
+     "org_id": "0CC46638-093A-4D82-A465-CB4339DEC6EE",
+     "anchor": "",
+     "title": "Story: Make a service whole"
+    }
+   },
+   {
+    "written": "id:41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9",
+    "target": {
+     "org_id": "41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9",
+     "anchor": "",
+     "title": "Story: Trace a break to its cause"
+    }
+   },
+   {
+    "written": "id:67224021-6300-4FEE-BA62-518F2FEB22AB",
+    "target": {
+     "org_id": "67224021-6300-4FEE-BA62-518F2FEB22AB",
+     "anchor": "",
+     "title": "Story: Move the skill levels to the project"
+    }
+   },
+   {
+    "written": "id:F9ED1184-6A62-4B08-A2F7-D109E2C28605",
+    "target": {
+     "org_id": "F9ED1184-6A62-4B08-A2F7-D109E2C28605",
+     "anchor": "",
+     "title": "Story: Gate the knowledge titles"
+    }
+   },
+   {
+    "written": "id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+    "target": {
+     "org_id": "1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+     "anchor": "",
+     "title": "Story: Surface the open blame reports"
+    }
+   },
+   {
+    "written": "id:D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "target": {
+     "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+     "anchor": "",
+     "title": "Story: Build the compass web front end"
+    }
+   },
+   {
+    "written": "file:release_notes.org",
+    "target": {
+     "org_id": "BF22B2B0-21F9-42DF-9683-7E58E95B72AD",
+     "anchor": "",
+     "title": "compass-ng Sprint 1 – Release Notes"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "C1DC8A0C-83C7-408B-9D63-762562F0D797",
+    "title": "Story: Analyse C++ and SQL",
+    "type": "story",
+    "description": "Load ORE Studio's C++ and SQL, compute the established build-health and design metrics, and report what makes the build slow.",
+    "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/story.org",
+    "tags": [
+     "cpp",
+     "sql",
+     "metrics",
+     "build",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "C1DC8A0C-83C7-408B-9D63-762562F0D797",
+    "title": "Story: Analyse C++ and SQL",
+    "type": "story",
+    "description": "Load ORE Studio's C++ and SQL, compute the established build-health and design metrics, and report what makes the build slow.",
+    "path": "doc/agile/versions/v0/sprint_01/analyse_cpp_and_sql/story.org",
+    "tags": [
+     "cpp",
+     "sql",
+     "metrics",
+     "build",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "9226D15F-B6A7-458E-970F-BFC839036CBE",
+    "title": "Story: Bring up compass legacy",
+    "type": "story",
+    "description": "Copy the document-management slice of ores.compass into projects/compass.legacy, so the org documents are created and checked by the tool compass-ng uses until compass-ng replaces it.",
+    "path": "doc/agile/versions/v0/sprint_01/bring_up_compass_legacy/story.org",
+    "tags": [
+     "compass",
+     "tooling",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "9226D15F-B6A7-458E-970F-BFC839036CBE",
+    "title": "Story: Bring up compass legacy",
+    "type": "story",
+    "description": "Copy the document-management slice of ores.compass into projects/compass.legacy, so the org documents are created and checked by the tool compass-ng uses until compass-ng replaces it.",
+    "path": "doc/agile/versions/v0/sprint_01/bring_up_compass_legacy/story.org",
+    "tags": [
+     "compass",
+     "tooling",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "tags": [
+     "docs",
+     "ui",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "63D5482E-E1E7-45B0-883F-3B2DDFA2B447",
+    "title": "Story: Catch the errors LLMs introduce",
+    "type": "story",
+    "description": "Mine ORE Studio's failed builds for the errors LLMs introduce, rank the patterns, and ship checks that catch the top five before a build.",
+    "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/story.org",
+    "tags": [
+     "gates",
+     "llm",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "63D5482E-E1E7-45B0-883F-3B2DDFA2B447",
+    "title": "Story: Catch the errors LLMs introduce",
+    "type": "story",
+    "description": "Mine ORE Studio's failed builds for the errors LLMs introduce, rank the patterns, and ship checks that catch the top five before a build.",
+    "path": "doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/story.org",
+    "tags": [
+     "gates",
+     "llm",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "0E48C104-E554-4E34-8395-C611D1DC70B3",
+    "title": "Story: Generate and check the systemd units",
+    "type": "story",
+    "description": "Generate the systemd units of a project's services, compass's own document service among them, from the project's service data, and check that each unit orders and requires every service it depends on and that the deployed units match what would be generated now, so no environment starts its fleet from stale or wrongly wired units.",
+    "path": "doc/agile/versions/v0/sprint_01/check_the_systemd_units/story.org",
+    "tags": [
+     "service",
+     "systemd",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "0E48C104-E554-4E34-8395-C611D1DC70B3",
+    "title": "Story: Generate and check the systemd units",
+    "type": "story",
+    "description": "Generate the systemd units of a project's services, compass's own document service among them, from the project's service data, and check that each unit orders and requires every service it depends on and that the deployed units match what would be generated now, so no environment starts its fleet from stale or wrongly wired units.",
+    "path": "doc/agile/versions/v0/sprint_01/check_the_systemd_units/story.org",
+    "tags": [
+     "service",
+     "systemd",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "41B1692D-7666-4BEE-B724-EDB329A5B5CE",
+    "title": "Story: Choose the storage engine",
+    "type": "story",
+    "description": "Decide how compass-ng persists data, given 10 or more concurrent clients with mostly reads and a steady stream of writes.",
+    "path": "doc/agile/versions/v0/sprint_01/choose_storage/story.org",
+    "tags": [
+     "choose_storage",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "41B1692D-7666-4BEE-B724-EDB329A5B5CE",
+    "title": "Story: Choose the storage engine",
+    "type": "story",
+    "description": "Decide how compass-ng persists data, given 10 or more concurrent clients with mostly reads and a steady stream of writes.",
+    "path": "doc/agile/versions/v0/sprint_01/choose_storage/story.org",
+    "tags": [
+     "choose_storage",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+    "title": "Story: Clear the valgrind findings",
+    "type": "story",
+    "description": "Make the debug nightly's memcheck report nothing: suppress what is not compass's, with ORE Studio's suppression file and its reasons, and fix the rest.",
+    "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/story.org",
+    "tags": [
+     "valgrind",
+     "memcheck",
+     "ci",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "8647D3BB-1F11-40BF-BA8B-57D65D08BC35",
+    "title": "Story: Clear the valgrind findings",
+    "type": "story",
+    "description": "Make the debug nightly's memcheck report nothing: suppress what is not compass's, with ORE Studio's suppression file and its reasons, and fix the rest.",
+    "path": "doc/agile/versions/v0/sprint_01/clear_the_valgrind_findings/story.org",
+    "tags": [
+     "valgrind",
+     "memcheck",
+     "ci",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+    "title": "Story: Design output for LLMs",
+    "type": "story",
+    "description": "Make every compass command's output fit for an LLM reader: short and to the point, with a next action, and a full grep-able log of the run in the project directory.",
+    "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/story.org",
+    "tags": [
+     "design_output_for_llms",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+    "title": "Story: Design output for LLMs",
+    "type": "story",
+    "description": "Make every compass command's output fit for an LLM reader: short and to the point, with a next action, and a full grep-able log of the run in the project directory.",
+    "path": "doc/agile/versions/v0/sprint_01/design_output_for_llms/story.org",
+    "tags": [
+     "design_output_for_llms",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+    "title": "Story: Export HTML identical to Emacs",
+    "type": "story",
+    "description": "Export org documents to HTML byte-identical to the Emacs export the ORE Studio site uses today, outside the codegen pipeline.",
+    "path": "doc/agile/versions/v0/sprint_01/export_html_identical_to_emacs/story.org",
+    "tags": [
+     "html",
+     "site",
+     "org",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+    "title": "Story: Export HTML identical to Emacs",
+    "type": "story",
+    "description": "Export org documents to HTML byte-identical to the Emacs export the ORE Studio site uses today, outside the codegen pipeline.",
+    "path": "doc/agile/versions/v0/sprint_01/export_html_identical_to_emacs/story.org",
+    "tags": [
+     "html",
+     "site",
+     "org",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+    "title": "Story: Extract the data model",
+    "type": "story",
+    "description": "Extract the compass document model from ORE Studio (the doc contract and the ores.compass tool) and decide its data-oriented form in compass-ng.",
+    "path": "doc/agile/versions/v0/sprint_01/extract_data_model/story.org",
+    "tags": [
+     "extract_data_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "E20F0268-BB77-4E40-9FC3-CB2928C64C23",
+    "title": "Story: Extract the data model",
+    "type": "story",
+    "description": "Extract the compass document model from ORE Studio (the doc contract and the ores.compass tool) and decide its data-oriented form in compass-ng.",
+    "path": "doc/agile/versions/v0/sprint_01/extract_data_model/story.org",
+    "tags": [
+     "extract_data_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "F9ED1184-6A62-4B08-A2F7-D109E2C28605",
+    "title": "Story: Gate the knowledge titles",
+    "type": "story",
+    "description": "A check codec holds every knowledge page's title to a noun phrase and its file name to the title in snake case, from words a project's check document lists.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_knowledge_titles/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "F9ED1184-6A62-4B08-A2F7-D109E2C28605",
+    "title": "Story: Gate the knowledge titles",
+    "type": "story",
+    "description": "A check codec holds every knowledge page's title to a noun phrase and its file name to the title in snake case, from words a project's check document lists.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_knowledge_titles/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+    "title": "Story: Gate the Zettelkasten",
+    "type": "story",
+    "description": "Encode the Zettelkasten rules as gates and graph reports over the documentation, with limits measured per document type.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/story.org",
+    "tags": [
+     "zettelkasten",
+     "docs",
+     "gates",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+    "title": "Story: Gate the Zettelkasten",
+    "type": "story",
+    "description": "Encode the Zettelkasten rules as gates and graph reports over the documentation, with limits measured per document type.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/story.org",
+    "tags": [
+     "zettelkasten",
+     "docs",
+     "gates",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "45379101-8EAB-49D6-9195-24D68E8F9100",
+    "title": "Story: Keep MSVC within its template limits",
+    "type": "story",
+    "description": "Report, before CI, the structs too large to reflect and the translation units whose template instantiation exceeds what MSVC allows, from a model of the limit measured on MSVC itself.",
+    "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/story.org",
+    "tags": [
+     "cpp",
+     "msvc",
+     "reflection",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "45379101-8EAB-49D6-9195-24D68E8F9100",
+    "title": "Story: Keep MSVC within its template limits",
+    "type": "story",
+    "description": "Report, before CI, the structs too large to reflect and the translation units whose template instantiation exceeds what MSVC allows, from a model of the limit measured on MSVC itself.",
+    "path": "doc/agile/versions/v0/sprint_01/keep_msvc_within_its_template_limits/story.org",
+    "tags": [
+     "cpp",
+     "msvc",
+     "reflection",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+    "title": "Story: Keep the result cache small",
+    "type": "story",
+    "description": "Bound the result cache shared by a repository's worktrees: store what is the same across worktrees and runs once, and keep a few recent results per worktree rather than every result ever written.",
+    "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Sprint 01"
+  },
+  {
+   "document": {
+    "org_id": "A98E704E-B2E4-49BA-8839-B0A1DE9C3679",
+    "title": "Story: Keep the result cache small",
+    "type": "story",
+    "description": "Bound the result cache shared by a repository's worktrees: store what is the same across worktrees and runs once, and keep a few recent results per worktree rather than every result ever written.",
+    "path": "doc/agile/versions/v0/sprint_01/keep_the_result_cache_small/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Sprint 01"
+  },
+  {
+   "document": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "title": "Story: Let projects define their own checks",
+    "type": "story",
+    "description": "Move the ORE Studio specifics out of compass's codecs into data each project states, so a project adds or tunes its own checks without changing compass.",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/story.org",
+    "tags": [
+     "gates",
+     "checks",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "DAB2F48A-E47A-4895-9026-056AF21E6CCC",
+    "title": "Story: Let projects define their own checks",
+    "type": "story",
+    "description": "Move the ORE Studio specifics out of compass's codecs into data each project states, so a project adds or tunes its own checks without changing compass.",
+    "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/story.org",
+    "tags": [
+     "gates",
+     "checks",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "0CC46638-093A-4D82-A465-CB4339DEC6EE",
+    "title": "Story: Make a service whole",
+    "type": "story",
+    "description": "One check that a service has everything it needs, from the registry entry to its build, generated SQL and certificates, with the obligations stated by the project.",
+    "path": "doc/agile/versions/v0/sprint_01/make_a_service_whole/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-21"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "0CC46638-093A-4D82-A465-CB4339DEC6EE",
+    "title": "Story: Make a service whole",
+    "type": "story",
+    "description": "One check that a service has everything it needs, from the registry entry to its build, generated SQL and certificates, with the obligations stated by the project.",
+    "path": "doc/agile/versions/v0/sprint_01/make_a_service_whole/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-21"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+    "title": "Story: Measure the baseline",
+    "type": "story",
+    "description": "Measure ORE Studio's codegen and gates as they are today, and the cost of parsing the whole ORE Studio tree, so every later story has a number to beat.",
+    "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/story.org",
+    "tags": [
+     "performance",
+     "benchmark",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "68ED0D5D-9A25-4886-B869-A30FF4A679A5",
+    "title": "Story: Measure the baseline",
+    "type": "story",
+    "description": "Measure ORE Studio's codegen and gates as they are today, and the cost of parsing the whole ORE Studio tree, so every later story has a number to beat.",
+    "path": "doc/agile/versions/v0/sprint_01/measure_the_baseline/story.org",
+    "tags": [
+     "performance",
+     "benchmark",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "67224021-6300-4FEE-BA62-518F2FEB22AB",
+    "title": "Story: Move the skill levels to the project",
+    "type": "story",
+    "description": "The level of each skill becomes the project's data in a check document, compass stamps it and reports the slices, and ORE Studio's apply_skill_levels.py goes.",
+    "path": "doc/agile/versions/v0/sprint_01/move_skill_levels_to_the_project/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "67224021-6300-4FEE-BA62-518F2FEB22AB",
+    "title": "Story: Move the skill levels to the project",
+    "type": "story",
+    "description": "The level of each skill becomes the project's data in a check document, compass stamps it and reports the slices, and ORE Studio's apply_skill_levels.py goes.",
+    "path": "doc/agile/versions/v0/sprint_01/move_skill_levels_to_the_project/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "title": "Story: Own the MASD meta model and generate compass with it",
+    "type": "story",
+    "description": "Move the MASD meta model, its technical spaces, facets, archetypes, variability and the generic templates, out of ORE Studio into compass, and have compass generate its own database schema, row types and HTTP and MCP service from models in its own repository.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/story.org",
+    "tags": [
+     "codegen",
+     "masd",
+     "dogfood",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "title": "Story: Own the MASD meta model and generate compass with it",
+    "type": "story",
+    "description": "Move the MASD meta model, its technical spaces, facets, archetypes, variability and the generic templates, out of ORE Studio into compass, and have compass generate its own database schema, row types and HTTP and MCP service from models in its own repository.",
+    "path": "doc/agile/versions/v0/sprint_01/own_the_masd_meta_model/story.org",
+    "tags": [
+     "codegen",
+     "masd",
+     "dogfood",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+    "title": "Story: Parse org documents",
+    "type": "story",
+    "description": "A full-fidelity org-mode parser that loads every document into data-oriented tables and knows each document's type.",
+    "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/story.org",
+    "tags": [
+     "org",
+     "parser",
+     "data_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "F1C69FBB-C16B-4F10-ACDB-F059C6355730",
+    "title": "Story: Parse org documents",
+    "type": "story",
+    "description": "A full-fidelity org-mode parser that loads every document into data-oriented tables and knows each document's type.",
+    "path": "doc/agile/versions/v0/sprint_01/parse_org_documents/story.org",
+    "tags": [
+     "org",
+     "parser",
+     "data_model",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "title": "Story: Port ORE Studio codegen",
+    "type": "story",
+    "description": "Port ores.codegen to compass codecs so that a full regeneration of ORE Studio takes less than 30 seconds and produces byte-identical output.",
+    "path": "doc/agile/versions/v0/sprint_01/port_codegen/story.org",
+    "tags": [
+     "codegen",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "4F499B47-4AB8-4049-A72F-495351A6E2C7",
+    "title": "Story: Port ORE Studio codegen",
+    "type": "story",
+    "description": "Port ores.codegen to compass codecs so that a full regeneration of ORE Studio takes less than 30 seconds and produces byte-identical output.",
+    "path": "doc/agile/versions/v0/sprint_01/port_codegen/story.org",
+    "tags": [
+     "codegen",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C",
+    "title": "Story: Port the gates compass-ng lacks",
+    "type": "story",
+    "description": "Port the ORE Studio gates that still run as Python, starting with the ones nothing in compass-ng covers: single-writer, which ran only in CI, and xml-bindings-drift, whose port was decided but not done.",
+    "path": "doc/agile/versions/v0/sprint_01/port_the_gates_compass_ng_lacks/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "D2C581F3-DC01-4E1C-A7E4-5CC86F0F067C",
+    "title": "Story: Port the gates compass-ng lacks",
+    "type": "story",
+    "description": "Port the ORE Studio gates that still run as Python, starting with the ones nothing in compass-ng covers: single-writer, which ran only in CI, and xml-bindings-drift, whose port was decided but not done.",
+    "path": "doc/agile/versions/v0/sprint_01/port_the_gates_compass_ng_lacks/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+    "title": "Story: Project shape",
+    "type": "story",
+    "description": "Set up the repository layout, the component plan and the document conventions, following ORE Studio and MASD.",
+    "path": "doc/agile/versions/v0/sprint_01/project_shape/story.org",
+    "tags": [
+     "project_shape",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-10-27"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "D08C23FF-2A6E-4EFA-A7B7-F91822875AE0",
+    "title": "Story: Project shape",
+    "type": "story",
+    "description": "Set up the repository layout, the component plan and the document conventions, following ORE Studio and MASD.",
+    "path": "doc/agile/versions/v0/sprint_01/project_shape/story.org",
+    "tags": [
+     "project_shape",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-10-27"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "title": "Story: Publish installable binaries",
+    "type": "story",
+    "description": "Build compass in CI on every merge and every tag, and publish a release with installable binaries and their manifests, so ORE Studio CI, the fleet and external developers install compass without building it from source.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/story.org",
+    "tags": [
+     "ci",
+     "release",
+     "distribution",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "title": "Story: Publish installable binaries",
+    "type": "story",
+    "description": "Build compass in CI on every merge and every tag, and publish a release with installable binaries and their manifests, so ORE Studio CI, the fleet and external developers install compass without building it from source.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/story.org",
+    "tags": [
+     "ci",
+     "release",
+     "distribution",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+    "title": "Story: Publish the compass website",
+    "type": "story",
+    "description": "Publish compass's documentation as a website built from its org documents with Emacs org-publish, as ORE Studio's site is, and move the site machinery into compass so ORE Studio builds its site with compass's rather than its own.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_the_compass_website/story.org",
+    "tags": [
+     "docs",
+     "site",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+    "title": "Story: Publish the compass website",
+    "type": "story",
+    "description": "Publish compass's documentation as a website built from its org documents with Emacs org-publish, as ORE Studio's site is, and move the site machinery into compass so ORE Studio builds its site with compass's rather than its own.",
+    "path": "doc/agile/versions/v0/sprint_01/publish_the_compass_website/story.org",
+    "tags": [
+     "docs",
+     "site",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+    "title": "Story: Query the documents",
+    "type": "story",
+    "description": "Give compass the read-only document commands agents use to orient themselves: list, show, where, status, bearings and the sprint and story views, replacing their compass.legacy versions.",
+    "path": "doc/agile/versions/v0/sprint_01/query_the_documents/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+    "title": "Story: Query the documents",
+    "type": "story",
+    "description": "Give compass the read-only document commands agents use to orient themselves: list, show, where, status, bearings and the sprint and story views, replacing their compass.legacy versions.",
+    "path": "doc/agile/versions/v0/sprint_01/query_the_documents/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "8BACC84D-681B-41D9-A349-236C142B53B4",
+    "title": "Story: Report builds and tests to CDash",
+    "type": "story",
+    "description": "Submit every CI build and test run of compass to CDash, the way ORE Studio does, with continuous and nightly tracks, so build health, warnings, test results and timings are visible in one dashboard.",
+    "path": "doc/agile/versions/v0/sprint_01/report_builds_and_tests_to_cdash/story.org",
+    "tags": [
+     "ci",
+     "cdash",
+     "testing",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "8BACC84D-681B-41D9-A349-236C142B53B4",
+    "title": "Story: Report builds and tests to CDash",
+    "type": "story",
+    "description": "Submit every CI build and test run of compass to CDash, the way ORE Studio does, with continuous and nightly tracks, so build health, warnings, test results and timings are visible in one dashboard.",
+    "path": "doc/agile/versions/v0/sprint_01/report_builds_and_tests_to_cdash/story.org",
+    "tags": [
+     "ci",
+     "cdash",
+     "testing",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "1A7DC6A9-F461-47A6-A585-34F946AD70F5",
+    "title": "Story: Retire legacy tooling",
+    "type": "story",
+    "description": "Remove each piece of legacy tooling, in this repository and in ORE Studio, once compass-ng does its job: the targets, what replaces each, and when it can go.",
+    "path": "doc/agile/versions/v0/sprint_01/retire_legacy_tooling/story.org",
+    "tags": [
+     "legacy",
+     "tooling",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "1A7DC6A9-F461-47A6-A585-34F946AD70F5",
+    "title": "Story: Retire legacy tooling",
+    "type": "story",
+    "description": "Remove each piece of legacy tooling, in this repository and in ORE Studio, once compass-ng does its job: the targets, what replaces each, and when it can go.",
+    "path": "doc/agile/versions/v0/sprint_01/retire_legacy_tooling/story.org",
+    "tags": [
+     "legacy",
+     "tooling",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+    "title": "Story: Run codecs and write only changes",
+    "type": "story",
+    "description": "A pipeline of codecs that read the in-memory tables and produce output files or diagnostics, writing only outputs whose content changed and offering a diff mode that writes nothing.",
+    "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/story.org",
+    "tags": [
+     "codecs",
+     "pipeline",
+     "diff",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "8DC60B89-1605-4281-90FF-5AC8B33F629A",
+    "title": "Story: Run codecs and write only changes",
+    "type": "story",
+    "description": "A pipeline of codecs that read the in-memory tables and produce output files or diagnostics, writing only outputs whose content changed and offering a diff mode that writes nothing.",
+    "path": "doc/agile/versions/v0/sprint_01/run_codecs_and_write_changes/story.org",
+    "tags": [
+     "codecs",
+     "pipeline",
+     "diff",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "title": "Story: Run the gates as codecs",
+    "type": "story",
+    "description": "Fold every ORE Studio gate that needs no build into one fast compass check, run the same way locally, in CI and from an edit hook.",
+    "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/story.org",
+    "tags": [
+     "gates",
+     "checks",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "B57BF382-3ACA-450A-B19D-3D183A22D989",
+    "title": "Story: Run the gates as codecs",
+    "type": "story",
+    "description": "Fold every ORE Studio gate that needs no build into one fast compass check, run the same way locally, in CI and from an edit hook.",
+    "path": "doc/agile/versions/v0/sprint_01/run_the_gates_as_codecs/story.org",
+    "tags": [
+     "gates",
+     "checks",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-18"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+    "title": "Story: Search the documents",
+    "type": "story",
+    "description": "Give compass a search command over the documents it already parses: a ranked full-text index built as a codec output, with filters by type, tags, state and sprint, and related pages from the link graph, replacing compass.legacy's index, search, find and debug.",
+    "path": "doc/agile/versions/v0/sprint_01/search_the_documents/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+    "title": "Story: Search the documents",
+    "type": "story",
+    "description": "Give compass a search command over the documents it already parses: a ranked full-text index built as a codec output, with filters by type, tags, state and sprint, and related pages from the link graph, replacing compass.legacy's index, search, find and debug.",
+    "path": "doc/agile/versions/v0/sprint_01/search_the_documents/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "title": "Story: Serve search with Typesense",
+    "type": "story",
+    "description": "Push compass's search index to a Typesense server, so the exported HTML site and other clients get typo-tolerant, faceted and semantic search over the documents.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "tags": [
+     "docs",
+     "search",
+     "service",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "9C7D654B-204C-5C4A-B0F8-76F5496DB307",
+    "title": "Test Campaign: Serve the documents on compass",
+    "type": "test_campaign",
+    "description": "The test runs and notes of a story's scenarios on the compass environment.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/test_campaign_2.org",
+    "tags": [
+     "serve_the_documents",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "campaign",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+    "title": "Story: Share a content-addressed store",
+    "type": "story",
+    "description": "Cache parsed data by content hash in a store shared by every worktree of a repository, so unchanged content is never parsed twice.",
+    "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/story.org",
+    "tags": [
+     "cache",
+     "storage",
+     "worktrees",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "10A99211-DCE0-4237-8D23-0599C2D00628",
+    "title": "Story: Share a content-addressed store",
+    "type": "story",
+    "description": "Cache parsed data by content hash in a store shared by every worktree of a repository, so unchanged content is never parsed twice.",
+    "path": "doc/agile/versions/v0/sprint_01/share_a_content_addressed_store/story.org",
+    "tags": [
+     "cache",
+     "storage",
+     "worktrees",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "FEABA8E9-D541-45AA-9278-64DC1264C794",
+    "title": "Story: Ship the compass CLI",
+    "type": "story",
+    "description": "A real compass executable that hosts the pipeline, so the product owner can run it on ORE Studio: write outputs, show diffs, run checks and collect the store.",
+    "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/story.org",
+    "tags": [
+     "cli",
+     "application",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "FEABA8E9-D541-45AA-9278-64DC1264C794",
+    "title": "Story: Ship the compass CLI",
+    "type": "story",
+    "description": "A real compass executable that hosts the pipeline, so the product owner can run it on ORE Studio: write outputs, show diffs, run checks and collect the store.",
+    "path": "doc/agile/versions/v0/sprint_01/ship_the_compass_cli/story.org",
+    "tags": [
+     "cli",
+     "application",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+    "title": "Story: Surface the open blame reports",
+    "type": "story",
+    "description": "Show every environment the blame reports still open on main, its own first, when it lists them, after it merges or rebases main and when it runs a gate, from the report types a project names in its configuration.",
+    "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/story.org",
+    "tags": [
+     "blame",
+     "agile",
+     "gates",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2",
+    "title": "Story: Surface the open blame reports",
+    "type": "story",
+    "description": "Show every environment the blame reports still open on main, its own first, when it lists them, after it merges or rebases main and when it runs a gate, from the report types a project names in its configuration.",
+    "path": "doc/agile/versions/v0/sprint_01/surface_the_open_blame_reports/story.org",
+    "tags": [
+     "blame",
+     "agile",
+     "gates",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9",
+    "title": "Story: Trace a break to its cause",
+    "type": "story",
+    "description": "Every commit and pull request states its story, task and environment, and compass traces a finding on main to the commit, pull request and environment that likely caused it.",
+    "path": "doc/agile/versions/v0/sprint_01/trace_a_break_to_its_cause/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-21"
+   },
+   "anchor": "",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9",
+    "title": "Story: Trace a break to its cause",
+    "type": "story",
+    "description": "Every commit and pull request states its story, task and environment, and compass traces a finding on main to the commit, pull request and environment that likely caused it.",
+    "path": "doc/agile/versions/v0/sprint_01/trace_a_break_to_its_cause/story.org",
+    "tags": [
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-21"
+   },
+   "anchor": "status",
+   "text": "Sprint 1"
+  },
+  {
+   "document": {
+    "org_id": "2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23",
+    "title": "Version 0",
+    "type": "version",
+    "description": "The 0.x.x release series. Goal: ORE Studio's code generation and every gate that needs no build run through compass-ng in seconds.",
+    "path": "doc/agile/versions/v0/version.org",
+    "tags": [
+     "v0"
+    ],
+    "updated": "2026-11-16"
+   },
+   "anchor": "sprints",
+   "text": "Sprint 1"
+  }
+ ]
+}

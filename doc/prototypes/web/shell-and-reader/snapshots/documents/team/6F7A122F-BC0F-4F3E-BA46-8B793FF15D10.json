@@ -1,0 +1,662 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "6F7A122F-BC0F-4F3E-BA46-8B793FF15D10",
+   "title": "compass.legacy",
+   "type": "ores.codegen.component",
+   "description": "Python repository compass: temporal orientation, semantic doc search, and agile scaffolding over the org-roam graph.",
+   "path": "projects/compass.legacy/modeling/component_overview.org",
+   "tags": [
+    "compass",
+    "tooling",
+    "python",
+    "docs",
+    "agile"
+   ],
+   "updated": "2026-09-26"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: 6F7A122F-BC0F-4F3E-BA46-8B793FF15D10\n:END:\n#+title: compass.legacy\n#+name: compass\n#+full_name: compass.legacy\n#+description: Python repository compass: temporal orientation, semantic doc search, and agile scaffolding over the org-roam graph.\n#+type: ores.codegen.component\n#+level: cross\n#+filetags: :compass:tooling:python:docs:agile:\n#+created: 2026-05-24\n#+updated: 2026-09-26\n\n* Diagram\n\n#+attr_html: :width 100% :alt compass.legacy component diagram\n#+caption: compass.legacy\n[[file:compass.legacy.png][file:compass.legacy.png]]\n\n* Summary\n\n=compass.legacy= is a small Python command-line tool that orients a\ncontributor (human or LLM) inside the compass-ng repository. It answers\nthree questions against the project's =org-roam= documentation graph:\n/where are we in time?/, /which documents are relevant to X?/, and /how\ndo I add a new agile artefact?/. It is the executable counterpart to the\ndocumentation [[id:B69989F6-19E1-430D-AC6D-B2416E4C433F][Compass]] — the doc map tells a reader where things are;\nthe tool computes the answer on demand from cached data. The search\nslice is implemented today; temporal orientation and agile scaffolding\nare planned (see [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][the story]]).\n\n* Capabilities\n\nPillars (the first three drawn from the Sprint 18 capture =* Tools=):\n\n1. /Locate — \"where are we in time?\"/ Report the current [[id:CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82][version]], the\n   current [[id:0820B7FD-147C-4832-AC25-C043D38D5B61][sprint]], and the [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][stories]] / [[id:31C868B9-306E-4282-BA8C-07E647021B34][tasks]] currently in flight\n   (State =STARTED=). /Implemented/ as =where= / =status= — see the\n   [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Locate story]].\n\n2. /Search — semantic document retrieval./ Given a query, return the\n   most relevant documents from a cached index of the graph. Today this\n   is SQLite FTS5 over the text of every org node; future work may add\n   embedding-based ranking. /Implemented./\n\n3. /Scaffold — agile authoring./ Add a story to a sprint, a task to a\n   story, a sprint, a recipe, a capture, etc. Calls codegen /as a\n   library/ rather than re-implementing it. /Implemented/ as =add= —\n   see the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Scaffold story]].\n\n4. /Fleet — \"what is every worktree doing?\"/ List each git worktree with\n   its branch, mapped story + task (via the task =#+branch:= field), and\n   open PR + live state, so parallel checkouts/agents don't collide.\n   /Implemented/ as =fleet= — see the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Fleet story]].\n\n5. /Goto — \"start a unit of work.\"/ Fetch =main=, create a feature\n   branch, scaffold the task (and, for a /new/ story, the story too) via\n   Scaffold/codegen with the task's =#+branch:= set, and print the\n   remaining manual steps — the \"start a story\" ritual in one command.\n   Two modes: new story (=story new --slug/--title/--description=) or\n   add a task to an existing story (=task new --story <id-or-slug>\n   --slug --title=).\n   /Implemented/ as =story new= / =task new= (formerly =goto=) — see\n   the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Goto story]].\n\n* Inputs\n\n- =.org-roam.db= (or =org-roam.db=) at the repository root — the\n  EmacSQL database produced by =M-x org-roam-db-sync=. The single\n  source of truth for node text, titles, tags, outline paths, and\n  links.\n- The agile document tree under =doc/agile/versions/= — versions,\n  sprints, stories, tasks and the =State= value in each doc's\n  =* Status= table (consumed by /Locate/).\n- A search query string (consumed by /Search/).\n\n* Outputs\n\n- =.compass.db= at the repository root — a local SQLite FTS5 cache\n  (=compass_fts= + =compass_meta=) rebuilt incrementally by mtime. Git\n  ignored.\n- Search results in three formats: =pretty= (default, human), =line=\n  (=UUID \"path\" \"match\"=, scriptable), and =json= (for tooling such as\n  the knowledge-graph site).\n- /Planned:/ a temporal-orientation report, and new v2 =.org= artefacts\n  (via codegen) for the scaffold pillar.\n\n* Entry points\n\n- =projects/compass.legacy/compass.sh= — bootstraps the virtualenv (and\n  installs =requirements.txt= if present) and forwards to the Python\n  CLI.\n- =projects/compass.legacy/src/compass.py= — the CLI. Subcommands:\n  =index [--rebuild]=, =search <query> [-l N] [-f FMT]=,\n  =debug [-f FILE]= (Search); =where= / =status= [=-f pretty|json=]\n  (Locate); =list [filters]= and =show <uuid>= (Navigate);\n  =add <type> [flags]= (Scaffold); =fleet [-f pretty|json]= (Fleet); and\n  =story new= / =task new= (Goto) — new story\n  (=--slug/--title/--description=) or existing story\n  (=--story <id-or-slug> --slug --title=); =--dry-run= for both.\n\n* Temporal model\n\nCompass's temporal commands sit on a 2×2 grid — /subject/ (me ↔ everyone)\n× /time/ (now ↔ past):\n\n|              | now             | past          |\n|--------------+-----------------+---------------|\n| /me/         | =journal where= | =journal log= |\n| /everyone/   | =fleet=         | =timeline=    |\n\nTwo substrates feed the grid, and which one a command may read is a rule,\nnot an accident:\n\n- /Live substrate/ — per-worktree =.journal.org= files, branch and PR\n  state. Approximate but immediate; only ever visible to the checkout it\n  lives in. Now-views (=fleet=, =journal=) read this.\n- /Consistent substrate/ — the agile documents on =origin/main=, their\n  git history, and the GitHub PR record. Identical from any fresh\n  checkout. Past-views (=timeline=, =sprint charts=) read this and\n  nothing else, so the same window always reconstructs the same history.\n\nOther temporal commands are projections: =where=/=status= and =sprint\naudit= are sprint-scoped now-views; =sprint charts= aggregates the\nconsistent substrate. New temporal features should be placed on this grid\n— and assigned a substrate — rather than added beside it.\n\n* Commands\n\nEach command pillar groups the subcommands that share a purpose. The shell\nentry point for all commands is =projects/compass.legacy/compass.sh=; run it\nfrom the repository root.\n\n** Locate\n\nReports temporal position: which version, which sprint, and which stories\nand tasks are currently in flight (=State: STARTED=). Reads the agile tree\ndirectly — no database or =org-roam= sync needed.\n\n| Form | Description |\n|------+-------------|\n| =compass where= | Print current version, sprint, and all STARTED stories and tasks (human-readable). |\n| =compass status -f json= | Same output as structured JSON for tooling or LLM consumption. |\n\n| Recipe | Description |\n|--------+-------------|\n| [[id:41E5F9A8-1C2B-4ECA-8EA0-1ABBAB0B6A31][How do I see where we are?]] | Full walkthrough of =where= and =status=. |\n\n** Search\n\nFull-text search over the org-roam documentation graph via a local SQLite\nFTS5 cache (=.compass.db=). The cache must be built with =index= before the\nfirst search, and refreshed whenever docs change. =find= is an alias for\n=search=.\n\n| Form | Description |\n|------+-------------|\n| =compass search \"query\"= | Return the top matching docs (default: 10, pretty format). |\n| =compass search \"query\" -l 5= | Cap results at 5. |\n| =compass search \"query\" -f line= | Machine-readable output: one =UUID \"path\" \"match\"= per line. |\n| =compass search \"query\" -f json= | Structured JSON array (uuid, path, title, olp, tags, snippet). |\n| =compass index= | Build or incrementally refresh the FTS5 cache from =org-roam.db=. |\n| =compass index --rebuild= | Discard the cache and rebuild from scratch. |\n| =compass debug= | Inspect the raw cache contents. |\n| =compass debug -f glossary= | Show cache in glossary format. |\n\n| Recipe | Description |\n|--------+-------------|\n| [[id:BDA8F7FB-5CEC-42D8-BC78-766BBC8D4285][How do I search docs with compass?]] | Query syntax, output formats, and FTS5 tips. |\n| [[id:DEAC11AE-3753-49FA-994A-98594162A605][How do I index notes for compass?]] | When and how to run =index= and =index --rebuild=. |\n\n** Navigate\n\nInspect and filter the live documentation graph without a search query.\n=list= filters by metadata; =show= dives into one document. Neither\nrequires =org-roam.db= or the FTS5 cache.\n\n| Form | Description |\n|------+-------------|\n| =compass list= | List every addressable doc in the standard two-line format: icon + type + title + description, then a =compass show UUID= hint. =--oneline= keeps the old machine-friendly format. |\n| =compass list --type recipe= | Filter by =#+type:=. |\n| =compass list --tag sprint_18= | Filter by filetag. |\n| =compass list --regex \"sql\"= | Filter by regex against title or description. |\n| =compass list --under doc/recipes= | Restrict to docs under a path prefix. |\n| =compass list --sort updated= | Sort by =#+updated:= date. |\n| =compass list --paths= | One path per line — useful for piping into =grep= / =xargs=. |\n| =compass show <uuid-or-prefix>= | Print one doc: metadata, blurb, outgoing links, incoming links. |\n\n** Scaffold\n\nCreates new documents by calling [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.codegen]] as a library. Two\nsubcommands: =add= scaffolds any doc type from a template; =capture=\ncreates and files captures into the product backlog inbox.\n\n| Form | Description |\n|------+-------------|\n| =compass add story --slug S --title \"T\" --description \"D\"= | Scaffold a story in the current sprint. |\n| =compass add task --parent-dir <story-dir> --slug S --title \"T\"= | Scaffold a task under an existing story. |\n| =compass add sprint --slug sprint_NN --title \"Sprint NN\"= | Scaffold a new sprint. |\n| =compass add recipe --slug how_do_i_x --title \"How do I X?\"= | Scaffold a recipe doc. |\n| =compass capture --note \"...\"= | Parse freeform text and create a structured capture in =inbox/=. |\n| =compass capture file <slug> next= | Move a capture from =inbox/= to =next/=. |\n| =compass capture file <slug> deferred= | Move a capture to =deferred/=. |\n| =compass capture file <slug> discarded= | Move a capture to =discarded/=. |\n\n| Recipe | Description |\n|--------+-------------|\n| [[id:5B670808-D28B-4818-A2FA-EA5220D35E8D][How do I add a doc with compass?]] | Scaffold stories, tasks, sprints, and recipes via =add=. |\n| [[id:7072D39C-9607-48F9-8EE6-50E8647DB8ED][How do I capture ideas from freeform text?]] | Parse raw notes into filed captures via =capture=. |\n\n** Fleet\n\nGives a cross-worktree status snapshot: for each git worktree, shows the\ncurrent branch, the story and task it maps to (via =#+branch:= in the task\ndoc), and the open PR with its live CI state. Useful for coordinating\nparallel work across multiple checkouts or LLM agents.\n\n| Form | Description |\n|------+-------------|\n| =compass fleet= | Human-readable worktree status table. |\n| =compass fleet -f json= | Structured JSON array for tooling consumption. |\n\n| Recipe | Description |\n|--------+-------------|\n| [[id:0D378978-7CF1-45F5-896F-63E281CC02CB][How do I see what every worktree is doing?]] | Walkthrough of =fleet= output and when to use it. |\n\n** Goto\n\nStarts a unit of work in one command: fetches =main=, creates a feature\nbranch, scaffolds the linked story and task (via Scaffold/codegen), and\nprints the remaining manual steps. Two modes: new story, or add a task to\nan existing story.\n\n| Form | Description |\n|------+-------------|\n| =compass story new --slug S --title \"T\" --description \"D\" --tags \"t\"= | New story mode: create story + task, branch, and print next steps. |\n| =compass task new --story <id-or-slug> --slug S --title \"T\"= | Add-task mode: add a task to an existing story and branch. |\n| =compass story new ... --dry-run= / =compass task new ... --dry-run= | Preview all actions without making changes. |\n| =compass story new ... --base <ref>= / =compass task new ... --base <ref>= | Override the base branch (default: =origin/main=). |\n\n| Recipe | Description |\n|--------+-------------|\n| [[id:84C9177E-C737-428A-BDF9-E55FA6C9680C][How do I start a unit of work with compass?]] | Full walkthrough of =story new= and =task new=. |\n\n** Backlog\n\nLists captures from the product backlog buckets. Read-only views — use\n=capture file= (Scaffold pillar) to move entries between buckets.\n\n| Form | Description |\n|------+-------------|\n| =compass inbox= | List captures in =product_backlog/inbox/=. |\n| =compass next= | List captures in =product_backlog/next/=. |\n| =compass deferred= | List captures in =product_backlog/deferred/=. |\n| =compass discarded= | List captures in =product_backlog/discarded/=. |\n\n* Dependencies\n\n- Python 3 standard library for everything except Scaffold (=sqlite3=,\n  =argparse=, =json=, =pathlib=, =re=, =dataclasses=, =subprocess=).\n- =pystache= — for =add= and =story new= / =task new= (Scaffold), which\n  import codegen's Mustache-based generator. Declared in\n  =requirements.txt=; the other commands run without it.\n- =git= (=fleet= uses =git worktree list=; =story new= / =task new= use\n  =git fetch= + =git switch -c=) and =gh= (live PR state in =fleet= and =where --prs=).\n  =fleet= degrades gracefully when =gh= is unavailable.\n- =org-roam= (in Emacs) to populate =.org-roam.db=, used only by the\n  Search pillar. Compass never writes to it; it opens it read-only.\n  Locate, Navigate and Fleet read the working tree directly and need\n  neither =org-roam.db= nor =org-roam-db-sync=.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.codegen]] — the division of labour is: /codegen generates,\n  compass navigates/. Doc /navigation/ (=doc_index= / =list= / =show=)\n  was folded /out/ of codegen into compass. Doc /generation/ stays in\n  codegen; the /Scaffold/ pillar (=add=) calls codegen\n  /as a library/ (=doc_generate.main(...)=) to make stories, tasks and\n  sprints — not shell out to, nor re-implement, the codegen CLI.\n\n* Structure\n\n#+begin_src text\nprojects/compass.legacy/\n├── compass.sh                 # venv bootstrap + CLI entry wrapper\n├── requirements.txt           # pystache (only `add` needs it)\n├── src/\n│   ├── __init__.py\n│   ├── compass.py             # CLI dispatcher: index/search/debug/where/list/show/add/fleet/story/task\n│   ├── doc_index.py           # canonical .org parser (walks the repo)\n│   ├── doc_list.py            # `list` — filter the doc graph\n│   └── doc_show.py            # `show` — one doc + inbound/outbound links\n└── modeling/\n    ├── component_overview.org # this document\n    └── compass.legacy.puml      # component diagram source\n#+end_src\n\nThe doc-navigation modules (=doc_index=, =doc_list=, =doc_show=) were\nmoved here from =ores.codegen= so a single tool owns repository\norientation. As the Scaffold pillar lands, =compass.py= may split into\nper-pillar modules behind a thin dispatcher.\n\n* Open questions\n\n- /Codegen boundary./ /Resolved./ Doc navigation (=doc_index= / =list= /\n  =show=) now lives in compass; codegen keeps only code/doc /generation/\n  (=doc_generate=, which Scaffold will call). No parsing is\n  duplicated across the two.\n- /Cache freshness./ /Search/ reads =.compass.db=, which is only as\n  fresh as the last =index= run / =org-roam-db-sync=; decide how to\n  refresh (manual, pre-command auto-index, or a git hook). /Locate/ is\n  unaffected — it reads the agile tree directly, always fresh.\n- /Name overlap./ The tool shares its name with the documentation\n  [[id:B69989F6-19E1-430D-AC6D-B2416E4C433F][Compass]]. Intentional (both orient the reader) but should be called\n  out wherever both are referenced. /Action:/ update =doc/compass.org=\n  to distinguish the two senses — =compass.legacy=, the executable tool\n  in =projects/=, versus \"compass\" the general orienting concept (the\n  doc map, and the cybernetic notion of a device that tells a system\n  where it is and which way it is heading). The doc map should note the\n  tool as its executable counterpart and link to the [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][compass.legacy\n  story]].\n\n* See also\n\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Story: compass.legacy repository compass tool]] — the sprint story.\n- [[id:B69989F6-19E1-430D-AC6D-B2416E4C433F][Compass]] — the documentation map this tool complements.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.codegen]] — the codegen backend for scaffolding and listing.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][The compass release-notes pipeline]] — design of the =release-notes=\n  command family (=create=/=charts=/=export=/=commit=/=draft=).\n",
+  "anchors": [
+   "diagram",
+   "summary",
+   "capabilities",
+   "inputs",
+   "outputs",
+   "entry-points",
+   "temporal-model",
+   "commands",
+   "commands-locate",
+   "commands-search",
+   "commands-navigate",
+   "commands-scaffold",
+   "commands-fleet",
+   "commands-goto",
+   "commands-backlog",
+   "dependencies",
+   "structure",
+   "open-questions",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "file:compass.legacy.png",
+    "target": null
+   },
+   {
+    "written": "id:B69989F6-19E1-430D-AC6D-B2416E4C433F",
+    "target": {
+     "org_id": "B69989F6-19E1-430D-AC6D-B2416E4C433F",
+     "anchor": "",
+     "title": "Compass"
+    }
+   },
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   },
+   {
+    "written": "id:CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "CA4D4BDE-2EAB-4F0A-BC8B-7C0BCB17BC82",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:0820B7FD-147C-4832-AC25-C043D38D5B61",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "0820B7FD-147C-4832-AC25-C043D38D5B61",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:31C868B9-306E-4282-BA8C-07E647021B34",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "31C868B9-306E-4282-BA8C-07E647021B34",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:41E5F9A8-1C2B-4ECA-8EA0-1ABBAB0B6A31",
+    "target": {
+     "org_id": "41E5F9A8-1C2B-4ECA-8EA0-1ABBAB0B6A31",
+     "anchor": "",
+     "title": "How do I see where we are?"
+    }
+   },
+   {
+    "written": "id:BDA8F7FB-5CEC-42D8-BC78-766BBC8D4285",
+    "target": {
+     "org_id": "BDA8F7FB-5CEC-42D8-BC78-766BBC8D4285",
+     "anchor": "",
+     "title": "How do I search docs with compass?"
+    }
+   },
+   {
+    "written": "id:DEAC11AE-3753-49FA-994A-98594162A605",
+    "target": {
+     "org_id": "DEAC11AE-3753-49FA-994A-98594162A605",
+     "anchor": "",
+     "title": "How do I index notes for compass?"
+    }
+   },
+   {
+    "written": "id:5B670808-D28B-4818-A2FA-EA5220D35E8D",
+    "target": {
+     "org_id": "5B670808-D28B-4818-A2FA-EA5220D35E8D",
+     "anchor": "",
+     "title": "How do I add a doc with compass?"
+    }
+   },
+   {
+    "written": "id:7072D39C-9607-48F9-8EE6-50E8647DB8ED",
+    "target": {
+     "org_id": "7072D39C-9607-48F9-8EE6-50E8647DB8ED",
+     "anchor": "",
+     "title": "How do I capture ideas from freeform text?"
+    }
+   },
+   {
+    "written": "id:0D378978-7CF1-45F5-896F-63E281CC02CB",
+    "target": {
+     "org_id": "0D378978-7CF1-45F5-896F-63E281CC02CB",
+     "anchor": "",
+     "title": "How do I see what every worktree is doing?"
+    }
+   },
+   {
+    "written": "id:84C9177E-C737-428A-BDF9-E55FA6C9680C",
+    "target": {
+     "org_id": "84C9177E-C737-428A-BDF9-E55FA6C9680C",
+     "anchor": "",
+     "title": "How do I start a unit of work with compass?"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "7474935C-95D1-3034-B833-83DCD9FB3A09",
+    "title": "Knowledge",
+    "type": "knowledge",
+    "description": "Index of durable cross-cutting knowledge — the hub of each topic, and where to start reading it.",
+    "path": "doc/knowledge/knowledge.org",
+    "tags": [
+     "knowledge",
+     "index"
+    ],
+    "updated": "2026-10-02"
+   },
+   "anchor": "tooling",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "3B7C30A5-A421-4EEF-ADA8-C20D4AB54BB6",
+    "title": "compass-ng as an LLM-first system",
+    "type": "knowledge",
+    "description": "compass-ng is built and maintained primarily by LLMs under human direction. This page explains the philosophy, the dual human/LLM audience, and how contributions work.",
+    "path": "doc/llm/llm_first.org",
+    "tags": [
+     "llm",
+     "philosophy",
+     "development",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "detail-what-llm-first-means",
+   "text": "compass tool"
+  },
+  {
+   "document": {
+    "org_id": "3B7C30A5-A421-4EEF-ADA8-C20D4AB54BB6",
+    "title": "compass-ng as an LLM-first system",
+    "type": "knowledge",
+    "description": "compass-ng is built and maintained primarily by LLMs under human direction. This page explains the philosophy, the dual human/LLM audience, and how contributions work.",
+    "path": "doc/llm/llm_first.org",
+    "tags": [
+     "llm",
+     "philosophy",
+     "development",
+     "knowledge"
+    ],
+    "updated": "2026-05-28"
+   },
+   "anchor": "see-also",
+   "text": "Compass"
+  },
+  {
+   "document": {
+    "org_id": "1B837DB5-B27A-451B-A0D0-DD17142476E4",
+    "title": "Agile Add Timeline Snapshot",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-agile-add-timeline-snapshot/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "agile",
+     "timeline",
+     "compass"
+    ],
+    "updated": "2026-09-26"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "936389EC-7E0A-4925-9023-D4FA33C0FBF4",
+    "title": "Agile Find Bearings",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-agile-find-bearings/SKILL.org",
+    "tags": [
+     "skill",
+     "compass",
+     "llm",
+     "orientation"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "117A7CC5-67B7-4B51-BD6D-41E0A00B5A3D",
+    "title": "Agile Find Heading",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-agile-find-heading/SKILL.org",
+    "tags": [
+     "compass",
+     "agile",
+     "orientation",
+     "heading",
+     "llm"
+    ],
+    "updated": "2026-06-11"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "A7B3C241-D8E9-4F0A-B1C2-D3E4F5061728",
+    "title": "Agile Review Sprint",
+    "type": "skill",
+    "description": "Produce a structured System 2 health-check for the current sprint: goal alignment, load, PR velocity, story/task balance, focus signal, and overall verdict — written into sprint.org.",
+    "path": "doc/llm/skills/compass-agile-review-sprint/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "agile",
+     "sprint",
+     "review",
+     "health"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "3A869409-B8E7-420B-9BFA-0BAC9E9F804F",
+    "title": "Deprovision a named environment",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-devops-deprovision-environment/SKILL.org",
+    "tags": [
+     "compass",
+     "env",
+     "deprovision",
+     "worktree"
+    ],
+    "updated": "2026-06-16"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "AA14F8A0-F037-4303-88D9-059771BD764D",
+    "title": "Provision a new named environment",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-devops-provision-environment/SKILL.org",
+    "tags": [
+     "compass",
+     "env",
+     "provision",
+     "worktree"
+    ],
+    "updated": "2026-06-16"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "29075D79-6152-4C3A-B9E0-4E97010D8E0B",
+    "title": "Devops Run SQL",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-devops-run-sql/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "compass"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "96EBB175-83BD-4DD3-B35C-769C86CB3075",
+    "title": "Devops Start Services",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-devops-start-services/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "compass"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "74D7BEDE-5FEC-45AE-9977-CC9A6C5D47A0",
+    "title": "Devops Stop Services",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-devops-stop-services/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "compass"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "D3CF614D-4889-409F-B938-22C877189B07",
+    "title": "PR Sync Branch",
+    "type": "",
+    "description": "",
+    "path": "doc/llm/skills/compass-pr-sync-branch/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "compass"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "C0CF98E8-082F-2F04-2533-94B2DA9BE3D2",
+    "title": "Orientation",
+    "type": "knowledge",
+    "description": "How to find your way through the compass-ng documentation, by what brought you here.",
+    "path": "doc/orientation.org",
+    "tags": [
+     "documentation",
+     "guide",
+     "knowledge"
+    ],
+    "updated": "2026-05-21"
+   },
+   "anchor": "i-am-an-llm-about-to-do-work-in-this-codebase",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "95A33EA9-DFF9-4937-8A3F-AD82E42A68D3",
+    "title": "Compass recipes",
+    "type": "knowledge",
+    "description": "Inventory of recipes for using the compass developer toolkit: orient, scaffold, capture, search, and journal.",
+    "path": "doc/recipes/compass/compass.org",
+    "tags": [
+     "recipe",
+     "compass",
+     "docs",
+     "search"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "",
+   "text": "developer toolkit"
+  },
+  {
+   "document": {
+    "org_id": "95A33EA9-DFF9-4937-8A3F-AD82E42A68D3",
+    "title": "Compass recipes",
+    "type": "knowledge",
+    "description": "Inventory of recipes for using the compass developer toolkit: orient, scaffold, capture, search, and journal.",
+    "path": "doc/recipes/compass/compass.org",
+    "tags": [
+     "recipe",
+     "compass",
+     "docs",
+     "search"
+    ],
+    "updated": "2026-11-17"
+   },
+   "anchor": "see-also",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "5B670808-D28B-4818-A2FA-EA5220D35E8D",
+    "title": "How do I add a doc with compass?",
+    "type": "recipe",
+    "description": "Use compass add to create a doc (story/task/sprint/recipe/...) via ores.codegen, with parent-dir defaulted from where we are.",
+    "path": "doc/recipes/compass/how_do_i_add_a_doc_with_compass.org",
+    "tags": [
+     "compass",
+     "codegen",
+     "agile",
+     "recipe",
+     "bearings"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "",
+   "text": "compass tool"
+  },
+  {
+   "document": {
+    "org_id": "D0522FBB-A1B7-42B0-BE60-B07A2878AADB",
+    "title": "How do I get a ranked next-work-item suggestion?",
+    "type": "recipe",
+    "description": "Use compass heading to get a prioritised list of candidate next work items, scored from sprint state, fleet activity, and backlog captures.",
+    "path": "doc/recipes/compass/how_do_i_get_a_ranked_next_work_item_suggestion.org",
+    "tags": [
+     "compass",
+     "agile",
+     "heading",
+     "orientation",
+     "recipe",
+     "bearings"
+    ],
+    "updated": "2026-06-10"
+   },
+   "anchor": "",
+   "text": "compass tool"
+  },
+  {
+   "document": {
+    "org_id": "DEAC11AE-3753-49FA-994A-98594162A605",
+    "title": "How do I index notes for compass?",
+    "type": "recipe",
+    "description": "Use compass index to build/update the local FTS cache from org-roam.db before searching.",
+    "path": "doc/recipes/compass/how_do_i_index_notes_for_compass.org",
+    "tags": [
+     "compass",
+     "search",
+     "index",
+     "recipe",
+     "bearings"
+    ],
+    "updated": "2026-06-05"
+   },
+   "anchor": "",
+   "text": "compass tool"
+  },
+  {
+   "document": {
+    "org_id": "694BFB41-222A-4BC7-BC74-D8B7C6C61644",
+    "title": "How do I manage the .env format version with compass?",
+    "type": "recipe",
+    "description": "Show and record the .env-format version with compass env version / version new; how the version log works, when to record a new version, and how an out-of-date checkout is caught before recreate_database.",
+    "path": "doc/recipes/compass/how_do_i_manage_the_env_format_version_with_compass.org",
+    "tags": [
+     "compass",
+     "env",
+     "provision",
+     "version",
+     "recipe"
+    ],
+    "updated": "2026-07-12"
+   },
+   "anchor": "",
+   "text": "developer toolkit"
+  },
+  {
+   "document": {
+    "org_id": "694BFB41-222A-4BC7-BC74-D8B7C6C61644",
+    "title": "How do I manage the .env format version with compass?",
+    "type": "recipe",
+    "description": "Show and record the .env-format version with compass env version / version new; how the version log works, when to record a new version, and how an out-of-date checkout is caught before recreate_database.",
+    "path": "doc/recipes/compass/how_do_i_manage_the_env_format_version_with_compass.org",
+    "tags": [
+     "compass",
+     "env",
+     "provision",
+     "version",
+     "recipe"
+    ],
+    "updated": "2026-07-12"
+   },
+   "anchor": "see-also",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "13209197-CDBD-4807-A8F9-9653AFA96CBF",
+    "title": "How do I manage the checkout environment with compass?",
+    "type": "recipe",
+    "description": "Use compass env configure/diff/list/version to generate and inspect the .env: behaviour-preserving credential generation, the .env.old diff, masked variable listing, and recording a new env-format version.",
+    "path": "doc/recipes/compass/how_do_i_manage_the_environment_with_compass.org",
+    "tags": [
+     "compass",
+     "env",
+     "provision",
+     "credentials",
+     "recipe"
+    ],
+    "updated": "2026-07-30"
+   },
+   "anchor": "",
+   "text": "developer toolkit"
+  },
+  {
+   "document": {
+    "org_id": "13209197-CDBD-4807-A8F9-9653AFA96CBF",
+    "title": "How do I manage the checkout environment with compass?",
+    "type": "recipe",
+    "description": "Use compass env configure/diff/list/version to generate and inspect the .env: behaviour-preserving credential generation, the .env.old diff, masked variable listing, and recording a new env-format version.",
+    "path": "doc/recipes/compass/how_do_i_manage_the_environment_with_compass.org",
+    "tags": [
+     "compass",
+     "env",
+     "provision",
+     "credentials",
+     "recipe"
+    ],
+    "updated": "2026-07-30"
+   },
+   "anchor": "see-also",
+   "text": "compass.legacy"
+  },
+  {
+   "document": {
+    "org_id": "BDA8F7FB-5CEC-42D8-BC78-766BBC8D4285",
+    "title": "How do I search docs with compass?",
+    "type": "recipe",
+    "description": "Use compass search to full-text search the org-roam doc graph, with pretty/line/json output.",
+    "path": "doc/recipes/compass/how_do_i_search_docs_with_compass.org",
+    "tags": [
+     "compass",
+     "search",
+     "docs",
+     "recipe",
+     "bearings"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "",
+   "text": "developer toolkit"
+  },
+  {
+   "document": {
+    "org_id": "0D378978-7CF1-45F5-896F-63E281CC02CB",
+    "title": "How do I see what every worktree is doing?",
+    "type": "recipe",
+    "description": "Use compass fleet to list each git worktree's branch, story, task and open PR.",
+    "path": "doc/recipes/compass/how_do_i_see_what_every_worktree_is_doing.org",
+    "tags": [
+     "compass",
+     "worktrees",
+     "coordination",
+     "recipe",
+     "bearings"
+    ],
+    "updated": "2026-05-25"
+   },
+   "anchor": "",
+   "text": "compass tool"
+  },
+  {
+   "document": {
+    "org_id": "41E5F9A8-1C2B-4ECA-8EA0-1ABBAB0B6A31",
+    "title": "How do I see where we are?",
+    "type": "recipe",
+    "description": "Use compass where/status to report the current version, sprint, and in-flight stories and tasks.",
+    "path": "doc/recipes/compass/how_do_i_see_where_we_are.org",
+    "tags": [
+     "compass",
+     "agile",
+     "orientation",
+     "recipe",
+     "bearings"
+    ],
+    "updated": "2026-05-24"
+   },
+   "anchor": "",
+   "text": "compass tool"
+  },
+  {
+   "document": {
+    "org_id": "84C9177E-C737-428A-BDF9-E55FA6C9680C",
+    "title": "How do I start a unit of work with compass?",
+    "type": "recipe",
+    "description": "Use compass story new or compass task new to fetch main, create a feature branch, and scaffold a linked story and task in one step.",
+    "path": "doc/recipes/compass/how_do_i_start_a_unit_of_work_with_compass.org",
+    "tags": [
+     "compass",
+     "workflow",
+     "agile",
+     "recipe",
+     "bearings"
+    ],
+    "updated": "2026-06-27"
+   },
+   "anchor": "",
+   "text": "compass tool"
+  }
+ ]
+}

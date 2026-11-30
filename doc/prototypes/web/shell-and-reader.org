@@ -1,0 +1,252 @@
+:PROPERTIES:
+:ID: 261253DD-7963-4C8C-AEF0-24B67B554027
+:END:
+#+title: Shell and reader prototype
+#+description: compass.web's shell, a search screen in the style of a web search engine, and a document view that renders compass's org with uniorg from the document response this note proposes, on snapshots of the running compass.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:web:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+| Item          | Where                                                     |
+|---------------+-----------------------------------------------------------|
+| Prototype     | [[file:shell-and-reader/][the prototype]]                 |
+| Gemini review | none                                                      |
+| Group         | [[file:index.org][Web prototypes]]                        |
+| Task          | [[id:035104F6-EF08-4889-84DF-F74B1EBBA979][Prototype the shell and the document view]] |
+
+* Summary
+
+compass.web is one shell with a left rail: Search, Documents, Sprint,
+Testing, Graph and Agent. This prototype draws the shell, the search screen
+and the document view. Search is one query box, and below it the documents
+that match, closest first, each with its title, its type and the snippet
+that matched; a result opens its document at that section. The document view
+renders the document's org in the browser with uniorg, as =@ores/org= does in
+ORE Studio, from what compass.http would answer for a document under decision
+2 of the story: the org source, the anchor compass stores for each heading,
+each link resolved under the caller's view, and the address of each image.
+
+It is throwaway. It reads JSON snapshots of the running compass, written by
+a script kept with them, and nothing else. Serve the folder with any static
+server and open it:
+
+#+begin_src sh
+python3 -m http.server -d doc/prototypes/web/shell-and-reader 8000
+#+end_src
+
+Then browse =http://127.0.0.1:8000/=.
+
+* Detail
+
+** The verdict
+
+Signed off by the product owner on 2026-11-30: the shell's layout and
+navigation, the search screen and its result order, and the document response
+below. At sign-off the product owner asked that compass.web carry compass's
+logo, the compass rose of =assets/images/compass_rose.svg=; the prototype
+shows it in the top bar, on the search home and as the page's icon, from a
+copy beside the prototype.
+
+** The shell
+
+A top bar with compass's mark, the environment picker and when the
+environment was last synced; a left rail of six screens; and the content
+pane. The picker lists every environment =GET /v1/environments= answered.
+The snapshots hold only =compass=, so any other environment shows a page
+that says so. Sprint, Testing, Graph and Agent carry a /later/ mark in the
+roadmap violet and open a pane naming the prototype that draws each.
+
+** Search
+
+The home of the screen is the query box alone, with the snapshot's queries
+as chips beneath it. A query shows the box at the top, a count line, and the
+results. Each result is the document's type and path, its title as the link,
+the section that matched and the snippet, with the matched words in bold. The
+link opens the document at that section's anchor, and the heading is
+marked where the page lands.
+
+** The document view
+
+The document's type, the view it was read through, its path, title,
+description, tags and update date head the page. The org renders below, and
+an aside lists the headings, from the anchors compass stores, and the
+documents that link here. A link the view does not hold is plain text with a
+dotted underline and a tooltip. An image the server gave no address for
+shows its path in a dashed box. Raw HTML (an =#+begin_export html= block, an
+=@@html:…@@= snippet or a =#+html:= line) shows as text in a dashed block
+and never runs. The Response tab shows the JSON the page rendered from.
+
+** Variants and states
+
+| Parameter | Values | What it switches |
+|-----------+--------+------------------|
+| =screen=  | =search=, =documents=, =doc=, =sprint=, =testing=, =graph=, =agent= | The screen in the content pane |
+| =q=, =type= | a query of =snapshots/queries.tsv=, and its type filter | The search answered |
+| =results= | =documents= (default), =sections= | Search results grouped by document, the best section first and the others as links beneath it, or every section as compass ranks it, with its rank |
+| =id=, =view= | a document's =:ID:=; =team= (default), =knowledge= | The document, read through that view |
+| =tab=     | =read= (default), =response= | The rendered document, or the response it renders from |
+| =filter=  | a document type | The Documents list, filtered |
+| =env=     | an environment name | The environment picked; only =compass= has snapshots |
+| =theme=   | =dark= (default), =light= | ores.web's two palettes |
+
+The bar at the foot switches them and opens the documents the acceptance
+names: a story, a task, a knowledge page with a table and a source block
+(through the =knowledge= view), a page with images, and the raw HTML
+fixture. It also says where the page that answers a query sits, and whether
+the headings parsed match the anchors compass sent.
+
+** The proposed document response
+
+=GET /v1/{environment}/documents/{id}= answers this under decision 2. compass
+makes no HTML; it says what only the server knows.
+
+#+begin_src json
+{
+  "document": { "org_id": "…", "title": "…", "type": "…", "description": "…",
+                "path": "…", "tags": ["…"], "updated": "…" },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: …",
+  "anchors": ["goal", "status", "0820B7FD-147C-4832-AC25-C043D38D5B61"],
+  "links": [
+    { "written": "id:46DFE47F-967B-4C24-95BF-3E21F97CFD20",
+      "target": { "org_id": "46DFE47F-…", "anchor": "", "title": "Agile process" } },
+    { "written": "id:0CED1212-6763-4238-B861-9740C62AE499", "target": null }
+  ],
+  "images": [
+    { "written": "proj:doc/agile/versions/v0/sprint_01/prs_commits.png",
+      "address": "/v1/compass/documents/BF22B2B0-…/images/0.png" }
+  ],
+  "synced_at": "2026-11-29T23:30:20Z"
+}
+#+end_src
+
+| Field | What it holds |
+|-------+---------------|
+| =body= | The org source, byte for byte the file, as =format=org= answers today. |
+| =anchors= | Each heading's stored anchor, in document order. The browser gives the n-th heading the n-th anchor, so the anchors are the ones search hits, backlinks and citations name. A heading with an =:ID:= has that ID as its anchor. |
+| =links= | Each =id:=, =file:= and =proj:= link once, as written. =target= is the document's =:ID:=, the anchor (empty for the top of the page) and its title when the caller's view holds it, and =null= when it does not. A web link renders as written and is not listed. |
+| =images= | Each inline image once, as written, with its address under the view, or =null= when the server has none. |
+
+The browser resolves no =:ID:= itself: it looks each link up by the text the
+org wrote.
+
+** How the snapshot assembles it today
+
+No route answers that shape yet. =snapshots/snapshot.py= sends only GETs to a
+running compass and builds it from today's routes; Read a document in the
+browser builds the real one.
+
+| Field | Today's source | Gap the build closes |
+|-------+----------------+----------------------|
+| =body= | =GET …/documents/{id}?format=org= | None. |
+| =anchors= | The =id= of each heading in =GET …/documents/{id}= (=format=html=) | The only route that shows the stored anchors is the HTML answer, which Retire the HTML document route removes. The org answer must carry them first. |
+| =links= | =GET …/documents= under the view, all pages, for the IDs and paths it holds; the =href= of the HTML answer for an ID that names a heading in another document | compass resolves links already when it renders HTML. The org answer must return that resolution instead of the script rebuilding it. |
+| =images= | Nothing: no route serves an image. The script names an address on the route the story adds and copies the file from the checkout | The image route under the view, which the story's Architecture lists. |
+| backlinks | =GET …/documents/{id}/backlinks= | None: a route of its own, and it stays one. |
+
+Two more gaps showed on the way:
+
+- The search answer's =snippet= carries =<b>= markup from the server. compass
+  makes no HTML under decision 2, so the build wants the matched ranges as
+  offsets. The prototype escapes everything and puts back only =<b>=.
+- The HTML answer renders a =proj:= image as its path in a paragraph, and a
+  =file:= image at =/files/{path}= (the =image_template= of =.compass.org=),
+  which compass.http answers with 404. The snapshot resolves =proj:= paths
+  from the repository root and =file:= paths from the document's folder.
+
+** What the search snapshots show
+
+=snapshots/queries.tsv= holds the 15 questions of Prove compass on compass,
+with the page that answers each, and three of this story's own. Each
+snapshot is the first ten sections =GET /v1/compass/search= answers.
+=snapshots/ranking.py= prints where each answer sits:
+
+- 9 of the 15 questions put the answering document first, as Prove compass on
+  compass measured.
+- A section with almost nothing in it often ranks first: /serve the
+  documents/ opens on a test campaign's =Notes= section that says /No notes./,
+  /rule table/ on a task's empty =Review= table, and /prototype the shell/
+  on this task's empty =PRs= table.
+- Within the right document, the section ranked first is often =See also=
+  (/check inventory/, /viable system model/, /sprint themes/), so the result
+  opens at the foot of the page rather than at its summary.
+- /zettelkasten/ has no answer in the first ten sections; /load documents by
+  content hash/ has it as the sixth document and the eighth section.
+- /cap C++ builds/ highlights every lone /C/ in the snippet.
+
+The ranking is the server's; the screen shows it as it comes. Grouping by
+document hides some of it: the document is still placed by its best section.
+
+** uniorg
+
+=vendor/uniorg.js= is one pre-built browser file that sets =window.uniorg=
+to =unified=, =uniorg-parse=, =uniorg-rehype=, =rehype-sanitize= with its
+=defaultSchema=, and =rehype-stringify=. The versions are the ones
+=@ores/org= pins at ORE Studio's main: uniorg-parse 3.2.2 and uniorg-rehype
+2.2.0, both GPL-3.0-or-later, with unified 11.0.5, rehype-sanitize 6.0.0 and
+rehype-stringify 10.0.1, under MIT, and their MIT and ISC dependencies.
+=vendor/LICENCES.txt= gives every bundled package's version and licence
+text.
+
+=vendor/build.sh <scratch dir>= built it with esbuild 0.25.12 in a scratch
+directory outside the repository, from =vendor/package.json= and
+=vendor/entry.js=, and =vendor/licences.mjs= wrote the licence notice. Only
+the built file, the notice and those build files are committed. Nothing loads
+from a CDN.
+
+=prototype.js= renders as =@ores/org='s =renderOrgHtml= does: it strips the
+property drawer and the header keywords, parses with uniorg, turns each link
+and image into the target the response gives, turns raw HTML into text,
+sanitises with the default schema, gives each heading its anchor and writes
+HTML. Unlike =@ores/org=, which drops raw HTML in the sanitiser, it shows
+raw HTML as text, as the acceptance asks.
+
+** What is fake
+
+- Every answer is a snapshot of =compass= synced at 2026-11-29T23:30:20Z.
+  Search answers only the snapshot's queries, and documents open only when
+  the snapshot holds them: those the acceptance names, every document in a
+  search result and every document the named ones link to.
+- The response's =anchors=, =links= and =images= are assembled by the
+  script, as the table above says.
+- The image addresses name a route that does not exist; the bytes are
+  copies from the checkout.
+- No document compass holds has an export block, so the raw HTML document
+  is a fixture written by hand, =snapshots/fixtures/raw_html.json=. Each
+  piece of raw HTML in it would set =window.rawHtmlRan= if it ran.
+- The page reads its snapshots with =fetch=, which a browser refuses from a
+  file, so it needs a static server, as the published site is one. Opened
+  from a file, it says so and shows the command.
+
+** Where the code lives
+
+| File | What it is |
+|------+------------|
+| =shell-and-reader/index.html= | The page |
+| =shell-and-reader/prototype.css= | ores.web's tokens, both palettes, and the screens' styles |
+| =shell-and-reader/prototype.js= | The shell, the screens and the org renderer |
+| =shell-and-reader/vendor/= | =uniorg.js=, =LICENCES.txt= and how they were built |
+| =shell-and-reader/snapshots/snapshot.py= | Writes the snapshots from a running compass, with GETs only |
+| =shell-and-reader/snapshots/queries.tsv= | The fixed queries and the page that answers each |
+| =shell-and-reader/snapshots/ranking.py= | Prints where each search puts its answer |
+| =shell-and-reader/snapshots/= | The JSON the page reads, and the copied images under =v1/= |
+
+To refresh the snapshots from the compass on =127.0.0.1:8433=:
+
+#+begin_src sh
+python3 doc/prototypes/web/shell-and-reader/snapshots/snapshot.py
+#+end_src
+
+The design tokens are copied from
+=projects/ores.web/packages/web/src/styles.css= at ORE Studio's main,
+commit =14be52e7ab4d30914fbcd7af424c7af57a478d88=.
+
+* See also
+
+- [[file:index.org][Web prototypes]]: the group page.
+- [[id:035104F6-EF08-4889-84DF-F74B1EBBA979][Prototype the shell and the document view]]: the task this answers.
+- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: the story, with decision 2 on what compass.http serves.
+- [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]]: builds the document response.
+- [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]]: builds the search screen.

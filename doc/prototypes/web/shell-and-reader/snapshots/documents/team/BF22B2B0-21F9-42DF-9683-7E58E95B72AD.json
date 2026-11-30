@@ -1,0 +1,60 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "BF22B2B0-21F9-42DF-9683-7E58E95B72AD",
+   "title": "compass-ng Sprint 1 – Release Notes",
+   "type": "release_notes",
+   "description": "Sprint 1 release notes (November 2026).",
+   "path": "doc/agile/versions/v0/sprint_01/release_notes.org",
+   "tags": [
+    "release_notes",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-19"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: BF22B2B0-21F9-42DF-9683-7E58E95B72AD\n:END:\n#+title: compass-ng Sprint 1 – Release Notes\n#+description: Sprint 1 release notes (November 2026).\n#+type: release_notes\n#+level: cross\n#+filetags: :release_notes:sprint_01:v0:\n#+created: 2026-11-19\n#+updated: 2026-11-19\n#+startup: inlineimages\n\n/November 2026/\n\nThe first release of compass-ng, the C++ replacement for ORE Studio's\nPython codegen and gates. It parses every org document of a project into\ndata-oriented tables, keeps what it computes in a content-addressed store\nthat every worktree shares, and runs codegen and checks as codecs that\ntouch only what changed. It regenerates ORE Studio's code byte for byte as\n=ores.codegen= does, and one =compass check= runs every ORE Studio gate that\nneeds no build, which the ORE Studio fleet now runs before each push and\nafter each edit. Projects can write their own checks as literate org\ndocuments, and CI builds, tests and packages compass on Linux, macOS and\nWindows and reports every test to CDash. Sprint 1 is still open: this\nrelease ships what has merged so far, so ORE Studio's CI can install\ncompass from a release rather than build it.\n\n-----\n\n* ✅ Highlights\n\n- *Org documents as data.* Every org file of ORE Studio and of this\n  repository loads into data-oriented tables, typed by a registry built\n  from the document contract.\n- *A store every worktree shares.* A run never parses again a file whose\n  content any worktree has already parsed, and a run with nothing changed\n  finishes in under a second.\n- *Codegen identical to ORE Studio's.* compass regenerates ORE Studio's\n  generated code byte for byte as =ores.codegen= does.\n- *The gates as codecs.* =compass check= runs every ORE Studio gate that\n  needs no build, with ratchet mode, inline exceptions, =--commit= to prove\n  a check on a past commit and =--codec= to run one check alone.\n- *Checks as data.* A project writes a check as an org document under\n  =compass/checks/=: its rule in prose, its definition in property drawers,\n  its examples as its tests. The first, portable C++ facilities, catches\n  the =std::atomic<std::shared_ptr>= that broke ORE Studio's macOS build.\n- *CI on three platforms.* Linux, macOS and Windows builds, tests and\n  packages, with every test reported to CDash and grouped by component.\n\n* ⚡ Performance against the Python gates\n\nORE Studio timed its Python gates against compass-ng on the same\nrepository. The measurements are in the /Measurements/ section of ORE\nStudio's task /Implement move codegen and gates to compass-ng/\n(=doc/agile/versions/v0/sprint_30/move_codegen_and_gates_to_compass_ng/=).\nThey were taken on ORE Studio main 67803175ce with compass-ng 68833c3, on\n8 cores at a load of 24 to 45.\n\n| Run | Python gates | compass-ng | Speed-up |\n|-----+--------------+------------+----------|\n| Every build-free gate, whole ORE Studio repository | 26 min 9 s wall, 8 jobs, 89 gates | 66.5 s cold (44.0 s of it clang-format); 4.7 s warm | 24× cold, 330× warm |\n| The 75 gates compass ports, summed | 1,844 s | 66.5 s cold | 28× |\n| A branch with 10 planted violations | 9 min 56 s wall | 8.7 to 10.4 s | about 60× |\n| One file edit | no per-edit check | 0.51 to 0.58 s through the hook | |\n| Violations caught of 10 planted | 10 | 10 | |\n\nThe Python whole-repository time covers 89 gates, 14 more than compass\nports, so the first row overstates the speed-up a little. The second row\ncompares the same 75 gates. A later point, from ORE Studio PR [[https://github.com/OreStudio/OreStudio/pull/4859][#4859]] with\ncompass-ng 79af4ff: the 40 ported gates ran in 15.6 s inside the local\ngate.\n\n* 🛠️ Key Improvements\n\n** Parsing & Data Model\n\n- *Extract the data model*: A knowledge document that states the compass data model as ORE Studio has it, and how compass-ng represents it.\n- *Parse org documents*: Every org file in ORE Studio and in this repository loads into data-oriented tables with full fidelity, typed by a registry built from the document contract.\n\n** Pipeline & Store\n\n- *Share a content-addressed store*: A run never re-parses a file whose content any worktree of the repository has already parsed, and a run with nothing changed finishes in under a second.\n- *Run codecs and write only changes*: Any output or check is a codec over the in-memory tables; a run touches only outputs whose content changed, and a diff run shows the effect of a change without writing to disk.\n\n** Codegen\n\n- *Port ORE Studio codegen*: compass regenerates all of ORE Studio's generated code byte-for-byte identical to ores.codegen, in less than 30 seconds for a full run, touching only files whose content changes.\n\n** Gates & Checks\n\n- *Run the gates as codecs*: One compass check command runs every ORE Studio gate that needs no build in seconds, locally, in CI and after each edit, with ratchet mode, inline exceptions and checks that can be proven on past commits.\n\n** CLI & Tooling\n\n- *Ship the compass CLI*: The compass executable runs the pipeline on any checkout: it generates codec outputs, prints a diff that writes nothing, reports diagnostics with a check exit status, and collects the store, configured from a file in the repository.\n\n** Build, CI & Release\n\n- *Report builds and tests to CDash*: Every CI build of compass submits its configure, build, test and coverage results to a CDash project, and a failing build is visible there with its log.\n\n** Agile & Documentation\n\n- *Project shape*: The repository has the ORE Studio shape — =doc/=, =projects/=, components with parts and facets — and the documents that define it.\n\n* ⚠️ Known Issues & Postponed\n\nSprint 1 is still open. In progress:\n\n- *Publish installable binaries*: this release is its first.\n- *Let projects define their own checks*: the =forbid= engine runs check\n  documents; ORE Studio is moving =portable_stop= onto one.\n- *Catch the errors LLMs introduce*: ORE Studio's failed builds are mined\n  and the first of five checks has shipped.\n- *Clear the valgrind findings*: the debug nightly's memcheck still reports\n  findings, most of them not compass's.\n- *Bring up compass legacy* and *Measure the baseline*.\n\nNot started: analyse C++ and SQL, export HTML identical to Emacs, gate the\nZettelkasten, retire legacy tooling, design output for LLMs, search the\ndocuments, serve search with Typesense and query the documents. Choosing a\nstorage engine was abandoned.\n\n* 📈 Sprint Charts\n\n** PRs and Commits per Day\n\nDual-axis bar chart. PRs (left axis) and commits (right axis) per day.\nA high commits-to-PR ratio may indicate scope creep.\n\n#+attr_html: :width 100%\n[[proj:doc/agile/versions/v0/sprint_01/prs_commits.png]]\n\n** Daily Line Churn\n\nLines added (green) and deleted (red) per day. Building work produces\nmostly additions; refactoring produces a mix.\n\n#+attr_html: :width 100%\n[[proj:doc/agile/versions/v0/sprint_01/line_churn.png]]\n\n** PR Cycle Time\n\nTime from PR open to merge, one point per PR, on a log scale. Points\nhigh above the upper quartile indicate review bottlenecks.\n\n#+attr_html: :width 100%\n[[proj:doc/agile/versions/v0/sprint_01/pr_cycle.png]]\n\n** Cumulative Stories Done\n\nLine chart tracking stories marked DONE during the sprint.\nSteady upward slope is healthy; plateauing signals a stall.\n\n#+attr_html: :width 100%\n[[proj:doc/agile/versions/v0/sprint_01/stories_done.png]]\n\n* 📊 Time Summary\n\n- *Total effort*: not tracked\n- *PRs merged*: 95 (since the first commit, 2026-10-27 to 2026-11-18)\n- *Sprint duration*: 2026-10-27 → 2026-11-18\n\n-----\n\n/Next: run =compass check= in ORE Studio's CI from this release and retire\nthe Python gates it replaces, clear the valgrind findings, and ship the\nnext mined checks./\n",
+  "anchors": [
+   "✅-highlights",
+   "⚡-performance-against-the-python-gates",
+   "🛠️-key-improvements",
+   "🛠️-key-improvements-parsing-data-model",
+   "🛠️-key-improvements-pipeline-store",
+   "🛠️-key-improvements-codegen",
+   "🛠️-key-improvements-gates-checks",
+   "🛠️-key-improvements-cli-tooling",
+   "🛠️-key-improvements-build-ci-release",
+   "🛠️-key-improvements-agile-documentation",
+   "⚠️-known-issues-postponed",
+   "📈-sprint-charts",
+   "📈-sprint-charts-prs-and-commits-per-day",
+   "📈-sprint-charts-daily-line-churn",
+   "📈-sprint-charts-pr-cycle-time",
+   "📈-sprint-charts-cumulative-stories-done",
+   "📊-time-summary"
+  ],
+  "links": [],
+  "images": [
+   {
+    "written": "proj:doc/agile/versions/v0/sprint_01/prs_commits.png",
+    "address": "/v1/compass/documents/BF22B2B0-21F9-42DF-9683-7E58E95B72AD/images/0.png"
+   },
+   {
+    "written": "proj:doc/agile/versions/v0/sprint_01/line_churn.png",
+    "address": "/v1/compass/documents/BF22B2B0-21F9-42DF-9683-7E58E95B72AD/images/1.png"
+   },
+   {
+    "written": "proj:doc/agile/versions/v0/sprint_01/pr_cycle.png",
+    "address": "/v1/compass/documents/BF22B2B0-21F9-42DF-9683-7E58E95B72AD/images/2.png"
+   },
+   {
+    "written": "proj:doc/agile/versions/v0/sprint_01/stories_done.png",
+    "address": "/v1/compass/documents/BF22B2B0-21F9-42DF-9683-7E58E95B72AD/images/3.png"
+   }
+  ],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": []
+}

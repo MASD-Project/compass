@@ -1,0 +1,311 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+   "title": "Technical Space",
+   "type": "knowledge",
+   "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+   "path": "doc/knowledge/masd/technical_space.org",
+   "tags": [
+    "masd",
+    "technical_space",
+    "codegen"
+   ],
+   "updated": "2026-06-07"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: E7B74138-9ADA-4B4B-A983-23B3FDB55F44\n:END:\n#+title: Technical Space\n#+description: The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.\n#+type: knowledge\n#+level: cross\n#+filetags: :masd:technical_space:codegen:\n#+created: 2026-06-07\n#+updated: 2026-06-07\n#+startup: inlineimages\n\nA /technical space/ (TS) is a programming language or platform together with\nits associated metamodel — C++, C#, Java, SQL, and so on. Each TS carries a\ncoherent set of conventions: file extensions, directory layout, toolchain,\nbuild system, and idioms. It is the broadest grouping in [[id:787A7429-71D5-4295-829B-A9B56275B1F8][physical space]]:\neverything the generator produces for a given language lives under its TS.\n\nThis concept originates in Model-Driven Engineering. Kurtev et al. define it as\n/a working context with a set of associated concepts, body of knowledge, tools,\nrequired skills, and possibilities/; Mens and Van Gorp refine it as\n/determined by the meta-meta-model used at the M3 level/. MASD keeps the\ndefinition concrete — a TS is identified by the metamodel the generator emits\nagainst, not by a free-standing M3 specification.\n\n#+caption: Figure 2 (Dogen): MDE analysis versus MASD physical analysis. Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt A comparison of classical MDE analysis with MASD's physical analysis.\n[[proj:assets/images/masd/masd_versus_mde_physical_analysis.png]]\n\nSee [[https://mcraveiro.github.io/dogen/docs/from_problem_space_to_solution_space.html][From Problem Space to Solution Space]] for the original derivation.\n\n* Position in the physical address\n\nWithin the [[id:787A7429-71D5-4295-829B-A9B56275B1F8][physical space]] address —\n\n: [technical space].[part].[facet].[archetype]\n\n— the TS is the outermost segment. The [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Metamodel (PMM)]] encodes which\ntechnical spaces exist and which facets are defined within each.\n\n#+caption: Figure 25 (Dogen): technical space composition. Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt How a technical space is composed of parts, facets and archetypes.\n[[proj:assets/images/masd/masd_technical_space_composition.png]]\n\n* How facets relate to a technical space\n\nA [[id:B079DA67-8408-4BD0-A93C-D108AC780872][facet]] is \"a container for a set of related file artefacts, all belonging\nto the same TS\". This is the precise sense in which a facet — and the part that\nholds it — \"belongs\" to a technical space: the TS's language and conventions\nare what /express/ the artefacts the facet groups.\n\n#+attr_html: :class note\n#+begin_quote\n*Not a subdivision of the technical space.* Parts and facets are arbitrary\npartitionings of the /logical/ space — choices about how to classify a problem\ndomain's entities by the role each artefact plays. They \"belong\" to a technical\nspace only because the TS's language is used to /express/ the partitioning. See\n[[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] for the full treatment.\n#+end_quote\n\n* Projecting into many technical spaces\n\nA single [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][logical entity]] typically projects into several technical spaces at\nonce. A domain concept might project into a C++ TS (struct, serialisation, UI),\na SQL TS (DDL, triggers), and a build TS (a compile target) simultaneously.\nEach TS projection is independent: disabling one suppresses its artefacts\nwithout affecting the others.\n\n* See also\n\n- [[id:338DCC6D-4913-4FDC-9078-1F0B0486A9E5][MASD]] — the structure note that orders this cluster, and where to read this page in it.\n- [[id:BA0E3273-DC4B-7CD4-447B-06227B7D09A8][MASD]] — methodology overview and the conceptual model.\n- [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] — the TS→Part→Facet→Archetype hierarchy and the PMM.\n- [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][Logical Space]] — the meta-model that logical entities live in.\n- [[id:B079DA67-8408-4BD0-A93C-D108AC780872][Facet]] — named partitioning of artefacts within a TS.\n- [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][Variability]] — how technical spaces and facets are enabled or disabled.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Applied MASD]] — the concrete technical spaces of one product.\n",
+  "anchors": [
+   "position-in-the-physical-address",
+   "how-facets-relate-to-a-technical-space",
+   "projecting-into-many-technical-spaces",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:787A7429-71D5-4295-829B-A9B56275B1F8",
+    "target": {
+     "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+     "anchor": "",
+     "title": "Physical Space"
+    }
+   },
+   {
+    "written": "id:B079DA67-8408-4BD0-A93C-D108AC780872",
+    "target": {
+     "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+     "anchor": "",
+     "title": "Facet"
+    }
+   },
+   {
+    "written": "id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "target": {
+     "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+     "anchor": "",
+     "title": "Logical Space"
+    }
+   },
+   {
+    "written": "id:338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+    "target": {
+     "org_id": "338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+     "anchor": "",
+     "title": "MASD"
+    }
+   },
+   {
+    "written": "id:BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "target": {
+     "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+     "anchor": "",
+     "title": "Model Assisted Software Development"
+    }
+   },
+   {
+    "written": "id:CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+    "target": {
+     "org_id": "CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+     "anchor": "",
+     "title": "Variability"
+    }
+   },
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   }
+  ],
+  "images": [
+   {
+    "written": "proj:assets/images/masd/masd_versus_mde_physical_analysis.png",
+    "address": null
+   },
+   {
+    "written": "proj:assets/images/masd/masd_technical_space_composition.png",
+    "address": null
+   }
+  ],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+    "title": "Facet",
+    "type": "knowledge",
+    "description": "The MASD facet concept — a container for related file artefacts of one technical space, a partitioning of the logical space by artefact role, and the mechanism for composing trivial functions — together with archetypes and the SRPP it encodes. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/facet.org",
+    "tags": [
+     "masd",
+     "facet",
+     "codegen",
+     "archetype"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "",
+   "text": "technical space"
+  },
+  {
+   "document": {
+    "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+    "title": "Facet",
+    "type": "knowledge",
+    "description": "The MASD facet concept — a container for related file artefacts of one technical space, a partitioning of the logical space by artefact role, and the mechanism for composing trivial functions — together with archetypes and the SRPP it encodes. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/facet.org",
+    "tags": [
+     "masd",
+     "facet",
+     "codegen",
+     "archetype"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Technical Space"
+  },
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "projections",
+   "text": "technical spaces"
+  },
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Technical Space"
+  },
+  {
+   "document": {
+    "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "title": "Model Assisted Software Development",
+    "type": "knowledge",
+    "description": "The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.",
+    "path": "doc/knowledge/masd/masd.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "methodology",
+     "codegen",
+     "architecture"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "the-physical-address",
+   "text": "Technical Space"
+  },
+  {
+   "document": {
+    "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "title": "Model Assisted Software Development",
+    "type": "knowledge",
+    "description": "The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.",
+    "path": "doc/knowledge/masd/masd.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "methodology",
+     "codegen",
+     "architecture"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also-masd-concept-docs-this-folder",
+   "text": "Technical Space"
+  },
+  {
+   "document": {
+    "org_id": "338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+    "title": "MASD",
+    "type": "knowledge",
+    "description": "Structure note for the MASD cluster: the methodology, its four spaces, the variability that shapes generated output, and how compass-ng instantiates it.",
+    "path": "doc/knowledge/masd/masd_hub.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "structure_note",
+     "codegen",
+     "modeling"
+    ],
+    "updated": "2026-09-10"
+   },
+   "anchor": "reading-order-what-you-project-into",
+   "text": "Technical Space"
+  },
+  {
+   "document": {
+    "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+    "title": "Physical Space",
+    "type": "knowledge",
+    "description": "The MASD physical domain — file and folder artefacts, file morphology, the component→part→facet→archetype taxonomy, the physical address, and the PMM and its metamodelling levels. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/physical_space.org",
+    "tags": [
+     "masd",
+     "physical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "the-folder-taxonomy",
+   "text": "technical space"
+  },
+  {
+   "document": {
+    "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+    "title": "Physical Space",
+    "type": "knowledge",
+    "description": "The MASD physical domain — file and folder artefacts, file morphology, the component→part→facet→archetype taxonomy, the physical address, and the PMM and its metamodelling levels. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/physical_space.org",
+    "tags": [
+     "masd",
+     "physical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Technical Space"
+  },
+  {
+   "document": {
+    "org_id": "FFA58DE9-F839-4CC0-928F-A1BD9695AC41",
+    "title": "ores.cpp.component",
+    "type": "facet",
+    "description": "Per-component C++ presence: the namespace brief, the export macros and the Catch2 test main.",
+    "path": "share/masd/templates/ores.cpp.component.org",
+    "tags": [
+     "codegen",
+     "physical-space",
+     "cpp"
+    ],
+    "updated": "2026-07-16"
+   },
+   "anchor": "",
+   "text": "technical space"
+  },
+  {
+   "document": {
+    "org_id": "71124286-50D3-4E3F-A948-43A67690FFB3",
+    "title": "ores.cpp.enum",
+    "type": "facet",
+    "description": "C++ enum types.",
+    "path": "share/masd/templates/ores.cpp.enum.org",
+    "tags": [
+     "codegen",
+     "physical-space",
+     "cpp"
+    ],
+    "updated": "2026-07-16"
+   },
+   "anchor": "",
+   "text": "technical space"
+  },
+  {
+   "document": {
+    "org_id": "4D5A5C43-B0AE-49E0-920F-2513335E0570",
+    "title": "ores.cpp.scaffold",
+    "type": "facet",
+    "description": "First-generation component scaffolding: a placeholder domain type and its test. Emitted only where a component opts in.",
+    "path": "share/masd/templates/ores.cpp.scaffold.org",
+    "tags": [
+     "codegen",
+     "physical-space",
+     "cpp"
+    ],
+    "updated": "2026-09-27"
+   },
+   "anchor": "",
+   "text": "technical space"
+  }
+ ]
+}

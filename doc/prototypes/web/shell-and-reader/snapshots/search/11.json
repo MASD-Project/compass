@@ -1,0 +1,149 @@
+{
+ "query": "viable system model",
+ "type": "",
+ "answer": "doc/meta/viable_system_model.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "See also"
+    ],
+    "anchor": "see-also",
+    "snippet": "- Cybernetics — the broader science from",
+    "rank": 0.045454547
+   },
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "Detail",
+     "Recursion"
+    ],
+    "anchor": "detail-recursion",
+    "snippet": "trivial, is itself a\n<b>viable</b> <b>system</b> with its own internal S1–S5 structure. There is no fixed\nbottom level. The <b>model</b> applies at every scale",
+    "rank": 0.03424478
+   },
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "Detail",
+     "System 2 — Coordination"
+    ],
+    "anchor": "detail-system-2-—-coordination",
+    "snippet": "S2 is not a management",
+    "rank": 0.033333335
+   },
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "Detail",
+     "Viability"
+    ],
+    "anchor": "detail-viability",
+    "snippet": "A <b>system</b> is <b>viable</b> if",
+    "rank": 0.031168832
+   },
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "Detail",
+     "System 5 — Policy"
+    ],
+    "anchor": "detail-system-5-—-policy",
+    "snippet": "S5 carries the identity of",
+    "rank": 0.030303031
+   },
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "Detail",
+     "System 4 — Intelligence"
+    ],
+    "anchor": "detail-system-4-—-intelligence",
+    "snippet": "S4 looks outward and forward",
+    "rank": 0.029411765
+   },
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "Detail",
+     "System 3 — Control"
+    ],
+    "anchor": "detail-system-3-—-control",
+    "snippet": "S3 manages the operational cluster",
+    "rank": 0.027027028
+   },
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "Detail",
+     "System 1 — Operations"
+    ],
+    "anchor": "detail-system-1-—-operations",
+    "snippet": "S1 units are the operational",
+    "rank": 0.023809524
+   },
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "Detail",
+     "System 3* — Audit"
+    ],
+    "anchor": "detail-system-3-—-audit",
+    "snippet": "S3* (\"three-star\") is Beer",
+    "rank": 0.022222223
+   },
+   {
+    "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+    "title": "Viable System Model",
+    "type": "knowledge",
+    "description": "Stafford Beer's Viable System Model: the five systems, the S3* audit channel, and how they organise a viable system.",
+    "path": "doc/meta/viable_system_model.org",
+    "heading_path": [
+     "Summary"
+    ],
+    "anchor": "summary",
+    "snippet": "<b>Viable</b> <b>System</b> <b>Model</b> (VSM) is Stafford Beer's cybernetic framework\nfor designing organisations that can survive and adapt. A <b>viable</b> <b>system</b>\nis one capable ... operating at a different time horizon. The <b>model</b> is\nrecursive: every S1 unit is itself a <b>viable</b> <b>system</b> with its own\ninternal S1–S5 structure",
+    "rank": 0.018533342
+   }
+  ],
+  "total": 22,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

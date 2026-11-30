@@ -1,0 +1,132 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF",
+   "title": "The compass release-notes pipeline",
+   "type": "knowledge",
+   "description": "Design of compass release-notes: the five verbs (create, charts, export, commit, draft), why each exists, the raw.githubusercontent.com image-resolution mechanism, tag/release idempotency, and the release-title convention.",
+   "path": "doc/knowledge/compass/release_notes_pipeline.org",
+   "tags": [
+    "architecture",
+    "compass",
+    "release",
+    "agile"
+   ],
+   "updated": "2026-11-19"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF\n:END:\n#+title: The compass release-notes pipeline\n#+description: Design of compass release-notes: the five verbs (create, charts, export, commit, draft), why each exists, the raw.githubusercontent.com image-resolution mechanism, tag/release idempotency, and the release-title convention.\n#+type: knowledge\n#+level: cross\n#+filetags: :architecture:compass:release:agile:\n#+created: 2026-07-02\n#+updated: 2026-11-19\n\n* Summary\n\n=compass release-notes= (=projects/compass.legacy/src/compass_release_notes.py=)\ncloses a sprint through five independent, idempotent verbs —\n=create=, =charts=, =export=, =commit=, =draft= — run in that order\nfrom a task branch off =main=. Splitting the pipeline this way lets\neach step be re-run in isolation to fix a mistake (wrong\ncategorisation, a formatting bug, the wrong codename) without\nredoing the others or losing already-published work. The design's\none real subtlety is that the generated Markdown embeds chart images\nvia =raw.githubusercontent.com/.../main/...= URLs rather than\nuploading them anywhere — so those images only render once\n=release_notes.org=/=.md= and the four chart PNGs are actually\nmerged to =main=, which is why =commit= and =draft= are separate\nverbs with a PR in between.\n\n* Detail\n\n** Why five verbs, not one\n\nAn single \"generate and publish release notes\" command sounds\nappealing but fails the moment anything about the sprint needs a\nsecond look — and something always does: a story miscategorised\ninto \"Other\", a codegen bug like org's subscript export mangling\nprose identifiers, a wrong release codename. Five narrow verbs mean\nany one of those can be fixed by re-running just that verb, without\nre-doing PR collection or losing a tag/release that already exists:\n\n- =create --sprint N [--since-tag vX.Y.Z]= — wraps\n  [[proj:build/scripts/collect_release_pr_data.py][=collect_release_pr_data.py=]] (enumerates merged PRs via =gh= since\n  the previous =v*= tag) and\n  [[proj:build/scripts/generate_release_notes.py][=generate_release_notes.py=]] (parses =sprint.org= and every\n  =story.org=, groups stories into sections via =TAG_SECTIONS= and\n  =KEYWORD_SECTIONS=, takes the sprint duration from the sprint's own\n  =#+start_date= and =#+end_date=,\n  derives Highlights from the retrospective, renders\n  [[proj:projects/compass.legacy/library/templates/doc_release_notes.org.mustache][=doc_release_notes.org.mustache=]] via pystache). Leaves two\n  =(( ... ))= summary-blurb placeholders for a human/LLM to fill —\n  synthesising sprint narrative from mission/retrospective/PR list\n  is deliberately not automated.\n\n- =charts --sprint N= — delegates to =compass sprint charts=\n  (=cmd_sprint_charts= in =compass.py=) so the org file's\n  =[[proj:...]]= chart image links resolve to real PNGs.\n\n- =export --sprint N= — batch-runs\n  [[proj:projects/compass.legacy/lisp/ores-build-release-notes.el][=ores-build-release-notes.el=]] under Emacs to turn\n  =release_notes.org= into GitHub-flavoured Markdown. House export\n  settings: no table of contents, no section numbers, and —\n  critically — =org-export-with-sub-superscripts= disabled (org's\n  default treats any =word_word= outside verbatim markup as a\n  subscript; without this, prose identifiers like =market_fixing=\n  export as =market<sub>fixing</sub>=). Same convention as ORE\n  Studio's site and help exporters.\n\n- =commit --sprint N= — stages, commits, and pushes\n  =release_notes.org=/=.md= and the four chart PNGs on the current\n  branch. No-ops cleanly if nothing changed.\n\n- =draft --sprint N --codename <Name>= — tags =main= (signed,\n  =git tag -s=) and opens a *draft* GitHub release via\n  =gh release create/edit --notes-file=. Always draft: a human\n  reviews, attaches extras, and publishes it live.\n\n** Image resolution: raw.githubusercontent.com, not an upload API\n\nThere is no GitHub API call that \"uploads an image into a release\nbody.\" Instead, the =proj:= link exporter in\n=ores-build-release-notes.el= rewrites every =[[proj:path]]= link:\nimages become\n=https://raw.githubusercontent.com/MASD-Project/compass/main/<path>=,\neverything else becomes a\n=https://github.com/MASD-Project/compass/blob/main/<path>= URL.\ncompass publishes no site, so an =id:= link becomes the same kind\nof blob URL to the linked =.org= file, which GitHub renders. Both\nonly resolve once =<path>= exists on =main= — which is exactly why\n=commit= (push the files on a branch) and =draft= (tag and open the\nrelease) are separate verbs with a PR-merge step in between, not one\natomic action. Running =draft= before the =commit='s PR has merged\nstill works — the release is created/updated correctly — but its\nimages 404 (or worse, silently show whatever stale version of those\nfiles happens to already be on =main=) until the merge lands. No\nspecial re-run is needed afterwards: the URLs are stable, so once\nthe files land on =main= the same release body starts rendering\ncorrectly.\n\n** Tag/release idempotency\n\nThe tag-creation and up-to-date-=main= checks in =draft= only fire\nwhen a *new* tag actually needs to be created — the operation that\ncan tag the wrong commit if run from a stale branch. Reusing a tag\nthat already exists (locally, on origin, or both) skips that check\nentirely, because the only remaining work (=gh release create/edit=)\ndoesn't care what is checked out locally. A tag that exists on\norigin but not locally is *fetched*, never recreated, so a same-name\ntag can never silently diverge onto a different commit. This makes\nthe whole verb safe to re-run repeatedly — including editing a\nrelease's title after the fact (verified live in ORE Studio:\nredrafting its =v0.0.21= with the correct =--codename= updated the\ntitle in place without creating a new release or losing the\ntag/PR/notes work already done).\n\n** Release title convention\n\nORE Studio's house convention, which compass follows (see\n=gh release list= there): =<tag>, \"<Codename>\"= — e.g.\n=v0.0.20, \"Capopolo\"=. The codename is invented per release (no\nderivable default), so =--codename= is a required argument to\n=draft=, not optional.\n\n* See also\n\n- [[id:DD7857D9-068E-D724-5C63-A67BD5F1C009][Agile Add Release Notes]] — the skill that drives this pipeline.\n- [[id:9F274EE4-3CAB-47FD-BB6E-449D8B789D8C][How do I generate release notes?]] — the step-by-step recipe.\n- [[id:7D72A9DA-984F-4130-BFF6-97B66B233907][Sprint closure]] — the lifecycle phase this pipeline serves.\n- [[id:FABB50E5-518C-42D6-901E-848644E56CA2][Release]] (glossary).\n",
+  "anchors": [
+   "summary",
+   "detail",
+   "detail-why-five-verbs-not-one",
+   "detail-image-resolution-raw-githubusercontent-com-not-an-upload-api",
+   "detail-tag-release-idempotency",
+   "detail-release-title-convention",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "proj:build/scripts/collect_release_pr_data.py",
+    "target": null
+   },
+   {
+    "written": "proj:build/scripts/generate_release_notes.py",
+    "target": null
+   },
+   {
+    "written": "proj:projects/compass.legacy/library/templates/doc_release_notes.org.mustache",
+    "target": null
+   },
+   {
+    "written": "proj:...",
+    "target": null
+   },
+   {
+    "written": "proj:projects/compass.legacy/lisp/ores-build-release-notes.el",
+    "target": null
+   },
+   {
+    "written": "proj:path",
+    "target": null
+   },
+   {
+    "written": "id:DD7857D9-068E-D724-5C63-A67BD5F1C009",
+    "target": {
+     "org_id": "DD7857D9-068E-D724-5C63-A67BD5F1C009",
+     "anchor": "",
+     "title": "Agile Add Release Notes"
+    }
+   },
+   {
+    "written": "id:9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+    "target": {
+     "org_id": "9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+     "anchor": "",
+     "title": "How do I generate release notes?"
+    }
+   },
+   {
+    "written": "id:7D72A9DA-984F-4130-BFF6-97B66B233907",
+    "target": {
+     "org_id": "7D72A9DA-984F-4130-BFF6-97B66B233907",
+     "anchor": "",
+     "title": "Sprint closure"
+    }
+   },
+   {
+    "written": "id:FABB50E5-518C-42D6-901E-848644E56CA2",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "FABB50E5-518C-42D6-901E-848644E56CA2",
+     "title": "Glossary"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "DD7857D9-068E-D724-5C63-A67BD5F1C009",
+    "title": "Agile Add Release Notes",
+    "type": "skill",
+    "description": "Close a sprint by combining merged-PR data with the sprint's stories into an org-mode release-notes file, fill in the blurb, export to Markdown, then tag main and open a draft GitHub release.",
+    "path": "doc/llm/skills/compass-agile-add-release-notes/SKILL.org",
+    "tags": [
+     "llm",
+     "skill",
+     "skills",
+     "claude_code",
+     "agile",
+     "release",
+     "github"
+    ],
+    "updated": "2026-06-06"
+   },
+   "anchor": "reference",
+   "text": "The compass release-notes pipeline"
+  },
+  {
+   "document": {
+    "org_id": "9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+    "title": "How do I generate release notes?",
+    "type": "recipe",
+    "description": "Scaffold release_notes.org via compass, populate it from merged-PR data and the closing sprint's stories, then tag main and open a draft GitHub release.",
+    "path": "doc/recipes/agile/how_do_i_generate_release_notes.org",
+    "tags": [
+     "agile",
+     "release",
+     "notes",
+     "github",
+     "recipe"
+    ],
+    "updated": "2026-11-22"
+   },
+   "anchor": "see-also",
+   "text": "The compass release-notes pipeline"
+  }
+ ]
+}

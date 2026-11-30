@@ -44,7 +44,9 @@ they came late and missed the paths their workflows did not name, but
 compass's one Linux workflow covers every path and builds a pull request,
 merged with main, in about eleven minutes. =commit_provenance= is off:
 compass's own commits carry no story, task or environment trailers, so
-=check --ratchet= here does not ask for them.
+=check --ratchet= here does not ask for them. =prototypes= is on: compass
+makes its prototypes under =doc/prototypes/= as ORE Studio does, and the
+check keeps their inventory and group pages in step with the tree.
 
 | name              | enabled | options                                          |
 |-------------------+---------+--------------------------------------------------|
@@ -56,6 +58,7 @@ compass's own commits carry no story, task or environment trailers, so
 | rule_table        | yes     | path=doc/knowledge/compass/rule_table.org        |
 | no_pr_triggers    | no      |                                                  |
 | commit_provenance | no      |                                                  |
+| prototypes        | yes     |                                                  |
 | codegen | yes | library=share/masd,projects/compass.codegen/library product=compass year=2026 convention_component=db codec_component=db |
 
 * Serve

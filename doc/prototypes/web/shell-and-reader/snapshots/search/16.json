@@ -1,0 +1,145 @@
+{
+ "query": "uniorg",
+ "type": "",
+ "answer": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "281DE720-C8FB-4437-8566-B70FE068FB7C",
+    "title": "Task: Read a document in the browser",
+    "type": "task",
+    "description": "Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org",
+    "heading_path": [
+     "Goal"
+    ],
+    "anchor": "goal",
+    "snippet": "under the caller's\nview, and compass.web renders it in TypeScript with <b>uniorg</b>",
+    "rank": 0.0023255814
+   },
+   {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "heading_path": [
+     "Decisions",
+     "7. Prototypes as ORE Studio makes them"
+    ],
+    "anchor": "decisions-7-prototypes-as-ore-studio-makes-them",
+    "snippet": "prototype has no backend, and the shell and graph prototypes ship\n<b>uniorg</b>, sigma.js and graphology as pre-built browser files, since a\nprototype",
+    "rank": 0.0010526316
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "Goal"
+    ],
+    "anchor": "goal",
+    "snippet": "real documents of this repository from their org\nin the browser with <b>uniorg</b>, as ORE Studio's =@ores/org= does. compass makes no\nHTML (decision",
+    "rank": 0.00085470086
+   },
+   {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "heading_path": [
+     "Architecture"
+    ],
+    "anchor": "architecture",
+    "snippet": "begin_example\n browser\n   compass.web (TypeScript, React, Vite; static files; org rendered with <b>uniorg</b>)\n     |  fetch JSON (org, never HTML), server-sent events\n     |\n     |  on its own:        straight ... keeps no\n  state the service does not hold and renders org with <b>uniorg</b>.\n- *Documents travel as org.* =get_document= answers the org source, each\n  heading",
+    "rank": 0.00080000004
+   },
+   {
+    "org_id": "281DE720-C8FB-4437-8566-B70FE068FB7C",
+    "title": "Task: Read a document in the browser",
+    "type": "task",
+    "description": "Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "added to the operation models and generated.\n- compass.web renders the body with <b>uniorg</b>, as =@ores/org= does: headings take the server's anchors, a link",
+    "rank": 0.00080000004
+   },
+   {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "heading_path": [
+     "Notes",
+     "What ORE Studio does"
+    ],
+    "anchor": "notes-what-ore-studio-does",
+    "snippet": "updates use server-sent events\n  (=/api/events=).\n- *Org rendering*: =@ores/org= parses org with <b>uniorg</b> and renders sanitised\n  HTML (=packages/org/src/render.ts=), shared by the BFF and the browser",
+    "rank": 0.0005128205
+   },
+   {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "heading_path": [
+     "Decisions",
+     "2. compass makes no HTML; compass.web renders org in TypeScript"
+    ],
+    "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+    "snippet": "each image's address. compass.web parses and renders the org with\n<b>uniorg</b>, as =@ores/org= does in ORE Studio today. The resolution stays on the\nserver",
+    "rank": 0.0004484305
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "this first prototype creates. compass's =prototypes= check passes on this repository.\n- <b>uniorg</b> ships beside the prototype as one pre-built browser file, with",
+    "rank": 0.00044642857
+   },
+   {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "heading_path": [
+     "Tasks"
+    ],
+    "anchor": "tasks",
+    "snippet": "ores.web's design tokens, rendering compass's org in TypeScript with <b>uniorg</b> from snapshots of compass.http's answers, links and images resolved by the server ... with its metadata, its org rendered in TypeScript with <b>uniorg</b> from compass.http's org and server-resolved link targets, links that open inside compass.web, stable",
+    "rank": 0.0003710575
+   },
+   {
+    "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+    "title": "Task: Inventory ORE Studio's documentation screens",
+    "type": "task",
+    "description": "List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+    "heading_path": [
+     "Notes",
+     "The inventory"
+    ],
+    "anchor": "notes-the-inventory",
+    "snippet": "Read a document in the browser. | Read a document in the browser (<b>uniorg</b> in compass.web), its look first in Prototype the shell and the document ... answers it. |\n| 30 | library | =projects/ores.web/packages/org/= (=@ores/org=: =index.ts=, =outline.ts=, =render.ts=) | Parses org with <b>uniorg</b>, finds sections and tables, and renders sanitised HTML",
+    "rank": 0.0002377179
+   }
+  ],
+  "total": 10,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

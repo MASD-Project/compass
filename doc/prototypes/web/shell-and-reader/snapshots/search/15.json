@@ -1,0 +1,139 @@
+{
+ "query": "prototype the shell",
+ "type": "",
+ "answer": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "PRs"
+    ],
+    "anchor": "prs",
+    "snippet": "| PR | Title |\n|----+-------|\n|    |       |",
+    "rank": 0.0625
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "Review"
+    ],
+    "anchor": "review",
+    "snippet": "| # | Comment summary | File | Decision | Notes",
+    "rank": 0.045454547
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page documents a task",
+    "rank": 0.023809524
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "Plan"
+    ],
+    "anchor": "plan",
+    "snippet": "(Implementation strategy. Written when work",
+    "rank": 0.022727273
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "Test Scenarios"
+    ],
+    "anchor": "test-scenarios",
+    "snippet": "Manual QA scenarios (scaffolded via",
+    "rank": 0.014705882
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "Status"
+    ],
+    "anchor": "status",
+    "snippet": "| Field        | Value                                  |\n|--------------+----------------------------------------|\n| State        | BACKLOG                              |\n| Parent",
+    "rank": 0.013513514
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "Measurements"
+    ],
+    "anchor": "measurements",
+    "snippet": "Every number this task claims",
+    "rank": 0.00862069
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "Goal"
+    ],
+    "anchor": "goal",
+    "snippet": "static <b>prototype</b> at =doc/prototypes/web/shell-and-reader/= shows\ncompass.web's <b>shell</b> (top bar with the environment picker, a left rail with\nSearch, Documents, Sprint, Testing, Graph and Agent ... owner signs off the <b>shell</b> and that response shape,\nwhich Read a document in the browser then builds.\n\nThe <b>prototype</b> also has a search screen",
+    "rank": 0.0046992735
+   },
+   {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "nothing loads from a CDN.\n- The documents are JSON snapshots beside the <b>prototype</b>, written from a running compass by a script kept with them ... that answers) in the browser.\n- *Sign-off:* the product owner approves the <b>shell</b>'s layout and navigation, the search screen and its result order",
+    "rank": 0.0022428737
+   },
+   {
+    "org_id": "748BC1E9-263E-49E3-A37E-6A68A7FE1652",
+    "title": "Task: Search the documents in the browser",
+    "type": "task",
+    "description": "Add the search page: search as you type over the service's search route, with snippets, facets and filters, each result opening its document at the matched section.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_search_the_documents_in_the_browser.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "page is the search screen signed off in <b>Prototype</b> the <b>shell</b> and the document view: one query box in the style of a web search",
+    "rank": 0.00073529413
+   }
+  ],
+  "total": 35,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

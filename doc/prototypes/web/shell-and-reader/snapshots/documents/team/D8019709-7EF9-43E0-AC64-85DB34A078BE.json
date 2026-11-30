@@ -1,0 +1,1115 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+   "title": "Story: Build the compass web front end",
+   "type": "story",
+   "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+   "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+   "tags": [
+    "docs",
+    "ui",
+    "service",
+    "sprint_01",
+    "v0"
+   ],
+   "updated": "2026-11-29"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: D8019709-7EF9-43E0-AC64-85DB34A078BE\n:END:\n#+title: Story: Build the compass web front end\n#+description: Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.\n#+type: story\n#+level: s2\n#+filetags: :docs:ui:service:sprint_01:v0:\n#+created: 2026-11-29\n#+updated: 2026-11-29\n#+environment:\n#+todo: BACKLOG STARTED | DONE ABANDONED\n\nThis page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.\n\n* Goal\n\nA developer follows one link to compass.web and, for any environment of the\nrepository, can:\n\n1. search the documents;\n2. read any document, rendered in the browser from its org, with its links,\n   anchors and backlinks;\n3. see the sprint as a kanban board and open its stories and tasks;\n4. run the sprint's test scenarios step by step, with screenshots;\n5. explore the ID-link graph of the documents in WebGL, as Obsidian's Graph\n   Insight does for a vault;\n6. ask a compass agent, running locally on llama.cpp, about the documents\n   and follow its citations.\n\ncompass.web is written in TypeScript on ores.web's stack and reads only\ncompass.http, compass's C++ HTTP server. It runs on its own with no sign-in,\nand inside ORE Studio, where ores.web mounts its pages and ORE Studio retires\nits own documentation screens in its favour.\n\n* Status\n\n| Field         | Value                                  |\n|---------------+----------------------------------------|\n| State         | STARTED                              |\n| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |\n| Now           | Captured with its tasks. The product owner answered seven of the eight open decisions on 2026-11-29 and accepted Possibly missed; where the agent's loop runs is still open. The views design awaits sign-off. Rename compass.serve to compass.http merged in #227. Serve the OpenAPI document merged in #230 and its Swagger page is signed off. Inventory ORE Studio's documentation screens is signed off; the sprint charts joined the story as Draw the sprint charts. |\n| Waiting on    | Work in flight to settle; product owner direction: start once it has. |\n| Next          | Prototype the shell and the document view, then the other three prototypes. |\n| Last touched  | 2026-11-29 |\n\n* Acceptance\n\n- *Incremental.* Every task ends in something the product owner opens in a\n  browser and validates. The four prototype tasks end in prototypes the\n  product owner signs off before the product is built.\n- *Search.* Search as you type over the service's search route, with\n  snippets, facets and filters; a result opens its document at the section\n  that matched.\n- *Documents.* Any document opens by its =:ID:= with its metadata, its body\n  rendered in the browser from its org, =id:= links that compass.http\n  resolved under the caller's view and that open inside compass.web, stable\n  heading anchors and backlinks. Documents are read-only.\n- *No HTML.* compass.http serves org, never HTML; compass.web renders it in\n  TypeScript.\n- *Sprint.* A kanban board of an environment's present or earlier sprint,\n  the backlog, the story view and the task view.\n- *Testing.* What needs testing in the sprint, and a step-by-step runner that\n  records results, notes and pasted or dropped screenshots through the\n  service, which a developer exports to git with =compass test export=.\n- *Graph.* The environment's ID-link graph drawn with WebGL, fast on ORE\n  Studio's corpus of about 11,000 documents: colour by type, size by links,\n  search highlight, a local graph of N hops, and the Zettelkasten overlays\n  (orphans, dead ends, broken links).\n- *Agent.* A compass agent panel beside any page, answering from the\n  documents with a local model on llama.cpp, streaming its answer and citing\n  documents that open in compass.web.\n- *Environments.* Every page names the environment it shows, and the picker\n  lists every environment the service holds.\n- *HTTP in C++ only.* Every endpoint compass.web calls is compass.http,\n  generated from its operation models, which also serves its own OpenAPI\n  document and Swagger page; compass.web holds no server of its own and no\n  Node process runs in production.\n- *Two modes.* On its own, compass runs with no sign-in. Inside ORE Studio,\n  compass.http sits behind ores.http as its gateway, and compass.web's pages\n  run in ores.web on ores.web's session.\n- *Same stack as ores.web.* compass.web uses ores.web's stack and design\n  tokens, and its pages are a package ores.web adds as a dependency.\n- *Replaces ORE Studio's documentation screens.* Every documentation screen\n  of ores.web has a compass.web page that replaces it, so ORE Studio can\n  decommission its own.\n- *Reachable.* Developers have one link to compass.web, given in\n  =doc/developer.org=, and ores.web links to it.\n\n* Tasks\n\n| Task | State | Start | End | Description |\n|------+-------+-------+-----+-------------|\n| [[id:FBB18A45-1709-48E0-8853-05C5796379B8][Rename compass.serve to compass.http]] | DONE | | | Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way. |\n| [[id:E0812EF2-D653-4979-A6D1-79D31D89B1CC][Serve the OpenAPI document]] | DONE | | | Build compass.http's OpenAPI document from the route declarations its operation models generate and serve it at /openapi.json with a Swagger page at /swagger, as ores.http serves its own. |\n| [[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's documentation screens]] | DONE | | | List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind. |\n| [[id:035104F6-EF08-4889-84DF-F74B1EBBA979][Prototype the shell and the document view]] | BACKLOG | | | Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response. |\n| [[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][Prototype the link graph in WebGL]] | BACKLOG | | | Prototype the ID-link graph in WebGL with sigma.js and graphology on compass's and ORE Studio's real link graphs, measuring it against the budget with cosmos.gl as the fallback, for the product owner to sign off the interactions and the numbers. |\n| [[id:297D358B-46FD-4793-BAC3-6B48D84F4DCD][Prototype the agent panel on llama.cpp]] | BACKLOG | | | Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel. |\n| [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]] | BACKLOG | | | Prototype the sprint board, the backlog, the story and task views and a test scenario run with screenshots as static pages, starting from the inventory of ORE Studio's documentation screens, for the product owner to sign off the views compass.web builds. |\n| [[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]] | BACKLOG | | | Create projects/compass.web on ores.web's stack as an npm workspace whose pages are a package, build it in CI, and have compass.http serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it and no sign-in. |\n| [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]] | BACKLOG | | | Add the search page: search as you type over the service's search route, with snippets, facets and filters, each result opening its document at the matched section. |\n| [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] | BACKLOG | | | Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks. |\n| [[id:9BDBF276-1240-4001-A9C2-3987CEFFD231][Retire the HTML document route]] | BACKLOG | | | Remove the html format from GET /v1/{environment}/documents/{id} and the service's call to compass.html's renderer once compass.web renders org in the browser, keeping the heading anchors compass stores. |\n| [[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]] | BACKLOG | | | Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only. |\n| [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]] | BACKLOG | | | Serve the sprint charts' series from compass.http, computed from the database when asked, and draw them in compass.web: stories done per sprint, the burn-up, tasks done per day and tasks by state, replacing ORE Studio's Charts tab and compass's own chart images made by a script. |\n| [[id:55AACEE0-4551-43E8-8985-A79CE53666C2][Run test scenarios with screenshots in the browser]] | BACKLOG | | | Add the testing pages: what needs testing in the sprint, a step-by-step scenario runner that records results, notes and pasted screenshots through the service's run routes, and the screenshots shown back. |\n| [[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] | BACKLOG | | | Serve the environment's ID-link graph from a new compass route and draw it in compass.web with sigma.js and graphology, with search, local graph, colouring by type and the Zettelkasten overlays. |\n| [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]] | BACKLOG | | | Add the compass agent: a chat panel in compass.web over a compass route that runs the signed-off loop against a local llama-server, retrieves through the query layer, streams over SSE and cites documents that open in compass.web. |\n| [[id:D6F014EB-CB9F-44D6-B14A-9544B2691943][Serve compass behind ORE Studio's gateway]] | BACKLOG | | | Run compass.http behind ores.http as its gateway and compass.web inside ores.web on ores.web's session, while compass on its own keeps running with no sign-in, and hand ORE Studio the forwarder and view mapping its side needs. |\n| [[id:44146C3F-FE10-4832-9311-7C2A87D17CDC][Open compass.web from ores.web]] | BACKLOG | | | Make compass.web reachable from ores.web: first an external menu entry, then compass.web's pages as a package ores.web adds as a dependency and mounts, reading compass through ores.http, so ORE Studio can decommission its own documentation screens. |\n| [[id:131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A][Publish the developer link]] | BACKLOG | | | Run compass.web for the team at a stable address, link it from compass's developer pages, and ship its built files with compass's releases. |\n\n* Architecture\n\n#+begin_example\n browser\n   compass.web (TypeScript, React, Vite; static files; org rendered with uniorg)\n     |  fetch JSON (org, never HTML), server-sent events\n     |\n     |  on its own:        straight to compass.http on loopback, no sign-in\n     |  inside ORE Studio: through ores.http, which signs the user in, maps\n     |                     the user's roles to a view and forwards with the\n     |                     gateway secret and the Compass-* headers\n     v\n compass.http   (C++, Boost.Beast; renamed from projects/compass.serve)\n   routes generated from operation models: search, facets, documents,\n   backlinks, images, sprint, testing, runs, notes, attachments, graph, agent\n   /openapi.json and /swagger; MCP at /mcp over the same query layer\n     |  libpq                      |  HTTP on localhost\n     v                             v\n compass.db (PostgreSQL)        llama-server (llama.cpp)\n#+end_example\n\n- *compass.http* is compass's only server. It serves the JSON routes, the\n  agent's stream, its OpenAPI document and, when compass runs on its own,\n  compass.web's built files. It was =projects/compass.serve= until the\n  first task renamed it (decision 1).\n- *compass.web* is a client: it parses every response with zod, keeps no\n  state the service does not hold and renders org with uniorg.\n- *Documents travel as org.* =get_document= answers the org source, each\n  heading's stored anchor, each =id:= and =file:= link target resolved under\n  the caller's view, and each image's address. The browser renders and never\n  resolves an =:ID:= itself: it holds neither the view nor the link map, and\n  its anchors must be the ones search hits, backlinks and citations point at.\n- *Routes this story adds or changes* in the operation models of\n  =projects/compass.http/modeling/=, generated as Own the MASD meta model\n  generates the rest: =GET /v1/{environment}/graph= (nodes and edges under\n  the caller's view), a read of a document's image under the view, a read of\n  an attachment (deferred by Serve the documents over HTTP), the agent's\n  route, =/openapi.json= and =/swagger=, and =get_document='s org answer,\n  whose =html= format goes. The sprint views use\n  =GET /v1/{environment}/sprint=, whose =story_state= already carries each\n  story's tasks.\n- *The agent*, as recommended under open decision 4, runs its loop in\n  compass.http: it retrieves through the same query layer as the search\n  route and MCP, hands the sections to =llama-server= on localhost and\n  streams the answer over server-sent events. The browser never calls\n  =llama-server=.\n\n* Open decisions\n\nThe product owner's answers of 2026-11-29 settled the rest; see Decisions.\n\n4. *The agent.* Options: (a) =llama-server= as its own process, with the loop\n   in compass.http; (b) llama.cpp linked into compass.http; (c) the loop in\n   the browser. *Recommendation: (a).* It keeps GPU builds out of compass's\n   build and crash domain, matches ORE Studio's target design (Bring the\n   assistant into ores.web: inference on plain llama.cpp or a service around\n   it, the chat through ores.http only) and its finding that the loop, not\n   the model, retrieves and writes links. ORE Studio's own choice is still\n   open (Settle the assistant's inference and machine operations), so\n   compass's agent is a concrete answer it can adopt. The agent reads only\n   in this story. The product owner's answer did not cover it; Prototype the\n   agent panel on llama.cpp asks again with a measured run.\n9. *ORE Studio's agent and compass.* The inventory found ORE Studio's agent\n   answering help questions from a hand-written index (=ores.agent='s\n   =search_help=). The product owner asked on 2026-11-29: /we need 2 agents\n   or the ore studio agent needs to have access to both ORE Studio MCP and\n   compass MCP/. Options: (a) two agents, compass's answering about documents\n   and ORE Studio's about the system; (b) one ORE Studio agent given both\n   MCP servers, compass's =/mcp= reached through ores.http. Not yet\n   recommended: Prototype the agent panel on llama.cpp tries both against\n   recorded questions that need each server, and the product owner decides\n   with decision 4.\n\n* Dependencies\n\n- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]: every route compass.web reads, the views, the\n  environments, the test campaigns and their export. This story reuses\n  them and adds the graph, image, attachment read, agent and OpenAPI routes.\n- [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]]: new routes go\n  through compass's operation models and its generated service; this story\n  waits for that work to land rather than writing routes by hand, and the\n  rename waits for it too.\n- [[id:38D18E2E-83D6-4329-94B5-0C3C283379D5][Publish the compass website]]: the static org-publish site stays the\n  public documentation; compass.web is the live application over the\n  service. The site may carry the developer link and publishes the\n  prototypes. Decision 2 does not change it (see Decisions).\n- [[id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2][Export HTML identical to Emacs]]: recommended ABANDONED under decision 2;\n  Retire the HTML document route waits on that call for the renderer.\n- [[id:42F4ECEE-2049-4226-9716-123BE0C1B9E4][Query the documents]]: the command-line sprint and story views; the\n  web views show the same facts from the service.\n- [[id:889AD819-48C4-4082-82B3-69268706B6A3][Gate the Zettelkasten]]: its graph reports (orphans, dead ends, hubs,\n  clusters) are the graph view's overlays.\n- [[id:0E48C104-E554-4E34-8395-C611D1DC70B3][Generate and check the systemd units]] and [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]]:\n  the deployed =compass serve= and =llama-server=, and compass.web's files\n  in the release.\n- *ORE Studio, a hand-off.* This story enables work that is ORE Studio's,\n  not compass's, and that ORE Studio's product owner schedules: removing all\n  of ORE Studio's org parsing, backend and front end (=@ores/org=, the BFF's\n  reads of org from disk, the doc-backed agile and QA routes); decommissioning\n  ores.web's documentation screens once compass.web's pages are mounted;\n  ores.http forwarding to compass.http and mapping roles to views; and\n  ORE Studio's =.compass.org= declaring its views. Serve compass behind ORE\n  Studio's gateway writes the hand-off down.\n\n* Related captures\n\nIn compass:\n\n- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]] (STARTED, every task done); its\n  [[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][Design: the document service]] and\n  [[id:AF30B206-2FAB-435F-819F-9EC652D4E40D][Design: aligning the document service with ORE Studio's HTTP and MCP]];\n  its tasks [[id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9][Serve the documents over HTTP]], [[id:D61F946E-BC7E-40FD-B7B4-BB88E49F4D95][Render documents as HTML]],\n  [[id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0][Serve MCP]], [[id:636044CB-9458-4F96-8642-3F28D2F14DF8][Show what needs testing]], [[id:47FAA4EC-138F-476B-891D-8D1DC5D86ACF][Record test campaigns]] and\n  [[id:F250A584-EEBD-4AA7-8E68-B8F538A73A63][Export test campaigns to git]]. Its Out of scope says /the front end. Each\n  project builds its own pages/; this story is compass's own.\n- [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] (STARTED), with\n  [[id:55F578C5-6F25-4385-B0F2-CDFBDF9A753C][Model compass's service]], [[id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE][Generate the HTTP and MCP service]] and\n  [[id:A2D4D196-1BF0-48F1-8C9D-7096651F94E1][Converge the HTTP and MCP service templates with ORE Studio]].\n- [[id:38D18E2E-83D6-4329-94B5-0C3C283379D5][Publish the compass website]] (BACKLOG): static site, no search.\n- [[id:42F4ECEE-2049-4226-9716-123BE0C1B9E4][Query the documents]] (BACKLOG): sprint and story views on the command line.\n- [[id:889AD819-48C4-4082-82B3-69268706B6A3][Gate the Zettelkasten]] (BACKLOG) and its task\n  [[id:5CE6BD7D-3EB5-471E-9A44-A323C7CB234A][Report on graph health]]: clusters, hubs, islands, centrality.\n- [[id:A99024EF-0A82-4763-A457-D82ABC385E6F][Search the documents]] (ABANDONED) and [[id:E72BE74F-381C-403E-BCFF-445913C95DEB][Serve search with Typesense]]\n  (ABANDONED): search is the service's, in PostgreSQL.\n- [[id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2][Export HTML identical to Emacs]] (BACKLOG): HTML byte-identical to the\n  Emacs export, which nothing consumes once decision 2 holds; recommended\n  ABANDONED.\n- [[id:6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D][Design output for LLMs]] (BACKLOG): output fit for an LLM reader, which\n  the agent's tool results follow.\n- [[id:51D5ADE5-EB49-419C-A3C9-88201BCCCB80][Review the component plan]] (DONE): =compass.web=, =compass.viewer=,\n  =compass.graph= and =compass.search= left the system model on\n  2026-11-16, to return when a story needs them; this story needs\n  =compass.web=.\n- [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System model]] (=compass.http=, application layer) and\n  [[id:8A0E6F32-C4BC-4667-88E8-7F80CA25437C][Component architecture]] (naming).\n- [[id:C53486A1-54A3-4FD3-BC5F-15F4CE6BC4ED][org-roam]]: the static site's graph is org-roam-ui, a React bundle fed a\n  JSON export of org-roam's database.\n- [[id:42967863-F931-4D04-AF82-2CF47C9758FE][Document type: test_campaign]]: the export the testing pages feed.\n- [[id:708C2462-C1F8-455B-B091-9D9690FEEAAB][Keep journey prototypes on main]] (memory): prototypes are static files.\n  It describes a flat =doc/prototypes/<name>/= layout; ORE Studio's\n  =doc/prototypes/index.org= at =main= now groups them, and that page is\n  the convention decision 7 adopts.\n- The product backlog inbox (=doc/agile/product_backlog/inbox/=) holds\n  nothing on this subject.\n\nIn ORE Studio (read at =main=; paths relative to its root):\n\n- =doc/agile/product_backlog/inbox/read_the_documents_from_compass/=: story\n  Read the documents from compass (ABANDONED in its table, its three tasks\n  BACKLOG): ores.http forwards search, list and read to compass by role;\n  ores.web shows compass's HTML and parses no org; a top-5 hit rate on at\n  least 20 real questions. Decision 2 replaces its HTML with org that\n  compass.web renders.\n- =doc/agile/versions/v0/sprint_27/browse_the_agile_tree_in_ores_web/= (DONE):\n  ores.web's board, backlog, any document by id, charts and a work-tree\n  strip; agile documents read-only in the browser.\n- =doc/agile/versions/v0/sprint_27/bring_the_qa_validation_runner_to_ores_web/=\n  (DONE): the QA runner with pasted screenshots; prototype\n  =doc/prototypes/testing/=.\n- =doc/agile/product_backlog/inbox/close_the_route_parity_between_http_and_the_bff/=:\n  Serve the doc-backed agile and QA routes, and Write an org page back\n  through the service (both BLOCKED).\n- =doc/agile/versions/v0/sprint_30/search_the_knowledge_base/= (ABANDONED;\n  =ores.orgmode= decommissioned).\n- =doc/agile/versions/v0/sprint_30/bring_the_assistant_into_ores_web/= (DONE)\n  and its investigation How the assistant answers from the knowledge base;\n  =doc/agile/product_backlog/inbox/settle_the_assistants_inference_and_machine_operations/=\n  (BACKLOG); =doc/agile/versions/v0/sprint_29/local_ai_assistant/= (DONE,\n  the =ores.agent= prototype on llama.cpp);\n  =doc/agile/product_backlog/inbox/answer_from_the_knowledge_base_over_mcp/=\n  (ABANDONED); =doc/agile/versions/v0/sprint_30/serve_mcp_from_ores_http/=\n  (DONE); =doc/agile/product_backlog/inbox/sign_an_mcp_client_in_through_oauth/=\n  (BACKLOG); =doc/knowledge/agents/= (grants, six-eyes approval, audit).\n- =doc/agile/product_backlog/deferred/svg_diagram_viewer_js_app.org=, the\n  knowledge-graph captures under =doc/agile/product_backlog/next/= and\n  =deferred/=, and =doc/agile/versions/v0/sprint_19/knowledge_graph_improvements/=\n  (DONE): the org-roam graph's missing links and sidebar.\n- =doc/agile/product_backlog/deferred/compass_single_environment_mode.org=,\n  =compass-vector-search-turbovec.org=,\n  =in_app_bug_report_screenshot_feature.org=,\n  =screenshot_policy_for_bug_tasks.org=.\n- =doc/prototypes/index.org=: the prototype convention decision 7 adopts.\n- =projects/ores.web/=: the stack this story copies (see Notes).\n\n* Possibly missed\n\nRequirements the captures above hold that the request did not name. The\nproduct owner accepted every recommendation in this table on 2026-11-29\n(/rest looks good/), except Views and roles, which Decisions records.\n\n| Requirement | Source | Recommendation |\n|-------------+--------+----------------|\n| Views and roles: the server maps a role to a view, a knowledge-view search returns no sprint pages, and a denial is tested | ORE Read the documents from compass; Serve the documents | See Views and roles under Decisions: compass has no roles; ORE Studio maps its roles to views. A denial is tested in Serve compass behind ORE Studio's gateway and Read a document in the browser |\n| Many environments, each page naming its own; one environment for a plain clone | Serve the documents; ORE =compass_single_environment_mode.org=, sprint 27 work-tree strip | In scope (the picker) |\n| Fully local and offline: no CDN, fonts or model fetched at run time | The agent's local model; prototypes memory | In scope |\n| Production with no checkout: a release environment synced at deploy | Serve the documents (sync at deploy) | In scope through Publish the developer link |\n| Permalinks by =:ID:= and heading anchor; a search result opens at its section; agent citations resolve to the same address | ORE Search and read the documents in ores.web; assistant investigation | In scope |\n| Editing documents in the browser | ORE sprint 27 (read-only); ORE Write an org page back through the service | Out: documents stay read-only; the only writes are test runs and notes |\n| i18n: ores.web has en, fr and pt catalogues and an in-house provider | =projects/ores.web/packages/web/src/i18n/= | In scope for structure (every string in an English catalogue); translations a later story |\n| Accessibility: keyboard use, contrast, a list alternative to the graph | none found | In scope |\n| Mobile and tablet | none found | Later story; reading and search responsive from the start |\n| Notifications and tester assignment (queued scenarios on the bell, a tester role) | ORE sprint 27 QA runner story, its story 3 | Later story |\n| History and diffs of a document | ORE memory History is the shared timeline | Later story, using ORE's shared timeline, never a compare panel |\n| Export from the browser (graph as PNG, JSON or GEXF; a campaign) | Graph Insight; Export test campaigns to git | Out: export stays =compass test export=; graph export a later story |\n| Sprint charts (velocity, burn-up) and the backlog view | ORE sprint 27 board story | Backlog view in scope with the sprint views; charts in scope as Draw the sprint charts (the product owner, 2026-11-29, overriding the later story) |\n| Performance budgets: search as you type, the graph's frame rate on ORE Studio's corpus | ORE measure task; Graph Insight | In scope: numbers set at prototype sign-off and checked in their tasks |\n| Search quality: top-5 hit rate on a recorded question set | Search the corpus; ORE measure task | Out: owned by the service's recorded question set |\n| Lists paged with offset, limit and the server's total | ORE memory Lists are always paged | In scope |\n| Security: documents addressed by id, never by path; only images served; raw HTML in a document shown as text, never run | ORE Search and read the documents in ores.web; doc-backed routes task | In scope |\n| Agent safety: confirm writes, audit as the agent, six-eyes approval, pinned model, visible health | ORE Bring the assistant into ores.web; =doc/knowledge/agents/= | Pinned model and health in scope; the agent only reads, so writes are a later story |\n| Embeddings and semantic search | Serve the documents (out of scope); ORE =compass-vector-search-turbovec.org= | Later story |\n| Live updates after a sync | ores.web's =/api/events= stream | Later story |\n| Retiring the static site's org-roam-ui graph | org-roam | Later: once the graph view is signed off, decide in Publish the compass website |\n| Release screenshots from Playwright; UI changes held for the product owner's review | ORE memories | In scope: each task's Playwright test, and each task's validation in a browser |\n| Packaging and deployment | Publish installable binaries; systemd units | In scope through Publish the developer link |\n\n* Decisions\n\n** The product owner's answers, 2026-11-29\n\n#+begin_quote\nfor org rendering we will probably remove all org parsing from ORE Studio\naltogether, backend and front end. compass will take over all of it. for the\nexisting functionality in ores.web, this will be decomissioned and moved over\nto compass.web. however, compass.web will not read org mode directly, it will\ntalk to the compass.http server for all of it. for decisions 1. ok 2. i think\nwe do not need to generate any HTML at all, this was just an artefact of how\nwe used to do things. we can just rely on typescript to render org without\nneeding to codegen HTTP. 3. ok 5. ok I do not understand too much of\ntypescript but we need to use the idiomatic way to consume compass.web. if\nthat is it, its fine. 6. ok so we need a way to rely on the existing\nmachinery for auth in ORE studio. not sure how that would work because we\nwant compass in isolation to work without auth. but when we deploy compass\nwithin ORE Studio, then compass.http (which must include it's own swagger)\nand compass.web must integrate with the auth approach used by ores.web and\nores.http. 7. yes, just like ORE Studio does. 8. yes all of the screens\nrelated to documentation in ORE Studio will be moved over to compass. for the\nrest. views and roles: i think compass itself won't have views and roles but\nORE Studio will have these. not sure how this would work. rest looks good.\n#+end_quote\n\nDecision 4 was not answered and stays under Open decisions.\n\n** The product owner's answers to the inventory, 2026-11-29\n\n#+begin_quote\ninventory is fine. sprint charts: these should be done now, dynamically\ngenerated rather than created by a script. ORE API page stays as is in\ndoxygen. published site will be decomissioned once compass covers everything.\nagent help tool: we need to think how this will work, we need 2 agents or the\nore studio agent needs to have access to both ORE Studio MCP and compass MCP.\n#+end_quote\n\n- The sprint charts are in this story as [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]], computed by compass.http\n  when asked and drawn by compass.web; compass's chart images made by a\n  script retire with it.\n- ORE Studio's API page stays as it is.\n- ORE Studio's published site is decommissioned once compass covers\n  everything.\n- How ORE Studio's agent reaches compass is open decision 9.\n\n** 1. The component is compass.http\n\nAccepted: option (a). =projects/compass.serve= is renamed\n=projects/compass.http= in a pull request of its own, keeping the =compass\nserve= command, once the work in flight on =compass.serve= has landed. Rename\ncompass.serve to compass.http is the story's first task, because every later\ntask names compass.http.\n\nThe rename made the namespace =compass::http=, the include directory\n=compass.http/=, the targets =compass.http.lib= and =compass.http.tests=,\nthe include guard prefix =COMPASS_HTTP_= and the codegen component name\n=http=. The Beast alias =namespace http = beast::http;= inside\n=compass::http::app= stays, as ORE Studio keeps it inside =ores::http::net=.\nThe task's Notes give each choice.\n\n** 2. compass makes no HTML; compass.web renders org in TypeScript\n\nThe product owner's direction replaces the recommendation (compass's HTML).\ncompass takes over all org handling from ORE Studio; compass.web never reads\norg files, it reads compass.http; compass.http makes no HTML.\n\n*What compass.http serves.* =get_document= answers the org source, not a\nparse tree, with what only the server can know: each heading's stored anchor,\neach =id:= and =file:= link target resolved under the caller's view (the\ndocument's =:ID:=, anchor and title, or nothing when the view does not hold\nit) and each image's address. compass.web parses and renders the org with\nuniorg, as =@ores/org= does in ORE Studio today. The resolution stays on the\nserver for the reason the open decision gave: the browser holds neither the\nview nor the link map, and a heading's anchor must be the one search hits,\nbacklinks and agent citations point at. Prototype the shell and the document\nview tries this shape on real documents; Read a document in the browser\nbuilds it.\n\nConsequences, each with a recommendation:\n\n- *The service's HTML route.* =GET /v1/{environment}/documents/{id}= answers\n  =format=html= by default today. *Recommendation:* retire it once compass.web\n  renders; task Retire the HTML document route.\n- *[[id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2][Export HTML identical to Emacs]]* (BACKLOG, this sprint): compass's own\n  HTML, byte-identical to Emacs's export. The service no longer wants HTML,\n  and the site builds with Emacs, so nothing would consume it.\n  *Recommendation: ABANDONED.* It stays BACKLOG until the product owner says\n  so; Retire the HTML document route then deletes the renderer, keeping the\n  heading anchors.\n- *[[id:38D18E2E-83D6-4329-94B5-0C3C283379D5][Publish the compass website]]* (BACKLOG): *not affected.* It builds\n  with Emacs org-publish, not compass's renderer. Its own decision gives as\n  a reason that /the renderer serves documents at run time/; once the HTML\n  route retires that reason is gone, and the decision stands on its first\n  half.\n- *ORE Studio's org parsing.* Removing all of it, backend and front end, is\n  ORE Studio's work, which this story enables; it is a hand-off under\n  Dependencies, not a compass task.\n\n** 3. The graph library is sigma.js with graphology\n\nAccepted. cosmos.gl stays the prototype's measured escape hatch: Prototype\nthe link graph in WebGL tries it only if sigma.js misses the budget on ORE\nStudio's graph. deck.gl is out.\n\n** 5. compass.web is an npm workspace package that ores.web depends on\n\nAccepted as the idiomatic way. =projects/compass.web= in this repository is\nan npm workspace whose pages are a package taking its HTTP base, its link\nbuilder and a function to call on a 401 or 403 as inputs. In plain words,\nfor a reader who does not write TypeScript: ores.web adds compass.web's\npackage to its list of dependencies and mounts the package's pages in its\nown menu, the way it already uses =@ores/org=; it copies no code and runs no\nsecond application. ores.web first links out with a menu entry marked\n=external=. No iframe and no module federation: ores.web has neither.\n\n** 6. No sign-in on its own; ORE Studio's sign-in inside ORE Studio\n\nThe product owner's direction: compass on its own works with no\nauthentication; deployed inside ORE Studio, compass.http and compass.web use\nores.http's and ores.web's. compass.http includes its own Swagger.\n\nThe design uses what compass.http already has, and adds no authentication\ncode to compass:\n\n- *On its own.* compass.http runs as =compass serve= does today in local\n  mode: it listens only on a loopback address with no secret, refuses any\n  other =Host= and any page of another site, and reads every request through\n  the =team= view with the developer's git name as subject. compass.web is\n  served by compass.http and has no sign-in.\n- *Inside ORE Studio.* ores.http is the gateway. It signs the user in with\n  ORE Studio's own machinery, as it does for every ores.web page, and\n  forwards compass's routes to compass.http with the shared secret\n  (=#+serve_secret:=) and the =Compass-View=, =Compass-Subject= and\n  =Compass-Actor= headers, never the user's token. compass.http then refuses\n  every request without the secret. compass.web's pages run inside ores.web\n  on ores.web's session cookie and call compass through ores.http, with\n  ores.http's prefix as their HTTP base.\n- *Swagger.* compass.http serves its own =/openapi.json= and =/swagger=,\n  built from the route declarations its operation models generate; ores.http\n  reads them to forward and list compass's routes. Task: Serve the OpenAPI\n  document.\n- *Integration.* Task Serve compass behind ORE Studio's gateway does\n  compass's side (compass.web working under both, and a test behind a\n  stand-in gateway) and writes ORE Studio's side down as a hand-off.\n\n** 7. Prototypes as ORE Studio makes them\n\nAccepted. Every prototype follows ORE Studio's =doc/prototypes/index.org=\nat =main=: =doc/prototypes/<group>/<name>/index.html=, with =prototype.css=\nand =prototype.js= when needed; plain HTML, CSS and JavaScript with no\nframework, no build step and no backend; variants and states switched by\nquery parameters; design tokens copied from ores.web's =styles.css=; a\ndesign note =doc/prototypes/<group>/<name>.org=; a row in the group's\n=index.org= with its review cell =none=; and the group in\n=doc/prototypes/index.org=. compass's own =prototypes= check enforces it.\ncompass has no journey pages to group by, so the four prototypes share one\ngroup, =web=. Two consequences: the agent panel replays a recorded run,\nsince a prototype has no backend, and the shell and graph prototypes ship\nuniorg, sigma.js and graphology as pre-built browser files, since a\nprototype has no build step.\n\n** 8. Every documentation screen of ORE Studio moves to compass.web\n\nAccepted, and widened by the product owner: all of ORE Studio's screens\nrelated to documentation move to compass.web and are decommissioned in ORE\nStudio, not only the Development area's board, backlog, charts and QA\nrunner. Task Inventory ORE Studio's documentation screens lists them with\nthe task that replaces each; the sprint and testing prototype starts from\nthat list. The decommissioning itself is ORE Studio's (Dependencies).\n\n** Views and roles: compass has none of its own; ORE Studio maps its roles\n\nThe product owner's direction: compass itself has no views and roles;\nORE Studio has them. The design below is a *recommendation awaiting the\nproduct owner's sign-off*.\n\n- *compass defines no roles and no users.* It never learns who a user is\n  beyond the subject name a write carries.\n- *It keeps one mechanism, a view, which is the deploying project's data.*\n  A view is a named filter that the project declares in the =* Views= table\n  of its =.compass.org=; the caller names one in =Compass-View=. compass\n  ships no view of its own. This repository declares =team= (every\n  document), =knowledge= (knowledge and manual pages) and =public=\n  (documents for users).\n- *On its own, one view sees everything.* Local mode already reads every\n  request that names no view through =team=, and =compass serve= refuses to\n  start in local mode when =team= is not declared. *Recommendation:* keep\n  =team= as that view, as it is; adding an =all= view, or a second code path\n  with no view, buys nothing.\n- *Inside ORE Studio, ORE Studio decides.* ores.http maps ORE Studio's roles\n  and permissions to compass view names and forwards the name in\n  =Compass-View=; ORE Studio's =.compass.org= declares those views. ORE\n  Studio's =.compass.org= has no =* Views= table at =main= on 2026-11-29.\n- *Filtering stays in compass's queries.* Each view becomes a condition in\n  the SQL of every query, applied before any other filter, so a document\n  outside the view is never read. ores.http cannot do this filtering itself.\n  It could drop a whole answer, but a search result's snippets and facet\n  counts, a backlink, a node of the graph, the target and title of a link\n  inside a document, and an agent's citation all name documents ores.http\n  knows nothing about. To filter them it would need compass's metadata for\n  every document in every answer, and one route it forgot, or one count it\n  did not recompute, would show a user what their role should hide. Inside\n  compass, no route can return what its query never read.\n\n* Out of scope\n\n- Editing org documents in the browser.\n- A server in Node or any language but C++; compass.web is static files.\n- Generating HTML; compass.http serves org and compass.web renders it.\n- Users, sign-in and roles in compass; ORE Studio owns them when compass runs\n  inside it, and compass on its own has none.\n- ORE Studio's own changes (removing its org parsing, decommissioning its\n  screens, forwarding and mapping roles); this story hands them off.\n- Agent writes; the agent reads in this story.\n\n* Notes\n\n** The product owner's request, 2026-11-29\n\n#+begin_quote\ndo we have a story for a compass web front end. what I am thinking is, we\nshould be able to query documents and even run a local agent much like ORE\nStudio is trying to do, on compass itself. you can have a look at compass to\nsee what we are trying to do for the agent. I think the compass web front end\nhas several responsibilities: 1. provide a search across the documentation 2.\nrender documents into something we can see on the web frontend. we probably\ndon't even need to generate HTML, we could just supply org to type script. see\nwhat we do in ORE Studio for this. 3. we should have a compass agent which is\nbased on llama.cpp so you can run it locally and view it on the web frontend.\n4. we need some kind of graph that looks like obsidian:\nhttps://community.obsidian.md/plugins/graph-insight. let's capture all of this\nas a story and then once all the work in flight has settled, we start on it. I\nwant that story to be implemented incrementally so I can validate the work as\nwe go along. also, create prototypes for sign off. remember that we want this\nweb front end to be integratable with the ores.web front end. ideally use the\nsame stack etc. developers will have a link to the compass.web site. also we\nneed to be able to hande all of the sprint related functionality (kanban\nboards, story views, task views). also we need to be able to handle test\nscenarios with screenshots support. we must use compass.http for all of the\nhttp end points (pure c++) and then connect to it for UI via compass.web in\ntypescript. we need webgl to draw large and complex graphs.\n#+end_quote\n\nLater the same day: /check all related captures we have on this as well and\nsee if I've missed anything/. The answer is Related captures and Possibly\nmissed. The product owner's answers to the open decisions are under\nDecisions.\n\n** What ORE Studio does\n\nRead at ORE Studio's =main= on 2026-11-29.\n\n- *Stack* (=projects/ores.web/package.json=, =packages/web/package.json=,\n  =packages/web/vite.config.ts=): npm workspaces (=@ores/wire-protocol=,\n  =@ores/contracts=, =@ores/org=, =@ores/bff=, =@ores/web=,\n  =@ores/harness=), TypeScript 5.9, React 19, react-router\n  (=createBrowserRouter=), TanStack Query 5, zod 4 on every response, Vite 8\n  with Tailwind 4, in-house UI primitives (=src/ui/=) and i18n\n  (=src/i18n/=), vitest and Playwright. The dev server proxies =/api= to\n  =ores.http=. Shell: menu areas in =src/shell/areas.ts=, cards in\n  =src/shell/cards.ts=, routes in =src/AppRoutes.tsx=, gated by permission.\n  Sign-in sets a same-origin HttpOnly cookie; requests carry an\n  =x-ores-request= header. Live updates use server-sent events\n  (=/api/events=).\n- *Org rendering*: =@ores/org= parses org with uniorg and renders sanitised\n  HTML (=packages/org/src/render.ts=), shared by the BFF and the browser;\n  =development/OrgText.tsx= shows it. The BFF reads org from disk; ORE\n  Studio planned to drop this for compass's HTML. Decision 2 changes that\n  plan: compass.web renders compass's org in TypeScript, and ORE Studio\n  drops all its own org parsing.\n- *Agent*: =projects/ores.agent/= is a prototype (separate Node process, own\n  chat UI, own llama.cpp). The target puts the chat in ores.web through\n  ores.http's MCP and a llama-server; streaming to the browser is undecided.\n- *Graph*: none in ores.web; its charts are hand-written SVG.\n- *Integration*: no plugin system, iframe or module federation. A menu entry\n  with =external: true= links out; a workspace package (as =@ores/org=) is\n  the way to share pages.\n- *Swagger*: ores.http serves =/openapi.json= and =/swagger= from its\n  endpoint registry (=projects/ores.http/api/src/net/http_server.cpp=).\n- *Prototypes*: =doc/prototypes/index.org= is the only inventory and the one\n  way to add a prototype (decision 7).\n",
+  "anchors": [
+   "goal",
+   "status",
+   "acceptance",
+   "tasks",
+   "architecture",
+   "open-decisions",
+   "dependencies",
+   "related-captures",
+   "possibly-missed",
+   "decisions",
+   "decisions-the-product-owner-s-answers-2026-11-29",
+   "decisions-the-product-owner-s-answers-to-the-inventory-2026-11-29",
+   "decisions-1-the-component-is-compass-http",
+   "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+   "decisions-3-the-graph-library-is-sigma-js-with-graphology",
+   "decisions-5-compass-web-is-an-npm-workspace-package-that-ores-web-depends-on",
+   "decisions-6-no-sign-in-on-its-own-ore-studio-s-sign-in-inside-ore-studio",
+   "decisions-7-prototypes-as-ore-studio-makes-them",
+   "decisions-8-every-documentation-screen-of-ore-studio-moves-to-compass-web",
+   "decisions-views-and-roles-compass-has-none-of-its-own-ore-studio-maps-its-roles",
+   "out-of-scope",
+   "notes",
+   "notes-the-product-owner-s-request-2026-11-29",
+   "notes-what-ore-studio-does"
+  ],
+  "links": [
+   {
+    "written": "id:699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+    "target": {
+     "org_id": "47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05",
+     "anchor": "699A8D45-B67E-4D3E-9206-24FA17C51ADA",
+     "title": "Glossary"
+    }
+   },
+   {
+    "written": "id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "target": {
+     "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+     "anchor": "",
+     "title": "Sprint 1"
+    }
+   },
+   {
+    "written": "id:FBB18A45-1709-48E0-8853-05C5796379B8",
+    "target": {
+     "org_id": "FBB18A45-1709-48E0-8853-05C5796379B8",
+     "anchor": "",
+     "title": "Task: Rename compass.serve to compass.http"
+    }
+   },
+   {
+    "written": "id:E0812EF2-D653-4979-A6D1-79D31D89B1CC",
+    "target": {
+     "org_id": "E0812EF2-D653-4979-A6D1-79D31D89B1CC",
+     "anchor": "",
+     "title": "Task: Serve the OpenAPI document"
+    }
+   },
+   {
+    "written": "id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+    "target": {
+     "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+     "anchor": "",
+     "title": "Task: Inventory ORE Studio's documentation screens"
+    }
+   },
+   {
+    "written": "id:035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "target": {
+     "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+     "anchor": "",
+     "title": "Task: Prototype the shell and the document view"
+    }
+   },
+   {
+    "written": "id:948F6046-EDB2-4ADF-8CCF-396306A817A1",
+    "target": {
+     "org_id": "948F6046-EDB2-4ADF-8CCF-396306A817A1",
+     "anchor": "",
+     "title": "Task: Prototype the link graph in WebGL"
+    }
+   },
+   {
+    "written": "id:297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+    "target": {
+     "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+     "anchor": "",
+     "title": "Task: Prototype the agent panel on llama.cpp"
+    }
+   },
+   {
+    "written": "id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2",
+    "target": {
+     "org_id": "5E34E2ED-23FF-459F-96D5-E3291C34B0C2",
+     "anchor": "",
+     "title": "Task: Prototype the sprint and testing views"
+    }
+   },
+   {
+    "written": "id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA",
+    "target": {
+     "org_id": "8DFC377D-CB3D-464E-B269-F86A4FC8D2CA",
+     "anchor": "",
+     "title": "Task: Stand up compass.web on the ores.web stack"
+    }
+   },
+   {
+    "written": "id:748BC1E9-263E-49E3-A37E-6A68A7FE1652",
+    "target": {
+     "org_id": "748BC1E9-263E-49E3-A37E-6A68A7FE1652",
+     "anchor": "",
+     "title": "Task: Search the documents in the browser"
+    }
+   },
+   {
+    "written": "id:281DE720-C8FB-4437-8566-B70FE068FB7C",
+    "target": {
+     "org_id": "281DE720-C8FB-4437-8566-B70FE068FB7C",
+     "anchor": "",
+     "title": "Task: Read a document in the browser"
+    }
+   },
+   {
+    "written": "id:9BDBF276-1240-4001-A9C2-3987CEFFD231",
+    "target": {
+     "org_id": "9BDBF276-1240-4001-A9C2-3987CEFFD231",
+     "anchor": "",
+     "title": "Task: Retire the HTML document route"
+    }
+   },
+   {
+    "written": "id:2733BFA3-FD64-49F9-838F-47F85A4125CA",
+    "target": {
+     "org_id": "2733BFA3-FD64-49F9-838F-47F85A4125CA",
+     "anchor": "",
+     "title": "Task: Show the sprint board, its stories and its tasks"
+    }
+   },
+   {
+    "written": "id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10",
+    "target": {
+     "org_id": "BF8982E8-7032-44DD-95E9-4B3CEAA60D10",
+     "anchor": "",
+     "title": "Task: Draw the sprint charts"
+    }
+   },
+   {
+    "written": "id:55AACEE0-4551-43E8-8985-A79CE53666C2",
+    "target": {
+     "org_id": "55AACEE0-4551-43E8-8985-A79CE53666C2",
+     "anchor": "",
+     "title": "Task: Run test scenarios with screenshots in the browser"
+    }
+   },
+   {
+    "written": "id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4",
+    "target": {
+     "org_id": "D730E00C-E6DF-4ED8-8B38-ECD40C335EF4",
+     "anchor": "",
+     "title": "Task: Draw the link graph in WebGL"
+    }
+   },
+   {
+    "written": "id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090",
+    "target": {
+     "org_id": "A4FFB55D-43E3-4E2E-AA22-2503F0A49090",
+     "anchor": "",
+     "title": "Task: Talk to the compass agent in the browser"
+    }
+   },
+   {
+    "written": "id:D6F014EB-CB9F-44D6-B14A-9544B2691943",
+    "target": {
+     "org_id": "D6F014EB-CB9F-44D6-B14A-9544B2691943",
+     "anchor": "",
+     "title": "Task: Serve compass behind ORE Studio's gateway"
+    }
+   },
+   {
+    "written": "id:44146C3F-FE10-4832-9311-7C2A87D17CDC",
+    "target": {
+     "org_id": "44146C3F-FE10-4832-9311-7C2A87D17CDC",
+     "anchor": "",
+     "title": "Task: Open compass.web from ores.web"
+    }
+   },
+   {
+    "written": "id:131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A",
+    "target": {
+     "org_id": "131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A",
+     "anchor": "",
+     "title": "Task: Publish the developer link"
+    }
+   },
+   {
+    "written": "id:C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "target": {
+     "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+     "anchor": "",
+     "title": "Story: Serve the documents"
+    }
+   },
+   {
+    "written": "id:E3C81059-FE00-4403-AA56-190FDBB9904A",
+    "target": {
+     "org_id": "E3C81059-FE00-4403-AA56-190FDBB9904A",
+     "anchor": "",
+     "title": "Story: Own the MASD meta model and generate compass with it"
+    }
+   },
+   {
+    "written": "id:38D18E2E-83D6-4329-94B5-0C3C283379D5",
+    "target": {
+     "org_id": "38D18E2E-83D6-4329-94B5-0C3C283379D5",
+     "anchor": "",
+     "title": "Story: Publish the compass website"
+    }
+   },
+   {
+    "written": "id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+    "target": {
+     "org_id": "BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2",
+     "anchor": "",
+     "title": "Story: Export HTML identical to Emacs"
+    }
+   },
+   {
+    "written": "id:42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+    "target": {
+     "org_id": "42F4ECEE-2049-4226-9716-123BE0C1B9E4",
+     "anchor": "",
+     "title": "Story: Query the documents"
+    }
+   },
+   {
+    "written": "id:889AD819-48C4-4082-82B3-69268706B6A3",
+    "target": {
+     "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+     "anchor": "",
+     "title": "Story: Gate the Zettelkasten"
+    }
+   },
+   {
+    "written": "id:0E48C104-E554-4E34-8395-C611D1DC70B3",
+    "target": {
+     "org_id": "0E48C104-E554-4E34-8395-C611D1DC70B3",
+     "anchor": "",
+     "title": "Story: Generate and check the systemd units"
+    }
+   },
+   {
+    "written": "id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+    "target": {
+     "org_id": "EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE",
+     "anchor": "",
+     "title": "Story: Publish installable binaries"
+    }
+   },
+   {
+    "written": "id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "target": {
+     "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+     "anchor": "",
+     "title": "Design: the document service"
+    }
+   },
+   {
+    "written": "id:AF30B206-2FAB-435F-819F-9EC652D4E40D",
+    "target": {
+     "org_id": "AF30B206-2FAB-435F-819F-9EC652D4E40D",
+     "anchor": "",
+     "title": "Design: aligning the document service with ORE Studio's HTTP and MCP"
+    }
+   },
+   {
+    "written": "id:186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+    "target": {
+     "org_id": "186C4AF8-CAB4-4754-B8AC-76D571B1B3E9",
+     "anchor": "",
+     "title": "Task: Serve the documents over HTTP"
+    }
+   },
+   {
+    "written": "id:D61F946E-BC7E-40FD-B7B4-BB88E49F4D95",
+    "target": {
+     "org_id": "D61F946E-BC7E-40FD-B7B4-BB88E49F4D95",
+     "anchor": "",
+     "title": "Task: Render documents as HTML"
+    }
+   },
+   {
+    "written": "id:07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+    "target": {
+     "org_id": "07BE8080-B97F-42FC-9A42-5D8CC0923EA0",
+     "anchor": "",
+     "title": "Task: Serve MCP"
+    }
+   },
+   {
+    "written": "id:636044CB-9458-4F96-8642-3F28D2F14DF8",
+    "target": {
+     "org_id": "636044CB-9458-4F96-8642-3F28D2F14DF8",
+     "anchor": "",
+     "title": "Task: Show what needs testing"
+    }
+   },
+   {
+    "written": "id:47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+    "target": {
+     "org_id": "47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+     "anchor": "",
+     "title": "Task: Record test campaigns"
+    }
+   },
+   {
+    "written": "id:F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+    "target": {
+     "org_id": "F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+     "anchor": "",
+     "title": "Task: Export test campaigns to git"
+    }
+   },
+   {
+    "written": "id:55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+    "target": {
+     "org_id": "55F578C5-6F25-4385-B0F2-CDFBDF9A753C",
+     "anchor": "",
+     "title": "Task: Model compass's service"
+    }
+   },
+   {
+    "written": "id:8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+    "target": {
+     "org_id": "8CF40A62-82EB-4FE0-8CEC-2621BD0E66FE",
+     "anchor": "",
+     "title": "Task: Generate the HTTP and MCP service"
+    }
+   },
+   {
+    "written": "id:A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+    "target": {
+     "org_id": "A2D4D196-1BF0-48F1-8C9D-7096651F94E1",
+     "anchor": "",
+     "title": "Task: Converge the HTTP and MCP service templates with ORE Studio"
+    }
+   },
+   {
+    "written": "id:5CE6BD7D-3EB5-471E-9A44-A323C7CB234A",
+    "target": {
+     "org_id": "5CE6BD7D-3EB5-471E-9A44-A323C7CB234A",
+     "anchor": "",
+     "title": "Task: Report on graph health"
+    }
+   },
+   {
+    "written": "id:A99024EF-0A82-4763-A457-D82ABC385E6F",
+    "target": {
+     "org_id": "A99024EF-0A82-4763-A457-D82ABC385E6F",
+     "anchor": "",
+     "title": "Story: Search the documents"
+    }
+   },
+   {
+    "written": "id:E72BE74F-381C-403E-BCFF-445913C95DEB",
+    "target": {
+     "org_id": "E72BE74F-381C-403E-BCFF-445913C95DEB",
+     "anchor": "",
+     "title": "Story: Serve search with Typesense"
+    }
+   },
+   {
+    "written": "id:6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+    "target": {
+     "org_id": "6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D",
+     "anchor": "",
+     "title": "Story: Design output for LLMs"
+    }
+   },
+   {
+    "written": "id:51D5ADE5-EB49-419C-A3C9-88201BCCCB80",
+    "target": {
+     "org_id": "51D5ADE5-EB49-419C-A3C9-88201BCCCB80",
+     "anchor": "",
+     "title": "Task: Review the component plan"
+    }
+   },
+   {
+    "written": "id:8A9A460F-8024-4890-B091-C0D02FD84218",
+    "target": {
+     "org_id": "8A9A460F-8024-4890-B091-C0D02FD84218",
+     "anchor": "",
+     "title": "System Model"
+    }
+   },
+   {
+    "written": "id:8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+    "target": {
+     "org_id": "8A0E6F32-C4BC-4667-88E8-7F80CA25437C",
+     "anchor": "",
+     "title": "Component architecture"
+    }
+   },
+   {
+    "written": "id:C53486A1-54A3-4FD3-BC5F-15F4CE6BC4ED",
+    "target": {
+     "org_id": "C53486A1-54A3-4FD3-BC5F-15F4CE6BC4ED",
+     "anchor": "",
+     "title": "org-roam"
+    }
+   },
+   {
+    "written": "id:42967863-F931-4D04-AF82-2CF47C9758FE",
+    "target": {
+     "org_id": "42967863-F931-4D04-AF82-2CF47C9758FE",
+     "anchor": "",
+     "title": "Document type: test_campaign"
+    }
+   },
+   {
+    "written": "id:708C2462-C1F8-455B-B091-9D9690FEEAAB",
+    "target": {
+     "org_id": "708C2462-C1F8-455B-B091-9D9690FEEAAB",
+     "anchor": "",
+     "title": "Keep journey prototypes on main"
+    }
+   }
+  ],
+  "images": [],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "D730E00C-E6DF-4ED8-8B38-ECD40C335EF4",
+    "title": "Task: Draw the link graph in WebGL",
+    "type": "task",
+    "description": "Serve the environment's ID-link graph from a new compass route and draw it in compass.web with sigma.js and graphology, with search, local graph, colouring by type and the Zettelkasten overlays.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_draw_the_link_graph_in_webgl.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "D730E00C-E6DF-4ED8-8B38-ECD40C335EF4",
+    "title": "Task: Draw the link graph in WebGL",
+    "type": "task",
+    "description": "Serve the environment's ID-link graph from a new compass route and draw it in compass.web with sigma.js and graphology, with search, local graph, colouring by type and the Zettelkasten overlays.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_draw_the_link_graph_in_webgl.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "BF8982E8-7032-44DD-95E9-4B3CEAA60D10",
+    "title": "Task: Draw the sprint charts",
+    "type": "task",
+    "description": "Serve the sprint charts' series from compass.http, computed from the database when asked, and draw them in compass.web: stories done per sprint, the burn-up, tasks done per day and tasks by state, replacing ORE Studio's Charts tab and compass's own chart images made by a script.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_draw_the_sprint_charts.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "BF8982E8-7032-44DD-95E9-4B3CEAA60D10",
+    "title": "Task: Draw the sprint charts",
+    "type": "task",
+    "description": "Serve the sprint charts' series from compass.http, computed from the database when asked, and draw them in compass.web: stories done per sprint, the burn-up, tasks done per day and tasks by state, replacing ORE Studio's Charts tab and compass's own chart images made by a script.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_draw_the_sprint_charts.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+    "title": "Task: Inventory ORE Studio's documentation screens",
+    "type": "task",
+    "description": "List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "64F93DEB-1250-4B80-A277-05EB3B7BB4AB",
+    "title": "Task: Inventory ORE Studio's documentation screens",
+    "type": "task",
+    "description": "List every documentation screen of ores.web and the BFF routes behind it, read at ORE Studio's main, with the compass.web task that replaces each, so the move to compass.web leaves nothing behind.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "44146C3F-FE10-4832-9311-7C2A87D17CDC",
+    "title": "Task: Open compass.web from ores.web",
+    "type": "task",
+    "description": "Make compass.web reachable from ores.web: first an external menu entry, then compass.web's pages as a package ores.web adds as a dependency and mounts, reading compass through ores.http, so ORE Studio can decommission its own documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_open_compass_web_from_ores_web.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "44146C3F-FE10-4832-9311-7C2A87D17CDC",
+    "title": "Task: Open compass.web from ores.web",
+    "type": "task",
+    "description": "Make compass.web reachable from ores.web: first an external menu entry, then compass.web's pages as a package ores.web adds as a dependency and mounts, reading compass through ores.http, so ORE Studio can decommission its own documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_open_compass_web_from_ores_web.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+    "title": "Task: Prototype the agent panel on llama.cpp",
+    "type": "task",
+    "description": "Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+    "title": "Task: Prototype the agent panel on llama.cpp",
+    "type": "task",
+    "description": "Prototype a compass agent panel that answers questions about the documents with a local model on llama.cpp's llama-server, retrieving through compass.http and citing documents, as a static panel replaying a recorded run, for the product owner to sign off the model, the loop and the panel.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "948F6046-EDB2-4ADF-8CCF-396306A817A1",
+    "title": "Task: Prototype the link graph in WebGL",
+    "type": "task",
+    "description": "Prototype the ID-link graph in WebGL with sigma.js and graphology on compass's and ORE Studio's real link graphs, measuring it against the budget with cosmos.gl as the fallback, for the product owner to sign off the interactions and the numbers.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "948F6046-EDB2-4ADF-8CCF-396306A817A1",
+    "title": "Task: Prototype the link graph in WebGL",
+    "type": "task",
+    "description": "Prototype the ID-link graph in WebGL with sigma.js and graphology on compass's and ORE Studio's real link graphs, measuring it against the budget with cosmos.gl as the fallback, for the product owner to sign off the interactions and the numbers.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "035104F6-EF08-4889-84DF-F74B1EBBA979",
+    "title": "Task: Prototype the shell and the document view",
+    "type": "task",
+    "description": "Prototype compass.web's shell, a search screen in the style of a web search engine and a document view as static pages on ores.web's design tokens, rendering compass's org in TypeScript with uniorg from snapshots of compass.http's answers, links and images resolved by the server, for the product owner to sign off the look, the ranked results and the document response.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "5E34E2ED-23FF-459F-96D5-E3291C34B0C2",
+    "title": "Task: Prototype the sprint and testing views",
+    "type": "task",
+    "description": "Prototype the sprint board, the backlog, the story and task views and a test scenario run with screenshots as static pages, starting from the inventory of ORE Studio's documentation screens, for the product owner to sign off the views compass.web builds.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_sprint_and_testing_views.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "5E34E2ED-23FF-459F-96D5-E3291C34B0C2",
+    "title": "Task: Prototype the sprint and testing views",
+    "type": "task",
+    "description": "Prototype the sprint board, the backlog, the story and task views and a test scenario run with screenshots as static pages, starting from the inventory of ORE Studio's documentation screens, for the product owner to sign off the views compass.web builds.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_sprint_and_testing_views.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A",
+    "title": "Task: Publish the developer link",
+    "type": "task",
+    "description": "Run compass.web for the team at a stable address, link it from compass's developer pages, and ship its built files with compass's releases.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_publish_the_developer_link.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A",
+    "title": "Task: Publish the developer link",
+    "type": "task",
+    "description": "Run compass.web for the team at a stable address, link it from compass's developer pages, and ship its built files with compass's releases.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_publish_the_developer_link.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "281DE720-C8FB-4437-8566-B70FE068FB7C",
+    "title": "Task: Read a document in the browser",
+    "type": "task",
+    "description": "Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "281DE720-C8FB-4437-8566-B70FE068FB7C",
+    "title": "Task: Read a document in the browser",
+    "type": "task",
+    "description": "Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_read_a_document_in_the_browser.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "FBB18A45-1709-48E0-8853-05C5796379B8",
+    "title": "Task: Rename compass.serve to compass.http",
+    "type": "task",
+    "description": "Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_rename_compass_serve_to_compass_http.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "FBB18A45-1709-48E0-8853-05C5796379B8",
+    "title": "Task: Rename compass.serve to compass.http",
+    "type": "task",
+    "description": "Rename the component projects/compass.serve to projects/compass.http in its own pull request, keeping the compass serve command, so every later task and ORE Studio's ores.http name compass's HTTP server the same way.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_rename_compass_serve_to_compass_http.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "9BDBF276-1240-4001-A9C2-3987CEFFD231",
+    "title": "Task: Retire the HTML document route",
+    "type": "task",
+    "description": "Remove the html format from GET /v1/{environment}/documents/{id} and the service's call to compass.html's renderer once compass.web renders org in the browser, keeping the heading anchors compass stores.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "9BDBF276-1240-4001-A9C2-3987CEFFD231",
+    "title": "Task: Retire the HTML document route",
+    "type": "task",
+    "description": "Remove the html format from GET /v1/{environment}/documents/{id} and the service's call to compass.html's renderer once compass.web renders org in the browser, keeping the heading anchors compass stores.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "55AACEE0-4551-43E8-8985-A79CE53666C2",
+    "title": "Task: Run test scenarios with screenshots in the browser",
+    "type": "task",
+    "description": "Add the testing pages: what needs testing in the sprint, a step-by-step scenario runner that records results, notes and pasted screenshots through the service's run routes, and the screenshots shown back.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_run_test_scenarios_with_screenshots_in_the_browser.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "55AACEE0-4551-43E8-8985-A79CE53666C2",
+    "title": "Task: Run test scenarios with screenshots in the browser",
+    "type": "task",
+    "description": "Add the testing pages: what needs testing in the sprint, a step-by-step scenario runner that records results, notes and pasted screenshots through the service's run routes, and the screenshots shown back.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_run_test_scenarios_with_screenshots_in_the_browser.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "748BC1E9-263E-49E3-A37E-6A68A7FE1652",
+    "title": "Task: Search the documents in the browser",
+    "type": "task",
+    "description": "Add the search page: search as you type over the service's search route, with snippets, facets and filters, each result opening its document at the matched section.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_search_the_documents_in_the_browser.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "748BC1E9-263E-49E3-A37E-6A68A7FE1652",
+    "title": "Task: Search the documents in the browser",
+    "type": "task",
+    "description": "Add the search page: search as you type over the service's search route, with snippets, facets and filters, each result opening its document at the matched section.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_search_the_documents_in_the_browser.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "D6F014EB-CB9F-44D6-B14A-9544B2691943",
+    "title": "Task: Serve compass behind ORE Studio's gateway",
+    "type": "task",
+    "description": "Run compass.http behind ores.http as its gateway and compass.web inside ores.web on ores.web's session, while compass on its own keeps running with no sign-in, and hand ORE Studio the forwarder and view mapping its side needs.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_compass_behind_ore_studios_gateway.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "D6F014EB-CB9F-44D6-B14A-9544B2691943",
+    "title": "Task: Serve compass behind ORE Studio's gateway",
+    "type": "task",
+    "description": "Run compass.http behind ores.http as its gateway and compass.web inside ores.web on ores.web's session, while compass on its own keeps running with no sign-in, and hand ORE Studio the forwarder and view mapping its side needs.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_compass_behind_ore_studios_gateway.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "E0812EF2-D653-4979-A6D1-79D31D89B1CC",
+    "title": "Task: Serve the OpenAPI document",
+    "type": "task",
+    "description": "Build compass.http's OpenAPI document from the route declarations its operation models generate and serve it at /openapi.json with a Swagger page at /swagger, as ores.http serves its own.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_the_openapi_document.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "E0812EF2-D653-4979-A6D1-79D31D89B1CC",
+    "title": "Task: Serve the OpenAPI document",
+    "type": "task",
+    "description": "Build compass.http's OpenAPI document from the route declarations its operation models generate and serve it at /openapi.json with a Swagger page at /swagger, as ores.http serves its own.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_serve_the_openapi_document.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "2733BFA3-FD64-49F9-838F-47F85A4125CA",
+    "title": "Task: Show the sprint board, its stories and its tasks",
+    "type": "task",
+    "description": "Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_show_the_sprint_board_stories_and_tasks.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "2733BFA3-FD64-49F9-838F-47F85A4125CA",
+    "title": "Task: Show the sprint board, its stories and its tasks",
+    "type": "task",
+    "description": "Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_show_the_sprint_board_stories_and_tasks.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "8DFC377D-CB3D-464E-B269-F86A4FC8D2CA",
+    "title": "Task: Stand up compass.web on the ores.web stack",
+    "type": "task",
+    "description": "Create projects/compass.web on ores.web's stack as an npm workspace whose pages are a package, build it in CI, and have compass.http serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it and no sign-in.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_stand_up_compass_web_on_the_ores_web_stack.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "8DFC377D-CB3D-464E-B269-F86A4FC8D2CA",
+    "title": "Task: Stand up compass.web on the ores.web stack",
+    "type": "task",
+    "description": "Create projects/compass.web on ores.web's stack as an npm workspace whose pages are a package, build it in CI, and have compass.http serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it and no sign-in.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_stand_up_compass_web_on_the_ores_web_stack.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "A4FFB55D-43E3-4E2E-AA22-2503F0A49090",
+    "title": "Task: Talk to the compass agent in the browser",
+    "type": "task",
+    "description": "Add the compass agent: a chat panel in compass.web over a compass route that runs the signed-off loop against a local llama-server, retrieves through the query layer, streams over SSE and cites documents that open in compass.web.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_talk_to_the_compass_agent_in_the_browser.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "A4FFB55D-43E3-4E2E-AA22-2503F0A49090",
+    "title": "Task: Talk to the compass agent in the browser",
+    "type": "task",
+    "description": "Add the compass agent: a chat panel in compass.web over a compass route that runs the signed-off loop against a local llama-server, retrieves through the query layer, streams over SSE and cites documents that open in compass.web.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_talk_to_the_compass_agent_in_the_browser.org",
+    "tags": [
+     "build_the_compass_web_front_end",
+     "sprint_01",
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "status",
+   "text": "Build the compass web front end"
+  },
+  {
+   "document": {
+    "org_id": "850C1BC8-FE02-4EE0-A5D6-6085DC34CE27",
+    "title": "Sprint 1",
+    "type": "sprint",
+    "description": "Sprint 1 -- establish the project shape, measure ORE Studio's codegen and gates, and hold the Version 0 stories.",
+    "path": "doc/agile/versions/v0/sprint_01/sprint.org",
+    "tags": [
+     "v0"
+    ],
+    "updated": "2026-11-29"
+   },
+   "anchor": "stories-product",
+   "text": "Build the compass web front end"
+  }
+ ]
+}

@@ -1,0 +1,396 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+   "title": "Facet",
+   "type": "knowledge",
+   "description": "The MASD facet concept — a container for related file artefacts of one technical space, a partitioning of the logical space by artefact role, and the mechanism for composing trivial functions — together with archetypes and the SRPP it encodes. Pure methodology; no project-specific content.",
+   "path": "doc/knowledge/masd/facet.org",
+   "tags": [
+    "masd",
+    "facet",
+    "codegen",
+    "archetype"
+   ],
+   "updated": "2026-06-07"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: B079DA67-8408-4BD0-A93C-D108AC780872\n:END:\n#+title: Facet\n#+description: The MASD facet concept — a container for related file artefacts of one technical space, a partitioning of the logical space by artefact role, and the mechanism for composing trivial functions — together with archetypes and the SRPP it encodes. Pure methodology; no project-specific content.\n#+type: knowledge\n#+level: cross\n#+filetags: :masd:facet:codegen:archetype:\n#+created: 2026-06-07\n#+updated: 2026-06-07\n#+startup: inlineimages\n\nA /facet/ is \"a container for a set of related file artefacts, all belonging to\nthe same [[id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44][technical space]]\". It groups the artefacts that give a [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][logical entity]]\none particular capability or role in [[id:787A7429-71D5-4295-829B-A9B56275B1F8][physical space]] — its serialisation, its\nhashing, its persistence, its UI — and was introduced as the mechanism that\nimplements the composition of trivial structural functions.\n\nIn the four-level physical-space address —\n\n: [technical space].[part].[facet].[archetype]\n\n— the facet is the third segment.\n\n#+attr_html: :class note\n#+begin_quote\n*Not a subdivision of the technical space.* Parts and facets are arbitrary\npartitionings of the /logical/ space — choices about how to classify a problem\ndomain's entities by the role each artefact plays. They \"belong\" to a technical\nspace only because the TS's language is used to /express/ the partitioning. See\n[[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] for the full treatment.\n#+end_quote\n\n#+caption: Figure 16 (Dogen): a sample facet taxonomy. Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt A taxonomy of facets grouping related file artefacts within a technical space.\n[[proj:assets/images/masd/masd_facet_taxonomy.png]]\n\nSee [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]] for the formal treatment.\n\n* SRPP: what a facet encodes\n\nBefore any template is written, the analyst identifies a /Schematic and\nRepetitive Pattern in Physical Space/ (SRPP) — a class of infrastructure code\nthat varies predictably across entities but is otherwise mechanically\nidentical. A pattern is judged an SRPP operationally: by reproducing it through\nautomated means. A facet is where the SRPPs that confer one role are collected;\neach archetype within the facet is the mechanical extraction of one such\npattern.\n\nA facet aligns with the *trivial functions* of input variability. The\ncomposition rule is strict: \"a generated artefact may only be composed of zero\nor one trivial structural functions and zero or more trivial non-structural\nfunctions\" — so each distinct structural pattern earns its own archetype.\n\n* Archetypes\n\nA facet contains one or more /archetypes/ — the generating functions and\ntemplates for individual files. An archetype produces exactly one output file\nper [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][logical entity]] and is parameterised by the logical model: entity name,\nfields, namespace, and containment. The archetype is the abstract template\n(a region of physical space); the file it produces for a specific entity is the\n*artefact* (an instance). See [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] for the archetype-versus-artefact\ndistinction and the metamodelling levels.\n\n* Activation\n\nWhich facets are active for a given entity is not fixed: it is configured\nthrough the [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][variability model]]. Each logical entity type has a default active\nfacet set (see [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][Logical Space]]), and that default is overridden — enabled or\ndisabled — per product, per component, or per element. Disabling a facet\nsuppresses all of its archetypes' output.\n\n* See also\n\n- [[id:338DCC6D-4913-4FDC-9078-1F0B0486A9E5][MASD]] — the structure note that orders this cluster, and where to read this page in it.\n- [[id:BA0E3273-DC4B-7CD4-447B-06227B7D09A8][MASD]] — methodology overview and the conceptual model.\n- [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] — the TS→Part→Facet→Archetype hierarchy and the PMM.\n- [[id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44][Technical Space]] — the language ecosystem whose artefacts a facet groups.\n- [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][Logical Space]] — the entities a facet's artefacts express.\n- [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][Variability]] — how facets are activated and configured.\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Applied MASD]] — the concrete facet catalogue of one product.\n",
+  "anchors": [
+   "srpp-what-a-facet-encodes",
+   "archetypes",
+   "activation",
+   "see-also"
+  ],
+  "links": [
+   {
+    "written": "id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "target": {
+     "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+     "anchor": "",
+     "title": "Technical Space"
+    }
+   },
+   {
+    "written": "id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "target": {
+     "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+     "anchor": "",
+     "title": "Logical Space"
+    }
+   },
+   {
+    "written": "id:787A7429-71D5-4295-829B-A9B56275B1F8",
+    "target": {
+     "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+     "anchor": "",
+     "title": "Physical Space"
+    }
+   },
+   {
+    "written": "id:CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+    "target": {
+     "org_id": "CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+     "anchor": "",
+     "title": "Variability"
+    }
+   },
+   {
+    "written": "id:338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+    "target": {
+     "org_id": "338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+     "anchor": "",
+     "title": "MASD"
+    }
+   },
+   {
+    "written": "id:BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "target": {
+     "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+     "anchor": "",
+     "title": "Model Assisted Software Development"
+    }
+   },
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   }
+  ],
+  "images": [
+   {
+    "written": "proj:assets/images/masd/masd_facet_taxonomy.png",
+    "address": null
+   }
+  ],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "",
+   "text": "facet"
+  },
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "logical-entity-types",
+   "text": "facets"
+  },
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "default-facets-per-entity-type",
+   "text": "facet"
+  },
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "projections",
+   "text": "facets"
+  },
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Facet"
+  },
+  {
+   "document": {
+    "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "title": "Model Assisted Software Development",
+    "type": "knowledge",
+    "description": "The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.",
+    "path": "doc/knowledge/masd/masd.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "methodology",
+     "codegen",
+     "architecture"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "the-physical-address",
+   "text": "Facet"
+  },
+  {
+   "document": {
+    "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+    "title": "Model Assisted Software Development",
+    "type": "knowledge",
+    "description": "The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.",
+    "path": "doc/knowledge/masd/masd.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "methodology",
+     "codegen",
+     "architecture"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also-masd-concept-docs-this-folder",
+   "text": "Facet"
+  },
+  {
+   "document": {
+    "org_id": "338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+    "title": "MASD",
+    "type": "knowledge",
+    "description": "Structure note for the MASD cluster: the methodology, its four spaces, the variability that shapes generated output, and how compass-ng instantiates it.",
+    "path": "doc/knowledge/masd/masd_hub.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "structure_note",
+     "codegen",
+     "modeling"
+    ],
+    "updated": "2026-09-10"
+   },
+   "anchor": "reading-order-how-the-projected-artefacts-group",
+   "text": "Facet"
+  },
+  {
+   "document": {
+    "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+    "title": "Physical Space",
+    "type": "knowledge",
+    "description": "The MASD physical domain — file and folder artefacts, file morphology, the component→part→facet→archetype taxonomy, the physical address, and the PMM and its metamodelling levels. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/physical_space.org",
+    "tags": [
+     "masd",
+     "physical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "",
+   "text": "facet"
+  },
+  {
+   "document": {
+    "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+    "title": "Physical Space",
+    "type": "knowledge",
+    "description": "The MASD physical domain — file and folder artefacts, file morphology, the component→part→facet→archetype taxonomy, the physical address, and the PMM and its metamodelling levels. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/physical_space.org",
+    "tags": [
+     "masd",
+     "physical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Facet"
+  },
+  {
+   "document": {
+    "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "title": "Technical Space",
+    "type": "knowledge",
+    "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/technical_space.org",
+    "tags": [
+     "masd",
+     "technical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "how-facets-relate-to-a-technical-space",
+   "text": "facet"
+  },
+  {
+   "document": {
+    "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "title": "Technical Space",
+    "type": "knowledge",
+    "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/technical_space.org",
+    "tags": [
+     "masd",
+     "technical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "Facet"
+  },
+  {
+   "document": {
+    "org_id": "CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+    "title": "Variability",
+    "type": "knowledge",
+    "description": "The MASD variability domain — non-structural variability formalised by the VMM: features, feature bundles, feature templates, binding points, profiles, and configuration scopes. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/variability.org",
+    "tags": [
+     "masd",
+     "variability",
+     "codegen",
+     "profiles"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "the-feature-architecture",
+   "text": "facet"
+  },
+  {
+   "document": {
+    "org_id": "CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+    "title": "Variability",
+    "type": "knowledge",
+    "description": "The MASD variability domain — non-structural variability formalised by the VMM: features, feature bundles, feature templates, binding points, profiles, and configuration scopes. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/variability.org",
+    "tags": [
+     "masd",
+     "variability",
+     "codegen",
+     "profiles"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "see-also",
+   "text": "Facet"
+  },
+  {
+   "document": {
+    "org_id": "FE5C921E-ADA2-4009-BD96-D66C86AEB207",
+    "title": "Assets facet",
+    "type": "knowledge",
+    "description": "The assets facet of the MASD entity model: the non-code artefacts ores.codegen generates (PlantUML ER diagrams, shell environment variables).",
+    "path": "projects/modeling/assets_facet.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "facet",
+     "modeling",
+     "assets"
+    ],
+    "updated": "2026-09-19"
+   },
+   "anchor": "see-also",
+   "text": "Facet"
+  },
+  {
+   "document": {
+    "org_id": "1A82F89B-E7B6-4DDA-8C9B-A144C4DC8F04",
+    "title": "Documentation facet",
+    "type": "knowledge",
+    "description": "The documentation facet of the MASD entity model: the agile and knowledge docs, skills, recipes and runbooks ores.codegen generates from literate sources.",
+    "path": "projects/modeling/documentation_facet.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "facet",
+     "modeling",
+     "documentation"
+    ],
+    "updated": "2026-06-10"
+   },
+   "anchor": "see-also",
+   "text": "Facet"
+  },
+  {
+   "document": {
+    "org_id": "429AE3F5-A825-8834-0353-9B98F235AE84",
+    "title": "Type definition facet",
+    "type": "",
+    "description": "",
+    "path": "projects/modeling/type_definition_facet.org",
+    "tags": [],
+    "updated": ""
+   },
+   "anchor": "see-also",
+   "text": "Facet"
+  }
+ ]
+}

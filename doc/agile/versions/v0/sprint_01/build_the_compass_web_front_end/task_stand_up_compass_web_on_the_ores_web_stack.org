@@ -47,6 +47,7 @@ workspace, so ores.web later adds it as a dependency and mounts its pages
 - The Vite dev server proxies =/v1= to compass.http; the production build is served by compass.http from the release's files, with no Node process at run time.
 - CI builds compass.web, runs its unit tests and one Playwright test that opens the shell against a running =compass serve=.
 - The environment picker lists =GET /v1/environments= and every later page names the chosen environment.
+- The shell carries compass's logo, the compass rose of =assets/images/compass_rose.svg=, in the top bar and as the page's icon, as the product owner asked on 2026-11-30; compass.web takes the file from =assets/images/= at build time rather than keeping a copy.
 
 * Plan
 

@@ -1,0 +1,139 @@
+{
+ "query": "zettelkasten",
+ "type": "",
+ "answer": "doc/knowledge/documentation/zettelkasten.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "889AD819-48C4-4082-82B3-69268706B6A3",
+    "title": "Story: Gate the Zettelkasten",
+    "type": "story",
+    "description": "Encode the Zettelkasten rules as gates and graph reports over the documentation, with limits measured per document type.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/story.org",
+    "heading_path": [
+     "Out of scope"
+    ],
+    "anchor": "out-of-scope",
+    "snippet": "-",
+    "rank": 0.25
+   },
+   {
+    "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+    "title": "Task: Read up on Zettelkasten",
+    "type": "task",
+    "description": "Read Luhmann, Ahrens, Matuschak and zettelkasten.de and record the rules our page lacks.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_read_up_on_zettelkasten.org",
+    "heading_path": [
+     "PRs"
+    ],
+    "anchor": "prs",
+    "snippet": "| PR | Title |\n|----+-------|\n|    |       |",
+    "rank": 0.16666667
+   },
+   {
+    "org_id": "8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+    "title": "Task: Ship the Zettelkasten gates",
+    "type": "task",
+    "description": "Implement the mechanical rules as check codecs with ratchet mode.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_ship_the_zettelkasten_gates.org",
+    "heading_path": [
+     "PRs"
+    ],
+    "anchor": "prs",
+    "snippet": "| PR | Title |\n|----+-------|\n|    |       |",
+    "rank": 0.14285715
+   },
+   {
+    "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+    "title": "Task: Read up on Zettelkasten",
+    "type": "task",
+    "description": "Read Luhmann, Ahrens, Matuschak and zettelkasten.de and record the rules our page lacks.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_read_up_on_zettelkasten.org",
+    "heading_path": [
+     "Review"
+    ],
+    "anchor": "review",
+    "snippet": "| # | Comment summary | File | Decision | Notes",
+    "rank": 0.11111111
+   },
+   {
+    "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+    "title": "Task: Read up on Zettelkasten",
+    "type": "task",
+    "description": "Read Luhmann, Ahrens, Matuschak and zettelkasten.de and record the rules our page lacks.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_read_up_on_zettelkasten.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "<b>zettelkasten</b> page states every rule adopted, with its source",
+    "rank": 0.1
+   },
+   {
+    "org_id": "8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+    "title": "Task: Ship the Zettelkasten gates",
+    "type": "task",
+    "description": "Implement the mechanical rules as check codecs with ratchet mode.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_ship_the_zettelkasten_gates.org",
+    "heading_path": [
+     "Review"
+    ],
+    "anchor": "review",
+    "snippet": "| # | Comment summary | File | Decision | Notes",
+    "rank": 0.1
+   },
+   {
+    "org_id": "8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+    "title": "Task: Ship the Zettelkasten gates",
+    "type": "task",
+    "description": "Implement the mechanical rules as check codecs with ratchet mode.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_ship_the_zettelkasten_gates.org",
+    "heading_path": [
+     "Goal"
+    ],
+    "anchor": "goal",
+    "snippet": "Implement the mechanical rules as",
+    "rank": 0.083333336
+   },
+   {
+    "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+    "title": "Task: Read up on Zettelkasten",
+    "type": "task",
+    "description": "Read Luhmann, Ahrens, Matuschak and zettelkasten.de and record the rules our page lacks.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_read_up_on_zettelkasten.org",
+    "heading_path": [
+     "Goal"
+    ],
+    "anchor": "goal",
+    "snippet": "Read Luhmann, Ahrens, Matuschak and",
+    "rank": 0.07692308
+   },
+   {
+    "org_id": "8409AB43-EEAA-4FD7-A185-77FDA07AEB14",
+    "title": "Task: Ship the Zettelkasten gates",
+    "type": "task",
+    "description": "Implement the mechanical rules as check codecs with ratchet mode.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_ship_the_zettelkasten_gates.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "- Each gate fires on a",
+    "rank": 0.07692308
+   },
+   {
+    "org_id": "A4104AE8-71F2-4709-984F-4AEFFB237693",
+    "title": "Task: Read up on Zettelkasten",
+    "type": "task",
+    "description": "Read Luhmann, Ahrens, Matuschak and zettelkasten.de and record the rules our page lacks.",
+    "path": "doc/agile/versions/v0/sprint_01/gate_the_zettelkasten/task_read_up_on_zettelkasten.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page documents a task in the Gate the <b>Zettelkasten</b> story. It captures the goal, current status, acceptance, and any notes or results",
+    "rank": 0.06875
+   }
+  ],
+  "total": 66,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

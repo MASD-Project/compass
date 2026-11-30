@@ -1,0 +1,140 @@
+{
+ "query": "test campaign document type",
+ "type": "",
+ "answer": "doc/meta/document_type_test_campaign.org",
+ "response": {
+  "hits": [
+   {
+    "org_id": "42967863-F931-4D04-AF82-2CF47C9758FE",
+    "title": "Document type: test_campaign",
+    "type": "meta",
+    "description": "The contract for the test_campaign document type: one story's test runs and notes on one environment, exported.",
+    "path": "doc/meta/document_type_test_campaign.org",
+    "heading_path": [],
+    "anchor": "",
+    "snippet": "This page defines the =<b>test</b>_<b>campaign</b>= <b>document</b> <b>type</b> — one entry in the\n<b>document</b> <b>types</b> taxonomy. The general contract every <b>document</b> follows\n(frontmatter, state, linking, tags ... taxonomy page; this\npage carries only what is specific to =<b>test</b>_<b>campaign</b>",
+    "rank": 0.03575318
+   },
+   {
+    "org_id": "42967863-F931-4D04-AF82-2CF47C9758FE",
+    "title": "Document type: test_campaign",
+    "type": "meta",
+    "description": "The contract for the test_campaign document type: one story's test runs and notes on one environment, exported.",
+    "path": "doc/meta/document_type_test_campaign.org",
+    "heading_path": [
+     "Example"
+    ],
+    "anchor": "example",
+    "snippet": "<b>documents</b> on bright_faraday\n,#+description: The <b>test</b> runs and notes of a story's scenarios on the bright_faraday environment.\n,#+<b>type</b>: <b>test</b>_<b>campaign</b>\n,#+level",
+    "rank": 0.011399856
+   },
+   {
+    "org_id": "42967863-F931-4D04-AF82-2CF47C9758FE",
+    "title": "Document type: test_campaign",
+    "type": "meta",
+    "description": "The contract for the test_campaign document type: one story's test runs and notes on one environment, exported.",
+    "path": "doc/meta/document_type_test_campaign.org",
+    "heading_path": [
+     "Contract"
+    ],
+    "anchor": "contract",
+    "snippet": "- Implements :: recording. See\n  Regulatory Functions",
+    "rank": 0.0025
+   },
+   {
+    "org_id": "C1DC377F-4A1B-4131-B734-FE28DB63CF03",
+    "title": "Story: Serve the documents",
+    "type": "story",
+    "description": "Give every project that uses compass one service, backed by compass's own PostgreSQL database, that serves its org documents to people, agents and testers across many environments: full-text search, the manual as HTML, the agile state of each environment, and test campaigns whose runs and notes export back to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/story.org",
+    "heading_path": [
+     "Decisions"
+    ],
+    "anchor": "decisions",
+    "snippet": "beside the <b>campaign</b> page.\n- A <b>test</b> <b>campaign</b> is a new <b>document</b> <b>type</b>, =<b>test</b>_<b>campaign</b>=; ORE Studio's\n  <b>document</b> contract needs its page",
+    "rank": 0.0014583333
+   },
+   {
+    "org_id": "21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2",
+    "title": "Design: the document service",
+    "type": "design",
+    "description": "How compass serves a project's org documents from its own PostgreSQL database to people, agents and testers across many environments: the data model, keeping it in sync with the files, search, the HTTP and MCP interfaces, views, test campaigns and their export to git.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/design.org",
+    "heading_path": [
+     "Testing",
+     "Export to git"
+    ],
+    "anchor": "testing-export-to-git",
+    "snippet": "<b>test</b>_<b>campaign</b>= <b>document</b> in\nthe story's folder:\n\n- a file name, =<b>test</b>_<b>campaign</b>_ .org=, and an =:ID:= derived from the\n  <b>campaign</b> ... Runner is replaced by the service.\n\nThe =<b>test</b>_<b>campaign</b>= <b>type</b> has its contract page,\n<b>Document</b> <b>type</b>: <b>test</b>_<b>campaign</b>, drafted\nin compass for ORE Studio",
+    "rank": 0.0008371816
+   },
+   {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "heading_path": [
+     "Related captures"
+    ],
+    "anchor": "related-captures",
+    "snippet": "Serve MCP, Show what needs <b>testing</b>, Record <b>test</b> <b>campaigns</b> and\n  Export <b>test</b> <b>campaigns</b> to git. Its Out of scope says /the front end. Each\n  project ... bundle fed a\n  JSON export of org-roam's database.\n- <b>Document</b> <b>type</b>: <b>test</b>_<b>campaign</b>: the export the <b>testing</b> pages feed.\n- Keep journey prototypes on main",
+    "rank": 0.00027548886
+   },
+   {
+    "org_id": "F250A584-EEBD-4AA7-8E68-B8F538A73A63",
+    "title": "Task: Export test campaigns to git",
+    "type": "task",
+    "description": "Write an environment's test campaigns into their stories' folders as test_campaign documents with their runs, notes and PNG screenshots, idempotently, and draft the test_campaign contract.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_export_test_campaigns_to_git.org",
+    "heading_path": [
+     "Plan"
+    ],
+    "anchor": "plan",
+    "snippet": "<b>types</b>::exported_file=, a path relative to the checkout and its bytes.\n\n1. =query::read_<b>campaigns</b>= reads the rows of every <b>campaign</b> of an\n   environment ... UUID; the names are =compass\n   <b>test</b>_<b>campaign</b>      =, with = run  =\n   or = note  = after it.\n3. =app::export_<b>campaigns</b>= writes each file through =update_file= and then",
+    "rank": 2.741843e-05
+   },
+   {
+    "org_id": "F117FAAE-CA74-45EB-8FEB-6F5D82FB7550",
+    "title": "compass.http.testing_queries",
+    "type": "masd.codegen.operation",
+    "description": "Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, what needs testing in an environment, a run with its step results and a campaign's notes.",
+    "path": "projects/compass.http/modeling/compass.http.testing_queries.org",
+    "heading_path": [
+     "Notes"
+    ],
+    "anchor": "notes",
+    "snippet": "request= and =what_needs_<b>testing</b>_request=, with the same\n  members. Generating them changes the two functions' parameter <b>types</b>.\n- The <b>campaign</b> reads ... which the export already reads\n  from the same rows; =step_result= and =<b>campaign</b>_note= are close to\n  =exported_step= and =exported_note= but carry what",
+    "rank": 6.4350065e-06
+   },
+   {
+    "org_id": "47FAA4EC-138F-476B-891D-8D1DC5D86ACF",
+    "title": "Task: Record test campaigns",
+    "type": "task",
+    "description": "Let testers record runs, step results, screenshots and campaign notes through the service, each naming its tester and the scenario definition it followed.",
+    "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/task_record_test_campaigns.org",
+    "heading_path": [
+     "Acceptance"
+    ],
+    "anchor": "acceptance",
+    "snippet": "scenario's =:ID:=, its definition and its <b>document</b> hash. It\n    returns the run, the <b>campaign</b> and that definition's steps.\n  - =record_step_result= records ... open note to a <b>campaign</b>, of one of the project's note\n    kinds, optionally naming a scenario of the <b>campaign</b>'s story",
+    "rank": 5.3363265e-06
+   },
+   {
+    "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+    "title": "Story: Build the compass web front end",
+    "type": "story",
+    "description": "Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass.http, compass's C++ HTTP server: search, documents rendered from their org in the browser, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser, running on its own with no sign-in and inside ORE Studio in place of ores.web's documentation screens.",
+    "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "heading_path": [
+     "Possibly missed"
+    ],
+    "anchor": "possibly-missed",
+    "snippet": "runner story, its story 3 | Later story |\n| History and diffs of a <b>document</b> | ORE memory History is the shared timeline | Later story, using ... JSON or GEXF; a <b>campaign</b>) | Graph Insight; Export <b>test</b> <b>campaigns</b> to git | Out: export stays =compass <b>test</b> export=; graph export a later story |\n| Sprint charts",
+    "rank": 3.963128e-06
+   }
+  ],
+  "total": 27,
+  "synced_at": "2026-11-29T23:30:20Z"
+ }
+}

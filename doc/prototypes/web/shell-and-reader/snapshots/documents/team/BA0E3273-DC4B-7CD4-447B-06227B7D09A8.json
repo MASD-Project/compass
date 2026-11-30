@@ -1,0 +1,320 @@
+{
+ "view": "team",
+ "response": {
+  "document": {
+   "org_id": "BA0E3273-DC4B-7CD4-447B-06227B7D09A8",
+   "title": "Model Assisted Software Development",
+   "type": "knowledge",
+   "description": "The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.",
+   "path": "doc/knowledge/masd/masd.org",
+   "tags": [
+    "knowledge",
+    "masd",
+    "methodology",
+    "codegen",
+    "architecture"
+   ],
+   "updated": "2026-06-07"
+  },
+  "format": "org",
+  "body": ":PROPERTIES:\n:ID: BA0E3273-DC4B-7CD4-447B-06227B7D09A8\n:ROAM_ALIASES: MASD\n:END:\n#+title: Model Assisted Software Development\n#+description: The MASD methodology and its conceptual model — the logical-physical space, the four metamodels (LMM, PMM, VMM, codec), projections, the physical address, the six principles, the reference-implementation backout strategy, and the automation spectrum. Pure methodology, drawn from the Dogen reference; no project-specific content.\n#+type: knowledge\n#+level: cross\n#+filetags: :knowledge:masd:methodology:codegen:architecture:\n#+created: 2024-07-01\n#+updated: 2026-06-07\n#+startup: inlineimages\n\n#+attr_html: :class note\n#+begin_quote\nThis document and its companions in this folder describe MASD as a\nmethodology — an observation of the external world. They make *no*\nreference to any particular product. For how a concrete product\ninstantiates these concepts, see [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Applied MASD]].\n#+end_quote\n\nMASD is the [[https://uhra.herts.ac.uk/id/eprint/17031/][Model Assisted Software Development]] methodology developed as\npart of a PhD programme and documented in full on the [[https://mcraveiro.github.io/dogen/index.html][Dogen site]]. Its\ncanonical reference implementation is the code generator [[https://github.com/MASD-Project/dogen][Dogen]] (now\ndecommissioned); the methodology itself outlives the tool. MASD's central\nclaim is that the schematic, repetitive parts of a software system can be\ntreated as /projections/ of a small, language-neutral model, and that those\nprojections can be reconstructed automatically.\n\n* The conceptual model\n\nMASD starts from the premise that a software project is a collection of\n/physical artefacts/ — files and directories — that live on a filesystem,\nand that these artefacts can be understood as projections from a\nhigher-dimension /logical/ representation. The distinction is adapted from\nLakos's /Large-Scale C++ Software Design/:\n\n#+begin_quote\n/Logical design/ addresses all the type-related aspects of design — classes\nand their relationships. /Physical design/ addresses the placement of logical\nentities, such as classes and functions, into physical ones, such as files and\nlibraries. All design has a physical aspect.\n#+end_quote\n\n#+caption: Figure 3 (Dogen): transforms from logical representation to filesystem. Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt Transforms from a logical representation, through a physical representation, to the filesystem.\n[[proj:assets/images/masd/masd_physical_to_filesystem.png]]\n\nMASD partitions its problem domain into three orthogonal /domains/, each\nformalised by its own metamodel, plus a thin input representation:\n\n- The *logical domain* — the language-neutral meta-model of domain concepts\n  (classes, enumerations, primitives…). Formalised by the *Logical Metamodel\n  (LMM)*. See [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][Logical Space]].\n- The *physical domain* — the file and folder artefacts that concepts are\n  rendered into. Formalised by the *Physical Metamodel (PMM)*. See\n  [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]].\n- The *variability domain* — the (non-structural) configuration that decides\n  which artefacts are produced and how they are named. Formalised by the\n  *Variability Metamodel (VMM)*. See [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][Variability]].\n- The *codec model* — the simplest external input representation, carrying\n  stereotypes that route each element into its LMM meta-type.\n\n** The Logical-Physical Space (LPS)\n\nThe LMM, PMM and VMM are distinct dimensions of a single multidimensional\nspace — the /Logical-Physical Space/ — and \"only make sense when viewed as a\nwhole\". MASD plays a dual role over this space: it defines the *composition*\nof all dimensions (their metamodels, elements, and associations), and it\ndefines the *framework of projections* between them. The reference\nimplementation is the canonical realisation of both.\n\n#+caption: Figure 42 (Dogen): high-level view of the MASD Logical-Physical Space. Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt The codec, logical, variability and physical representations and how they project onto the filesystem.\n[[proj:assets/images/masd/logical_physical_space_small.png]]\n\n* Projections\n\nA /projection/ is a function that takes a point in logical space and maps it\nto a set of points in physical space. The same logical entity projects into\nmany physical artefacts: a class becomes a header, an implementation file, a\nserialisation routine, an ORM mapping, and so on — each a distinct expression\nof the same underlying logical truth. Changing the logical entity (adding a\nfield) propagates to every projection simultaneously through regeneration.\n\nThe projection pathway runs through the dimensions of the LPS:\n\n1. *Codec representation* — the simplest input form; stereotypes determine\n   routing (e.g. =masd::object= → the structural object meta-type).\n2. *Logical model* — an instantiation of the LMM.\n3. *Physical model* — regions and archetypes of the PMM.\n4. *Filesystem* — the rendered files and directories.\n\nEach step is parameterised by *non-structural variability* (naming, file\nextensions, feature enablement) drawn from the VMM.\n\n#+caption: Figure 34 (Dogen): projection across the MASD spaces. Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt A single logical point projecting into a region of physical space.\n[[proj:assets/images/masd/masd_projection_across_spaces.png]]\n\nModel-Driven Engineering distinguishes three categories of transformation,\nall of which appear in the pathway above:\n\n- *Model-to-Model (M2M)* — transforms one model into another at the same or a\n  different abstraction level (codec → logical → physical).\n- *Model-to-Text (M2T)* — produces a string representation (source code,\n  configuration, documentation) from a model. Code generators occupy this\n  category; it is the final physical → filesystem step.\n- *Text-to-Text (T2T)* — converts one textual representation into another\n  with no intermediate model.\n\nSee [[https://mcraveiro.github.io/dogen/docs/models_and_transformations.html][Models and Transformations]] for the formal treatment.\n\n* The physical address\n\nEvery physical artefact has an /address/ — a point in physical space — written\nas a four-segment path:\n\n: [technical space].[part].[facet].[archetype]\n\nFor example =cpp.include.types.class_header= names the C++ header archetype of\nthe =types= facet in the =include= part; =cpp.src.types.class_implementation=\nits implementation. A prefix names a *region*: =cpp= is all C++ content,\n=cpp.include= all C++ artefacts under the include part. The four levels are\ndetailed in [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]]; in brief:\n\n- *Technical space (TS)* — a programming language or platform together with\n  its metamodel (C++, SQL, C#…). The outermost grouping. See [[id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44][Technical Space]].\n- *Part* — a named subdivision of a /component/ grouping related file\n  artefacts (e.g. =include= and =src= for C++). A part is an *arbitrary\n  modelling choice* for partitioning the entities of a problem domain; it is\n  expressed in the technical space's language and conventions but is *not* a\n  subdivision of the technical space itself.\n- *Facet* — a container for a set of related file artefacts that all belong to\n  the same TS. Like a part, a facet is an arbitrary partitioning/taxonomy of\n  the logical space (for example grouping all the artefacts that give a type\n  its serialisation, or its hashing). It is the mechanism by which trivial\n  structural functions are composed. See [[id:B079DA67-8408-4BD0-A93C-D108AC780872][Facet]].\n- *Archetype* — the most granular unit: the generating function and template\n  for a single output file. Each archetype produces exactly one file per\n  logical entity.\n\n#+attr_html: :class note\n#+begin_quote\n*Not a subdivision of the technical space.* Parts and facets are arbitrary\npartitionings of the /logical/ space — choices about how to classify a problem\ndomain's entities by the role each artefact plays. They \"belong\" to a technical\nspace only because the TS's language is used to /express/ the partitioning. See\n[[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] for the full treatment.\n#+end_quote\n\n* The four metamodels and the metamodelling hierarchy\n\nMASD is structured as a classical four-level metamodelling hierarchy — M3\nmetametamodel (the =archetypes=) → M2 metamodel (the PMM) → M1 model (the\nphysical model) → M0 (the filesystem). See [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] for the M3–M0 table.\n\n#+caption: Figure 23 (Dogen): an example MASD metamodel hierarchy (M3 → M0). Source: [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]].\n#+attr_html: :alt The M3 metametamodel, M2 PMM, M1 physical model and M0 filesystem.\n[[proj:assets/images/masd/masd_pmm_pm.png]]\n\n- The *Logical Metamodel (LMM)* houses the meta-elements that model logical\n  entities. Its structural package ranges from traditional meta-types (module,\n  enumeration, builtin, object) up through idiomatic meta-types (exception,\n  primitive, entry point) to design patterns and object templates. See\n  [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][Logical Space]].\n- The *Physical Metamodel (PMM)* encodes the TS→Part→Facet→Archetype geometry\n  as a queryable structure the generator consults at runtime. See\n  [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]].\n- The *Variability Metamodel (VMM)* governs non-structural variability:\n  enabling or disabling regions of physical space and configuring projections.\n  See [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][Variability]].\n\n* Logical entity types\n\nThe LMM defines a fixed set of logical entity types — =object=, =value=,\n=enumeration=, =primitive=, =exception=, =concept=, =module=, and =builtin=.\nThe type determines which facets are available and what artefacts can be\nproduced, and each type has a default active facet set that the variability\nmodel can override. See [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][Logical Space]] for the full type descriptions and the\ndefault-facet-per-type table.\n\n* Variability\n\nMASD reserves the word /variability/ for *non-structural* variability — the\nconfiguration that does not change the object graph of a model, only how it is\nrendered. The VMM addresses two things: enabling or disabling regions of\nphysical space (technical spaces, facets, archetypes), and configuring\nprojections (naming, file extensions, feature toggles).\n\n- A *feature* is a single configuration point.\n- A *feature bundle* groups semantically related features.\n- A *feature template* is an abstract feature instantiated over a domain (e.g.\n  =masd.archetype=).\n- A *binding point* is the set of legal meta-entities at which a feature may be\n  used.\n- A *profile* is a bundle of configuration points bound to logical elements,\n  named after the ability it confers (=serializable=, =hashable=…), and\n  reusable across products and product lines.\n\nSee [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][Variability]] for the full treatment.\n\n* Schematic and Repetitive Physical Patterns (SRPP)\n\nThe analytical heart of MASD is the /Schematic and Repetitive Pattern in\nPhysical Space/ (SRPP): a class of infrastructure code that varies predictably\nacross entities but is otherwise mechanically identical. Content is judged an\nSRPP operationally — \"one determines if a physical pattern is schematic and\nrepetitive by reproducing it by automated means\". The physical modelling\nprocess has five steps:\n\n1. *Sampling* — collect representative hand-written artefacts.\n2. *Decomposition / segmentation* — break each into prologue, body, epilogue.\n3. *Labelling and classification* — assign artefacts to parts and facets.\n4. *Reconstruction* — write the trivial function (archetype) that regenerates\n   the pattern.\n5. *Cataloguing and parameterisation* — register the archetype and expose its\n   variability.\n\nA generated artefact \"may only be composed of zero or one trivial structural\nfunctions and zero or more trivial non-structural functions\" — each gets its\nown archetype.\n\n* The six MASD principles\n\nThe principles below are defined in full in\n[[https://mcraveiro.github.io/dogen/docs/the_masd_methodology.html][The MASD Methodology]].\n\n1. *Focus Narrowly* — target infrastructure code only, never business logic.\n2. *Integrate Pervasively* — fit the existing toolchain without disruption.\n3. *Evolve Gradually* — grow coverage incrementally, driven by concrete\n   practice rather than up-front design.\n4. *Govern Openly* — keep templates, models, and configuration in the open and\n   subject to ordinary review.\n5. *Standardise Judiciously* — prefer de facto standards at the core; conform\n   physical artefacts to project conventions.\n6. *Assist and Guide* — span an automation spectrum from stub generation to\n   full product-line generation, assisting rather than replacing the engineer.\n\n* The reference-implementation backout strategy\n\nRather than designing an abstract generator first, MASD extracts the generator\nfrom a proven, hand-written implementation — a bootstrapping / dogfooding\napproach described for Dogen in [[https://mcraveiro.github.io/dogen/docs/masd_reference_implementation.html][MASD Reference Implementation]]:\n\n1. *Commission a reference entity by hand* — every layer written without\n   generator involvement.\n2. *Identify the SRPPs* — patterns that appear identically across the\n   hand-written set are candidates for extraction.\n3. *Encode each SRPP as an archetype* — a template parameterised by the\n   logical model.\n4. *Register the archetypes* in the physical metamodel / profile catalogue.\n5. *Verify zero drift* — run the generator against the reference model and diff\n   against the hand-written files; a zero diff confirms faithful extraction.\n6. *Extend to new entities* — commissioning a new entity reduces to authoring\n   its model and running the generator.\n\nThis avoids the central failure mode of top-down code generation: a generator\nthat produces code nobody has actually used.\n\n* Automation spectrum\n\nMASD frames automation as a spectrum rather than a binary:\n\n| Level | Description                                              |\n|-------+----------------------------------------------------------|\n| 0     | Stub generation only; the engineer writes all content    |\n| 1     | One layer generated (e.g. schema only)                   |\n| 2     | Multiple layers generated; some manual editing remains   |\n| 3     | A full entity generated with no manual editing           |\n| 4     | Product-line generation: a new entity is just a new model |\n\n* See also\n\n- [[id:338DCC6D-4913-4FDC-9078-1F0B0486A9E5][MASD]] — the structure note that orders this cluster, and where to read this page in it.\n** MASD concept docs (this folder)\n\n- [[id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85][Logical Space]] — the LMM: entity types, packages, abstraction levels, and\n  projections.\n- [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] — the TS→Part→Facet→Archetype hierarchy, the PMM, and the\n  metamodelling levels.\n- [[id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44][Technical Space]] — the language/platform-plus-metamodel concept.\n- [[id:B079DA67-8408-4BD0-A93C-D108AC780872][Facet]] — the partitioning of artefacts by role; SRPP and archetypes.\n- [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][Variability]] — features, bundles, templates, profiles, and configuration.\n\n** Applied\n\n- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Applied MASD]] — how a concrete product instantiates every concept on this page.\n\n** Dogen site (primary references)\n\n- [[https://mcraveiro.github.io/dogen/docs/domain_architecture.html][Domain Architecture]] — the full formal treatment of the logical, physical,\n  and variability domains and the LPS; the source of the figures above.\n- [[https://mcraveiro.github.io/dogen/docs/the_masd_methodology.html][The MASD Methodology]] — vision, mission, the six principles, actors, and\n  processes.\n- [[https://mcraveiro.github.io/dogen/docs/models_and_transformations.html][Models and Transformations]] — model, meta-model, the metamodelling hierarchy,\n  and the M2M/M2T/T2T taxonomy.\n- [[https://mcraveiro.github.io/dogen/docs/masd_reference_implementation.html][MASD Reference Implementation]] — how Dogen bootstrapped itself; the fitness\n  function and conformance model behind the backout strategy.\n- [[https://mcraveiro.github.io/dogen/docs/from_problem_space_to_solution_space.html][From Problem Space to Solution Space]] — the derivation of the technical-space\n  concept.\n",
+  "anchors": [
+   "the-conceptual-model",
+   "the-conceptual-model-the-logical-physical-space-lps",
+   "projections",
+   "the-physical-address",
+   "the-four-metamodels-and-the-metamodelling-hierarchy",
+   "logical-entity-types",
+   "variability",
+   "schematic-and-repetitive-physical-patterns-srpp",
+   "the-six-masd-principles",
+   "the-reference-implementation-backout-strategy",
+   "automation-spectrum",
+   "see-also",
+   "see-also-masd-concept-docs-this-folder",
+   "see-also-applied",
+   "see-also-dogen-site-primary-references"
+  ],
+  "links": [
+   {
+    "written": "id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+    "target": {
+     "org_id": "4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D",
+     "anchor": "",
+     "title": "Page Not Found"
+    }
+   },
+   {
+    "written": "id:4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "target": {
+     "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+     "anchor": "",
+     "title": "Logical Space"
+    }
+   },
+   {
+    "written": "id:787A7429-71D5-4295-829B-A9B56275B1F8",
+    "target": {
+     "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+     "anchor": "",
+     "title": "Physical Space"
+    }
+   },
+   {
+    "written": "id:CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+    "target": {
+     "org_id": "CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+     "anchor": "",
+     "title": "Variability"
+    }
+   },
+   {
+    "written": "id:E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "target": {
+     "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+     "anchor": "",
+     "title": "Technical Space"
+    }
+   },
+   {
+    "written": "id:B079DA67-8408-4BD0-A93C-D108AC780872",
+    "target": {
+     "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+     "anchor": "",
+     "title": "Facet"
+    }
+   },
+   {
+    "written": "id:338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+    "target": {
+     "org_id": "338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+     "anchor": "",
+     "title": "MASD"
+    }
+   }
+  ],
+  "images": [
+   {
+    "written": "proj:assets/images/masd/masd_physical_to_filesystem.png",
+    "address": null
+   },
+   {
+    "written": "proj:assets/images/masd/logical_physical_space_small.png",
+    "address": null
+   },
+   {
+    "written": "proj:assets/images/masd/masd_projection_across_spaces.png",
+    "address": null
+   },
+   {
+    "written": "proj:assets/images/masd/masd_pmm_pm.png",
+    "address": null
+   }
+  ],
+  "synced_at": "2026-11-29T23:30:20Z"
+ },
+ "backlinks": [
+  {
+   "document": {
+    "org_id": "B079DA67-8408-4BD0-A93C-D108AC780872",
+    "title": "Facet",
+    "type": "knowledge",
+    "description": "The MASD facet concept — a container for related file artefacts of one technical space, a partitioning of the logical space by artefact role, and the mechanism for composing trivial functions — together with archetypes and the SRPP it encodes. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/facet.org",
+    "tags": [
+     "masd",
+     "facet",
+     "codegen",
+     "archetype"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "4F24EEB9-58F1-42FD-BF4F-121D890F2D85",
+    "title": "Logical Space",
+    "type": "knowledge",
+    "description": "The MASD logical domain — the Logical Metamodel (LMM), its packages and levels of abstraction, the logical entity types, the logical address, and how logical entities project into physical space. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/logical_space.org",
+    "tags": [
+     "masd",
+     "logical_space",
+     "meta_model",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "338DCC6D-4913-4FDC-9078-1F0B0486A9E5",
+    "title": "MASD",
+    "type": "knowledge",
+    "description": "Structure note for the MASD cluster: the methodology, its four spaces, the variability that shapes generated output, and how compass-ng instantiates it.",
+    "path": "doc/knowledge/masd/masd_hub.org",
+    "tags": [
+     "knowledge",
+     "masd",
+     "structure_note",
+     "codegen",
+     "modeling"
+    ],
+    "updated": "2026-09-10"
+   },
+   "anchor": "reading-order-the-methodology",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "787A7429-71D5-4295-829B-A9B56275B1F8",
+    "title": "Physical Space",
+    "type": "knowledge",
+    "description": "The MASD physical domain — file and folder artefacts, file morphology, the component→part→facet→archetype taxonomy, the physical address, and the PMM and its metamodelling levels. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/physical_space.org",
+    "tags": [
+     "masd",
+     "physical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+    "title": "Technical Space",
+    "type": "knowledge",
+    "description": "The MASD technical-space concept — a programming language or platform together with its metamodel — its origins in MDE, its position in the physical address, and how facets relate to a TS. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/technical_space.org",
+    "tags": [
+     "masd",
+     "technical_space",
+     "codegen"
+    ],
+    "updated": "2026-06-07"
+   },
+   "anchor": "see-also",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "CE95C751-2125-4BA9-A78D-C30F9540FC5E",
+    "title": "Variability",
+    "type": "knowledge",
+    "description": "The MASD variability domain — non-structural variability formalised by the VMM: features, feature bundles, feature templates, binding points, profiles, and configuration scopes. Pure methodology; no project-specific content.",
+    "path": "doc/knowledge/masd/variability.org",
+    "tags": [
+     "masd",
+     "variability",
+     "codegen",
+     "profiles"
+    ],
+    "updated": "2026-07-31"
+   },
+   "anchor": "see-also",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "0203A855-EF0F-485F-BEDC-CB1EB6C0E9EC",
+    "title": "The pstack Collection",
+    "type": "knowledge",
+    "description": "How the compass framework relates to the upstream pstack skill collection: referenced rather than forked, with every skill classified by the regulatory function it supplies and a disposition set by the boundary rule.",
+    "path": "doc/llm/skills/pstack.org",
+    "tags": [
+     "llm",
+     "skills",
+     "pstack",
+     "external",
+     "integration"
+    ],
+    "updated": "2026-09-27"
+   },
+   "anchor": "detail-why-reference-rather-than-fork",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "AEBC2BC9-A854-4CEC-BA88-1602490AC762",
+    "title": "Skill architecture",
+    "type": "knowledge",
+    "description": "The working index into the skill framework: how dispatch resolves a target to the operations available on it, the three entry points into the model, and a map of the pages treating each part in detail.",
+    "path": "doc/llm/skills/skill_architecture.org",
+    "tags": [
+     "llm",
+     "skills",
+     "claude_code",
+     "architecture",
+     "index"
+    ],
+    "updated": "2026-08-26"
+   },
+   "anchor": "summary",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "D8CB6EED-1F6A-4EE5-840B-2FE28DE17911",
+    "title": "Generated artefacts",
+    "type": "knowledge",
+    "description": "How generated structure is kept correct: whether an artefact is generated, which profile its model binds to, and the three kinds of drift that can separate the two.",
+    "path": "doc/llm/skills/skill_generated_artefacts.org",
+    "tags": [
+     "llm",
+     "skills",
+     "claude_code",
+     "architecture",
+     "codegen"
+    ],
+    "updated": "2026-08-26"
+   },
+   "anchor": "detail-why-code-is-generated-and-the-catalogue-is-not",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "F5CB5A45-6557-410B-9E4F-542957561A16",
+    "title": "Regulatory Functions",
+    "type": "knowledge",
+    "description": "The criterion by which artefacts are classified, the seven regulatory functions it admits, the document types that offer each, and the procedure that assigns a new artefact among them.",
+    "path": "doc/llm/skills/skill_regulatory_functions.org",
+    "tags": [
+     "llm",
+     "skills",
+     "claude_code",
+     "architecture",
+     "regulatory_functions"
+    ],
+    "updated": "2026-08-26"
+   },
+   "anchor": "detail-artefacts-documents-and-targets",
+   "text": "MASD"
+  },
+  {
+   "document": {
+    "org_id": "F5CB5A45-6557-410B-9E4F-542957561A16",
+    "title": "Regulatory Functions",
+    "type": "knowledge",
+    "description": "The criterion by which artefacts are classified, the seven regulatory functions it admits, the document types that offer each, and the procedure that assigns a new artefact among them.",
+    "path": "doc/llm/skills/skill_regulatory_functions.org",
+    "tags": [
+     "llm",
+     "skills",
+     "claude_code",
+     "architecture",
+     "regulatory_functions"
+    ],
+    "updated": "2026-08-26"
+   },
+   "anchor": "detail-the-classification-criterion-methodological-precedent",
+   "text": "MASD"
+  }
+ ]
+}

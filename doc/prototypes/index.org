@@ -1,0 +1,64 @@
+:PROPERTIES:
+:ID: 124411E8-CCAB-4352-A4D2-E3904D4291A6
+:END:
+#+title: Prototypes
+#+description: The only inventory of compass's prototypes, and the one way to add one: plain HTML, CSS and JavaScript under doc/prototypes/<group>/<name>/, as ORE Studio makes them.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:index:ui:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+* Summary
+
+A prototype answers a question about layout or behaviour that a document
+argues badly. It is kept after the argument is settled, as the design record
+of what was agreed. A prototype is throwaway in spirit and plain in form:
+static files, snapshot or mock data, no framework and no backend.
+
+compass makes its prototypes exactly as ORE Studio's =doc/prototypes/index.org=
+at =main= says, by decision 7 of [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]. This
+page names the groups; each group has its own page, which lists its
+prototypes, what each argues, and the Gemini review where one exists.
+
+This page is the top of the tree and the only inventory. compass's
+=prototypes= check enforces it.
+
+* Detail
+
+** The groups
+
+#+ATTR_HTML: :class hug-leading
+| Group | What it gathers | Prototypes |
+|-------+-----------------+------------|
+| [[file:web/][Web]] | compass.web: the shell, search, the document view, the sprint and testing views, the link graph and the agent | 1 |
+
+** Where a prototype sits
+
+=doc/prototypes/<group>/<name>/= holds the prototype: an =index.html=, and a
+=prototype.css= and =prototype.js= when it needs them. Its design note is the
+file =<name>.org= beside the folder, which the group page links: what it
+asks, its variants and states, what is fake, where the code lives, and the
+verdict. The group page is the file =index.org= beside the prototypes it
+lists, and its review cell says =none= for a prototype nobody has reviewed:
+
+#+begin_src sh :results verbatim
+grep -rn '| none |$' doc/prototypes/*/index.org
+#+end_src
+
+** Adding a prototype
+
+1. Pick the group the prototype answers to.
+2. Create =doc/prototypes/<group>/<name>/= with an =index.html=, and a
+   =prototype.css= and =prototype.js= when it needs them. Plain HTML, CSS
+   and JavaScript: no framework, no build step, no backend. Switch variants
+   and states with query parameters.
+3. Copy the design tokens from ORE Studio's
+   =projects/ores.web/packages/web/src/styles.css=.
+4. Write the design note at =doc/prototypes/<group>/<name>.org=.
+5. Add a row to the group's page with its review cell at =none=, and the
+   group to the table above when it is new.
+
+* See also
+
+- [[id:261253DD-7963-4C8C-AEF0-24B67B554027][Shell and reader prototype]]: the first prototype.
