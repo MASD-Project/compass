@@ -21,9 +21,10 @@
 #
 # The compass must have compass.web beside it, in ../share/compass/web, as a
 # build stages it. The script makes a throwaway PostgreSQL cluster, as
-# compass.testing's scoped_cluster does, and a throwaway repository with two
-# worktrees, syncs both into the cluster and serves the first on a free port,
-# so it reads no developer's database, settings or checkout. It exits 77, which
+# compass.testing's scoped_cluster does, and a throwaway repository with three
+# worktrees, the third holding this repository's documents at HEAD, syncs them
+# into the cluster and serves the first on a free port, so it reads no
+# developer's database, settings or checkout. It exits 77, which
 # ctest reads as skipped, when there is no PostgreSQL server or no browser.
 set -u
 
@@ -168,9 +169,21 @@ git -C "$repo" init -q && git -C "$repo" add -A && git -C "$repo" commit -q -m f
     fail "git failed"
 git -C "$repo" worktree add -q "$root/shell-test-other" || fail "git worktree add failed"
 
+# A third worktree, named compass, holds this repository's own documents at
+# its HEAD, so the sprint test opens this repository's board. It syncs first,
+# so the fixture stays the environment synced last, the one / opens.
+git -C "$repo" worktree add -q "$root/compass" || fail "git worktree add of compass failed"
+rm -rf "$root/compass/doc"
+git -C "$workspace/../.." archive HEAD doc | tar -x -C "$root/compass" ||
+    fail "this repository's documents could not be archived"
+git -C "$root/compass" add -A && git -C "$root/compass" commit -q -m "compass's documents" ||
+    fail "git failed in the compass worktree"
+
 conninfo="host=$cluster user=compass dbname=postgres"
 (cd "$repo" && "$compass" db init --database "$conninfo" >"$root/init.log" 2>&1) ||
     { cat "$root/init.log"; fail "compass db init failed"; }
+(cd "$root/compass" && "$compass" sync >"$root/sync-compass.log" 2>&1) ||
+    { cat "$root/sync-compass.log"; fail "compass sync of this repository's documents failed"; }
 (cd "$root/shell-test-other" && "$compass" sync >"$root/sync-other.log" 2>&1) ||
     { cat "$root/sync-other.log"; fail "compass sync of the second worktree failed"; }
 (cd "$repo" && "$compass" sync >"$root/sync.log" 2>&1) ||

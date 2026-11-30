@@ -36,6 +36,8 @@ import { retryable, type Backlink, type DocumentResponse } from './client.js';
 import { useCompass } from './context.js';
 import { useTranslation } from './i18n/Provider.js';
 import { ORG_CLASSES, renderOrg, type OrgHeading } from './org.js';
+import { WORK_ITEM_TYPES } from './sprint.js';
+import { WorkItemPanel } from './WorkItemPanel.js';
 
 /** The anchor an address's fragment names, decoded, or empty. */
 export function anchorOf(hash: string): string {
@@ -290,6 +292,9 @@ function Reader({
                         ))}
                     </div>
                 </header>
+                {WORK_ITEM_TYPES.has(d.type) ? (
+                    <WorkItemPanel environment={environment} id={d.org_id} />
+                ) : null}
                 <LandContext value={land}>
                     <article ref={article} className="compass-org" data-testid="document-body">
                         {body}

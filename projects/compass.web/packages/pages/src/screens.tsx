@@ -21,6 +21,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import { DocumentsScreen } from './DocumentsScreen.js';
 import { SearchScreen } from './SearchScreen.js';
+import { SprintScreen } from './SprintScreen.js';
 
 /**
  * The six screens of compass.web, in the menu's order, as the shell prototype
@@ -49,6 +50,7 @@ export const SCREEN_PAGES: Readonly<
 > = {
     search: SearchScreen,
     documents: DocumentsScreen,
+    sprint: SprintScreen,
 };
 
 export function isPlaceholder(screen: ScreenKey): boolean {

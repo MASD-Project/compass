@@ -70,6 +70,12 @@ describe("compass.web's addresses", () => {
         expect(linkTo({ environment: 'a b' })).toBe('/a%20b');
     });
 
+    it('name a sprint other than the present one in the query', () => {
+        expect(linkTo({ environment: 'compass', screen: 'sprint', sprint: 'Sprint 1' })).toBe(
+            '/compass/sprint?sprint=Sprint+1',
+        );
+    });
+
     it('open a document at the anchor of a heading', () => {
         expect(
             linkTo({

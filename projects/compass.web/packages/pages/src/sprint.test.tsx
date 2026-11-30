@@ -1,0 +1,322 @@
+/** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import type {
+    BacklogResponse,
+    CompassInputs,
+    DocumentResponse,
+    Environment,
+    SprintStateResponse,
+    StoryState,
+    TestingResponse,
+    WorkItem,
+    WorkItemResponse,
+} from './client.js';
+import { createClient } from './client.js';
+import { CompassPagesProvider } from './context.js';
+import { environmentsKey } from './environments.js';
+import { compassRoutes } from './pages.js';
+import { boardColumns, shortTitle, sprintDay } from './sprint.js';
+
+const inputs: CompassInputs = {
+    httpBase: '/',
+    linkTo: (place) => {
+        if ('document' in place) return `/${place.environment}/docs/${place.document}`;
+        if ('sprint' in place) return `/${place.environment}/sprint?sprint=${place.sprint}`;
+        return `/${place.environment}/${place.screen ?? ''}`;
+    },
+    onDenied: () => undefined,
+};
+
+const environments: Environment[] = [
+    { name: 'compass', kind: 'worktree', synced_at: '2026-11-30T09:00:00Z', documents: 9 },
+];
+
+function item(
+    org_id: string,
+    title: string,
+    state: string,
+    more: Partial<WorkItem> = {},
+): WorkItem {
+    return {
+        org_id,
+        title,
+        state,
+        path: `doc/${org_id}.org`,
+        branch: '',
+        pr: '',
+        blocked_on: '',
+        start_date: '',
+        end_date: '',
+        ...more,
+    };
+}
+
+const sprint = {
+    org_id: 'SPRINT-1',
+    title: 'Sprint 1',
+    state: 'STARTED',
+    start_date: '2026-10-27',
+    end_date: '',
+};
+
+const lit: StoryState = {
+    story: item('STORY-1', 'Story: Keep the light', 'STARTED'),
+    tasks: [
+        item('TASK-1', 'Task: Light the lamp', 'DONE', {
+            start_date: '2026-11-01',
+            end_date: '2026-11-02',
+            branch: 'feature/light-the-lamp',
+            pr: '7',
+        }),
+        item('TASK-2', 'Task: Trim the wick', 'STARTED'),
+    ],
+};
+
+const state: SprintStateResponse = {
+    sprint,
+    stories: [
+        lit,
+        { story: item('STORY-2', 'Story: Paint the tower', 'DISCOVERED'), tasks: [] },
+        { story: item('STORY-3', 'Story: Count the gulls', 'PARKED'), tasks: [] },
+    ],
+    synced_at: '2026-11-30T09:00:00Z',
+};
+
+const testing: TestingResponse = {
+    sprint,
+    stories: [
+        {
+            org_id: 'STORY-1',
+            title: 'Story: Keep the light',
+            state: 'STARTED',
+            path: 'doc/STORY-1.org',
+            campaign: 3,
+            open_notes: 2,
+            scenarios: [
+                {
+                    org_id: 'SC-1',
+                    title: 'Test Scenario: The lamp lights',
+                    path: 'doc/SC-1.org',
+                    task_id: 'TASK-1',
+                    state: 'failed',
+                    latest_run: {
+                        id: 4,
+                        tester: 'ana',
+                        finished_at: '2026-11-29T10:00:00Z',
+                        outcome: 'failed',
+                        current_definition: true,
+                    },
+                    open_notes: 2,
+                },
+            ],
+        },
+    ],
+    synced_at: '2026-11-30T09:00:00Z',
+};
+
+const backlog: BacklogResponse = {
+    buckets: [
+        {
+            name: 'inbox',
+            items: [
+                {
+                    org_id: 'CAP-1',
+                    title: 'Capture: The fog horn is quiet',
+                    type: 'capture',
+                    description: 'Nobody hears it.',
+                    path: 'doc/agile/product_backlog/inbox/fog.org',
+                    updated: '2026-11-20',
+                    tasks: 0,
+                },
+                {
+                    org_id: 'BIG',
+                    title: 'Story: Build a second tower',
+                    type: 'story',
+                    description: 'Two lights.',
+                    path: 'doc/agile/product_backlog/inbox/tower/story.org',
+                    updated: '2026-11-10',
+                    tasks: 3,
+                },
+            ],
+        },
+        { name: 'next', items: [] },
+        { name: 'deferred', items: [] },
+        { name: 'discarded', items: [] },
+    ],
+    synced_at: '2026-11-30T09:00:00Z',
+};
+
+function page(id: string, type: string, title: string): DocumentResponse {
+    return {
+        document: {
+            org_id: id,
+            title,
+            type,
+            description: '',
+            path: `doc/${id}.org`,
+            tags: [],
+            updated: '2026-11-30',
+        },
+        body: `:PROPERTIES:\n:ID: ${id}\n:END:\n#+title: ${title}\n\n* Goal\n\nKeep it lit.\n`,
+        anchors: ['goal'],
+        links: [],
+        images: [],
+        synced_at: '2026-11-30T09:00:00Z',
+    };
+}
+
+const workItem: WorkItemResponse = { sprint, story: lit, synced_at: '2026-11-30T09:00:00Z' };
+
+function draw(address: string): string {
+    const queries = new QueryClient();
+    queries.setQueryData(environmentsKey(inputs.httpBase), environments);
+    queries.setQueryData(['compass', '/', 'sprint', 'compass', ''], state);
+    queries.setQueryData(['compass', '/', 'testing', 'compass', 'SPRINT-1'], testing);
+    queries.setQueryData(['compass', '/', 'backlog', 'compass'], backlog);
+    queries.setQueryData(['compass', '/', 'sprints', 'compass'], {
+        documents: [
+            { ...page('SPRINT-0', 'sprint', 'Sprint 0').document },
+            { ...page('SPRINT-1', 'sprint', 'Sprint 1').document },
+        ],
+        total: 2,
+        synced_at: '2026-11-30T09:00:00Z',
+    });
+    for (const [id, type, title] of [
+        ['STORY-1', 'story', 'Story: Keep the light'],
+        ['TASK-1', 'task', 'Task: Light the lamp'],
+    ] as const) {
+        queries.setQueryData(['compass', '/', 'document', 'compass', id], page(id, type, title));
+        queries.setQueryData(['compass', '/', 'backlinks', 'compass', id], []);
+        queries.setQueryData(['compass', '/', 'work_item', 'compass', id], workItem);
+    }
+    const router = createMemoryRouter(compassRoutes(), { initialEntries: [address] });
+    return renderToStaticMarkup(
+        <QueryClientProvider client={queries}>
+            <CompassPagesProvider inputs={inputs}>
+                <RouterProvider router={router} />
+            </CompassPagesProvider>
+        </QueryClientProvider>,
+    );
+}
+
+describe("the board's columns", () => {
+    it('keeps every column of the board, puts DISCOVERED in BACKLOG and adds a column for another state', () => {
+        const columns = boardColumns(state.stories, '');
+        expect(columns.map((c) => c.state)).toEqual([
+            'BACKLOG',
+            'STARTED',
+            'BLOCKED',
+            'DONE',
+            'ABANDONED',
+            'PARKED',
+        ]);
+        expect(columns[0]?.stories.map((s) => s.story.org_id)).toEqual(['STORY-2']);
+        expect(columns[2]?.stories).toEqual([]);
+    });
+
+    it("matches a story by a task's title, ignoring case", () => {
+        const shown = boardColumns(state.stories, 'WICK').flatMap((c) => c.stories);
+        expect(shown.map((s) => s.story.org_id)).toEqual(['STORY-1']);
+    });
+
+    it('counts the days of a STARTED sprint from its start as day 1, and none of another', () => {
+        expect(sprintDay(sprint, new Date('2026-11-30T23:00:00Z'))).toBe(35);
+        expect(sprintDay(sprint, new Date('2026-10-27T01:00:00Z'))).toBe(1);
+        expect(sprintDay(sprint, new Date('2026-10-26T01:00:00Z'))).toBeUndefined();
+        expect(sprintDay({ ...sprint, state: 'DONE' }, new Date())).toBeUndefined();
+        expect(sprintDay({ ...sprint, start_date: '' }, new Date())).toBeUndefined();
+        expect(shortTitle('Story: Keep the light')).toBe('Keep the light');
+    });
+});
+
+describe('the sprint screen', () => {
+    const board = draw('/compass/sprint');
+
+    it('names the environment it shows and the sprint with its dates', () => {
+        expect(board).toContain('Environment compass');
+        expect(board).toContain('data-testid="sprint-title">Sprint 1</h2>');
+        expect(board).toContain('started 2026-10-27, no end date');
+        expect(board).toContain('<option value="SPRINT-0">Sprint 0</option>');
+    });
+
+    it('opens each story in the document view, with its task progress and what needs testing', () => {
+        expect(board).toContain('href="/compass/docs/STORY-1"');
+        expect(board).toContain('aria-label="1 of 2 tasks done"');
+        expect(board).toContain('2 tasks, 1 done');
+        expect(board).toContain('1 scenario, 1 to test');
+        expect(board).toContain('2 open notes');
+        expect(board).toContain('aria-label="PARKED"');
+    });
+
+    it('lists the backlog by bucket, each item opening in the document view', () => {
+        const html = draw('/compass/sprint?view=backlog');
+        expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>Backlog<\/a>/);
+        expect(html).toContain('>Inbox<');
+        expect(html).toContain('href="/compass/docs/CAP-1"');
+        expect(html).toContain('Story, 3 tasks');
+        expect(html).toContain('Nothing in this bucket.');
+        expect(html).not.toContain('data-testid="story-card"');
+    });
+});
+
+describe('a work item in the document view', () => {
+    it("shows a story's sprint, its tasks with their states and dates, and its scenarios", () => {
+        const html = draw('/compass/docs/STORY-1');
+        expect(html).toMatch(/href="\/compass\/sprint\?sprint=SPRINT-1"[^>]*>Sprint 1<\/a>/);
+        expect(html).toContain('data-testid="work-item-tasks"');
+        expect(html).toMatch(/href="\/compass\/docs\/TASK-2"[^>]*>Trim the wick<\/a>/);
+        expect(html).toContain('2026-11-02');
+        expect(html).toContain('Run 4, failed');
+        expect(html).toContain('data-testid="document-body"');
+    });
+
+    it("shows a task's story, branch and pull request, and the scenarios that verify it", () => {
+        const html = draw('/compass/docs/TASK-1');
+        expect(html).toContain('data-testid="work-item-facts"');
+        expect(html).toMatch(/href="\/compass\/docs\/STORY-1"[^>]*>Keep the light<\/a>/);
+        expect(html).toContain('feature/light-the-lamp');
+        expect(html).toContain('The lamp lights');
+        expect(html).not.toContain('data-testid="work-item-tasks"');
+    });
+});
+
+describe('the sprint reads', () => {
+    it('ask compass.http for a named sprint, a work item and the backlog, and only read', async () => {
+        const asked: { url: string; method: string }[] = [];
+        const answers: Record<string, unknown> = {
+            '/v1/compass/sprint?sprint=Sprint+1': state,
+            '/v1/compass/work_items/STORY%2F1': { ...workItem, sprint: null },
+            '/v1/compass/backlog': backlog,
+        };
+        const client = createClient(inputs, async (input, init) => {
+            asked.push({ url: String(input), method: init?.method ?? 'GET' });
+            return new Response(JSON.stringify(answers[String(input)]), { status: 200 });
+        });
+        expect((await client.sprint('compass', 'Sprint 1')).stories).toHaveLength(3);
+        expect((await client.workItem('compass', 'STORY/1')).sprint).toBeNull();
+        expect((await client.backlog('compass')).buckets).toHaveLength(4);
+        expect(asked.every((a) => a.method === 'GET')).toBe(true);
+    });
+});
