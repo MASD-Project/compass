@@ -274,6 +274,46 @@ export const sprintChartsResponseSchema = z.object({
     synced_at: z.string(),
 });
 
+/**
+ * A document of the link graph: its :ID:, title, type, the state its * Status
+ * table gives, tags, path, how many of its id: links no document of the
+ * environment holds, and where compass laid it out at sync. A graph never laid
+ * out has no positions.
+ */
+const graphNodeSchema = z.object({
+    id: z.string(),
+    title: z.string(),
+    type: z.string(),
+    state: z.string().nullable(),
+    tags: z.array(z.string()),
+    path: z.string(),
+    broken_links: count,
+    x: z.number().nullish(),
+    y: z.number().nullish(),
+});
+
+/**
+ * An environment's link graph under the caller's view, or the part of it
+ * within some hops of one document: its documents by path, and one edge for
+ * the id: links from one document to another, by the documents' indices.
+ */
+export const graphResponseSchema = z
+    .object({
+        nodes: z.array(graphNodeSchema),
+        edges: z.array(z.object({ source: count, target: count, links: count })),
+        layout: z
+            .object({ iterations: count, settled: z.boolean(), laid_out_at: z.string() })
+            .nullish(),
+    })
+    .refine(
+        (g) =>
+            g.edges.every(
+                (e) =>
+                    e.source < g.nodes.length && e.target < g.nodes.length && e.source !== e.target,
+            ),
+        { message: 'an edge names a document the graph does not hold' },
+    );
+
 /** What a tester records for a step, as compass.http's run routes take it. */
 export const STEP_OUTCOMES = ['pass', 'fail', 'blocked', 'skipped'] as const;
 export const RUN_OUTCOMES = ['passed', 'failed', 'blocked'] as const;
@@ -403,6 +443,8 @@ export interface Screenshot {
     readonly caption: string | null;
 }
 
+export type GraphResponse = z.infer<typeof graphResponseSchema>;
+export type GraphNode = GraphResponse['nodes'][number];
 export type SprintSummary = z.infer<typeof sprintSummarySchema>;
 export type SprintChartsResponse = z.infer<typeof sprintChartsResponseSchema>;
 export type Disagreement = SprintChartsResponse['disagreements'][number];
@@ -551,6 +593,14 @@ export interface CompassClient {
     readonly testing: (environment: string, sprint?: string) => Promise<TestingResponse>;
     readonly workItem: (environment: string, id: string) => Promise<WorkItemResponse>;
     readonly backlog: (environment: string) => Promise<BacklogResponse>;
+    /**
+     * The environment's link graph, or with @p around only the documents within
+     * `hops` links of that :ID:, in either direction.
+     */
+    readonly graph: (
+        environment: string,
+        around?: { readonly id: string; readonly hops: number },
+    ) => Promise<GraphResponse>;
     readonly scenario: (environment: string, id: string) => Promise<ScenarioResponse>;
     readonly run: (environment: string, run: number) => Promise<RunResponse>;
     /** The screenshot at @p address, a path of compass.http as a run's `attachments` name it. */
@@ -742,6 +792,15 @@ export function createClient(
             ),
         backlog: (environment) =>
             read(`${environmentPath(environment)}/backlog`, backlogResponseSchema),
+        graph: (environment, around) =>
+            read(
+                `${environmentPath(environment)}/graph${
+                    around === undefined
+                        ? ''
+                        : `?${new URLSearchParams({ around: around.id, hops: String(around.hops) })}`
+                }`,
+                graphResponseSchema,
+            ),
         scenario: (environment, id) =>
             read(
                 `${environmentPath(environment)}/scenarios/${encodeURIComponent(id)}`,
