@@ -190,7 +190,7 @@ CREATE INDEX run_scenario_id ON activity.run (scenario_id);
 CREATE TABLE activity.action (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     at timestamptz NOT NULL DEFAULT now(),
-    operation text NOT NULL CHECK (operation IN ('start_run', 'record_step_result', 'attach_screenshot', 'add_note', 'address_note', 'finish_run', 'sync_environment')),
+    operation text NOT NULL CHECK (operation IN ('start_run', 'record_step_result', 'clear_step_result', 'attach_screenshot', 'add_note', 'address_note', 'finish_run', 'sync_environment')),
     subject text NOT NULL,
     actor text,
     run bigint REFERENCES activity.run,
