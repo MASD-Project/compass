@@ -128,10 +128,15 @@ story AS (
 
 enum class row_column { start = 4, end = 5 };
 
+/**
+ * @brief The lines under the top-level heading @p heading of @p source up
+ * to the next heading of any level, carriage returns dropped. The heading
+ * may carry a TODO keyword and tags, in any case.
+ */
 std::string section_body(std::string_view source, std::string_view heading) {
-    return std::format(R"sql((regexp_match({0} || E'\n',
-        '(?:^|\n)\*[ \t]+{1}[ \t]*\n((?:(?:[^*\n][^\n]*|\*+(?:[^* \t\n][^\n]*)?)?\n)*)'
-        ))[1])sql", source, heading);
+    return std::format(R"sql((regexp_match(replace({0}, E'\r', '') || E'\n',
+        '(?:^|\n)\*[ \t]+(?:(?:TODO|DISCOVERED|BACKLOG|STARTED|BLOCKED|DONE|ABANDONED)[ \t]+)?{1}(?:[ \t]+:[[:alnum:]_@#%:]+:)?[ \t]*\n((?:(?:[^*\n][^\n]*|\*+(?:[^* \t\n][^\n]*)?)?\n)*)',
+        'i'))[1])sql", source, heading);
 }
 
 std::string first_row_linking(std::string_view text, std::string_view id) {
@@ -140,15 +145,31 @@ std::string first_row_linking(std::string_view text, std::string_view id) {
         text, id);
 }
 
-std::string iso_date_or_empty(std::string_view text) {
-    return std::format(
-        R"sql(coalesce(substring(btrim({0}) from '^\d{{4}}-\d{{2}}-\d{{2}}$'), ''))sql",
-        text);
+/**
+ * @brief The day @p text names as YYYY-MM-DD, or NULL when it names none,
+ * so 2026-13-45 and 2026-02-30 are NULL rather than an error. The month is
+ * checked before the day is added to its first, so no cast can fail.
+ */
+std::string day_of(const std::string& text) {
+    const auto first = "(left(" + text + ", 8) || '01')::date + right(" +
+        text + ", 2)::int - 1";
+    return "CASE WHEN " + text +
+        " ~ '^[1-9][0-9]{3}-(0[1-9]|1[0-2])-[0-3][0-9]$' THEN CASE WHEN "
+        "to_char(" + first + ", 'YYYY-MM-DD') = " + text + " THEN " + first +
+        " END END";
+}
+
+/**
+ * @brief @p text trimmed when it names a day on the calendar, else empty.
+ */
+std::string calendar_day_or_empty(std::string_view text) {
+    return std::format(R"sql(coalesce((SELECT to_char({1}, 'YYYY-MM-DD')
+        FROM (SELECT btrim({0}) AS x) c), ''))sql", text, day_of("c.x"));
 }
 
 std::string row_cell(std::string_view source, std::string_view section,
     std::string_view id, row_column column) {
-    return iso_date_or_empty(std::format("split_part({0}, '|', {1})",
+    return calendar_day_or_empty(std::format("split_part({0}, '|', {1})",
         first_row_linking(section_body(source, section), id),
         std::to_underlying(column)));
 }
@@ -501,20 +522,6 @@ namespace compass::db::query {
 
 namespace {
 
-/**
- * @brief The day @p text names as YYYY-MM-DD, or NULL when it names none,
- * so 2026-13-45 and 2026-02-30 are NULL rather than an error. The month is
- * checked before the day is added to its first, so no cast can fail.
- */
-std::string day_of(const std::string& text) {
-    const auto first = "(left(" + text + ", 8) || '01')::date + right(" +
-        text + ", 2)::int - 1";
-    return "CASE WHEN " + text +
-        " ~ '^[1-9][0-9]{3}-(0[1-9]|1[0-2])-[0-3][0-9]$' THEN CASE WHEN "
-        "to_char(" + first + ", 'YYYY-MM-DD') = " + text + " THEN " + first +
-        " END END";
-}
-
 std::string chart_sources(const types::view_filter& v) {
     return "WITH" + stories_and_tasks(v,
         "d.hash IN (SELECT corpus.sprint_members($1::bigint, $2))") +
@@ -535,7 +542,7 @@ table_cell AS (
     FROM table_line tl
     WINDOW t AS (PARTITION BY tl.story_id, tl.table_of ORDER BY tl.n)
 ),
-task_row AS (
+table_row AS (
     SELECT tl.story_id, tl.story, tl.story_path, tl.n,
            (regexp_match(split_part(tl.line, '|', 2),
                '\[\[id:([^]]+)\]'))[1] AS task_id,
@@ -547,6 +554,14 @@ task_row AS (
     WHERE tl.line !~ '^[ \t]*\|-'
       AND NOT (tl.at = 1 AND coalesce(tl.below ~ '^[ \t]*\|-', false))
       AND btrim(split_part(tl.line, '|', 2)) <> ''
+),
+task_row AS (
+    SELECT DISTINCT ON (coalesce(upper(r.task_id), r.story_id || ' ' || r.n))
+           r.*
+    FROM table_row r
+    LEFT JOIN task t ON upper(t.org_id) = upper(r.task_id)
+    ORDER BY coalesce(upper(r.task_id), r.story_id || ' ' || r.n),
+             r.story_id IS DISTINCT FROM t.story_id, r.story_path, r.n
 ))sql";
 }
 
@@ -585,18 +600,12 @@ window_of AS (
         std::to_string(max_chart_days - 1) + R"sql() AS until
     FROM bounds b
 ),
-finished AS (
-    SELECT DISTINCT ON (coalesce(upper(r.task_id), r.story_id || ' ' || r.n))
-           r.end_day
-    FROM task_row r
-    WHERE r.state = 'DONE' AND r.end_day IS NOT NULL
-    ORDER BY coalesce(upper(r.task_id), r.story_id || ' ' || r.n), r.end_day
-),
 done AS (
-    SELECT f.end_day AS day, count(*) AS n
-    FROM finished f, bounds b
-    WHERE b.first IS NULL OR f.end_day >= b.first
-    GROUP BY f.end_day
+    SELECT r.end_day AS day, count(*) AS n
+    FROM task_row r, bounds b
+    WHERE r.state = 'DONE' AND r.end_day IS NOT NULL
+      AND (b.first IS NULL OR r.end_day >= b.first)
+    GROUP BY r.end_day
 )
 SELECT 'burnup', to_char(d.day, 'YYYY-MM-DD'),
        (sum(d.n) OVER (ORDER BY d.day))::bigint, 0::bigint, false

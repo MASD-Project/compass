@@ -184,9 +184,10 @@ The page's =#+blocked_on=; empty when it has none.
 :cpp_type: std::string
 :END:
 
-The Start cell of the item's row in its parent's table: a task's
-in its story's =* Tasks=, a story's in its sprint's =* Stories=. Empty
-when the row has none.
+The Start cell of the item's first row in its parent's table: a task's
+in its story's =* Tasks=, a story's in its sprint's =* Stories=, read up
+to the next heading. Empty when the row has none or the cell is not a day
+on the calendar.
 
 *** end_date
 :PROPERTIES:

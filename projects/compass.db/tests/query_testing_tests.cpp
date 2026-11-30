@@ -927,7 +927,8 @@ TEST_CASE("each table of a story's Tasks section drops its own header, a "
         "story in [[id:NOW][its sprint]].\n\n* Tasks\n\n"
         "| Task | State | Start | End | Description |\n"
         "|------+-------+-------+-----+-------------|\n"
-        "| [[id:T1][One]] | DONE | 2026-11-01 | 2026-11-02 | |\n\n"
+        "| [[id:T1][One]] | DONE | 2026-11-01 | 2026-11-02 | |\n"
+        "| [[id:T1][One again]] | DONE | 2026-11-01 | 2026-11-01 | |\n\n"
         "| Task | State | Start | End | Description |\n"
         "|------+-------+-------+-----+-------------|\n\n"
         "Later work:\n\n"
@@ -971,6 +972,65 @@ TEST_CASE("each table of a story's Tasks section drops its own header, a "
         [](const auto& t) { return t.org_id == "T4"; });
     REQUIRE(four != story->tasks.end());
     CHECK(four->end_date.empty());
+    const auto one = std::ranges::find_if(story->tasks,
+        [](const auto& t) { return t.org_id == "T1"; });
+    REQUIRE(one != story->tasks.end());
+    CHECK(one->end_date == "2026-11-02");
+}
+
+TEST_CASE("the board and the charts read a Tasks heading with a TODO "
+    "keyword, tags or another case, and CRLF line ends, and take only "
+    "calendar days as dates", "[query][testing][charts]") {
+    auto c = fresh();
+    documents docs;
+    const auto story = [](std::string_view id, std::string_view heading,
+                           std::string_view task, std::string_view end,
+                           bool crlf) {
+        std::string out = ":PROPERTIES:\n:ID: " + std::string(id) +
+            "\n:END:\n#+title: Story: " + std::string(id) +
+            "\n#+type: story\n\nThis page documents a story in "
+            "[[id:NOW][its sprint]].\n\n" + std::string(heading) + "\n\n"
+            "| Task | State | Start | End | Description |\n"
+            "|------+-------+-------+-----+-------------|\n"
+            "| [[id:" + std::string(task) + "][" + std::string(task) +
+            "]] | DONE | 2026-11-01 | " + std::string(end) + " | |\n";
+        if (!crlf)
+            return out;
+        std::string crlf_out;
+        for (const char ch : out)
+            crlf_out += ch == '\n' ? std::string("\r\n") : std::string(1, ch);
+        return crlf_out;
+    };
+    place(c, "main", {
+        docs.add(dated_sprint("NOW", "Sprint 2", "STARTED", "2026-11-01",
+            "2026-11-01", "2026-11-05")),
+        docs.add(story("S-TAG", "* Tasks :work:", "T1", "2026-11-02", false)),
+        docs.add(story("S-TODO", "* TODO Tasks", "T2", "2026-11-02", false)),
+        docs.add(story("S-CASE", "* tasks", "T3", "2026-11-02", false)),
+        docs.add(story("S-CRLF", "* Tasks", "T4", "2026-11-02", true)),
+        docs.add(story("S-BAD", "* Tasks", "T5", "2026-02-30", false)),
+        docs.add(work_page("T1", "task", "Task: T1", "S-TAG", "DONE")),
+        docs.add(work_page("T2", "task", "Task: T2", "S-TODO", "DONE")),
+        docs.add(work_page("T3", "task", "Task: T3", "S-CASE", "DONE")),
+        docs.add(work_page("T4", "task", "Task: T4", "S-CRLF", "DONE")),
+        docs.add(work_page("T5", "task", "Task: T5", "S-BAD", "DONE")),
+    });
+    const auto board = query::sprint_state(c, everything, present());
+    std::vector<std::string> ends;
+    for (const auto& st : board.stories)
+        for (const auto& t : st.tasks)
+            ends.push_back(t.org_id + " " + t.end_date);
+    std::ranges::sort(ends);
+    CHECK(ends == std::vector<std::string>{"T1 2026-11-02", "T2 2026-11-02",
+        "T3 2026-11-02", "T4 2026-11-02", "T5 "});
+
+    const auto r = query::sprint_charts(c, everything, present());
+    REQUIRE(r.burnup.size() == 1);
+    CHECK(r.burnup[0].done == 4);
+    REQUIRE(r.disagreements.size() == 1);
+    CHECK(r.disagreements[0].kind ==
+        types::disagreement_kind::done_without_end_date);
+    CHECK(r.disagreements[0].task_id == "T5");
 }
 
 TEST_CASE("each disagreement has its name", "[query][testing][charts]") {
