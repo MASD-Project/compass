@@ -1,0 +1,33 @@
+query	type	answer	why
+serve the documents	story	doc/agile/versions/v0/sprint_01/serve_the_documents/story.org	prototype: opened on a campaign's No notes.
+serve the documents		doc/agile/versions/v0/sprint_01/serve_the_documents/story.org	prototype: opened on a campaign's No notes.
+check inventory		doc/knowledge/compass/check_inventory.org	prototype: See also ranked first in the page
+rule table		doc/knowledge/compass/rule_table.org	prototype: an empty Review table ranked first
+zettelkasten		doc/knowledge/documentation/zettelkasten.org	prototype: absent from the first ten sections
+Typesense	story	doc/agile/versions/v0/sprint_01/serve_search_with_typesense/story.org	prototype
+cap C++ builds		doc/llm/memory/cap_cpp_builds_at_j2.org	prototype
+technical space		doc/knowledge/masd/technical_space.org	prototype
+test campaign document type		doc/meta/document_type_test_campaign.org	prototype
+MCP conformance runner		doc/agile/versions/v0/sprint_01/serve_the_documents/task_serve_mcp.org	prototype: the answer is work history
+release notes pipeline		doc/knowledge/compass/release_notes_pipeline.org	prototype
+viable system model		doc/meta/viable_system_model.org	prototype: See also ranked first in the page
+component architecture		projects/modeling/component_architecture.org	prototype
+product vision		doc/identity/product_identity.org	prototype
+load documents by content hash		doc/agile/versions/v0/sprint_01/serve_the_documents/task_load_and_sync_the_corpus.org	prototype: sixth document
+prototype the shell		doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_shell_and_the_document_view.org	prototype: an empty PRs table ranked first
+uniorg		doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org	prototype: the answer is work history
+sprint themes		doc/agile/sprint_themes.org	prototype: See also ranked first in the page
+how do i build compass		doc/recipes/compass/how_do_i_build_and_run_compass.org	recipe question
+how do i search docs		doc/recipes/compass/how_do_i_search_docs_with_compass.org	recipe question
+register compass mcp with claude code		doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org	recipe question
+how do i create a memory		doc/recipes/documentation/how_do_i_create_a_memory.org	recipe question
+open a new sprint		doc/recipes/agile/how_do_i_open_a_new_sprint.org	recipe question
+update a worktree to latest main		doc/recipes/compass/how_do_i_update_a_worktree_to_latest_main.org	recipe question
+excuse a finding		doc/recipes/compass/how_do_i_excuse_a_finding.org	recipe question
+generate code with compass		doc/recipes/compass/how_do_i_generate_code_with_compass.org	recipe question
+install compass		doc/recipes/compass/how_do_i_install_compass.org	recipe question
+how do i work a task		doc/recipes/agile/how_do_i_work_a_task.org	recipe question
+org roam		doc/knowledge/documentation/org_roam.org	knowledge question
+what is a facet		doc/knowledge/masd/facet.org	knowledge question
+pagerank		doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/search_ranking_pagerank.org	work history question
+rename compass serve to compass http		doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_rename_compass_serve_to_compass_http.org	work history question
