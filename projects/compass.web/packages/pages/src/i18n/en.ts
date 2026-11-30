@@ -44,6 +44,8 @@ export const en: Catalogue = {
         unknown: 'compass.http holds no environment named {environment}.',
         openDefault: 'Open {environment}',
         failed: 'compass.http did not answer the environments: {reason}',
+        unreadable:
+            'compass.http answered the environments in a shape this compass.web cannot read. Rebuild compass.web with the compass that serves it.',
     },
     screen: {
         environment: 'Environment {environment}',

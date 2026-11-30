@@ -18,8 +18,8 @@
  *
  */
 
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import type { Environment } from './client.js';
+import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { retryable, type CompassClient, type Environment } from './client.js';
 import { useCompass } from './context.js';
 
 /** The query key of the environments, by the HTTP base they were read from. */
@@ -27,9 +27,18 @@ export function environmentsKey(httpBase: string): readonly unknown[] {
     return ['compass', httpBase, 'environments'];
 }
 
+/** The query of the environments, which asks again only after a failure that may pass. */
+export function environmentsQuery(httpBase: string, client: CompassClient) {
+    return queryOptions({
+        queryKey: environmentsKey(httpBase),
+        queryFn: client.environments,
+        retry: retryable,
+    });
+}
+
 export function useEnvironments(): UseQueryResult<Environment[]> {
     const { inputs, client } = useCompass();
-    return useQuery({ queryKey: environmentsKey(inputs.httpBase), queryFn: client.environments });
+    return useQuery(environmentsQuery(inputs.httpBase, client));
 }
 
 /**

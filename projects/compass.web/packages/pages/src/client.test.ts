@@ -19,7 +19,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { CompassRequestError, createClient } from './client.js';
+import { QueryClient } from '@tanstack/react-query';
+import { CompassRequestError, createClient, retryable, UNREADABLE } from './client.js';
+import { environmentsQuery } from './environments.js';
 
 /** GET /v1/environments as compass serve answered it on 2026-11-30. */
 const answered = {
@@ -60,7 +62,10 @@ describe('the client', () => {
             { httpBase: '/', onDenied: () => undefined },
             answering(200, { environments: [{ name: 'compass', documents: '742' }] }),
         );
-        await expect(client.environments()).rejects.toThrow();
+        await expect(client.environments()).rejects.toMatchObject({
+            status: 200,
+            code: UNREADABLE,
+        });
     });
 
     it.each([401, 403] as const)(
@@ -86,5 +91,55 @@ describe('the client', () => {
         );
         await expect(client.environments()).rejects.toMatchObject({ status: 500 });
         expect(denied).toEqual([]);
+    });
+});
+
+describe('the environments query', () => {
+    /** Runs the query against @p status and @p body, and counts what it asked. */
+    async function run(status: number, body: unknown) {
+        const asked: string[] = [];
+        const denied: number[] = [];
+        const client = createClient(
+            { httpBase: '/', onDenied: (s) => denied.push(s) },
+            answering(status, body, asked),
+        );
+        const failure = await new QueryClient()
+            .fetchQuery({ ...environmentsQuery('/', client), retryDelay: 0 })
+            .catch((e: unknown) => e);
+        return { asked: asked.length, denied, failure };
+    }
+
+    it.each([401, 403, 404])('asks once when compass.http answers %i', async (status) => {
+        const { asked, denied, failure } = await run(status, {
+            code: 'forbidden',
+            message: 'No.',
+        });
+        expect(asked).toBe(1);
+        expect(denied.length).toBe(status === 404 ? 0 : 1);
+        expect(failure).toBeInstanceOf(CompassRequestError);
+    });
+
+    it('asks once when the answer is not the shape compass.http states', async () => {
+        const { asked, failure } = await run(200, { environments: [{ name: 'x' }] });
+        expect(asked).toBe(1);
+        expect(failure).toMatchObject({ code: UNREADABLE });
+    });
+
+    it('asks again, twice, when compass.http fails', async () => {
+        const { asked } = await run(503, { code: 'internal', message: 'Down.' });
+        expect(asked).toBe(3);
+    });
+});
+
+describe('a failure', () => {
+    it('is asked again only while it may pass', () => {
+        const refused = new CompassRequestError(403, 'forbidden', 'No.');
+        const unreadable = new CompassRequestError(200, UNREADABLE, 'Bad shape.');
+        const down = new CompassRequestError(502, 'unexpected', 'Down.');
+        const offline = new TypeError('Failed to fetch');
+        expect(retryable(0, refused)).toBe(false);
+        expect(retryable(0, unreadable)).toBe(false);
+        expect([0, 1, 2].map((n) => retryable(n, down))).toEqual([true, true, false]);
+        expect([0, 1, 2].map((n) => retryable(n, offline))).toEqual([true, true, false]);
     });
 });

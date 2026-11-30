@@ -22,7 +22,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import type { CompassInputs, Environment } from './client.js';
+import { CompassRequestError, UNREADABLE, type CompassInputs, type Environment } from './client.js';
 import { CompassPagesProvider } from './context.js';
 import { environmentsKey } from './environments.js';
 import { enFlat } from './i18n/en.js';
@@ -39,10 +39,22 @@ const environments: Environment[] = [
     { name: 'compass', kind: 'worktree', synced_at: '2026-11-30T09:00:00Z', documents: 742 },
 ];
 
-/** The pages mounted under /docs, as a host would, at @p address. */
-function draw(address: string): string {
+/**
+ * The pages mounted under /docs, as a host would, at @p address, with the
+ * environments read, or failed with @p failure.
+ */
+function draw(address: string, failure?: Error): string {
     const queries = new QueryClient();
-    queries.setQueryData(environmentsKey(inputs.httpBase), environments);
+    if (failure === undefined) {
+        queries.setQueryData(environmentsKey(inputs.httpBase), environments);
+    } else {
+        const queryKey = environmentsKey(inputs.httpBase);
+        queries.setQueryDefaults(queryKey, { retryOnMount: false });
+        queries
+            .getQueryCache()
+            .build(queries, { queryKey })
+            .setState({ status: 'error', error: failure, fetchStatus: 'idle' });
+    }
     const router = createMemoryRouter([{ path: '/docs', children: compassRoutes() }], {
         initialEntries: [address],
     });
@@ -70,6 +82,18 @@ describe('the pages', () => {
         const html = draw('/docs/elsewhere/search');
         expect(html).toContain('compass.http holds no environment named elsewhere.');
         expect(html).toContain('href="/docs/compass/"');
+    });
+
+    it('say in a sentence of the catalogue that the environments are unreadable', () => {
+        const html = draw('/docs', new CompassRequestError(200, UNREADABLE, 'expected string'));
+        expect(html).toContain('role="alert"');
+        expect(html).toContain(enFlat['environments.unreadable']);
+        expect(html).not.toContain('expected string');
+    });
+
+    it("give compass.http's reason when it refuses", () => {
+        const html = draw('/docs', new CompassRequestError(403, 'forbidden', 'No secret.'));
+        expect(html).toContain('compass.http did not answer the environments: No secret.');
     });
 
     it('say so when the address names no screen compass.web has', () => {

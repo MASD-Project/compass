@@ -64,6 +64,24 @@ export interface CompassInputs {
     readonly onDenied: (status: 401 | 403) => void;
 }
 
+/** The code of a failure whose answer was not the shape compass.http states. */
+export const UNREADABLE = 'unreadable';
+
+/** How many times a query asks again after a failure that may pass. */
+const RETRIES = 2;
+
+/**
+ * Whether a query that failed @p failures times with @p error asks again. A
+ * network failure or a 5xx may pass; a refusal or an answer compass.web
+ * cannot read will not, so asking again only delays saying so.
+ */
+export function retryable(failures: number, error: Error): boolean {
+    if (error instanceof CompassRequestError && (error.status < 500 || error.code === UNREADABLE)) {
+        return false;
+    }
+    return failures < RETRIES;
+}
+
 export class CompassRequestError extends Error {
     readonly status: number;
     readonly code: string;
@@ -106,7 +124,15 @@ export function createClient(
                       `GET ${path} answered ${response.status}.`,
                   );
         }
-        return schema.parse(body);
+        const parsed = schema.safeParse(body);
+        if (!parsed.success) {
+            throw new CompassRequestError(
+                response.status,
+                UNREADABLE,
+                `GET ${path} answered a body that is not the shape compass.http states.`,
+            );
+        }
+        return parsed.data;
     }
 
     return {

@@ -20,7 +20,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { Link, Navigate, useParams, type RouteObject } from 'react-router';
-import type { Environment } from './client.js';
+import { CompassRequestError, UNREADABLE, type Environment } from './client.js';
 import { useCompass } from './context.js';
 import {
     defaultEnvironment,
@@ -47,6 +47,10 @@ function Notice({ children }: { readonly children: ReactNode }): ReactNode {
     return <div className="grid max-w-160 gap-2 p-6">{children}</div>;
 }
 
+function isUnreadable(error: Error): boolean {
+    return error instanceof CompassRequestError && error.code === UNREADABLE;
+}
+
 /**
  * Waits for the environments, then renders @p children with them, or says why
  * there are none to show.
@@ -65,7 +69,9 @@ function WithEnvironments({
         return (
             <Notice>
                 <p role="alert">
-                    {t('environments.failed', { reason: environments.error.message })}
+                    {isUnreadable(environments.error)
+                        ? t('environments.unreadable')
+                        : t('environments.failed', { reason: environments.error.message })}
                 </p>
             </Notice>
         );

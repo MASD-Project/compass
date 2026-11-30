@@ -23,6 +23,8 @@ export {
     environmentSchema,
     environmentsSchema,
     refusalSchema,
+    retryable,
+    UNREADABLE,
     type CompassClient,
     type CompassInputs,
     type Environment,
@@ -30,7 +32,12 @@ export {
 } from './client.js';
 export { CompassPagesProvider, useCompass } from './context.js';
 export { EnvironmentPicker, LastSync } from './EnvironmentPicker.js';
-export { defaultEnvironment, environmentsKey, useEnvironments } from './environments.js';
+export {
+    defaultEnvironment,
+    environmentsKey,
+    environmentsQuery,
+    useEnvironments,
+} from './environments.js';
 export { useTranslation } from './i18n/Provider.js';
 export { compassRoutes, Screen } from './pages.js';
 export { usePlace, type CurrentPlace } from './place.js';
