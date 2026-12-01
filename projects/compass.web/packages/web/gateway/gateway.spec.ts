@@ -80,6 +80,11 @@ async function json(response: APIResponse): Promise<unknown> {
     return JSON.parse(await response.text()) as unknown;
 }
 
+function sprintPagesNamedIn(text: string): string[] {
+    const named = SPRINT_PAGES.flat().filter((name) => name !== 'Sprint 1' && text.includes(name));
+    return SPRINT_WORDS.test(text) ? [...named, 'its words'] : named;
+}
+
 const v1 = (path: string) => `v1/${ENVIRONMENT}/${path}`;
 
 const READS: readonly { readonly what: string; readonly path: string }[] = [
@@ -154,7 +159,7 @@ test.describe('a request naming the knowledge view', () => {
         expect((await backlinks('developer')).sort()).toEqual([HELLO, TASK].sort());
     });
 
-    test("gives the agent's model no passage of a sprint page", async () => {
+    test("gives the agent's model no passage of a sprint page, and streams none", async () => {
         const ask = async (person: 'reader' | 'developer') => {
             const answer = await (
                 await as(person)
@@ -162,7 +167,8 @@ test.describe('a request naming the knowledge view', () => {
                 headers: { Accept: 'text/event-stream' },
             });
             expect(answer.status()).toBe(200);
-            const passages = (await answer.text())
+            const stream = await answer.text();
+            const passages = stream
                 .split('\n\n')
                 .filter((frame) => frame.startsWith('event: passages'))
                 .map((frame) => JSON.parse(frame.slice(frame.indexOf('data: ') + 6)) as unknown);
@@ -170,15 +176,17 @@ test.describe('a request naming the knowledge view', () => {
                 messages: { content: string }[];
             };
             const prompt = asked.messages.map((m) => m.content).join('\n');
-            return { passages, prompt };
+            return { stream, passages, prompt };
         };
         const reader = await ask('reader');
         expect(reader.passages).not.toEqual([]);
         expect(sprintPagesIn(reader.passages)).toEqual([]);
         expect(reader.prompt).not.toMatch(SPRINT_WORDS);
+        expect(sprintPagesNamedIn(reader.stream)).toEqual([]);
         const developer = await ask('developer');
         expect(sprintPagesIn(developer.passages)).not.toEqual([]);
         expect(developer.prompt).toMatch(SPRINT_WORDS);
+        expect(sprintPagesNamedIn(developer.stream)).not.toEqual([]);
     });
 
     test('is the view the gateway names, whatever view the browser names', async () => {

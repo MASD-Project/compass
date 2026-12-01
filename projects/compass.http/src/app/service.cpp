@@ -249,7 +249,7 @@ std::optional<domain::http_response> service::admit(domain::http_request& reques
 void service::add_agent_routes(net::router& r) {
     namespace m = messages;
     using db::io::connection;
-    routes::add_ask_agent(r, [this](const domain::caller& c, const m::agent_request& q) {
+    routes::add_get_agent_answer(r, [this](const domain::caller& c, const m::agent_request& q) {
         if (q.q.find_first_not_of(" \t\r\n") == std::string::npos)
             throw refusal::invalid("The question is empty.");
         if (q.q.size() > max_question)

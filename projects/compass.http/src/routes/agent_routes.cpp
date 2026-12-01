@@ -32,7 +32,7 @@ namespace compass::http::routes {
 
 namespace {
 
-compass::http::messages::agent_request bind_ask_agent(const domain::http_request& req) {
+compass::http::messages::agent_request bind_get_agent_answer(const domain::http_request& req) {
     net::binding b(req);
     compass::http::messages::agent_request r;
     b.path("environment", r.environment);
@@ -43,18 +43,18 @@ compass::http::messages::agent_request bind_ask_agent(const domain::http_request
 
 }
 
-void add_ask_agent(net::router& r, ask_agent_handler h) {
+void add_get_agent_answer(net::router& r, get_agent_answer_handler h) {
     r.add_route(r.get("/v1/{environment}/agent")
         .summary("Ask the compass agent")
         .description("A question answered from the environment's documents inside the caller's view, as server-sent events: passages once, the sections handed to the model; token for each piece of the answer as the model writes it; then done, with the citations, or failure, when the model's server cannot answer. When no section matches, the model is still asked, and tells the user no document matched.")
-        .catalogue("ask_agent", "documents", "agent", false)
+        .catalogue("get_agent_answer", "documents", "agent", false)
         .caller(domain::caller_need::view)
         .query_param("q", "string", "", true, "The question, at most 500 characters; an empty or longer one is refused as invalid.")
         .input<compass::http::messages::agent_request>()
         .no_tool()
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
-                [&](const domain::caller& c) { return h(c, bind_ask_agent(req)); }));
+                [&](const domain::caller& c) { return h(c, bind_get_agent_answer(req)); }));
         })
         .build());
 }

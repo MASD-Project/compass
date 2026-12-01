@@ -1,0 +1,59 @@
+:PROPERTIES:
+:ID: 250CE6E5-6D5C-43B7-BB7F-FF43CE0B236F
+:END:
+#+title: Investigation: compass.web behind a stand-in for ORE Studio's gateway, in Chrome
+#+description: What compass.web's pages did in Chrome on 2026-12-01, mounted by a stand-in ores.web page and reading this checkout's documents through a stand-in ores.http that forwards with the gateway's secret: the knowledge view's search, a sprint story refused, the team view's search, and the refusal with no one signed in.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:service:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:D6F014EB-CB9F-44D6-B14A-9544B2691943][Serve compass behind ORE Studio's gateway]] task in a real browser, before the
+pull request was reviewed.
+
+* Context
+
+Inside ORE Studio, ores.http forwards compass's routes to compass.http with
+the gateway's secret and the caller's view, subject and actor, and ores.web
+mounts compass.web's pages. Neither exists in ORE Studio yet; the gateway
+test's stand-ins play both: =gateway/gateway.mjs= for ores.http and
+=src/embedded.tsx= for ores.web.
+
+* Methodology
+
+- This branch's =compass= at =29bedd1c= plus the working tree (the facets
+  fix included), its documents synced into a throwaway cluster on port 5458:
+  775 documents in the environment =behind-gateway=.
+- =compass serve --listen 127.0.0.1:8411= with =#+serve_secret:= set in the
+  work tree's local settings: =compass: serving 37 routes on
+  http://127.0.0.1:8411, behind the gateway=.
+- =gateway.mjs= on 8412 with that secret, serving the stand-in page built by
+  =npx vite build --config gateway/vite.config.ts=.
+- [[file:serve_behind_the_gateway_browser_check.mjs][serve_behind_the_gateway_browser_check.mjs]] in Chrome 1280 by 900, one
+  fresh context for each person.
+
+* Findings
+
+| Person | Address | What the page showed | Requests to =/api/compass/= with a =Compass-*= or =Authorization= header | Screenshot |
+|--------+---------+----------------------+-----------------------------------------------------------------------+------------|
+| reader (=knowledge=) | =/compass/behind-gateway/search?q=sprint= | 132 sections, every type facet =knowledge (44)=, no story, task or sprint | 0 of 3 | [[file:serve_behind_the_gateway/reader_search_sprint.png]] |
+| developer (=team=) | the same | type facets from =knowledge (44)= and =story (38)= to =sprint (1)= | 0 of 3 | [[file:serve_behind_the_gateway/developer_search_sprint.png]] |
+| reader | =/compass/behind-gateway/docs/D8019709-…= (this story) | /compass.http did not answer the document: The environment behind-gateway has no document D8019709-7EF9-43E0-AC64-85DB34A078BE in this view./ | 0 of 2 | [[file:serve_behind_the_gateway/reader_reads_story.png]] |
+| no one | =/compass/behind-gateway/search?q=sprint= | the host's banner /The host was told of a 401/, and the page's alert with the gateway's own message, /A bearer token or a session cookie is required/ | 0 of 1 | [[file:serve_behind_the_gateway/signed_out.png]] |
+
+=GET /api/compass/v1/environments= through the gateway gave the reader 79
+documents of the environment's 775.
+
+The alert with no one signed in reads /compass.http did not answer the
+environments/, though the gateway refused, not compass.http; the message
+after the colon is the gateway's own.
+
+* Recommendation
+
+None beyond the task's: the pages read through a prefix on the host's
+session, send no caller header of their own, show the view the gateway
+names, and hand the host a 401. Whether the alert should name the gateway
+when the gateway refuses is a wording for Open compass.web from ores.web,
+which owns the mount.
