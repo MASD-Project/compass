@@ -45,6 +45,14 @@ right of the box hands the query to the agent screen, which asks it there.
 - An AI mode at the right of the box opens =/{environment}/agent?q=...=, and the agent asks that question once as the screen mounts. With no query it opens the agent screen without a question.
 - Every new string is in the English, French and Portuguese catalogues.
 
+* Plan
+
+The landing page keeps its draft in =SearchScreen.tsx=, where it also owns
+the debounced suggestion query and the keyboard. =search.ts= holds the key
+and the limit. =AgentPanel.tsx= takes the address's question and asks it
+through the existing =ask=. The pages package and the Playwright search spec
+test the behaviour, and the task records the browser check as evidence.
+
 * Measurements
 
 | What | Value | Command | Commit |
@@ -66,3 +74,7 @@ right of the box hands the query to the agent screen, which asks it there.
 | PR | Title |
 |----+-------|
 | [[https://github.com/MASD-Project/compass/pull/259][#259]] | [web] Suggest documents as the search is typed, and add AI mode |
+
+* Result
+
+Open. The product owner's sign-off closes it.
