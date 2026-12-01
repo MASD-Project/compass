@@ -39,6 +39,7 @@ import { retryable, type Backlink, type DocumentResponse, type ImageResponse } f
 import { useCompass } from './context.js';
 import { useTranslation } from './i18n/Provider.js';
 import { groupBacklinks, groupForwardLinks, type LinkingDocument } from './links.js';
+import { LocalGraph } from './LocalGraph.js';
 import { downloadName, ORG_CLASSES, renderOrg, type OrgHeading } from './org.js';
 import { WORK_ITEM_TYPES } from './sprint.js';
 import { WorkItemPanel } from './WorkItemPanel.js';
@@ -890,6 +891,7 @@ function Reader({
                 )}
                 <Backlinks key={d.org_id} environment={environment} id={d.org_id} />
                 <ForwardLinks environment={environment} response={response} />
+                <LocalGraph environment={environment} id={d.org_id} />
             </aside>
         </div>
     );

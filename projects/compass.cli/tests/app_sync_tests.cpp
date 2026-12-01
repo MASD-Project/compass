@@ -234,6 +234,47 @@ TEST_CASE("the edit hook syncs the one file it names", "[app][sync]") {
         "'Edited.'") == "1");
 }
 
+TEST_CASE("sync lays out the link graph, and again only when a document or "
+    "a link of it changed", "[app][sync][layout]") {
+    const synced_repo s;
+    s.repo.write("doc/a.org",
+        ":PROPERTIES:\n:ID: A\n:END:\n#+title: A\n\nSee [[id:B][b]].\n");
+    s.repo.write("doc/b.org", ":PROPERTIES:\n:ID: B\n:END:\n#+title: B\n");
+    const std::string layout = "SELECT xmin::text || ' ' || laid_out_at "
+        "FROM corpus.layout";
+    const std::string positions = "SELECT string_agg(org_id, ',' ORDER BY "
+        "org_id) FROM corpus.position";
+
+    const auto first = s.command({"sync", "--timings"});
+    CHECK(first.status == 0);
+    CHECK_THAT(first.out, ContainsSubstring(
+        "laid out the link graph: 3 documents, 1 links, "));
+    CHECK_THAT(first.out, ContainsSubstring("sync step layout: "));
+    CHECK(s.query(positions) == "A,A-1,B");
+    const auto written = s.query(layout);
+
+    const auto again = s.command({"sync", "--timings"});
+    CHECK(again.out.find("laid out the link graph") == std::string::npos);
+    CHECK_THAT(again.out, ContainsSubstring("sync step layout: "));
+    CHECK(s.query(layout) == written);
+
+    s.repo.write("doc/b.org",
+        ":PROPERTIES:\n:ID: B\n:END:\n#+title: B\n\nSee [[id:A][a]].\n");
+    run({"hook", "-j", "2"},
+        payload((s.repo.checkout() / "doc/b.org").generic_string()));
+    CHECK(s.query(layout) != written);
+    CHECK(s.query(positions) == "A,A-1,B");
+
+    const std::string layouts = "SELECT count(*) FROM corpus.layout";
+    CHECK(s.query("WITH gone AS (DELETE FROM corpus.layout RETURNING 1) "
+        "SELECT count(*) FROM gone") == "1");
+    run({"hook", "-j", "2"},
+        payload((s.repo.checkout() / "doc/b.org").generic_string()));
+    CHECK(s.query(layouts) == "0");
+    CHECK(s.command({"sync"}).status == 0);
+    CHECK(s.query(layouts) == "1");
+}
+
 TEST_CASE("compass serve's sync route syncs the checkout's environment as "
     "compass sync does, and no other", "[app][sync][serve]") {
     namespace http = compass::http;

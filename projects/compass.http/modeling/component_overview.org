@@ -25,7 +25,7 @@ Its routes and MCP tools are to be generated from the operation models in
 reaches it and the route's place in the catalogue, as ORE Studio's routes
 declare theirs. The query functions that answer are hand-written: the
 campaign writes and the reads of documents, runs and notes here, in
-=query/=, search, facets and the sprint in =compass.db=. A route and a tool
+=query/=, search, facets, the sprint and the link graph in =compass.db=. A route and a tool
 bind a request and call one of them.
 
 The models are written ahead of the code, so the JSON codecs and the service
@@ -40,8 +40,9 @@ The design puts the query layer in =compass.http=; it was built in
 =compass::http::messages=, which the models state as =#+namespace:=, so
 they do not collide with the hand-written structs of the same names in
 =compass::db::types=. The campaign writes take the messages and the caller
-(=query/writes.hpp=), so their hand-written structs are gone; search, facets
-and the sprint still take =compass.db='s, which =query/convert.hpp= maps.
+(=query/writes.hpp=), so their hand-written structs are gone; search, facets,
+the sprint and the link graph still take =compass.db='s, which
+=query/convert.hpp= maps.
 The routes stay here either way, so =compass.db= never depends on the HTTP
 server's libraries.
 

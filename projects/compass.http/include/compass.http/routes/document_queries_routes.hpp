@@ -105,6 +105,18 @@ using list_backlinks_handler = std::function<compass::http::messages::backlinks_
 void add_list_backlinks(net::router& r, list_backlinks_handler h);
 
 /**
+ * @brief What answers get_graph: Read the link graph.
+ */
+using get_graph_handler = std::function<compass::http::messages::graph_response(
+    const domain::caller&, const compass::http::messages::graph_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/graph, the tool get_graph, to @p r, answered by
+ * @p h.
+ */
+void add_get_graph(net::router& r, get_graph_handler h);
+
+/**
  * @brief What answers list_environments: List the environments.
  */
 using list_environments_handler = std::function<compass::http::messages::list_environments_response(

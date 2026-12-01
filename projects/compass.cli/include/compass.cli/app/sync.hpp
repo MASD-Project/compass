@@ -28,6 +28,7 @@
 #include <vector>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/io/corpus.hpp"
+#include "compass.db/io/layout.hpp"
 #include "compass.store/types/git_object.hpp"
 
 namespace compass::cli::app {
@@ -47,8 +48,9 @@ struct sync_request {
 /**
  * @brief What a sync did: the paths it placed, the documents the corpus
  * lacked and how many of those were parsed rather than taken from the
- * store, what writing the environment and collecting did, the files that
- * could not be read, and the wall time of each step.
+ * store, what writing the environment, collecting and laying out its link
+ * graph did, the files that could not be read, and the wall time of each
+ * step.
  */
 struct sync_report {
     std::string environment;
@@ -57,6 +59,7 @@ struct sync_report {
     std::size_t parsed = 0;
     db::io::write_result written;
     db::io::collection_result collection;
+    db::io::layout_result layout;
     std::vector<std::string> errors;
     std::vector<std::pair<std::string, double>> steps;
     double ms = 0;
@@ -67,7 +70,8 @@ struct sync_report {
  * blob IDs as the pipeline does, takes compass's parse of each document
  * the corpus lacks from the store, parsing it when the store has none,
  * writes those documents and the environment's placements in one
- * transaction, and collects the corpus when it has grown enough.
+ * transaction, collects the corpus when it has grown enough, and lays out
+ * the environment's link graph when its documents or links changed.
  * @throws db::io::error when the database fails, and as the pipeline's
  * listing does.
  */
@@ -77,7 +81,8 @@ sync_report sync_environment(db::io::connection& c, const sync_request& r);
  * @brief Syncs one document of the worktree @p checkout, @p path relative
  * to it, into the environment @p environment: its placement follows the
  * file, and leaves the environment when the file is gone. Every other
- * path of the environment stays as it is.
+ * path of the environment stays as it is. The link graph is laid out again
+ * when the sync wrote something and the graph's documents or links changed.
  * @throws db::io::error when the database fails.
  */
 sync_report sync_file(db::io::connection& c,

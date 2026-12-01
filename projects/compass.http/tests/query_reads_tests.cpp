@@ -31,6 +31,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include "compass.db/io/corpus.hpp"
+#include "compass.db/io/layout.hpp"
 #include "compass.db/io/schema.hpp"
 #include "compass.db/ops/extract.hpp"
 #include "compass.ingest/org/parser.hpp"
@@ -132,6 +133,7 @@ const corpus& seeded() {
     e.name = "main";
     e.root = "/work/main";
     db::io::write_environment(c, e, documents, placed);
+    db::io::lay_out(c, "main");
     db::types::environment other;
     other.name = "other";
     other.root = "/work/other";
@@ -751,6 +753,137 @@ TEST_CASE("work item answers a story with its sprint only in a view that sees it
     REQUIRE(backlog.status == domain::http_status::ok);
     CHECK_THAT(backlog.body,
                ContainsSubstring(R"({"buckets":[{"name":"inbox","items":[]},{"name":"next",)"));
+}
+
+/// How many times @p part occurs in @p body.
+std::size_t occurrences(const std::string& body, std::string_view part) {
+    std::size_t n = 0;
+    for (auto at = body.find(part); at != std::string::npos; at = body.find(part, at + 1))
+        ++n;
+    return n;
+}
+
+TEST_CASE("the link graph answers the view's documents, the links among them and where "
+          "the layout put each",
+          "[serve][query][graph]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto pub = r.get("/v1/main/graph", "public");
+    REQUIRE(pub.status == domain::http_status::ok);
+    CHECK(occurrences(pub.body, R"({"id":")") == 4);
+    CHECK_THAT(pub.body, ContainsSubstring(R"({"nodes":[{"id":"STORY-PUB","title":"Publish the guide","type":"story",)"));
+    CHECK_THAT(pub.body, ContainsSubstring(R"({"id":"SPRINT-1","title":"Sprint 1","type":"sprint","state":"STARTED",)"));
+    CHECK_THAT(pub.body, ContainsSubstring(R"("tags":["howto"],"path":"doc/p15.org",)"));
+    CHECK(pub.body.find("STORY-1") == std::string::npos);
+    CHECK(pub.body.find("SC-HID") == std::string::npos);
+    CHECK_THAT(pub.body,
+               ContainsSubstring(R"("edges":[{"source":0,"target":3,"links":1},)"
+                                 R"({"source":1,"target":0,"links":1},)"
+                                 R"({"source":2,"target":0,"links":2}],)"));
+    CHECK(occurrences(pub.body, R"("x":)") == 4);
+    CHECK(occurrences(pub.body, R"("y":)") == 4);
+    CHECK(pub.body.find(R"("x":null)") == std::string::npos);
+    CHECK(pub.body.find(R"("y":null)") == std::string::npos);
+    CHECK_THAT(pub.body, ContainsSubstring(R"(],"total":4,"truncated":false,"layout":null})"));
+
+    const auto team = r.get("/v1/main/graph");
+    REQUIRE(team.status == domain::http_status::ok);
+    CHECK_THAT(team.body, ContainsSubstring(R"(],"total":7,"truncated":false,"layout":{"iterations":)"));
+    CHECK_THAT(team.body, ContainsSubstring(R"("settled":true,"laid_out_at":"20)"));
+    CHECK(occurrences(team.body, R"({"id":")") == 7);
+    CHECK(occurrences(team.body, R"("x":)") == 7);
+    CHECK(team.body.find(R"("x":null)") == std::string::npos);
+    CHECK(occurrences(team.body, R"({"source":)") == 7);
+
+    const auto never = r.get("/v1/other/graph");
+    REQUIRE(never.status == domain::http_status::ok);
+    CHECK(occurrences(never.body, R"({"id":")") == 7);
+    CHECK(occurrences(never.body, R"("x":null,"y":null})") == 7);
+    CHECK_THAT(never.body, ContainsSubstring(R"("layout":null})"));
+
+    const auto nowhere = r.get("/v1/nowhere/graph");
+    CHECK(nowhere.status == domain::http_status::not_found);
+    CHECK_THAT(nowhere.body, ContainsSubstring("unknown_environment"));
+}
+
+TEST_CASE("the guide's link to a story the view hides is a broken link in that view, and none "
+          "in a view that sees the story",
+          "[serve][query][graph]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto guide = [&](const std::string& view) {
+        const auto answer = r.get("/v1/main/graph", view);
+        REQUIRE(answer.status == domain::http_status::ok);
+        return member_after(answer.body, R"("path":"doc/p15.org","broken_links":)");
+    };
+    CHECK(guide("public").starts_with("1,"));
+    CHECK(guide("team").starts_with("0,"));
+}
+
+TEST_CASE("a local graph answers the documents within the hops asked for, and refuses a "
+          "document the view lacks",
+          "[serve][query][graph]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto ids = [&](const std::string& target, const std::string& view = "team") {
+        const auto answer = r.get(target, view);
+        REQUIRE(answer.status == domain::http_status::ok);
+        std::vector<std::string> out;
+        const std::string key = R"({"id":")";
+        for (auto at = answer.body.find(key); at != std::string::npos;
+             at = answer.body.find(key, at + 1))
+            out.push_back(member_after(answer.body.substr(at), key));
+        return out;
+    };
+    using names = std::vector<std::string>;
+    CHECK(ids("/v1/main/graph?around=SPRINT-1") == names{"STORY-PUB", "STORY-1", "SPRINT-1"});
+    CHECK(ids("/v1/main/graph?around=SPRINT-1&hops=1") ==
+          names{"STORY-PUB", "STORY-1", "SPRINT-1"});
+    CHECK(ids("/v1/main/graph?around=SPRINT-1&hops=2") ==
+          names{"STORY-PUB", "STORY-1", "SC-PUB", "SC-1", "SC-HID", "GUIDE", "SPRINT-1"});
+    CHECK(ids("/v1/main/graph?around=SC-1&hops=2") == names{"STORY-1", "SC-1", "GUIDE", "SPRINT-1"});
+    CHECK(ids("/v1/main/graph?around=SPRINT-1", "public") == names{"STORY-PUB", "SPRINT-1"});
+
+    const auto local = r.get("/v1/main/graph?around=SPRINT-1", "public");
+    CHECK_THAT(local.body, ContainsSubstring(R"("edges":[{"source":0,"target":1,"links":1}],)"));
+    CHECK(local.body.find(R"("x":null)") == std::string::npos);
+
+    const auto hidden = r.get("/v1/main/graph?around=STORY-1", "public");
+    CHECK(hidden.status == domain::http_status::not_found);
+    CHECK_THAT(hidden.body, ContainsSubstring("not_found"));
+    CHECK(r.get("/v1/main/graph?around=STORY-1").status == domain::http_status::ok);
+    CHECK(r.get("/v1/main/graph?around=NOWHERE").status == domain::http_status::not_found);
+
+    for (const auto* hops : {"0", "5", "-1"}) {
+        const auto refused = r.get(std::string("/v1/main/graph?around=SPRINT-1&hops=") + hops);
+        CHECK(refused.status == domain::http_status::bad_request);
+        CHECK_THAT(refused.body, ContainsSubstring("invalid"));
+    }
+    CHECK(r.get("/v1/main/graph?around=SPRINT-1&hops=4").status == domain::http_status::ok);
+}
+
+TEST_CASE("the link graph answers at most the limit asked for, the best linked first, and "
+          "says what it left out",
+          "[serve][query][graph]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto few = r.get("/v1/main/graph?limit=2");
+    REQUIRE(few.status == domain::http_status::ok);
+    CHECK(occurrences(few.body, R"({"id":")") == 2);
+    CHECK_THAT(few.body, ContainsSubstring(R"("total":7,"truncated":true,)"));
+
+    const auto around = r.get("/v1/main/graph?around=SC-HID&hops=2&limit=1");
+    REQUIRE(around.status == domain::http_status::ok);
+    CHECK_THAT(around.body, ContainsSubstring(R"({"nodes":[{"id":"SC-HID",)"));
+    CHECK_THAT(around.body, ContainsSubstring(R"("edges":[],)"));
+    CHECK_THAT(around.body, ContainsSubstring(R"("truncated":true,)"));
+
+    for (const auto* limit : {"0", "20001"}) {
+        const auto refused = r.get(std::string("/v1/main/graph?limit=") + limit);
+        CHECK(refused.status == domain::http_status::bad_request);
+        CHECK_THAT(refused.body, ContainsSubstring("limit is"));
+    }
+    CHECK(r.get("/v1/main/graph?limit=20000").status == domain::http_status::ok);
 }
 
 TEST_CASE("sprint charts answer the sprint's series inside the view, and refuse a sprint "

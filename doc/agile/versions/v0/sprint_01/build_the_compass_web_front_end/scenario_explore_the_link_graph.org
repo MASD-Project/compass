@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID: A590AB5B-ABC8-4182-92F9-2CF3117C3236
+:END:
+#+title: Test Scenario: Explore the link graph
+#+description: Open an environment's link graph in compass.web, search it, centre a local graph on a document, light the overlays and open a document from its node, then see the document's own local graph.
+#+type: test_scenario
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+target_dialog: compass.web, the Graph screen and a document's view
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment:
+#+todo: PENDING | PASSED FAILED
+#+startup: inlineimages
+
+This page documents a test scenario verifying [[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] in [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]. It is filled in with the target screen and checklist of steps before testing starts; record the outcome by hand in =* Results=.
+
+* Before you start
+
+compass serves this repository's documents with compass.web, and a
+=compass sync= of the checkout ran with a compass that has the graph's
+layout (migration 6), so the environment is laid out. Open compass.web at
+the address =compass serve= prints, such as =http://127.0.0.1:8433/=, in a
+browser with WebGL on the GPU.
+
+* Scenario Info
+
+| Field         | Value                                   |
+|---------------+------------------------------------------|
+| Verifies task | [[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] |
+| Parent story  | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]   |
+| Target screen | Graph, and a document's view |
+| Clients       |                                          |
+| State         | PENDING                               |
+
+* Steps
+
+** Open the environment's link graph
+
+- Choose Graph in the top bar.
+- Pass: the graph draws laid out at once, nodes coloured by type with the
+  legend beside it; the foot names the counts, the first frame's time, the
+  layout's sync and the GPU's renderer; no warning about the GPU.
+
+** Search the graph for sprint
+
+- Type =sprint= in Search.
+- Pass: the matching documents keep their colour, the rest turn grey, and
+  the count and the best-linked matches show under the box.
+
+** Centre a local graph on a document
+
+- Clear the search, click a well-linked node, choose /local graph/ and
+  move the slider to 2 hops.
+- Pass: the card names the document; only documents within 2 links of it
+  stay, and the camera frames them.
+
+** Light the orphans and dead ends
+
+- Choose /whole graph/, then /orphans/, then /dead ends/, then /none/.
+- Pass: each lights its documents, with their count under the buttons.
+
+** Reload and keep the view
+
+- Choose a node and type a search, then reload the page.
+- Pass: the search, the selected document and the overlay come back as
+  they were.
+
+** Open a document from its node
+
+- Press /Open the document/ on the card.
+- Pass: the document opens in its view, and its link graph beside it
+  draws the documents it links to and from; a click on one opens it.
+
+* Results
+
+| Field         | Value |
+|---------------+-------|
+| Status        |       |
+| Completed at  |       |
+| Branch        |       |
+| Commit        |       |
+| Worktree      |       |
+
+* Notes
+
+- The Playwright test of compass.web, =e2e/graph.spec.ts=, opens a
+  document by its node and by its card, and the document view's local
+  graph; =evidence/draw_the_link_graph_browser_check.py= checks the rest
+  against the route's answer.

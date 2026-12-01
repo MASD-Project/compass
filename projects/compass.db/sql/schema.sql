@@ -76,6 +76,14 @@ CREATE TABLE corpus.heading (
 );
 CREATE INDEX heading_org_id ON corpus.heading (org_id) WHERE org_id is not null;
 
+CREATE TABLE corpus.layout (
+    environment bigint PRIMARY KEY REFERENCES corpus.environment ON DELETE CASCADE,
+    fingerprint bytea NOT NULL,
+    iterations integer NOT NULL,
+    settled boolean NOT NULL,
+    laid_out_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE corpus.link (
     hash bytea NOT NULL REFERENCES corpus.document ON DELETE CASCADE,
     ord integer NOT NULL,
@@ -95,6 +103,14 @@ CREATE TABLE corpus.placement (
     PRIMARY KEY (environment, path)
 );
 CREATE INDEX placement_hash ON corpus.placement (hash);
+
+CREATE TABLE corpus.position (
+    environment bigint NOT NULL REFERENCES corpus.environment ON DELETE CASCADE,
+    org_id text NOT NULL,
+    x double precision NOT NULL,
+    y double precision NOT NULL,
+    PRIMARY KEY (environment, org_id)
+);
 
 CREATE TABLE corpus.section (
     hash bytea NOT NULL REFERENCES corpus.document ON DELETE CASCADE,

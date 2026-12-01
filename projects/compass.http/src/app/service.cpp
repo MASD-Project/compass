@@ -28,6 +28,7 @@
 #include <utility>
 #include <boost/asio/ip/address.hpp>
 #include "compass.db/codec/json_document.hpp"
+#include "compass.db/query/graph.hpp"
 #include "compass.db/query/search.hpp"
 #include "compass.db/query/testing.hpp"
 #include "compass.http/domain/refusal.hpp"
@@ -84,6 +85,10 @@ auto refusing(Query&& query) {
 }
 
 constexpr std::uint32_t max_limit = 100;
+
+constexpr std::int32_t max_hops = 4;
+
+constexpr std::uint32_t max_graph_limit = 20000;
 
 /// @throws refusal invalid when @p limit is above max_limit.
 std::uint32_t within_ceiling(std::uint32_t limit) {
@@ -334,6 +339,29 @@ void service::add_read_routes(net::router& r) {
                 });
             });
         });
+    routes::add_get_graph(r, [this](const domain::caller& c, const m::graph_request& q) {
+        if (q.hops < 1 || q.hops > max_hops)
+            throw refusal::invalid("hops is " + std::to_string(q.hops) + "; it is 1 to " +
+                                   std::to_string(max_hops) + ".");
+        if (q.limit < 1 || q.limit > max_graph_limit)
+            throw refusal::invalid("limit is " + std::to_string(q.limit) + "; it is 1 to " +
+                                   std::to_string(max_graph_limit) + ".");
+        return refusing([&] {
+            const auto& view = view_of(c);
+            const auto out = pool_.read([&](connection& conn) {
+                db::io::transaction snapshot(conn, db::io::transaction::snapshot);
+                return db::query::graph(conn, view, query::to_db(q));
+            });
+            if (!out)
+                throw refusal::not_found("The environment " + q.environment +
+                                         " has no document " + q.around.value_or("") +
+                                         " in this view.");
+            auto answer = query::to_message(*out);
+            if (!ops::sees_every_document(view))
+                answer.layout.reset();
+            return answer;
+        });
+    });
     routes::add_list_scenarios_to_test(
         r, [this](const domain::caller& c, const m::what_needs_testing_request& q) {
             return refusing([&] {

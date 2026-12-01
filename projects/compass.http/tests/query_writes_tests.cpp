@@ -714,7 +714,7 @@ TEST_CASE("the router's start-up gates accept every write route", "[serve][write
                              "finish_run", "attach_screenshot", "add_note", "address_note",
                              "sync_environment"})
         CHECK_THAT(catalogue, ContainsSubstring(std::string("\"tool\":\"") + tool + "\""));
-    CHECK(w.router.routes().size() == 26);
+    CHECK(w.router.routes().size() == 27);
 }
 
 TEST_CASE("a sync of the served environment syncs it, so the next read sees it, and "
@@ -790,7 +790,7 @@ TEST_CASE("sync_environment is the nineteenth MCP tool, and a call of it syncs a
         json_document::parse(post(R"({"jsonrpc":"2.0","id":2,"method":"tools/list"})", session).body);
     REQUIRE(listed);
     const auto tools = listed->root().member("result").member("tools").elements();
-    CHECK(tools.size() == 26);
+    CHECK(tools.size() == 27);
     const auto sync = std::ranges::find_if(tools, [](const auto& t) {
         return t.member("name").text_or() == "sync_environment";
     });
