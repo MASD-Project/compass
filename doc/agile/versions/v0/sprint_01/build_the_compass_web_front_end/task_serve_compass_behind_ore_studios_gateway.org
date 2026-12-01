@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/serve-compass-behind-ores-gateway
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/254
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -44,8 +44,8 @@ product owner, not done from this repository.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Building compass's side: compass.web's host headers, the stand-in gateway and the gateway test; writing ORE Studio's hand-off. |
-| Waiting on   | Nothing. |
+| Now          | Built and proved in #254: the gateway test passes on every route, after fixing the facets' sprint list, which leaked sprint pages to the knowledge view; ORE Studio's hand-off is in Notes. |
+| Waiting on   | The product owner's sign-off and the two open questions in Notes. |
 | Next         | The product owner's sign-off. |
 | Last touched | 2026-12-01                               |
 
@@ -125,7 +125,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The gateway test before the facets fix | 23 of 28 pass; the knowledge view's facets name Sprint 1 by its =:ID:= and title (the other 4 failures were the test's own mistakes, fixed before the next run) | =gateway_test.sh= on this branch's =compass= with =compass.db= at =3bd6a9d6= | working tree on =29bedd1c= |
+| The gateway test | the no-secret refusals (8 requests), 28 of 28 Playwright tests, and the write's subject and actor in =activity.action= | =scripts/gateway_test.sh= (ctest =compass.web.gateway=) | =0d6889e1= |
+| The facets test without the fix | 1 of 2 test cases fails (=query_search_tests.cpp:538=, the knowledge view names the sprint) | =compass.db.tests "facets*"= with =search.cpp= reverted | =1f16b746= |
+| compass.web's client test | 25 cases, one a member of =CompassClient=; 25 fail when every request sets =credentials: 'include'= and the agent's sends =Compass-View= | =npx vitest run client.test= in =packages/pages= | =7063b24b= |
+| compass.web's unit tests | 180 in =@compass/pages= and 7 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =0d6889e1= |
+| compass.db's, compass.http's and compass.web's ctest entries | 488 of 488 pass (162, 321 and 5) | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.(web\|db\|http)$'= | =0d6889e1= (compass.web's 5 rerun at the head) |
+| What the reader's view holds of this checkout | 79 of 775 documents | =GET /api/compass/v1/environments= through =gateway.mjs= as the reader; [[file:evidence/serve_behind_the_gateway_browser_check.org][serve_behind_the_gateway_browser_check.org]] | =0d6889e1= |
+| The pages in Chrome behind the gateway | 4 of 4 views as expected; 0 of 9 requests with a =Compass-*= or =Authorization= header | [[file:evidence/serve_behind_the_gateway_browser_check.org][serve_behind_the_gateway_browser_check.org]] | =0d6889e1= |
 
 * Notes
 
@@ -238,6 +245,11 @@ variables, made once and kept, still outside every tracked file.
   test: it runs the =compass= binary with its local settings, so the
   =#+serve_secret:= read, the listen rule and the admission are all the
   shipped ones.
+- *The facets' sprint list now applies the view.* It read every sprint
+  page of the environment, so a knowledge page in a sprint's preamble made
+  the knowledge view's facets name the sprint by its =:ID:= and title. The
+  gateway test's first run found it; compass.db's facets test now fails
+  without the fix.
 - *The fixture is its own repository*, five small pages, not this
   repository's documents, so the test knows every sprint page by name and
   runs in seconds after its build.
@@ -267,7 +279,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/254][#254]] | [web] Serve compass behind ORE Studio's gateway |
 
 * Review
 
