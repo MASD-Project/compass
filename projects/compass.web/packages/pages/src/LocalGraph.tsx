@@ -26,9 +26,6 @@ import { useCompass } from './context.js';
 import { graphKey, MAX_HOPS, typeColours } from './graph.js';
 import { useTranslation } from './i18n/Provider.js';
 
-/** The most documents the local graph draws: it shows on every document, so it stays cheap. */
-export const LOCAL_GRAPH_LIMIT = 150;
-
 const WIDTH = 256;
 const HEIGHT = 192;
 const PAD = 10;
@@ -50,44 +47,46 @@ export type LocalPicture =
           readonly kind: 'drawn';
           readonly dots: readonly Dot[];
           readonly lines: readonly { readonly from: Dot; readonly to: Dot }[];
-          /** The documents within the hops, of which the picture draws at most LOCAL_GRAPH_LIMIT. */
+          /** The documents answered, of `total` within the hops. */
+          readonly answered: number;
           readonly total: number;
+          readonly truncated: boolean;
+          /** The answered documents without a position yet, which the picture leaves out. */
+          readonly waiting: number;
       };
 
 /**
  * The picture of @p response around @p centre at compass's positions, scaled
- * to the box: the centre and its best-linked neighbours up to the limit, each
- * coloured by type and sized by its links within the answer.
+ * to the box: the answered documents that have a position, each coloured by
+ * type and sized by its links within the answer. One dot is no picture, so
+ * fewer than two laid-out documents are unplaced.
  */
 export function localPicture(response: GraphResponse, centre: string): LocalPicture {
     const nodes = response.nodes;
-    if (response.layout == null || nodes.some((n) => n.x == null || n.y == null)) {
-        return { kind: 'unplaced' };
-    }
     if (nodes.length <= 1) return { kind: 'alone' };
     const degree = new Array<number>(nodes.length).fill(0);
     for (const e of response.edges) {
         degree[e.source] = (degree[e.source] ?? 0) + 1;
         degree[e.target] = (degree[e.target] ?? 0) + 1;
     }
-    const kept = nodes
-        .map((n, i) => ({ n, i, d: degree[i] ?? 0 }))
-        .sort((a, b) => Number(b.n.id === centre) - Number(a.n.id === centre) || b.d - a.d)
-        .slice(0, LOCAL_GRAPH_LIMIT);
-    const xs = kept.map((k) => k.n.x ?? 0);
-    const ys = kept.map((k) => k.n.y ?? 0);
+    const kept = nodes.flatMap((n, i) =>
+        n.x == null || n.y == null ? [] : [{ n, i, x: n.x, y: n.y, d: degree[i] ?? 0 }],
+    );
+    if (kept.length < 2) return { kind: 'unplaced' };
+    const xs = kept.map((k) => k.x);
+    const ys = kept.map((k) => k.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const scale = Math.min((WIDTH - 2 * PAD) / (x1 - x0 || 1), (HEIGHT - 2 * PAD) / (y1 - y0 || 1));
     const offsetX = (WIDTH - (x1 - x0) * scale) / 2;
     const offsetY = (HEIGHT - (y1 - y0) * scale) / 2;
     const { colour } = typeColours(kept.map((k) => k.n.type));
     const dots = new Map<number, Dot>();
-    for (const { n, i, d } of kept) {
+    for (const { n, i, x, y, d } of kept) {
         dots.set(i, {
             id: n.id,
             title: n.title === '' ? n.path : n.title,
-            x: offsetX + ((n.x ?? 0) - x0) * scale,
-            y: HEIGHT - offsetY - ((n.y ?? 0) - y0) * scale,
+            x: offsetX + (x - x0) * scale,
+            y: HEIGHT - offsetY - (y - y0) * scale,
             r: n.id === centre ? 5 : 2 + Math.log2(1 + d) * 0.8,
             colour: colour.get(n.type) ?? '',
         });
@@ -97,7 +96,15 @@ export function localPicture(response: GraphResponse, centre: string): LocalPict
         const to = dots.get(e.target);
         return from === undefined || to === undefined ? [] : [{ from, to }];
     });
-    return { kind: 'drawn', dots: [...dots.values()], lines, total: nodes.length };
+    return {
+        kind: 'drawn',
+        dots: [...dots.values()],
+        lines,
+        answered: nodes.length,
+        total: response.total,
+        truncated: response.truncated,
+        waiting: nodes.length - kept.length,
+    };
 }
 
 /**
@@ -116,8 +123,8 @@ export function LocalGraph({
     const { inputs, client } = useCompass();
     const [hops, setHops] = useState(1);
     const answer = useQuery({
-        queryKey: graphKey(inputs.httpBase, environment, { id, hops }),
-        queryFn: () => client.graph(environment, { id, hops }),
+        queryKey: graphKey(inputs.httpBase, environment, { around: { id, hops } }),
+        queryFn: () => client.graph(environment, { around: { id, hops } }),
         retry: retryable,
     });
     const picture = useMemo(
@@ -201,13 +208,18 @@ export function LocalGraph({
                         ))}
                     </svg>
                     <p className="text-ink-faint" data-testid="local-graph-count">
-                        {picture.total > picture.dots.length
-                            ? t('graph.localShown', {
-                                  shown: picture.dots.length,
+                        {picture.truncated
+                            ? t('graph.shown', {
+                                  shown: picture.answered,
                                   documents: plural('graph.documents', picture.total),
                               })
                             : plural('graph.documents', picture.total)}
                     </p>
+                    {picture.waiting === 0 ? null : (
+                        <p className="text-ink-faint" data-testid="local-graph-waiting">
+                            {plural('graph.waiting', picture.waiting)}
+                        </p>
+                    )}
                 </>
             )}
         </section>

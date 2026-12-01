@@ -263,7 +263,7 @@ compass::http::messages::backlinks_request bind_list_backlinks(const domain::htt
 void add_list_backlinks(net::router& r, list_backlinks_handler h) {
     r.add_route(r.get("/v1/{environment}/documents/{id}/backlinks")
         .summary("Find what links to a document")
-        .description("The documents of an environment that link to a document by its :ID:, each with the heading the link sits under, inside the caller's view.")
+        .description("The documents of an environment that link to a document by its :ID:, one entry for each link, each with the path of headings down to where the link sits and the paragraph that holds it, inside the caller's view.")
         .catalogue("list_backlinks", "documents", "document", false)
         .caller(domain::caller_need::view)
         .input<compass::http::messages::backlinks_request>()
@@ -286,6 +286,7 @@ compass::http::messages::graph_request bind_get_graph(const domain::http_request
     b.path("environment", r.environment);
     b.query("around", r.around, false);
     b.query("hops", r.hops, false);
+    b.query("limit", r.limit, false);
     b.finish();
     return r;
 }
@@ -295,11 +296,12 @@ compass::http::messages::graph_request bind_get_graph(const domain::http_request
 void add_get_graph(net::router& r, get_graph_handler h) {
     r.add_route(r.get("/v1/{environment}/graph")
         .summary("Read the link graph")
-        .description("The link graph of an environment inside the caller's view: its documents that have an :ID:, the id: links between them, and where the layout the last sync computed put each. With around, only the documents within hops links of that document, in either direction: the local graph of one document.")
+        .description("The link graph of an environment inside the caller's view: its documents that have an :ID:, the id: links between them, and where the layout the last sync computed put each. With around, only the documents within hops links of that document, in either direction: the local graph of one document. At most limit documents are answered, the best linked first.")
         .catalogue("get_graph", "documents", "document", false)
         .caller(domain::caller_need::view)
         .query_param("around", "string", "", false, "The :ID: of the document whose neighbourhood to answer; the whole graph when absent. A document the environment does not hold in the view is refused as not_found.")
         .query_param("hops", "integer", "", false, "How many links from around a document may be, 1 to 4; another number is refused as invalid. Read only with around.")
+        .query_param("limit", "integer", "", false, "The most documents to answer, 1 to 20,000; another number is refused as invalid. When the graph, or the neighbourhood of around, holds more, the answer keeps the best linked: those with the most edges in it, then the first by path, the around document before any other; and only the edges between the documents it keeps.")
         .input<compass::http::messages::graph_request>()
         .response<compass::http::messages::graph_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {

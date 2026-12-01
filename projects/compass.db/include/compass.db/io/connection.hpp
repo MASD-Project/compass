@@ -155,10 +155,20 @@ public:
  */
 class transaction final {
 public:
+    /// Asks for a transaction that only reads, each statement seeing the
+    /// database as it was at the first.
+    struct snapshot_t final {};
+    static constexpr snapshot_t snapshot{};
+
     /**
      * @throws begin_failed when BEGIN fails.
      */
     explicit transaction(connection& c);
+
+    /**
+     * @throws begin_failed when BEGIN fails.
+     */
+    transaction(connection& c, snapshot_t);
     ~transaction();
     transaction(const transaction&) = delete;
     transaction& operator=(const transaction&) = delete;
@@ -169,6 +179,8 @@ public:
     void commit();
 
 private:
+    transaction(connection& c, std::string_view begin);
+
     connection& c_;
     bool open_ = true;
 };

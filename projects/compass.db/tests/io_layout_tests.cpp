@@ -152,6 +152,60 @@ TEST_CASE("a layout of a changed graph starts each node it held where it "
         == 0);
 }
 
+TEST_CASE("a layout computed for a graph that then changed is not stored",
+    "[io][layout]") {
+    auto c = tests::fresh_corpus();
+    tests::graph_pages pages;
+    tests::place(c, "main", triangle(pages));
+    io::lay_out(c, "main");
+    const auto before = stored(c);
+
+    tests::place(c, "main", {
+        pages.add("A", "task", {"B"}),
+        pages.add("B", "task", {}),
+    });
+    const auto plan = io::plan_layout(c, "main");
+    CHECK(plan.result.how == layout_result::outcome::warm);
+    REQUIRE(plan.positions.size() == 2);
+
+    tests::place(c, "main", {
+        pages.add("A", "task", {"B"}),
+        pages.add("B", "task", {"A"}),
+    });
+    CHECK(io::store_layout(c, "main", plan).how ==
+        layout_result::outcome::moved);
+    CHECK(stored(c) == before);
+
+    CHECK(io::lay_out(c, "main").how == layout_result::outcome::warm);
+    CHECK(stored(c) != before);
+    CHECK(io::lay_out(c, "main").how == layout_result::outcome::unchanged);
+}
+
+TEST_CASE("a layout is computed without the environment's lock, and stored "
+    "with it", "[io][layout]") {
+    const auto database = tests::fresh_database();
+    io::connection c(database);
+    io::init(c, "english");
+    tests::graph_pages pages;
+    tests::place(c, "main", triangle(pages));
+
+    io::connection holder(database);
+    io::transaction held(holder);
+    holder.exec("SELECT 1 FROM corpus.environment WHERE name = 'main' "
+        "FOR UPDATE");
+    c.exec("SET lock_timeout = '200ms'");
+
+    const auto plan = io::plan_layout(c, "main");
+    CHECK(plan.result.how == layout_result::outcome::cold);
+    CHECK(plan.positions.size() == 4);
+    CHECK_THROWS_AS(io::store_layout(c, "main", plan), io::error);
+
+    held.commit();
+    CHECK(io::store_layout(c, "main", plan).how ==
+        layout_result::outcome::cold);
+    CHECK(c.exec("SELECT 1 FROM corpus.position").rows() == 4);
+}
+
 TEST_CASE("each environment has its own layout, which goes with it",
     "[io][layout]") {
     auto c = tests::fresh_corpus();

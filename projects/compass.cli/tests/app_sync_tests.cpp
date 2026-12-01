@@ -264,6 +264,15 @@ TEST_CASE("sync lays out the link graph, and again only when a document or "
         payload((s.repo.checkout() / "doc/b.org").generic_string()));
     CHECK(s.query(layout) != written);
     CHECK(s.query(positions) == "A,A-1,B");
+
+    const std::string layouts = "SELECT count(*) FROM corpus.layout";
+    CHECK(s.query("WITH gone AS (DELETE FROM corpus.layout RETURNING 1) "
+        "SELECT count(*) FROM gone") == "1");
+    run({"hook", "-j", "2"},
+        payload((s.repo.checkout() / "doc/b.org").generic_string()));
+    CHECK(s.query(layouts) == "0");
+    CHECK(s.command({"sync"}).status == 0);
+    CHECK(s.query(layouts) == "1");
 }
 
 TEST_CASE("compass serve's sync route syncs the checkout's environment as "

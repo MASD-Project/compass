@@ -22,7 +22,8 @@ from the page. For each environment given it checks:
 - G08 a reload of that address restores the search, the centre, the local
   graph and its hops;
 - G09 the card's link opens the document in the document view, whose local
-  graph draws the route's around answer (at most 150 documents);
+  graph draws the route's around answer, which holds at most 150 documents
+  and says how many the neighbourhood holds;
 - G10 in SwiftShader the screen warns that it draws without the GPU;
 - G11 the page raised no error along the way;
 - G12 the panel holds the longest match titles without widening.
@@ -135,11 +136,11 @@ def visible(page):
 
 
 def run(p, base, shots, environment, database, q):
-    graph = get(base, f"/v1/{environment}/graph")
+    graph = get(base, f"/v1/{environment}/graph?limit=20000")
     ids, nodes, edges = served(graph)
     if database:
         want_nodes, want_edges = exported(database, environment)
-        check("G01", nodes == want_nodes and edges == want_edges,
+        check("G01", nodes == want_nodes and edges == want_edges and not graph["truncated"],
               f"{environment}: route {len(nodes)} nodes, {len(edges)} edges, {sum(nodes.values())} broken; "
               f"export.py {len(want_nodes)}, {len(want_edges)}, {sum(want_nodes.values())}")
     placed = all(isinstance(n["x"], (int, float)) and isinstance(n["y"], (int, float)) for n in graph["nodes"])
@@ -220,12 +221,14 @@ def run(p, base, shots, environment, database, q):
     page.get_by_test_id("graph-open").click()
     page.wait_for_url(f"**/{environment}/docs/{ids[hub]}")
     around = get(base, f"/v1/{environment}/graph?around={ids[hub]}&hops=1")
-    want_circles = min(len(around["nodes"]), LOCAL_CAP)
+    want_circles = min(around["total"], LOCAL_CAP)
     picture = page.get_by_test_id("local-graph")
     picture.locator("circle").nth(want_circles - 1).wait_for(timeout=10_000)
     circles = picture.locator("circle").count()
-    check("G09", circles == want_circles, f"{environment}: document view draws {circles} of the around answer's "
-          f"{len(around['nodes'])} documents")
+    check("G09", circles == want_circles and len(around["nodes"]) == want_circles
+          and around["truncated"] == (around["total"] > LOCAL_CAP),
+          f"{environment}: document view draws {circles}, the around answer holds {len(around['nodes'])} of the "
+          f"neighbourhood's {around['total']} documents")
     page.screenshot(path=f"{shots}/{environment}_06_document.png")
     check("G11", not errors, f"{environment}: page errors {errors}")
     browser.close()

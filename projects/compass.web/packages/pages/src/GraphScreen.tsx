@@ -32,7 +32,8 @@ import {
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type Sigma from 'sigma';
 import type { NodeHoverDrawingFunction } from 'sigma/rendering';
-import { retryable } from './client.js';
+import type { CameraState } from 'sigma/types';
+import { retryable, type GraphQuery } from './client.js';
 import { useCompass } from './context.js';
 import {
     bestLinked,
@@ -60,6 +61,7 @@ import {
     type GraphTheme,
     type NodeAttributes,
     type Scene,
+    WHOLE_GRAPH_LIMIT,
 } from './graph.js';
 import { useTranslation } from './i18n/Provider.js';
 
@@ -159,7 +161,7 @@ function rendererName(sigma: Sigma<NodeAttributes, EdgeAttributes>): string {
     );
 }
 
-class Stage {
+export class Stage {
     readonly sigma: Sigma<NodeAttributes, EdgeAttributes>;
     private readonly model: GraphModel;
     private readonly scene: RefObject<Scene>;
@@ -239,6 +241,96 @@ class Stage {
     }
 }
 
+/** The camera a stage left, which the next stage of the same environment takes up. */
+export interface SavedCamera {
+    readonly environment: string;
+    readonly state: CameraState;
+}
+
+/** What a stage tells the screen. */
+export interface StageEvents {
+    readonly select: (key: string) => void;
+    readonly open: (key: string) => void;
+    readonly drawn: (metrics: GraphMetrics) => void;
+    readonly failed: (reason: string) => void;
+}
+
+export interface StageMount {
+    readonly load: () => Promise<typeof Sigma>;
+    readonly container: HTMLElement;
+    readonly environment: string;
+    readonly model: GraphModel;
+    readonly scene: RefObject<Scene>;
+    readonly stage: RefObject<Stage | null>;
+    readonly camera: RefObject<SavedCamera | null>;
+    readonly events: RefObject<StageEvents>;
+}
+
+/**
+ * Draws the model once sigma loads, at the camera the last stage of the same
+ * environment left, else fitted to the local graph when one shows, so a
+ * refetch keeps the reader's pan and zoom. Answers the teardown, which keeps
+ * the camera and kills sigma.
+ */
+export function openStage(mount: StageMount): () => void {
+    let stage: Stage | null = null;
+    let cancelled = false;
+    mount
+        .load()
+        .then((SigmaClass) => {
+            if (cancelled) return;
+            stage = new Stage(SigmaClass, mount.container, mount.model, mount.scene);
+            mount.stage.current = stage;
+            const sigma = stage.sigma;
+            sigma.on('clickNode', ({ node }) => mount.events.current.select(node));
+            sigma.on('doubleClickNode', (event) => {
+                event.preventSigmaDefault();
+                mount.events.current.open(event.node);
+            });
+            sigma.on('enterNode', ({ node }) => stage?.hover(node));
+            sigma.on('leaveNode', () => stage?.hover(null));
+            const hook: GraphHook = { sigma, graph: mount.model.graph };
+            globalThis.compassGraph = hook;
+            const renderer = rendererName(sigma);
+            requestAnimationFrame(() => {
+                if (cancelled) return;
+                hook.metrics = {
+                    firstFrameMs: performance.now(),
+                    renderer,
+                    software: isSoftwareRenderer(renderer),
+                };
+                mount.events.current.drawn(hook.metrics);
+            });
+            const saved = mount.camera.current;
+            const { state, local } = mount.scene.current;
+            if (saved !== null && saved.environment === mount.environment) {
+                sigma.getCamera().setState(saved.state);
+            } else if (state.local && local !== null) stage.fit(local, 0);
+        })
+        .catch((error: unknown) => {
+            if (!cancelled) {
+                mount.events.current.failed(error instanceof Error ? error.message : String(error));
+            }
+        });
+    return () => {
+        cancelled = true;
+        if (stage !== null) {
+            mount.camera.current = {
+                environment: mount.environment,
+                state: stage.sigma.getCamera().getState(),
+            };
+            stage.sigma.kill();
+        }
+        mount.stage.current = null;
+        if (globalThis.compassGraph?.graph === mount.model.graph)
+            globalThis.compassGraph = undefined;
+    };
+}
+
+const loadSigma = (): Promise<typeof Sigma> => import('sigma').then((m) => m.default);
+
+const WHOLE_GRAPH: GraphQuery = { limit: WHOLE_GRAPH_LIMIT };
+
 /**
  * The Graph screen: the environment's ID-link graph as compass laid it out at
  * sync, drawn in WebGL with sigma.js, coloured by type and sized by inbound
@@ -251,8 +343,8 @@ export function GraphScreen({ environment }: { readonly environment: string }): 
     const { inputs, client } = useCompass();
     const [opened] = useState(() => performance.now());
     const answer = useQuery({
-        queryKey: graphKey(inputs.httpBase, environment),
-        queryFn: () => client.graph(environment),
+        queryKey: graphKey(inputs.httpBase, environment, WHOLE_GRAPH),
+        queryFn: () => client.graph(environment, WHOLE_GRAPH),
         retry: retryable,
         refetchOnWindowFocus: false,
     });
@@ -369,6 +461,7 @@ function Explorer({
     const [scene, setScene] = useState(() => deriveScene(model, readGraphState(params), theme));
     const sceneRef = useRef(scene);
     const stageRef = useRef<Stage | null>(null);
+    const camera = useRef<SavedCamera | null>(null);
     const container = useRef<HTMLDivElement>(null);
     const searchBox = useRef<HTMLInputElement>(null);
     const [metrics, setMetrics] = useState<GraphMetrics | null>(null);
@@ -412,52 +505,32 @@ function Explorer({
         [navigate, inputs, environment],
     );
 
-    const handlers = useRef({ select, openDocument });
-    handlers.current = { select, openDocument };
+    const stageEvents: StageEvents = {
+        select,
+        open: (key) => void openDocument(key),
+        drawn: setMetrics,
+        failed: setFailure,
+    };
+    const events = useRef(stageEvents);
+    events.current = stageEvents;
 
     useEffect(() => {
         const within = container.current;
         if (within === null) return;
-        let stage: Stage | null = null;
-        let cancelled = false;
-        import('sigma')
-            .then(({ default: SigmaClass }) => {
-                if (cancelled) return;
-                stage = new Stage(SigmaClass, within, model, sceneRef);
-                stageRef.current = stage;
-                const sigma = stage.sigma;
-                sigma.on('clickNode', ({ node }) => handlers.current.select(node));
-                sigma.on('doubleClickNode', (event) => {
-                    event.preventSigmaDefault();
-                    void handlers.current.openDocument(event.node);
-                });
-                sigma.on('enterNode', ({ node }) => stage?.hover(node));
-                sigma.on('leaveNode', () => stage?.hover(null));
-                const hook: GraphHook = { sigma, graph: model.graph };
-                globalThis.compassGraph = hook;
-                const renderer = rendererName(sigma);
-                requestAnimationFrame(() => {
-                    if (cancelled) return;
-                    hook.metrics = {
-                        firstFrameMs: performance.now(),
-                        renderer,
-                        software: isSoftwareRenderer(renderer),
-                    };
-                    setMetrics(hook.metrics);
-                });
-                const { state, local } = sceneRef.current;
-                if (state.local && local !== null) stage.fit(local, 0);
-            })
-            .catch((error: unknown) => {
-                if (!cancelled) setFailure(error instanceof Error ? error.message : String(error));
-            });
-        return () => {
-            cancelled = true;
-            stage?.sigma.kill();
-            stageRef.current = null;
-            if (globalThis.compassGraph?.graph === model.graph) globalThis.compassGraph = undefined;
-        };
-    }, [model]);
+        const sceneOfThisModel = deriveScene(model, sceneRef.current.state, sceneRef.current.theme);
+        sceneRef.current = sceneOfThisModel;
+        setScene(sceneOfThisModel);
+        return openStage({
+            load: loadSigma,
+            container: within,
+            environment,
+            model,
+            scene: sceneRef,
+            stage: stageRef,
+            camera,
+            events,
+        });
+    }, [environment, model]);
 
     useEffect(() => {
         if (sceneRef.current.theme === theme) return;
@@ -519,16 +592,7 @@ function Explorer({
                             {t('graph.drawFailed', { reason: failure })}
                         </p>
                     )}
-                    {metrics?.software === true ? (
-                        <p
-                            role="alert"
-                            data-testid="gpu-warning"
-                            className="absolute top-3 right-3 left-3 rounded-card border border-warn bg-surface-overlay p-3 text-xs text-ink-muted"
-                        >
-                            <strong className="text-warn">{t('graph.gpuTitle')}</strong>{' '}
-                            {t('graph.gpu', { renderer: metrics.renderer })}
-                        </p>
-                    ) : null}
+                    <GpuWarning metrics={metrics} />
                 </div>
                 <aside
                     className="grid content-start grid-cols-[minmax(0,1fr)] gap-5 text-xs lg:h-[calc(100vh-13rem)] lg:overflow-auto"
@@ -684,12 +748,27 @@ function Explorer({
                         {t('graph.firstFrame', { ms: Math.round(metrics.firstFrameMs - opened) })}
                     </span>
                 )}
-                <span>
-                    {t(model.layout.settled ? 'graph.laidOut' : 'graph.laidOutUnsettled', {
-                        iterations: model.layout.iterations,
-                        when: model.layout.laid_out_at,
-                    })}
-                </span>
+                {model.truncated ? (
+                    <span className="text-warn" data-testid="graph-truncated">
+                        {t('graph.shown', {
+                            shown: graph.order + model.waiting,
+                            documents: plural('graph.documents', model.total),
+                        })}
+                    </span>
+                ) : null}
+                {model.waiting === 0 ? null : (
+                    <span data-testid="graph-waiting">
+                        {plural('graph.waiting', model.waiting)}
+                    </span>
+                )}
+                {model.layout === undefined ? null : (
+                    <span>
+                        {t(model.layout.settled ? 'graph.laidOut' : 'graph.laidOutUnsettled', {
+                            iterations: model.layout.iterations,
+                            when: model.layout.laid_out_at,
+                        })}
+                    </span>
+                )}
                 {metrics === null ? null : (
                     <span
                         className={metrics.software ? 'text-warn' : undefined}
@@ -700,6 +779,22 @@ function Explorer({
                 )}
             </footer>
         </div>
+    );
+}
+
+/** The warning that the browser draws the graph on the CPU, once the stage has measured it. */
+export function GpuWarning({ metrics }: { readonly metrics: GraphMetrics | null }): ReactNode {
+    const { t } = useTranslation();
+    if (metrics?.software !== true) return null;
+    return (
+        <p
+            role="alert"
+            data-testid="gpu-warning"
+            className="absolute top-3 right-3 left-3 rounded-card border border-warn bg-surface-overlay p-3 text-xs text-ink-muted"
+        >
+            <strong className="text-warn">{t('graph.gpuTitle')}</strong>{' '}
+            {t('graph.gpu', { renderer: metrics.renderer })}
+        </p>
     );
 }
 
