@@ -1,0 +1,100 @@
+:PROPERTIES:
+:ID: 5BE048DF-9471-4B07-A148-CECE68DB2D58
+:END:
+#+title: Task: Ship third-party notices with the packages
+#+description: The packages link PostgreSQL's libpq, PCRE2 and other vcpkg libraries into compass and carry only compass's own licence. Generate THIRD_PARTY_NOTICES from the copyright file vcpkg installs for each library and install it into every package.
+#+type: task
+#+level: s1
+#+filetags: :publish_installable_binaries:sprint_01:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person who installs any compass package finds beside the binary a
+=THIRD_PARTY_NOTICES= file with the copyright notice and licence of every
+library linked into it. The licences of PostgreSQL and PCRE2, among others,
+require that notice in a binary redistribution; no package has carried it, on
+any platform.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The build generates =THIRD_PARTY_NOTICES= from the =share/*/copyright=
+  files of the vcpkg libraries the build installed, so the list follows
+  =vcpkg.json= with no second list to keep.
+- Every package (the Linux, macOS and Windows archives and installers)
+  installs the file, and a check in each packaging workflow fails when the
+  file is missing or names no library.
+- The file names PostgreSQL and PCRE2 with their licence texts.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- Raised by the review of [[https://github.com/MASD-Project/compass/pull/245][#245]], which links the libraries statically on
+  Windows as Linux and macOS already did. The packages carried no notices
+  before that pull request either: =build/cpack/CMakeLists.txt= installs
+  compass's own =LICENSE= and nothing else.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

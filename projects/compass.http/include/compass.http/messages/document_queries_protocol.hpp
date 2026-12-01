@@ -548,10 +548,30 @@ struct backlinks_request {
     };
 }
 
+struct backlink_heading {
+    std::string title;
+    std::string anchor;
+
+    friend bool operator==(const backlink_heading&, const backlink_heading&) = default;
+};
+
+/**
+ * @brief The members of backlink_heading, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<backlink_heading>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"title", &backlink_heading::title},
+        ::compass::db::codec::field{"anchor", &backlink_heading::anchor},
+    };
+}
+
 struct backlink {
     document_summary document;
     std::string anchor;
     std::string text;
+    std::vector<backlink_heading> headings;
+    std::string excerpt;
 
     friend bool operator==(const backlink&, const backlink&) = default;
 };
@@ -565,6 +585,8 @@ struct backlink {
         ::compass::db::codec::field{"document", &backlink::document, true},
         ::compass::db::codec::field{"anchor", &backlink::anchor},
         ::compass::db::codec::field{"text", &backlink::text},
+        ::compass::db::codec::field{"headings", &backlink::headings, true},
+        ::compass::db::codec::field{"excerpt", &backlink::excerpt},
     };
 }
 
@@ -590,6 +612,7 @@ struct graph_request {
     std::string environment;
     std::optional<std::string> around;
     std::int32_t hops = 1;
+    std::uint32_t limit = 150;
 
     friend bool operator==(const graph_request&, const graph_request&) = default;
 };
@@ -603,6 +626,7 @@ struct graph_request {
         ::compass::db::codec::field{"environment", &graph_request::environment},
         ::compass::db::codec::field{"around", &graph_request::around},
         ::compass::db::codec::field{"hops", &graph_request::hops, true},
+        ::compass::db::codec::field{"limit", &graph_request::limit, true},
     };
 }
 
@@ -681,6 +705,8 @@ struct graph_layout {
 struct graph_response {
     std::vector<graph_node> nodes;
     std::vector<graph_edge> edges;
+    std::uint64_t total = 0;
+    bool truncated = false;
     std::optional<graph_layout> layout;
 
     friend bool operator==(const graph_response&, const graph_response&) = default;
@@ -694,6 +720,8 @@ struct graph_response {
     return ::compass::db::codec::field_list{
         ::compass::db::codec::field{"nodes", &graph_response::nodes, true},
         ::compass::db::codec::field{"edges", &graph_response::edges, true},
+        ::compass::db::codec::field{"total", &graph_response::total, true},
+        ::compass::db::codec::field{"truncated", &graph_response::truncated, true},
         ::compass::db::codec::field{"layout", &graph_response::layout},
     };
 }
@@ -1074,6 +1102,15 @@ struct wire_traits<compass::http::messages::backlinks_request> {
     static std::string write_json(const compass::http::messages::backlinks_request& v);
 
     static compass::http::messages::backlinks_request read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::backlink_heading> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::backlink_heading& v);
+
+    static compass::http::messages::backlink_heading read_json(std::string_view text);
 };
 
 template <>

@@ -45,7 +45,7 @@ import {
     writeFor,
     type Mark,
     type RunnerEvent,
-} from './runner.js';
+} from './runnerModel.js';
 import { StateTag } from './SprintScreen.js';
 
 /** The image types compass.http's attach route takes. */

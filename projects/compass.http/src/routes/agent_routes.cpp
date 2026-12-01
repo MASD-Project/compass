@@ -46,10 +46,10 @@ compass::http::messages::agent_request bind_get_agent_answer(const domain::http_
 void add_get_agent_answer(net::router& r, get_agent_answer_handler h) {
     r.add_route(r.get("/v1/{environment}/agent")
         .summary("Ask the compass agent")
-        .description("A question answered from the environment's documents inside the caller's view, as server-sent events: passages once, the sections handed to the model; token for each piece of the answer as the model writes it; then done, with the citations, or failure, when the model's server cannot answer. When no section matches, the model is still asked, and tells the user no document matched.")
+        .description("A question answered from the environment's documents inside the caller's view, as server-sent events (text/event-stream), each event's data one line of JSON: passages once, an agent_passages_event, the sections handed to the model; token, an agent_token_event, for each piece of the answer as the model writes it; then done, an agent_done_event, with the citations, or failure, an agent_failure_event, when the model's server cannot answer. A line that begins with a colon is a comment, sent every 15 seconds while the model is silent, and carries nothing. When no section matches, the model is still asked, and tells the user no document matched. A question searches at most twelve times. Four questions are answered at once; one more is refused with 503 busy.")
         .catalogue("get_agent_answer", "documents", "agent", false)
         .caller(domain::caller_need::view)
-        .query_param("q", "string", "", true, "The question, at most 500 characters; an empty or longer one is refused as invalid.")
+        .query_param("q", "string", "", true, "The question, at most 500 characters, counted as code points; an empty or longer one is refused as invalid.")
         .input<compass::http::messages::agent_request>()
         .no_tool()
         .handler([h](const domain::http_request& req) {
@@ -73,7 +73,7 @@ compass::http::messages::agent_status_request bind_get_agent(const domain::http_
 void add_get_agent(net::router& r, get_agent_handler h) {
     r.add_route(r.get("/v1/agent")
         .summary("Show the compass agent's model")
-        .description("The model the agent answers with, whether its server answers, and how to start the server when it does not.")
+        .description("The model the agent answers with, whether its server answers, and how to start the server when it does not. Only a caller who runs the service, by the view a request without a gateway is given or a view of every document, is told server, detail and start; for any other they are empty.")
         .catalogue("get_agent", "documents", "agent", false)
         .caller(domain::caller_need::view)
         .input<compass::http::messages::agent_status_request>()

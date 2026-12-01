@@ -22,17 +22,21 @@
  * Checks that every address the inventory's compass.web page column names is
  * a page of @compass/pages: its path matches compassRoutes() and names a
  * screen the pages have, a view or tab in its query is one the page reads,
- * and linkTo writes the same address for the same place. Takes the inventory's .org file and projects/compass.web,
- * whose pages' dist it reads, and prints one line per address. Run it from a
- * directory whose node_modules is projects/compass.web's, so react-router
- * resolves.
+ * and linkTo writes the same address for the same place. Takes the
+ * inventory's .org file and projects/compass.web, whose pages' dist and
+ * react-router it reads, and prints one line per address.
  */
 import { readFileSync } from "node:fs";
-import { matchRoutes } from "react-router";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const [inventory, workspace] = process.argv.slice(2);
+const { matchRoutes } = await import(
+  pathToFileURL(
+    createRequire(join(workspace, "package.json")).resolve("react-router"),
+  ).href
+);
 const dist = (file) =>
   pathToFileURL(join(workspace, "packages/pages/dist", file)).href;
 const { compassRoutes, linkTo, SCENARIO_TABS, SCREEN_KEYS } = await import(

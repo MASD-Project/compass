@@ -20,7 +20,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createMemoryRouter, Route, RouterProvider, Routes, useRoutes } from 'react-router';
+import { createMemoryRouter, Outlet, Route, RouterProvider, Routes, useRoutes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import {
     CompassRequestError,
@@ -36,6 +36,7 @@ import { environmentsKey } from './environments.js';
 import { enFlat } from './i18n/en.js';
 import { frFlat } from './i18n/fr.js';
 import type { Language } from './i18n/languages.js';
+import { useTranslation } from './i18n/Provider.js';
 import { ptFlat } from './i18n/pt.js';
 import { catalogueSchema, createTranslator } from './i18n/translate.js';
 import { compassRoutes, linkTo } from './pages.js';
@@ -173,13 +174,56 @@ function drawInADescendantTable(address: string): string {
     );
 }
 
+function drawInAFrame(address: string): string {
+    const queries = new QueryClient();
+    queries.setQueryData(environmentsKey(inputs.httpBase), environments);
+    const router = createMemoryRouter(
+        [
+            {
+                path: '/docs',
+                element: (
+                    <>
+                        <EnvironmentPicker />
+                        <LastSync />
+                        <Outlet />
+                    </>
+                ),
+                children: compassRoutes(),
+            },
+        ],
+        { initialEntries: [address] },
+    );
+    return renderToStaticMarkup(
+        <QueryClientProvider client={queries}>
+            <CompassPagesProvider inputs={inputs}>
+                <RouterProvider router={router} />
+            </CompassPagesProvider>
+        </QueryClientProvider>,
+    );
+}
+
 describe('the pages', () => {
     it('tell a frame that mounts them in a route table of its own where the address is', () => {
         const search = drawInADescendantTable('/docs/compass/search');
         expect(search).toContain('<option value="compass" selected="">compass</option>');
-        expect(search).toContain('synced 2026-11-30T09:00:00Z · 742 documents');
+        expect(search).toContain('synced 2026-11-30 09:00 · 742 documents');
         expect(drawInADescendantTable('/docs/compass/docs/KNOW-1')).toContain(
             'data-testid="last-sync"',
+        );
+    });
+
+    it('decode an environment name in a route table of their own once', () => {
+        expect(drawInADescendantTable('/docs/x%2541/search')).toContain(
+            '<option value="x%41" selected="">x%41</option>',
+        );
+    });
+
+    it('tell a frame that mounts them as its children where the address is', () => {
+        const search = drawInAFrame('/docs/compass/search');
+        expect(search).toContain('<option value="compass" selected="">compass</option>');
+        expect(search).toContain('synced 2026-11-30 09:00 · 742 documents');
+        expect(drawInAFrame('/docs/x%2541/search')).toContain(
+            '<option value="x%41" selected="">x%41</option>',
         );
     });
 
@@ -211,6 +255,24 @@ describe('the pages', () => {
         expect(draw('/docs/compass/search', undefined, undefined, 'fr')).toContain(
             `>${frFlat['screens.search.title']}</h1>`,
         );
+    });
+
+    it('leave the choice of language to a host that gives one', () => {
+        function Speaking() {
+            const { language, setLanguage } = useTranslation();
+            return `${language} ${setLanguage === undefined ? 'follows' : 'chooses'}`;
+        }
+        const speaking = (language?: Language) =>
+            renderToStaticMarkup(
+                <QueryClientProvider client={new QueryClient()}>
+                    <CompassPagesProvider inputs={inputs} language={language}>
+                        <Speaking />
+                    </CompassPagesProvider>
+                </QueryClientProvider>,
+            );
+        expect(speaking()).toBe('en chooses');
+        expect(speaking('fr')).toBe('fr follows');
+        expect(speaking('pt')).toBe('pt follows');
     });
 
     it("give compass.http's reason when it refuses", () => {

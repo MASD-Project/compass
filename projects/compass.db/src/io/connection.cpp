@@ -212,9 +212,14 @@ std::size_t connection::copy_in(std::string_view copy, std::string_view data) {
     return drain(c_);
 }
 
-transaction::transaction(connection& c) : c_(c) {
+transaction::transaction(connection& c) : transaction(c, "BEGIN") {}
+
+transaction::transaction(connection& c, snapshot_t)
+    : transaction(c, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY") {}
+
+transaction::transaction(connection& c, std::string_view begin) : c_(c) {
     try {
-        c_.exec("BEGIN");
+        c_.exec(begin);
     } catch (const error& e) {
         throw begin_failed(e.what(), e.sqlstate());
     }

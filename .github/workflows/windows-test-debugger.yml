@@ -68,9 +68,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}/vcpkg-cache
-          key: vcpkg-windows-msvc-release-ninja-${{ hashFiles('vcpkg.json') }}
+          # The key the Nightly Windows MSVC job saves under.
+          key: vcpkg-x64-windows-static-msvc-release-ninja-${{ hashFiles('vcpkg.json') }}
           restore-keys: |
-            vcpkg-windows-msvc-release-ninja-
+            vcpkg-x64-windows-static-msvc-release-ninja-
 
       - name: run-vcpkg
         uses: lukka/run-vcpkg@v11

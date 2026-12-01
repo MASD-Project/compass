@@ -21,11 +21,11 @@ root, an environment or a permalink, fills the placeholders, matches the
 path against =compassRoutes()= from the pages' build, checks the screen
 against =SCREEN_KEYS=, a =view= against the sprint page's own reading of
 its query and a =tab= against =SCENARIO_TABS=, and compares the address
-with =linkTo='s for the same place. Run from a directory whose
-=node_modules= is =projects/compass.web='s:
+with =linkTo='s for the same place. It takes =react-router= from the
+workspace it is given; ctest runs it as =compass.web.inventory=:
 
 #+begin_src sh
-node open_compass_web_from_ores_web_inventory_check.mjs \
+node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/open_compass_web_from_ores_web_inventory_check.mjs \
     doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org \
     projects/compass.web
 #+end_src

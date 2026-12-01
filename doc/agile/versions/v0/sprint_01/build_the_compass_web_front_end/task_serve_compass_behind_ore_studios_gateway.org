@@ -40,14 +40,14 @@ product owner, not done from this repository.
 
 * Status
 
-| Field        | Value                                  |
-|--------------+----------------------------------------|
-| State        | STARTED                              |
-| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and proved in #254: the gateway test passes on every route, after fixing the facets' sprint list, which leaked sprint pages to the knowledge view; ORE Studio's hand-off is in Notes. |
-| Waiting on   | The product owner's sign-off and the two open questions in Notes. |
-| Next         | The product owner's sign-off. |
-| Last touched | 2026-12-01                               |
+| Field        | Value                                                                                                                                                                                                                                        |
+|--------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| State | DONE |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]                                                                                                                                                                 |
+| Now | Signed off by the product owner on 2026-12-01, and merged in #254. The two open questions in Notes remain ORE Studio's to decide. |
+| Waiting on | Nothing on compass's side; ORE Studio's product owner decides the two questions in Notes. |
+| Next | Open compass.web from ores.web. |
+| Last touched | 2026-12-01                                                                                                                                                                                                                                   |
 
 * Acceptance
 
@@ -74,10 +74,14 @@ and to write ORE Studio's side down.
 ** compass.web
 
 - The client already asks under the host's HTTP base and calls =onDenied=
-  on a 401 or a 403; each screen shows the refusal's message. A test calls
-  every member of the client, named by its type so a new member cannot be
-  missed, and checks each asks under the base with no credentials mode, no
-  =Compass-*=, =Authorization= or =Cookie= header.
+  on a 401 or a 403; each screen shows the refusal's message. =onDenied=
+  now gets the refusal itself, status, code and message, so a host can
+  tell the gateway's =not-authenticated= from compass.http's =no_view=. A
+  test calls every member of the client, named by its type so a new member
+  cannot be missed, and checks each asks under the base with no credentials
+  mode, no =Compass-*=, =Authorization= or =Cookie= header; =createClient=
+  throws when a host's =requestHeaders= name one, so that holds for any
+  host.
 - ores.http refuses a write on its session cookie that lacks
   =X-Ores-Request=, so a host can now give the pages =requestHeaders= that
   every request carries. compass.web adds no header of its own.
@@ -88,8 +92,10 @@ and to write ORE Studio's side down.
 ** The gateway test
 
 =scripts/gateway_test.sh=, the ctest entry =compass.web.gateway=: a
-throwaway cluster and a fixture repository with two knowledge pages, a
-sprint, its story and task, and a backlog story.
+throwaway cluster and a fixture repository with two knowledge pages, one
+with an image, a sprint, its story, its task (with an image, an =#+owner:=
+keyword and a =:CUSTODIAN:= property) and a test scenario of the task, and
+a backlog story.
 
 1. =compass serve= with no secret: a loopback =Host= is answered; another
    =Host=, a cross-site =Sec-Fetch-Site= and another =Origin= are refused.
@@ -100,18 +106,35 @@ sprint, its story and task, and a backlog story.
    =gateway/gateway.spec.ts= reads every read route as the reader
    (=knowledge=) and the developer (=team=): the reader's answers name no
    sprint page by =:ID:=, path, title, type or words, and the developer's
-   do, so the fixture is shown to hold them. It also reads each sprint page
+   do, so the fixture is shown to hold them. The reads include facets of a
+   keyword's and a property's values, search and facets filtered by them,
+   and search and facets in the sprint, whose answer to the reader is the
+   answer for a sprint that does not exist. It also reads each sprint page
    by its =:ID:= (=404=), resolves a knowledge page's link to the sprint
    (none), lists backlinks with their heading paths (the task's stays the
-   team's), and asks the agent (no passage, nothing in the model's prompt
-   and nothing anywhere in the streamed answer from a sprint page).
-3. Directly to compass.http: no secret or a wrong one is =403=; a write
+   team's), reads the knowledge page's image and not the task's, and asks
+   the agent (no passage, nothing in the model's prompt and nothing
+   anywhere in the streamed answer from a sprint page).
+3. The developer records a run of the scenario through the gateway, with
+   a step result, a screenshot and a note. The reader reads none of the
+   scenario, the run, the campaign's notes or the screenshot (=404
+   not_found=, as for one that does not exist); each runner write the
+   reader tries (start, mark, clear, finish, attach, note, address) is
+   =404= and leaves the run as it was. Through =/mcp=, the spec lists the
+   tools and checks the list against its table, so a new tool fails it,
+   then calls every read tool as both views (the reader's answers name no
+   sprint page, or are refused as the route is; the team's name them) and
+   every write tool as the reader (=not_found=).
+4. Directly to compass.http: no secret or a wrong one is =403=; a write
    with no subject is =401 no_subject=; an undeclared view is =401=. Through
-   the gateway, the agent's write records the reader as subject and the
-   agent as actor.
-4. In Chrome, the stand-in ores.web page reads through the prefix, sends no
-   caller header, shows the knowledge view, and with no session shows the
-   gateway's refusal and calls the host's =onDenied=.
+   the gateway, a session write without =X-Ores-Request=, without an
+   =Origin= or from another origin is =403=, and the agent's write records
+   the reader as subject and the agent as actor.
+5. In Chrome, the stand-in ores.web page reads through the prefix, sends no
+   caller header, shows the knowledge view; with no session it shows the
+   gateway's refusal and the host would send the person to sign in; for a
+   person mapped to a view =.compass.org= does not declare it shows
+   compass's =no_view= message and the host keeps the session.
 
 * Measurements
 
@@ -132,6 +155,11 @@ task and name that file in the Command column.
 | compass.web's unit tests | 180 in =@compass/pages= and 7 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =0d6889e1= |
 | compass.db's, compass.http's and compass.web's ctest entries | 488 of 488 pass (162, 321 and 5) | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.(web\|db\|http)$'= | =0d6889e1= (compass.web's 5 rerun at the head) |
 | After merging the parent at =8a68c412= (streamed agent routes), with the agent's whole stream checked | compass.http's and compass.web's ctest entries 326 of 326; the reader's stream names no sprint page by =:ID:=, path or title and carries none of their words, the developer's does | =ctest -L '^compass\.(web\|http)$'= | =cfdc7365= |
+| The gateway test after the review | the no-secret refusals (8 requests), 43 of 43 Playwright tests, and every write with an actor recorded as the reader and the agent | =scripts/gateway_test.sh= (ctest =compass.web.gateway=) | =e40bdca3= |
+| The gateway test with the stand-in mapping the reader to =team= | 34 of 43 fail, among them every new read, the sprint-filter answers, the image, the run's reads and writes and the =/mcp= tools | =gateway_test.sh= with =PEOPLE.reader.view= set to =team= | =e40bdca3= working tree |
+| compass.web's client test after the review | 45 cases; 9 fail when =createClient= accepts a caller header and =onDenied= gets a refusal without compass.http's code | =npx vitest run src/client.test.ts= in =packages/pages= | =cbd5c6ad= working tree |
+| compass.web's unit tests after the review | 187 in =@compass/pages= and 7 in =@compass/web=, passing; typecheck and format clean | =npm test=, =npm run typecheck=, =npm run format:check= | =e40bdca3= |
+| compass.http's and compass.web's ctest entries after the review | 326 of 326, =compass.web.shell= and =compass.web.gateway= among them | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -j2 -L '^compass\.(web\|http)$'= | =e40bdca3= |
 | What the reader's view holds of this checkout | 79 of 775 documents | =GET /api/compass/v1/environments= through =gateway.mjs= as the reader; [[file:evidence/serve_behind_the_gateway_browser_check.org][serve_behind_the_gateway_browser_check.org]] | =0d6889e1= |
 | The pages in Chrome behind the gateway | 4 of 4 views as expected; 0 of 9 requests with a =Compass-*= or =Authorization= header | [[file:evidence/serve_behind_the_gateway_browser_check.org][serve_behind_the_gateway_browser_check.org]] | =0d6889e1= |
 
@@ -167,12 +195,17 @@ below in about 150 lines and is the executable form of this list.
      =Compass-Actor= from its =act= (=projects/ores.security/include/ores.security/jwt/jwt_claims.hpp=);
    - forwards the path after the prefix unchanged, environment included,
      and passes compass's status and body back unchanged. compass refuses
-     as ores.http does, JSON ={"code", "message"}=
+     in ores.http's shape, JSON ={"code", "message"}=
      (=projects/ores.http/api/src/domain/http_response.cpp=), so ores.web
-     reads both alike;
+     parses both, but the codes differ: compass writes =not_found=,
+     =no_view=, =no_subject=, ores.http =not-found=, =not-authenticated=.
+     ores.web must read compass's code as compass's, never through its own
+     table (item 5);
    - streams the answer: =GET /v1/{environment}/agent= is server-sent
      events. ores.http streams its own events through an
-     =awaitable_body_source= (=/api/events= in
+     =awaitable_body_source=
+     (=projects/ores.http/api/include/ores.http.api/domain/awaitable_body_source.hpp=,
+     used by =/api/events= in
      =projects/ores.http/core/src/routes/change_routes.cpp=); compass needs
      one that reads an upstream response as it arrives;
    - answers =503= with =Retry-After= and the code =upstream-unavailable=
@@ -208,14 +241,44 @@ below in about 150 lines and is the executable form of this list.
    =projects/ores.http/server/src/config/parser.cpp= (=ORES_HTTP_SERVER_*=).
 5. *Mount the pages.* ores.web adds =@compass/pages= and mounts
    =compassRoutes()= under its own route, as =src/embedded.tsx= does, with:
-   =httpBase= =/api/compass/=; =linkTo= prefixing its mount; =onDenied=
-   handing a 401 to its session-ended path (=isSessionEnded= in
-   =projects/ores.web/packages/web/src/api/errors.ts=, then =/login=) and
-   leaving a 403 to the page, which shows the refusal's message; and
-   =requestHeaders= ={ 'X-Ores-Request': '1' }=, which its CSRF rule asks
-   of a write. The browser's default credentials mode, =same-origin=, sends
-   ores.web's session cookie to ores.http on its own origin, as ores.web's
-   =transport.ts= does; compass.web sets no credentials mode.
+   =httpBase= =/api/compass/=; =linkTo= prefixing its mount; =onDenied=,
+   which gets the refusal (status, code, message), sending to its
+   session-ended path (=announceSessionEnded=, then =/login=) only a 401
+   whose code is =not-authenticated= or =session-expired=, the codes
+   =isSessionEnded= in =projects/ores.web/packages/web/src/api/errors.ts=
+   names, which only ores.http's own refusal carries. Every other refusal,
+   compass's =no_view= or =no_subject= 401 and every 403, it leaves to the
+   page, which shows compass's message: sending those to =/login= would
+   loop a signed-in person whose role maps to a view =.compass.org= does
+   not declare. And =requestHeaders= ={ 'X-Ores-Request': '1' }=, which its
+   CSRF rule asks of a write; =createClient= refuses a =Compass-*=,
+   =Authorization= or =Cookie= header there. The browser's default
+   credentials mode, =same-origin=, sends ores.web's session cookie to
+   ores.http on its own origin, as ores.web's =transport.ts= does;
+   compass.web sets no credentials mode. =src/embedded.tsx= does this, and
+   the gateway spec shows both refusals.
+
+** The stand-in's CSRF rule
+
+=gateway.mjs= refuses a session write as =csrf_refusal= in
+=projects/ores.http/api/src/net/http_session.cpp= does: no
+=X-Ores-Request=, no =Origin=, or an =Origin= other than the scheme and
+=Host= it serves, with ores.http's three messages. It differs in two ways,
+neither of which the test needs. It has no CORS list, as an ores.http whose
+pages it serves itself has none; and its scheme is =http://= because its
+cookie is not =Secure=, which is the rule ores.http applies. It has no
+bearer token, which ores.http exempts from the rule.
+
+** The graph's broken links
+
+The graph's =broken_links= counts a link whose target the environment does
+not hold, so a knowledge page linking a sprint page is not counted as
+broken under the knowledge view, which tells a reader the hidden target
+exists. Task 15's fix round (#249) changes it to count a link to a document
+outside the view as broken, so it is no oracle. This branch's parent does
+not carry that fix yet; once it does, the gateway spec should assert that
+the reader's =HELLO= node counts its link to Sprint 1 as broken, as a link
+to a page that does not exist is.
 
 ** Environments and the gateway
 
@@ -235,8 +298,11 @@ variables, made once and kept, still outside every tracked file.
 ** Decisions taken while building
 
 - *compass.http is unchanged.* Its admission and every query already did
-  what the Acceptance asks; the gateway test proves it on every route the
-  story added rather than changing it.
+  what the Acceptance asks; the gateway test proves it on every route of
+  compass.http, each read over HTTP or as its MCP tool (=get_agent=,
+  =get_catalogue= and =get_version= only as tools) and every runner write
+  over HTTP and as a tool, rather than changing it. =/v1/chat/completions=
+  is the llama-server's, which compass calls, not a route it serves.
 - *A host may give the pages headers.* ores.http refuses a write on its
   session cookie without =X-Ores-Request=, so without them the runner's
   writes would fail inside ORE Studio. =CompassInputs= gains an optional
@@ -286,6 +352,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The hand-off's 401 path loops a signed-in person: =onDenied= gets only the status, and compass's own =no_view= 401 is not a session ending, so a role mapped to an undeclared view goes to =/login= and back. | =client.ts=, =embedded.tsx=, Notes item 5 | Fixed in =cbd5c6ad= and =e40bdca3= | =onDenied= gets the =CompassRequestError=. Item 5 sends only =not-authenticated= or =session-expired= to sign-in; item 1 no longer says ores.web reads both alike. Client tests per code; the gateway spec signs in a person mapped to =archive= and sees compass's message, =no_view= told to the host and no sign-in. Confirmed =isSessionEnded= at ORE Studio =cf4c3679=. |
+| 2 | =compass.web.gateway= lacks =RESOURCE_LOCK compass_web_dist=, and its =vite build= reads the pages' dist while =.typecheck= may rewrite it. | =projects/compass.web/CMakeLists.txt= | Fixed in =09c9e4fb= | The lock the shell test has. |
+| 3 | "Passes on every route" claimed, but scenarios, runs, notes, attachments, images, runner writes, keyword and property facets, sprint-filtered search and facets and =/mcp= are not read. | =gateway.spec.ts=, =gateway_test.sh= | Fixed in =e40bdca3= | The fixture gains a scenario, images, a keyword and a property; the spec records a run, screenshot and note as the team and covers each route and every MCP tool, with team positive controls. 43 of 43 pass; 34 fail when the reader is mapped to =team= (Measurements). Status and Decisions say what is covered. |
+| 4 | Host =requestHeaders= are merged unchecked, so a host could send a =Compass-*= header. | =client.ts= | Fixed in =cbd5c6ad= | =createClient= throws on a header named =Compass-*=, =Authorization= or =Cookie=, in any case; a test per name. |
+| 5 | The stand-in's CSRF check is stricter than =csrf_refusal=; the =awaitable_body_source= path is wrong. | =gateway.mjs=, Notes item 1 | Fixed in =e40bdca3= | Aligned: the same three checks and messages, lowercase; the spec checks each. Notes say why no CORS list and =http://=. Path corrected to =ores.http.api/domain/awaitable_body_source.hpp=. |
+| 6 | The task's Status table is out of alignment. | this page | Fixed | Re-aligned, and Now says what the test covers. |
+| 7 | =broken_links= on the graph changes in #249 to count links to hidden documents. | Notes | Noted | The parent does not carry it; Notes say what the spec should assert once it does. |
 
 * Result

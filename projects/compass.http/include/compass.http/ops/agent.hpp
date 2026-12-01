@@ -66,15 +66,17 @@ using agent_sections =
 
 /**
  * @brief The parts of a compound question, "How do I X, and what is Y?",
- * each searched on its own; the question itself when it has one part.
+ * each searched on its own; the question itself when it has one part. At
+ * most three: the third holds whatever follows the second.
  */
 [[nodiscard]] std::vector<std::string> agent_clauses(std::string_view question);
 
 /**
- * @brief The section a hit's passage gives: the hit's own, or, when that
- * has almost no text or is a list such as See also or PRs, the document's
- * first section under a heading with text. Its text is cut at a word near
- * 900 bytes. Nothing when the document has no such section.
+ * @brief The section a hit's passage gives: the hit's own, found by its
+ * anchor, which is unique in a document where a heading path is not, or,
+ * when that has almost no text or is a list such as See also or PRs, the
+ * document's first section under a heading with text. Its text is cut at a
+ * word near 900 bytes. Nothing when the document has no such section.
  */
 [[nodiscard]] std::optional<db::types::document_section>
 agent_section(std::span<const db::types::document_section> sections,
@@ -83,8 +85,9 @@ agent_section(std::span<const db::types::document_section> sections,
 /**
  * @brief The passages for @p question: each clause's keywords searched
  * together, and while fewer than three sections match, again with each run
- * of one keyword left out, then of two, up to twelve searches; the clauses'
- * hits interleaved best first; one passage per section, at most five.
+ * of one keyword left out, then of two; the clauses' hits interleaved best
+ * first; one passage per section, at most five. A question costs at most
+ * twelve searches however long it is, shared evenly between its clauses.
  */
 [[nodiscard]] agent_retrieval agent_retrieve(std::string_view question, const agent_search& search,
                                              const agent_sections& sections);

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :ui:web:graph:build_the_compass_web_front_end:sprint_01:v0:evidence:
 #+created: 2026-11-30
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 
 A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
 [[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] task on compass's documents and ORE
@@ -94,6 +94,45 @@ G10	PASS	link-graph: The graph is drawing without the GPU. The browser gave WebG
 - The first run of this check, before =f0cd5598=, found the panel 391 px
   wide in its 288 px column once a search listed long titles, which
   clipped the search box; G12 was added and the panel fixed.
+
+** After the review of #249, 2026-12-01
+
+The route now answers at most =limit= documents, 150 unless asked; the
+check reads the whole graph with =limit=20000= and expects the document
+view to draw the =around= answer, which holds at most 150 documents and
+says how many the neighbourhood holds (G09). Run at =913456ca=, at a load
+average of 41:
+
+#+begin_example
+G01	PASS	link-graph: route 770 nodes, 3037 edges, 1 broken; export.py 770, 3037, 1
+G02	PASS	link-graph: all placed True, layout {'iterations': 30, 'settled': True, 'laid_out_at': '2026-12-01T05:05:15Z'}
+G03	PASS	link-graph: drawn [770, 3037], renderer ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2), OpenGL ES 3.2), first frame 1298 ms
+G04	PASS	link-graph: 'sprint' lights 294 documents: 294 documents match
+G12	PASS	link-graph: the panel holds the matches' titles: {'scroll': 288, 'client': 288, 'over': 0}
+G05	PASS	link-graph: orphans 15: 15 orphans: no link in or out.
+G05	PASS	link-graph: deadends 65: 65 dead ends: linked to, linking to nothing.
+G05	PASS	link-graph: broken 1: 1 document with an id: link that no document of the environment holds.
+G06	PASS	link-graph: selected 'Glossary' (320 inbound)
+G07	PASS	link-graph: 2 hops shows 653 documents
+G08	PASS	link-graph: reload of q=sprint&focus=47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05&local=1&hops=2
+G09	PASS	link-graph: document view draws 150, the around answer holds 150 of the neighbourhood's 337 documents
+G11	PASS	link-graph: page errors []
+G01	PASS	ore: route 11921 nodes, 46836 edges, 0 broken; export.py 11921, 46836, 0
+G02	PASS	ore: all placed True, layout {'iterations': 1580, 'settled': True, 'laid_out_at': '2026-12-01T05:06:16Z'}
+G03	PASS	ore: drawn [11921, 46836], renderer ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2), OpenGL ES 3.2), first frame 1747 ms
+G04	PASS	ore: 'sprint' lights 6237 documents: 6237 documents match
+G12	PASS	ore: the panel holds the matches' titles: {'scroll': 288, 'client': 288, 'over': 0}
+G05	PASS	ore: orphans 198: 198 orphans: no link in or out.
+G05	PASS	ore: deadends 969: 969 dead ends: linked to, linking to nothing.
+G05	PASS	ore: broken 0: 0 documents with an id: link that no document of the environment holds.
+G06	PASS	ore: selected 'Glossary' (8140 inbound)
+G07	PASS	ore: 2 hops shows 9846 documents
+G08	PASS	ore: reload of q=sprint&focus=47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05&local=1&hops=2
+G09	PASS	ore: document view draws 150, the around answer holds 150 of the neighbourhood's 8165 documents
+G11	PASS	ore: page errors []
+G10	PASS	link-graph: The graph is drawing without the GPU. The browser gave WebGL a software renderer, ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver), so panning, zooming and hovering will be slow. Open chrome://gpu in a new tab to see why: it lists whether WebGL is hardware accelerated and the problems that turned it off.
+27 of 27 checks pass
+#+end_example
 
 * Screenshots
 

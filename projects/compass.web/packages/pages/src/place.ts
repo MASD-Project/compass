@@ -29,6 +29,15 @@ export interface CurrentPlace {
 
 const PAGES = compassRoutes();
 
+function usePagesPath(): string {
+    const { pathname } = useLocation();
+    const mount = useResolvedPath('.').pathname;
+    const splat = useParams()['*'];
+    // useParams has decoded the splat and matchRoutes decodes its path again.
+    if (splat !== undefined) return `/${splat.split('/').map(encodeURIComponent).join('/')}`;
+    return mount === '/' ? pathname : pathname.slice(mount.replace(/\/$/, '').length) || '/';
+}
+
 /**
  * The environment and screen the address names, matched against the pages'
  * routes from where the host mounts them, as children of a data route or as
@@ -36,18 +45,6 @@ const PAGES = compassRoutes();
  * the route's handle names it, as a document's route does. Call it in the
  * element that mounts the pages.
  */
-/**
- * The part of the address below where the host mounts the pages: the splat of
- * a splat route, or what follows the mounting route's own path.
- */
-function usePagesPath(): string {
-    const { pathname } = useLocation();
-    const mount = useResolvedPath('.').pathname;
-    const splat = useParams()['*'];
-    if (splat !== undefined) return `/${splat}`;
-    return mount === '/' ? pathname : pathname.slice(mount.replace(/\/$/, '').length) || '/';
-}
-
 export function usePlace(): CurrentPlace {
     const deepest = matchRoutes(PAGES, usePagesPath())?.at(-1);
     const params = deepest?.params ?? {};

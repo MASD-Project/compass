@@ -82,24 +82,13 @@ add_custom_command(
     COMMENT "Building compass.web and staging it beside the compass binary"
     VERBATIM)
 
-set(pages_version_copy ${CMAKE_CURRENT_BINARY_DIR}/pages)
 set(pages_tarball ${CMAKE_BINARY_DIR}/packages/compass-pages-${PROJECT_VERSION}.tgz)
 add_custom_command(
     OUTPUT ${pages_tarball}
-    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${pages_version_copy}"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${pages_version_copy}" "${CMAKE_BINARY_DIR}/packages"
-    COMMAND "${CMAKE_COMMAND}" -E copy
-        "${web_dir}/packages/pages/package.json" "${web_dir}/packages/pages/styles.css"
-        "${pages_version_copy}"
-    COMMAND "${CMAKE_COMMAND}" -E copy_directory
-        "${web_dir}/packages/pages/dist" "${pages_version_copy}/dist"
-    COMMAND "${CMAKE_COMMAND}" -E copy_directory
-        "${web_dir}/packages/pages/src" "${pages_version_copy}/src"
-    COMMAND "${CMAKE_COMMAND}" -E chdir "${pages_version_copy}"
-        ${COMPASS_NPM_EXECUTABLE} pkg set version=${PROJECT_VERSION}
-    COMMAND "${CMAKE_COMMAND}" -E chdir "${pages_version_copy}"
-        ${COMPASS_NPM_EXECUTABLE} pack --pack-destination "${CMAKE_BINARY_DIR}/packages"
-    DEPENDS ${staged_index} ${web_dir}/packages/pages/styles.css
+    COMMAND "${CMAKE_COMMAND}" -DNPM=${COMPASS_NPM_EXECUTABLE} -DWORKSPACE=${web_dir}
+        -DSTAGING=${CMAKE_CURRENT_BINARY_DIR}/pages -DDESTINATION=${CMAKE_BINARY_DIR}/packages
+        -DVERSION=${PROJECT_VERSION} -P ${web_dir}/pack_pages.cmake
+    DEPENDS ${staged_index} ${web_dir}/pack_pages.cmake
     COMMENT "Packing @compass/pages for ores.web"
     VERBATIM)
 add_custom_target(${name} ALL DEPENDS ${staged_index} ${pages_tarball})
@@ -119,9 +108,21 @@ add_test(NAME ${name}.format
 add_test(NAME ${name}.tests
     COMMAND ${COMPASS_NPM_EXECUTABLE} run test
     WORKING_DIRECTORY ${web_dir})
-set_tests_properties(${name}.typecheck ${name}.tests PROPERTIES
+
+add_test(NAME ${name}.case_fold
+    COMMAND node ${web_dir}/scripts/case_fold_check.mjs ${web_dir} ${pages_tarball})
+
+set(inventory_tasks
+    ${PROJECT_SOURCE_DIR}/doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end)
+add_test(NAME ${name}.inventory
+    COMMAND node
+        ${inventory_tasks}/evidence/open_compass_web_from_ores_web_inventory_check.mjs
+        ${inventory_tasks}/task_inventory_ore_studios_documentation_screens.org ${web_dir}
+    WORKING_DIRECTORY ${web_dir})
+set_tests_properties(${name}.typecheck ${name}.tests ${name}.inventory PROPERTIES
     RESOURCE_LOCK compass_web_dist)
-set(web_tests ${name}.typecheck ${name}.format ${name}.tests)
+set(web_tests ${name}.typecheck ${name}.format ${name}.tests ${name}.case_fold
+    ${name}.inventory)
 
 # The shell test starts compass serve against a throwaway cluster, which needs
 # PostgreSQL's server programs and a POSIX shell.
@@ -140,6 +141,7 @@ if(UNIX)
         WORKING_DIRECTORY ${web_dir})
     set_tests_properties(${name}.gateway PROPERTIES
         SKIP_RETURN_CODE 77
+        RESOURCE_LOCK compass_web_dist
         TIMEOUT 600)
     list(APPEND web_tests ${name}.gateway)
     add_test(NAME ${name}.package

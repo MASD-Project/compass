@@ -1,0 +1,552 @@
+:PROPERTIES:
+:ID: C43DCFFF-F949-4680-8142-04DF12AC16A0
+:END:
+#+title: Story: Model products and product families
+#+description: Give compass the notion of a product and of a product family: a taxonomy from product family through product, component and part down to facet and archetype, written into compass's MASD pages and glossary from the thesis, and the product made first-class in documents, the database, routes, MCP and compass.web, so each product's agile is asked for by name and a family shares its meta-structure.
+#+type: story
+#+level: s2
+#+filetags: :masd:product:taxonomy:architecture:service:sprint_01:v0:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+compass knows what a product is. Today it knows environments only: ORE
+Studio's documents are an environment named =ore=, compass's an environment
+named =compass=, and a scratch work tree of compass sits beside both in one
+flat list. Asking for "ORE Studio's agile" means knowing which environment
+name happens to hold it. The product owner's diagnosis is that compass
+cannot keep ORE Studio and compass apart because it has no notion of a
+product.
+
+This story gives compass that notion, top to bottom:
+
+- *A taxonomy.* Product family, product, environment, component, the parts
+  of a component, down to facet and archetype, each level defined once in
+  compass's MASD pages and glossary. The thesis defines the product and
+  everything under it. It names the family without defining it, has no
+  sub-component and no environment. The story proposes those, marked as
+  proposals.
+- *Declared products.* Each repository states its product and its family in
+  a document compass reads. compass, ORE Studio and Hedgr are three
+  products of one family because they share a meta-structure, and the
+  taxonomy says which layers of it membership requires.
+- *The product in every address.* The database, the HTTP routes, the MCP
+  tools and compass.web name a product before an environment, so a query
+  asks for one product's sprint, board, documents or search, and a default
+  scope is that product and not whatever was synced.
+- *One view across products.* A compass instance shows the taxonomy: a
+  reader moves from ORE Studio to compass and back under the same view
+  rules, navigation and address scheme. An ORE Studio environment declares
+  the compass environment it uses, so a story for compass can be raised
+  from inside ORE Studio, and an ORE Studio story can link to a compass
+  story.
+- *A forest of documentation.* Each product's documents are a graph of
+  their own. Links across products join the graphs into a forest. The link
+  graph, backlinks and search show the product boundary and filter to one
+  product or the whole forest.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
+| Now           | Captured on 2026-12-01 from two messages of the product owner, with the thesis, compass, ORE Studio and Hedgr read. Not yet started. |
+| Waiting on    | The product owner's answers to the open decisions, first 3 (what a sub-component is), 6 (one database for the family) and 7 (the address). |
+| Next          | Settle the taxonomy, which every other task reads. |
+| Last touched  | 2026-12-01                               |
+
+* Acceptance
+
+- *The taxonomy is written once.* compass's MASD pages hold a page for the
+  product family, the product and the environment, and the
+  [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]] page's folder taxonomy starts at the product, not the
+  component. The [[id:47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05][Glossary]] has one entry per level of the table under
+  Proposed taxonomy, each linking the page that defines it. Every
+  definition either quotes the thesis with its section or says "proposed
+  by compass". =compass check= passes on them.
+- *Part means one thing.* [[id:8A0E6F32-C4BC-4667-88E8-7F80CA25437C][Component architecture]] and the MASD pages use sub-component and part as
+  open decision 3 settles them, and no page of =doc/knowledge/masd= or
+  =projects/modeling= uses either word in the other sense. A search named
+  in the task's evidence finds none.
+- *A repository declares its product and family.* compass's own declaration
+  names the product =compass= and the family, in the place open decision 4
+  chooses. =compass config= prints both and where each came from. The
+  =codegen= codec takes its =product= from the declaration: the option is
+  deleted from =.compass.org= and =compass generate= reports nothing to
+  write.
+- *A missing or contradicted declaration is reported.* =compass check=
+  fails a fixture repository that declares no product, one whose product
+  identity names a different product from its declaration, and one whose
+  model states a =:product:= the repository does not declare. A test has
+  each fault once.
+- *The database holds products.* A product is a row. An environment belongs
+  to exactly one product, and two products may each have an environment of
+  the same name. A test syncs two fixture repositories that declare
+  different products and one environment name into one database and reads
+  each product's documents back without the other's. A migration carries
+  an existing database: its environments become environments of the
+  product its repository declares.
+- *The address names the product.* Every route that takes ={environment}=
+  today takes ={product}= before it, in the form open decision 7 settles.
+  =GET /v1/products= lists the products with their family and environments.
+  A request for an undeclared product is refused with a message that names
+  it. The MCP tools take a =product= argument that defaults to the product
+  of the checkout the service runs from. No route keeps the old form.
+- *A product's agile is asked for by name.* The sprint, board and testing
+  routes and their MCP tools, given product =ores=, answer ORE Studio's
+  sprint and none of compass's stories, and given =compass= the reverse. A
+  test over the two fixture products asks each and compares.
+- *An environment is a checkout and what runs from it.* The environment's
+  definition in the taxonomy covers its work tree, its services, their
+  ports and its databases, and agrees word for word with the environment
+  document of Name and show every environment (pull request 250). The
+  fleet route of that story lists environments grouped by product.
+- *An environment declares the compass it uses.* An ORE Studio environment
+  names the compass environment that serves its tooling, in the place open
+  decision 9 chooses. =compass check= reports a declared dependency that
+  names no known product or environment. From an ORE Studio environment,
+  =compass add story --product compass= (or the form open decision 10
+  settles) writes the story into the compass environment it depends on,
+  in compass's current sprint, attributed to the ORE Studio environment
+  that raised it. A test over two fixture products does so and reads the
+  story from the compass product's sprint.
+- *A link crosses products and comes back.* A story of one fixture product
+  links by =id:= to a story of the other. The document route resolves the
+  link and says which product the target is in. The target's backlinks
+  list the source with its product. With the target's product not loaded,
+  the link is drawn as a link to a named product that is absent, never as
+  a broken link, and =compass check= reports it as external, not dangling.
+- *One view across products.* In compass.web a product switcher sits with
+  the environment picker. Switching product keeps the screen (sprint to
+  sprint, search to search with its query) and the view. Addresses are
+  =/{product}/{environment}/...= and one pasted into a new tab opens the
+  same screen. A Playwright test switches product on three screens.
+- *The forest shows its trees.* The link graph groups or colours nodes by
+  product and draws a link that crosses products differently from one that
+  does not. Search results and backlinks show a result's product when it
+  differs from the current one. Each of the three has a filter for this
+  product, a chosen set, or the whole forest, and the default is this
+  product. A test over the two fixture products checks each default and
+  each filter.
+- *Membership of the family is stated and measured.* A page lists what a
+  product of the family shares, layer by layer (component layout, MASD
+  library, document contract, agile tree, checks), and reports compass,
+  ORE Studio and Hedgr against each layer, from a command the page names.
+
+* Proposed taxonomy
+
+Containment, from the outside in. "Thesis" cites
+=/home/marco/Vault/Development/phd/projects/new_thesis/chapter_2.org= by
+section; the quotations and line numbers are in
+[[id:DC0B47CE-26FA-458E-B9A3-CBF05FD0659F][Investigation: Products and product families in the thesis and in three repositories]].
+
+| Level | Definition | Source |
+|-------+------------+--------|
+| Product family | A named set of products that share one meta-structure and are built with it. Synonym of product line. | Thesis names it and does not define it: the MRI "is a software product family composed of several software products" (Modeling Conventions) and "a software product line presently composed of three individual products" (MASD Reference Implementation); Level 4 is "a family of related products". The definition by shared meta-structure is *proposed by compass*. |
+| Product | "A named and versioned artefact hierarchy evolving over time", the topmost folder artefact, "typically, the root in a version controlled repository"; "a complete software system, composed of executables and libraries". | Thesis, Folder Artefacts, Taxonomy; Application Process, Level 3. That a product also owns an agile tree, a document tree and environments is *proposed by compass*. |
+| Environment | One named working copy of a product together with what runs from it: a work tree at a commit, the services it runs, their ports, its databases and its settings. | *Proposed by compass.* The thesis has no such entity. Sits beside the component under a product, not above it: see below. |
+| Component collection | A cohesive sub-group of a product's components, such as =projects= or =build=; its folder may be omitted. | Thesis, Folder Artefacts, Taxonomy. compass and ORE Studio have =projects/= and name no collection. |
+| Component | A named unit of a product that a product is an ensemble of: the unit of modeling (one component overview and its models), of build and of dependency, named =<product>.<component>=. | Thesis says products "are ensembles of components" and gives no positive definition; the sentence here is *proposed by compass*. |
+| Sub-component | A component nested in a composite component, with its own technical spaces and parts: =ores.refdata.api=. | *Proposed by compass*, from ORE Studio's composite component. The thesis has none; its nearest is the composite name =ComponentGroup.Component=. Open decision 3. |
+| Technical space | "A working context with a set of associated concepts, body of knowledge, tools, required skills, and possibilities"; inside a component, the folder that holds one such space's artefacts. | Thesis, Technical Spaces; The Physical Metamodel. |
+| Part | A division of a component that groups artefacts: =include=, =src=, =modeling=. "A component is divided into one or more parts." | Thesis, Folder Artefacts, Taxonomy. |
+| Facet | "A container for a set of related files, all belonging to the same TS": =types=, =io=. | Thesis, same section. |
+| Module | "The physical representation of the programming language concept of package or namespace." | Thesis, same section. |
+| Archetype | "The generating function that creates instances of individual artefacts"; an artefact is one instance. | Thesis, The Physical Metamodel. |
+
+** Two hierarchies under a product
+
+A product contains two things, and they are different kinds of containment:
+
+#+begin_example
+product family
+└── product
+    ├── component collection → component → sub-component
+    │       → technical space → part → facet → module → archetype
+    └── environment
+            ├── a work tree at a commit (every component, as that branch has it)
+            └── a run time (services, ports, databases, settings)
+#+end_example
+
+The component side is what the product is made of. It is MASD's physical
+space and the thesis defines it. The environment side is where the product
+is being worked on and run. Every environment holds the whole component
+tree, as one branch has it. So the environment is not a level between
+product and component: it is a second axis under the product. An address
+of a document or an artefact is a point on both: which product, in which
+environment, at which place in the component tree.
+
+** How an environment extends the traditional word
+
+Traditionally an environment is a deployment target: development, test,
+production, each a set of machines and a configuration. A compass
+environment is narrower in one way and wider in another. Narrower: it
+belongs to one product and one checkout. Wider: it is at once the source
+(a git work tree on a branch, with its uncommitted changes) and the run
+time (the services started from that work tree: =compass serve=, the
+PostgreSQL databases, =llama-server=, and for ORE Studio its own services,
+each on ports that environment owns). The name covers both, because an
+agent given an environment is given both, and a story is attributed to
+both. A release that is synced with no checkout is the degenerate case: a
+commit with no work tree and no run time.
+
+Name and show every environment (pull request 250) already treats it so:
+the environment document declares the name, ports and database and
+generates =.env= and the local settings. This story adds only that an
+environment belongs to a product, and that its name is unique within that
+product.
+
+** How the taxonomy meets the rest of the machinery
+
+- *Addresses.* The thesis has a logical point
+  =[product].[component].[internal].[element name]= and a physical address
+  =[technical space].[part].[facet].[archetype]=, joined only by a figure.
+  compass's codegen already roots the physical-space graph at the product
+  (=product=compass=, nodes =<product>.*.org=;
+  [[id:65C91AED-EE91-4730-94B0-598248F5921D][Name the product root]]). The taxonomy states the joined form:
+  =[product].[component].[technical space].[part].[facet].[archetype]=,
+  with the family as an optional prefix of the product's name, as the
+  thesis's footnote on composite product names has it.
+- *Technical spaces* are shared by the family: the same =cpp=, =sql=,
+  =cmake= definitions serve every product. A product chooses which it
+  uses. A component has one major technical space, sometimes more.
+- *Facets and archetypes* are the family's core assets in the thesis's
+  product-line sense: Domain Engineering builds them once (the MASD
+  library, =share/masd=), and each product applies them. A product may
+  add a local facet or archetype in its own library, layered over the
+  family's, as =library=share/masd,projects/compass.codegen/library= does
+  today.
+- *Variability.* The thesis's one stated mechanism for products of a line
+  to share something is the profile. The scopes of
+  [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][Variability]] (product, component, element) gain the family above the
+  product: a family profile is a product's default.
+- *Platforms.* A product is endogenous, a platform exogenous (thesis,
+  Platforms and Cartridges). One product of the family seen from another
+  is not a platform: its artefacts are regular, and its models can be
+  read. compass's MASD library used by ORE Studio is the first case.
+- *Documents.* The thesis does not model them. The story proposes that the
+  document contract (the types of =doc/meta=, their templates and the
+  checks that hold them) is part of the family's meta-structure, on the
+  same footing as the MASD library.
+
+* What a product means in compass
+
+- *Repository.* One product, one repository; the product folder is the
+  repository's root, as the thesis expects. A product of several
+  repositories is out of scope (open decision 5).
+- *Declaration.* The repository states its product's name and its family
+  where compass already reads its configuration, =.compass.org= (open
+  decision 4). The product's name is the one codegen roots at: =compass=,
+  =ores=, =hedgr=. Its title is what people read: compass-ng, ORE Studio,
+  Hedgr. The product identity document is the product's prose
+  declaration and must name the same product.
+- *Agile tree.* =doc/agile/versions/...= belongs to the product. A
+  product's sprint, board and backlog are that tree's, read from the
+  environment asked for. Which environment's copy every environment sees
+  is [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]]'s question, not this story's; this story only makes "of
+  which product" answerable.
+- *Environments.* Each belongs to one product. Its name is unique within
+  the product, not the database, so =ores/main= and =compass/main= can both
+  exist. The fleet of pull request 250 is a product's fleet, and a compass
+  instance shows the fleets of every product it holds.
+- *Database.* A =corpus.product= table; =corpus.environment= gains the
+  product and its uniqueness becomes (product, name). Documents stay keyed
+  as they are: a document's =:ID:= is a UUID and already unique across
+  products (open decision 6).
+- *Address.* =/v1/{product}/{environment}/...= over HTTP,
+  =/{product}/{environment}/...= in compass.web, =product= and
+  =environment= arguments in MCP. =products= joins the literal first
+  segments (=environments=, =version=, =catalogue=), so no product can take
+  one of those names (open decision 7).
+- *Asking for a product's agile.* =GET /v1/ores/main/sprint=. With the
+  environment left out, =GET /v1/ores/sprint= answers from the product's
+  default environment, which the product declares (open decision 8).
+- *The view.* A view (=team=, =knowledge=, =public= in =.compass.org=) is a
+  rule over document type, level, audience, state and tag. The same named
+  view applies in every product of the family, because the family shares
+  the document types the rule is written over. That is what makes moving
+  between products consistent (open decision 12).
+- *Links between environments.* An environment declares the environments
+  of other products it works with: for development, each ORE Studio
+  environment names the compass environment that serves its tooling. That
+  is where a story raised for compass from inside ORE Studio lands, and
+  which compass documents an ORE Studio reader sees (open decision 9).
+- *Links between documents.* An =id:= link needs no new form: the UUID is
+  unique and the database says which product holds it. A reader sees the
+  target's product beside the link when it differs. Backlinks cross
+  products the same way. A product that is not loaded leaves a link that
+  says so (open decision 11).
+- *The forest.* Each product's documents and links are one graph. The
+  links that cross products are few and are the edges between graphs. The
+  link graph, backlinks and search default to the current product and can
+  widen to chosen products or to all.
+- *How a family shares its meta-structure.* Today by copying: compass's
+  =CLAUDE.md= says its documents "follow the ORE Studio contract verbatim",
+  and =doc/meta= is a copy. The MASD library is already shared properly:
+  compass ships it and a product layers its own over =@compass=. The story
+  proposes the same for the document types, templates and checks: the
+  family's copy ships with compass, a product layers additions, and a
+  check reports a product whose copy has drifted (open decision 13).
+
+* Tasks
+
+A first cut. None has a page yet; each gets one when the story starts.
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| Settle the taxonomy | BACKLOG | | | Take open decisions 1 to 3 to the product owner with the evidence page, read how ORE Studio's codegen addresses a sub-component's artefacts, and record the answers in Decisions. Everything else reads this. |
+| Write the taxonomy into the MASD pages and the glossary | BACKLOG | | | Pages for product family, product and environment under =doc/knowledge/masd=; the folder taxonomy of Physical Space from the product down; the joined address; glossary entries for every level; Component architecture's vocabulary brought into line. Each definition cites the thesis or says it is compass's. |
+| Declare the product and the family | BACKLOG | | | The declaration in =.compass.org=, read by =compass config=; =codegen=, =component_docs= and =physical_inventory= take =product= from it and the option goes; a check that the declaration, the product identity and the models' =:product:= agree. compass first, then a note to ORE Studio and Hedgr. |
+| Hold products in the database | BACKLOG | | | A model for =corpus.product=, the product on =corpus.environment= with uniqueness by product and name, the generated schema and row types, the migration of an existing database, and sync writing under the declared product. |
+| Name the product in routes and MCP | BACKLOG | | | Every operation model's path gains ={product}=; =GET /v1/products= and its tool; refusal of an undeclared product; the default product of MCP. Old paths are deleted in the same change. |
+| Ask for one product's agile | BACKLOG | | | The sprint, board and testing queries scoped by product, the product's default environment, and the two-product fixture that proves one product's board holds none of the other's. |
+| Show products in compass.web | BACKLOG | | | The product switcher beside the environment picker, =/{product}/{environment}/...= addresses, the screen and view kept across a switch, and the fleet grouped by product. |
+| Link environments across products | BACKLOG | | | The declared dependency of an environment on another product's environment, its check, and raising a story in the other product from this one, attributed to the environment that raised it. |
+| Link documents across products | BACKLOG | | | Resolving an =id:= link whose target is in another product, the product on a link and on a backlink, the absent-product link, and =compass check= telling an external link from a dangling one. |
+| Show the forest | BACKLOG | | | Product boundaries in the link graph, backlinks and search: grouping or colour by product, cross-product edges drawn apart, and the this-product, chosen-products and whole-forest filter, defaulting to this product. |
+| Share the family's document contract | BACKLOG | | | Decide where the family's document types, templates and checks live and how a product layers its own (open decision 13), and write the membership page that reports compass, ORE Studio and Hedgr against each layer. |
+| Align the environment and sharing stories | BACKLOG | | | Once pull request 250 is merged: add the product to the environment document and the fleet, link both environment stories to this one by =id:=, and record in Share documents across projects and environments which of its questions this story answered. |
+
+* Open decisions
+
+Each has a recommendation. None is decided.
+
+1. *The family's name.* The three products need a family to declare.
+   *Recommendation:* =masd=. The thesis's own family is the MASD Reference
+   Implementation, a code generator and the products it generates, and
+   compass is that generator's successor. The meta-structure the three
+   share is MASD's.
+2. *Family or line.* The thesis uses both for one thing.
+   *Recommendation:* say product family everywhere and record product line
+   as its synonym in the glossary, since the product owner's message and
+   the thesis's Modeling Conventions say family.
+3. *What a sub-component is, and what a part is.* In the thesis a part is
+   =include= or =src=, inside a component. In ORE Studio a part is a
+   sub-component (=api=, =core=, =service=) that itself holds =include= and
+   =src=, and compass's Component architecture repeats that. The physical
+   address has one part segment, so both cannot be parts.
+   *Recommendation:* a sub-component is a component nested in a composite
+   component, and part keeps the thesis's meaning. It needs no new
+   address segment: the composite name is the thesis's
+   =ComponentGroup.Component=. The cost is renaming ORE Studio's
+   =#+parts:= and its prose, which ORE Studio does in its own time. The
+   alternative, calling both parts and nesting them, keeps ORE Studio's
+   words and breaks the thesis's address.
+4. *Where a product is declared.* =.compass.org= keywords (=#+product:=,
+   =#+family:=, beside =#+output:= and =#+meta:=), the product identity
+   document, or a new document of type product. *Recommendation:* the
+   keywords in =.compass.org=, because every command already reads that
+   page and the =codegen= row already carries =product=; the product
+   identity stays the prose and a check holds the two together. No new
+   document type until a product has more to declare than a name, a title
+   and a family.
+5. *One repository per product.* *Recommendation:* yes, as the thesis
+   expects. A product spread over repositories and a repository holding
+   several products are both refused until a real case arrives.
+6. *One database for the family, or one per product.* One database with a
+   product table resolves a cross-product link with a join and shows the
+   forest from one query. One database or instance per product keeps
+   products apart by construction and needs federation for every link,
+   backlink and search across them. *Recommendation:* one database and one
+   instance for the products a team works on together, with the product as
+   a row. Federation between instances is out of scope. This is the answer
+   to "Is a project a database, a schema, or a column" of
+   [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]]: a row, and an environment's foreign key.
+7. *The address.* =/v1/{product}/{environment}/...= (the product owner's
+   example), or the environment alone with names unique across products,
+   or the product as a query parameter. *Recommendation:* the product
+   owner's form. It reads as the taxonomy does, it lets two products both
+   have =main=, and a product-level route (=/v1/{product}/environments=)
+   has an obvious place. The family is not in the address: an instance
+   serves one family.
+8. *A product's default environment.* Asking for a product's agile without
+   naming an environment needs one. *Recommendation:* each product
+   declares it (its =main=), and the route without an environment answers
+   from it. When Share documents across projects and environments settles what shared state is, this default
+   becomes that answer.
+9. *Where an environment's dependency on another product is declared.* The
+   environment document (pull request 250), =.compass.org=, or the product
+   declaration. *Recommendation:* two levels. The product declares which
+   products it depends on (ORE Studio depends on compass), in
+   =.compass.org=, because that is true of every environment. The
+   environment document names which environment of that product it uses,
+   defaulting to the product's default environment, because that differs
+   per work tree: one ORE Studio environment may test against a compass
+   branch.
+10. *How a story is raised in another product.* The command writes a file
+    into the other product's checkout, or records a capture in the
+    database for that product to pull, or opens a pull request there.
+    *Recommendation:* a capture recorded through the compass instance, for
+    the target product's inbox, attributed to the environment that raised
+    it. Writing into another product's work tree from this one would
+    have one environment change another's checkout, and the glossary
+    already has the capture and the product backlog's inbox for exactly
+    this.
+11. *What a link to an absent product shows.* *Recommendation:* the link's
+    text, the product's name when a declared dependency makes it known,
+    and "not loaded here", with no navigation. =compass check= treats an
+    =id:= that no loaded product holds as dangling only when no declared
+    dependency could hold it; otherwise it asks for that product to be
+    loaded to verify.
+12. *Views and roles across products.* compass has no roles; ORE Studio
+    maps its roles to views ([[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]], Decisions).
+    *Recommendation:* a view's name and rule belong to the family, so
+    =knowledge= means the same in every product, and a request's one view
+    applies to every product it reads. A product may narrow a family view
+    for its own documents and may not widen it. The gateway that maps
+    roles to views does so once for the instance.
+13. *Where the family's document contract lives.* Copied into each product
+    (today), shipped with compass and layered like the MASD library, or a
+    repository of its own. *Recommendation:* shipped with compass and
+    layered, since compass already ships the MASD library the same way and
+    is the family's tooling product. It is its own task because it moves
+    files in three repositories.
+14. *Is Hedgr in the family today.* It shares the component layout and
+    nothing of the document contract. *Recommendation:* membership is
+    declared by the product and measured by layer, so Hedgr is a member
+    that meets one layer of five; adopting the rest is Hedgr's own work.
+    This follows the thesis's application levels, where a product may
+    adopt MASD's component layout (Level 2) before its product layout
+    (Level 3).
+15. *The product's name.* ORE Studio is =ores= to codegen, =ore= as an
+    environment here and ORE Studio in prose; compass is =compass= and
+    compass-ng. *Recommendation:* one machine name per product, the codegen
+    root (=ores=, =compass=, =hedgr=), used in every address; the title is
+    for display only.
+
+* Decisions
+
+None yet. The product owner's two messages are recorded here as the
+direction the story was captured under, not as answers to the open
+decisions.
+
+** The product owner on products and families, 2026-12-01
+
+#+begin_quote
+i am thinking. have a read at masd on products and product families etc. it
+seems to me that one of the issues we have so far to segregate say ORE
+Studio from compass and so on is because compass does not have the notion
+of a product. if we had distinct products, we could ask for their agile. we
+may not even have this on our masd docs. have a look at the phd thesis:
+/home/marco/Vault/Development/phd/projects/new_thesis/chapter_2.org. we
+probably need a story on products to help settle all of this. and we need a
+proper taxonomy that starts with product families (for example, compass,
+ORE Studio and hedgr are all part of the same product family because their
+share the meta-structure), the products, then components, then sub
+components and so on. this should be laid out on the thesis, if somewhat
+incomplete. it then interfaces with techical spaces, facets, etc and the
+rest of the machinery.
+#+end_quote
+
+** The product owner on environments, views and the forest, 2026-12-01
+
+#+begin_quote
+the taxonomy also incorporates environments which, come to think of it, are
+a bit more than what a traditional environment is because they are both the
+worktree as well as the run time aspects such as the services running. also
+we need to make sure we explain this properly on the taxonomy the key point
+here is that a compass instance is providing a view that must take into
+account the taxonomy somehow, so that for example we can jump between
+products maintaining a consistent view. typical use case would be that
+within ORE studio I am also making use of compass, and I may want to raise
+a story within compass itself. so for development purposes I want all ORE
+Studio environments to link to the compass environment. and i may even want
+to link a ORE Studio story or task to a compass story or task. so that when
+I view the documentation I am somehow building a forest not just a graph.
+in this case the forest is the documentation graphs each product has.
+#+end_quote
+
+What the story takes from it: the environment is a level of the taxonomy
+under the product and covers the work tree and the run time; a compass
+instance is a view over the taxonomy; environments link across products;
+documents link across products; the documentation is a forest of one graph
+per product.
+
+* Dependencies
+
+- [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]]. It asks what a project and an environment are to compass, how one
+  project links to another's documents, and which project a view shows by
+  default. This story answers the first (a project is a product, a row),
+  the second (an =id:= link resolved across products) and the third (the
+  current product). It leaves that story its own question: which
+  environment's copy of a shared kind every environment sees, and how
+  codegen models stay isolated. That story links back here.
+- Name and show every environment (story
+  =1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0=, pull request 250, not merged
+  when this was written). It makes an environment's name "unique in its
+  repository" and its address. This story scopes that to the product and
+  puts the product before it in the address, adds the product to the
+  environment document and groups the fleet by product. Whichever lands
+  second carries the change to the other; the links by =id:= both ways are
+  the last task here.
+- See what everyone has been up to (story
+  =FF769461-5EE0-405C-AB15-29B4CE1DF56B=, the same pull request). Its
+  timeline is by environment; with products it is by product and
+  environment, and an entry raised from another product names both.
+- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]. Dependents: [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] (links and backlinks
+  gain the product), [[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] (the graph becomes a forest),
+  [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]] (results across products), the environment picker
+  and every address. Those tasks ship on today's one-product addresses;
+  this story changes them afterwards and does not block them.
+- [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]]. It made the product a codegen option and compass the home of
+  the MASD library, the first asset the family shares.
+- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]. Its environments, routes and MCP tools are what gain the product.
+
+* Out of scope
+
+- Editing the thesis. Where it is incomplete, compass's pages say so and
+  state compass's proposal.
+- Generating a family of products from one model, the thesis's Level 4.
+  The story names the family and what it shares; it does not generate
+  across products.
+- Federation between compass instances, and a product spread over several
+  repositories.
+- Which environment's copy of a shared document every environment sees,
+  and the isolation of codegen models: [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]].
+- Declaring, naming and generating environments: Name and show every
+  environment.
+- Bringing Hedgr's documents under the contract, and renaming ORE Studio's
+  parts. Each is that product's work, asked for by a note.
+- Roles. compass has views only.
+
+* Notes
+
+** What the research found
+
+The full record, with quotations and line numbers, is
+[[id:DC0B47CE-26FA-458E-B9A3-CBF05FD0659F][Investigation: Products and product families in the thesis and in three repositories]]. In short:
+
+- *The thesis defines the product and all below it.* A product is "a named
+  and versioned artefact hierarchy evolving over time", an ensemble of
+  components; a component divides into parts, a part into facets, and a
+  facet meets the technical space through modules. The physical address is
+  =[technical space].[part].[facet].[archetype]=.
+- *It names the family and stops.* The MRI is called a product family in
+  one chapter and a product line in another. The family appears in no
+  taxonomy and no metamodel, only as a prefix in a footnote on naming.
+  What a family shares is stated for configuration profiles only.
+- *It has no sub-component and no environment.* Grouping exists above the
+  component (the component collection), never inside it.
+- *compass has the product as a string.* =product=compass= on the codegen
+  row of =.compass.org=, =:product:= on each model, and a product identity
+  document. Its MASD pages start the folder taxonomy at the component. Its
+  glossary defines none of product, family, component, part, facet,
+  technical space or archetype.
+- *compass tells products apart by environment name.* =corpus.environment=
+  has a name unique in the database and no product. Every route is
+  =/v1/{environment}/...=. ORE Studio's documents were synced as an
+  environment =ore= and compass's as =compass=, beside work trees named by
+  their directories.
+- *ORE Studio uses part for sub-component.* Its composite component has
+  children =api=, =core=, =service=, each with =include= and =src=, and
+  calls them both sub-components and parts.
+- *Hedgr shares one layer.* It follows ORE Studio's component layout
+  (=projects/hedgr.<component>= with =include=, =src=, =tests=,
+  =modeling=) and has no =doc/= tree, no agile tree, no =.compass.org= and
+  no document contract.

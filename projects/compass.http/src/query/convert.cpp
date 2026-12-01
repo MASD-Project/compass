@@ -103,7 +103,7 @@ db::types::backlog_request to_db(const messages::backlog_request& r) {
 }
 
 db::types::graph_request to_db(const messages::graph_request& r) {
-    return {r.environment, r.around, r.hops};
+    return {r.environment, r.around, r.hops, r.limit};
 }
 
 messages::search_response to_message(const db::types::search_response& r) {
@@ -234,6 +234,8 @@ messages::graph_response to_message(const db::types::graph_response& r) {
     out.edges.reserve(r.edges.size());
     for (const auto& e : r.edges)
         out.edges.push_back({e.source, e.target, e.links});
+    out.total = r.total;
+    out.truncated = r.truncated;
     if (r.layout)
         out.layout = messages::graph_layout{r.layout->iterations, r.layout->settled,
                                             r.layout->laid_out_at};

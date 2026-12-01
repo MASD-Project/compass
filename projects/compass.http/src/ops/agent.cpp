@@ -39,6 +39,7 @@ constexpr std::size_t passage_bytes = 900;
 constexpr std::size_t weak_section_bytes = 80;
 constexpr std::size_t enough_hits = 3;
 constexpr std::size_t max_queries = 12;
+constexpr std::size_t max_clauses = 3;
 
 constexpr std::array<std::string_view, 7> weak_headings{
     "see also", "prs", "review", "test scenarios", "measurements", "result", "status"};
@@ -115,22 +116,21 @@ std::string joined(std::span<const std::string> words) {
 }
 
 std::vector<search_hit> search_relaxed(std::string_view clause, const agent_search& search,
-                                       std::vector<std::string>& queries) {
+                                       std::size_t budget, std::vector<std::string>& queries) {
     const auto terms = agent_keywords(clause);
     found_hits found;
     const auto run = [&](std::string q) {
-        if (q.empty())
+        if (q.empty() || budget == 0)
             return;
+        --budget;
         queries.push_back(q);
         for (auto& h : search(q))
             found.add(std::move(h));
     };
-    const auto before = queries.size();
     run(joined(terms));
-    for (std::size_t drop = 1; found.hits.size() < enough_hits && drop + 1 < terms.size() &&
-                               queries.size() - before < max_queries;
-         ++drop)
-        for (std::size_t i = 0; i + drop <= terms.size(); ++i) {
+    for (std::size_t drop = 1;
+         found.hits.size() < enough_hits && budget > 0 && drop + 1 < terms.size(); ++drop)
+        for (std::size_t i = 0; budget > 0 && i + drop <= terms.size(); ++i) {
             std::vector<std::string> kept(terms.begin(), terms.begin() + static_cast<long>(i));
             kept.insert(kept.end(), terms.begin() + static_cast<long>(i + drop), terms.end());
             run(joined(kept));
@@ -172,15 +172,21 @@ std::vector<std::string> agent_clauses(std::string_view question) {
     std::vector<std::string> out;
     const std::string text(question);
     for (auto it = std::sregex_token_iterator(text.begin(), text.end(), join, -1);
-         it != std::sregex_token_iterator(); ++it)
-        if (it->str().find_first_not_of(" \t\n") != std::string::npos)
-            out.push_back(it->str());
+         it != std::sregex_token_iterator(); ++it) {
+        if (it->str().find_first_not_of(" \t\n") == std::string::npos)
+            continue;
+        if (out.size() + 1 == max_clauses) {
+            out.emplace_back(it->first, text.end());
+            break;
+        }
+        out.push_back(it->str());
+    }
     return out;
 }
 
 std::optional<document_section> agent_section(std::span<const document_section> sections,
                                               const search_hit& hit) {
-    const auto own = std::ranges::find(sections, hit.heading_path, &document_section::heading_path);
+    const auto own = std::ranges::find(sections, hit.anchor, &document_section::anchor);
     const bool weak = own == sections.end() || own->text.size() < weak_section_bytes ||
                       weak_heading(hit.heading_path);
     auto chosen = own;
@@ -200,8 +206,10 @@ agent_retrieval agent_retrieve(std::string_view question, const agent_search& se
                                const agent_sections& sections) {
     agent_retrieval out;
     std::vector<std::vector<search_hit>> ranked;
-    for (const auto& clause : agent_clauses(question))
-        ranked.push_back(search_relaxed(clause, search, out.queries));
+    const auto clauses = agent_clauses(question);
+    for (const auto& clause : clauses)
+        ranked.push_back(
+            search_relaxed(clause, search, max_queries / clauses.size(), out.queries));
     std::vector<search_hit> hits;
     for (std::size_t i = 0;; ++i) {
         bool any = false;

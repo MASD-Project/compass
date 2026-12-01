@@ -1,0 +1,348 @@
+:PROPERTIES:
+:ID: DC0B47CE-26FA-458E-B9A3-CBF05FD0659F
+:END:
+#+title: Investigation: Products and product families in the thesis and in three repositories
+#+description: What the MASD thesis defines of product family, product, component, part, facet, technical space and archetype, quoted with section and line, and where it is silent or disagrees with itself; and what compass, ORE Studio and Hedgr hold of each, read on 2026-12-01.
+#+type: investigation
+#+level: s1
+#+filetags: :masd:product:taxonomy:model_products_and_product_families:sprint_01:v0:evidence:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into what MASD says a product and a product family are, behind [[id:C43DCFFF-F949-4680-8142-04DF12AC16A0][Model products and product families]].
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+The product owner asked on 2026-12-01 whether compass fails to keep ORE
+Studio and compass apart because it has no notion of a product, and asked
+for a taxonomy that starts at the product family. A second message the
+same day added environments, cross-product links and the forest; both are
+quoted in the story. This page records what
+was read to answer. Nothing was run against a database: every statement
+about the shared database is quoted from a document of this repository.
+
+* Sources
+
+| Source | Where | Read how |
+|--------+-------+----------|
+| The thesis | =/home/marco/Vault/Development/phd/projects/new_thesis/chapter_2.org=, 16,761 lines, the whole thesis in one file; =scrap.org= beside it holds no further definition | The outline, then each passage below in full. Line numbers are of that file as read on 2026-12-01. |
+| compass | This repository at =origin/main= =68065270= | =doc/compass.org=, =.compass.org=, =doc/meta/glossary.org=, =doc/knowledge/masd/=, =projects/modeling/=, the models under =projects/compass.db/modeling= and =projects/compass.http/modeling=, =projects/compass.cli/src/config/local_settings.cpp= |
+| The two environment stories | Pull request 250, branch =feature/capture-the-timeline-story=, not merged when read | =name_and_show_every_environment/story.org=, =see_what_everyone_has_been_up_to/story.org= |
+| ORE Studio | =origin/main= of =~/Development/OreStudio/ores_dev_brave_hopper=, read with =git show= and =git grep=, never fetched | =projects/modeling/component_architecture.org=, =.compass.org=, =doc/meta/= listing, a search of =projects/modeling=, =doc/meta= and =doc/knowledge/masd= |
+| Hedgr | =/home/marco/Development/Hedgr/hedgr=, branch =feat/list-instruments=, remote =OreStudio/hedgr= | =readme.org=, =CONTEXT.md=, =docs/=, =projects/= |
+
+* What the thesis defines
+
+Sections are named by their heading and =custom_id=.
+
+** Product
+
+"Folder Artefacts", "Taxonomy" (=folder-taxonomy=), lines 7161 to 7176:
+
+#+begin_quote
+The first folder artefact of interest to MASD represents the /software
+product itself/, and it is expected to be the topmost of the hierarchy ---
+typically, the root in a version controlled repository. A product, from
+MASD's physical viewpoint, is /a named and versioned artefact hierarchy/
+evolving over time. Products are ensembles of /components/, and these can
+have zero or more TS-specific /targets/ --- /e.g./, executables, shared
+libraries, PDF and the like.
+#+end_quote
+
+"MASD Application Process" (=masd-app-process=), Level 3, lines 5683 to
+5690: "MASD is used to model and generate an entire product --- /i.e./ a
+complete software system, composed of executables and libraries. [...] The
+product follows all of MASD's conventions, including its product directory
+structure layout."
+
+"Platforms and Cartridges" (=sec-platforms-cartridges=), lines 7608 to
+7617, sets a product against a platform: a platform is "a named and
+possibly versioned set of artefacts which, for all intents and purposes,
+is indistinguishable from a software product. The only difference between
+the two is that MASD deems /products/ to be artefact collections /it
+generates/ --- /i.e./, /endogenous/ --- whereas /platforms/ are external
+to it".
+
+** Product family and product line
+
+The thesis uses both words and defines neither as an entity of its own
+models.
+
+- "Modeling Conventions" (=modeling-conventions=), line 5376: "The MRI
+  [...] is a software product family composed of several software
+  products: a /code generator/ and a set of /reference products/ --- at
+  present, one per supported TS."
+- "MASD Reference Implementation" (=chap-mri=), line 9543: "The MRI is a
+  software product line presently composed of three individual products."
+- Level 4 of the application process, line 5691: "/Product Line
+  Generation/. MASD is used to model and generate a family of related
+  products."
+- "Software Product Line Engineering" (=ssec:sple=, in the appendix), lines
+  13217 to 13226: Domain Engineering creates "a set of /core assets/" and
+  Application Engineering is applied to them "to develop a family of
+  related products, called a /product line/ or a system family". Domain
+  Engineering "defines the variation space available to all products
+  within the product line"; Application Engineering creates "specific
+  /configurations/ or /variants/ for each product".
+- "Projections" (=da-lm-projections=), footnote =composite_products=, line
+  8190: "Composite product names are useful to denote product families,
+  /e.g./ =Famly.Product=. Composite component names allow creating groups
+  of components within a product, /e.g./ =ComponentGroup.Component=."
+- "The Variability Model", lines 8564 to 8576: "component models for a
+  given product shared a great degree of commonality configuration-wise,
+  as did products from the same /product line/"; profiles let "each
+  product [...] define a 'configuration model' describing a configuration
+  language for the product or product line".
+- Requirement =rq-variant=, line 4372: "The approach's modeling language
+  must provide support for variant management and product lines", glossed
+  as "limited support for product lines".
+
+** Component, component collection, target
+
+Same passage as the product, lines 7166 to 7176: components are what a
+product is an ensemble of. "Typically, each component is associated with
+one /major TS/, but /multiple/ major TS are also supported". "Components
+within the ensemble can also form cohesive sub-groups called /component
+collections/; where the component collection is made up of a single
+component, the component collection folder may be omitted." The example
+(=folder-examples=) names =build= and =projects= as the two component
+collections of =cpp_ref_impl=, and =cpp_ref_impl.boost_model= as a
+component: "Prefixing a component name with the product name is a
+configuration choice".
+
+The footnote =lakos_component= says what a component is not: Lakos
+"couples /components/ with the C++ TS, defining these as an amalgamation of
+header and implementation files. This was not a useful definition from a
+MASD perspective, given our quest to find TS-agnostic entities, so it
+required redefinition." The redefinition is never stated as a sentence.
+
+Targets (lines 7367 to 7371) "are not directly related to folder artefacts
+in the MASD domain architecture, and MASD is not interested in the targets
+themselves; instead, they are seen as by-products of build file state."
+
+** Part, facet, module
+
+Lines 7193 to 7231:
+
+#+begin_quote
+A component is divided into one or more /parts/; components with a single
+part may omit the part folder. Parts were originally introduced to cater
+for the filesystem layout of C++ projects, which often store public header
+files in a different directory from that of private headers and
+implementation files --- /e.g./, the idiomatic =include= and =src=
+directories. However, the concept has been subsequently generalised to
+cater for other artefact groupings such as MASD models, as well as
+component documentation, both of which reside on their own top-level
+folder within a component.
+#+end_quote
+
+#+begin_quote
+Parts may be further sub-divided into /facets/. A facet is a container for
+a set of /related files/, all belonging to the same TS, and was introduced
+as the mechanism to implement the composition of trivial structural
+functions via positive variability techniques.
+#+end_quote
+
+#+begin_quote
+It is within the facet that MASD's physical domain finally meets the major
+TS's domain via /modules/. Modules are the physical representation of the
+programming language concept of =package= or =namespace=.
+#+end_quote
+
+** Technical space
+
+"Technical Spaces" (=ssec:ts=, in the appendix), lines 12269 to 12277,
+quotes Kurtev: "A technological space is a working context with a set of
+associated concepts, body of knowledge, tools, required skills, and
+possibilities", and Mens and Van Gorp: "A technical space is determined by
+the metametamodel that is used (M3-level)."
+
+"The Physical Metamodel" (=da-pmm=), lines 7544 to 7547, gives the
+technical space two roles: "for endogenous purposes, they represent folder
+artefacts, but for exogenous purposes they are seen as /sets of
+platforms/". As a folder it sits inside a component, between the component
+and its parts (the LAM example, lines 7409 to 7410: "each TS is stored on
+its own folder, named =cpp= and =cs=").
+
+** Archetype, artefact and the two addresses
+
+=da-pmm=, lines 7490 to 7520. The metametamodel "is comprised of
+/archetypes/, divided into /file archetypes/ and /folder archetypes/".
+The physical address is
+
+: [technical space].[part].[facet].[archetype]
+
+and a prefix names a region. Lines 7577 to 7586: an archetype is "the
+/generating function/ that creates instances of individual artefacts", or
+a set of artefacts; an artefact is what classifies a set of files, or an
+instance in memory.
+
+=da-lm-projections=, line 8161, gives the logical point
+
+: [product].[component].[internal].[element name]
+
+where "/Product/ stands for /product modules/ and represents the set of
+one or more modules associated with the product name".
+
+* Where the thesis is incomplete or disagrees with itself
+
+1. *Family and line are one thing under two names.* Line 5376 calls the MRI
+   a "software product family", line 9543 a "software product line", and
+   the appendix (line 13221) says a family of related products is "called a
+   product line or a system family". No passage separates the two.
+2. *The family is not in the taxonomy.* The folder taxonomy says the
+   product "is expected to be the topmost of the hierarchy" (line 7162).
+   The physical metamodel has no family entity. The only place a family
+   takes a shape is a footnote on naming (line 8190), where it is a prefix
+   of the product's name.
+3. *What a family shares is stated for configuration only.* Profiles
+   (lines 8564 to 8576) are the one mechanism the thesis names for
+   products of a line to share something. The appendix's "core assets"
+   are never listed for MASD. Documents, document types, an agile tree and
+   checks are not in the thesis at all: its "informal model" (line 5324
+   onwards) is natural-language documentation, with no structure given.
+4. *The component has no positive definition.* It is what a product is an
+   ensemble of and what parts divide; the footnote rejects Lakos's
+   definition and stops.
+5. *There is no sub-component.* Grouping exists above the component only:
+   the component collection (line 7174) and the composite name
+   =ComponentGroup.Component= (line 8190). Line 7428 says "the notion of
+   hierarchical composition of physical entities is enforced strictly, so
+   the same component cannot exist in more than one place", and its
+   footnote says this "will likely require minor changes to the domain
+   architecture".
+6. *Two hierarchies, joined only by a figure.* The folder taxonomy runs
+   product, component collection, component, technical space, part, facet,
+   module. The physical address starts at the technical space and names
+   no product or component. The logical point names product and component
+   and no technical space. Figure =fig-masd_points_in_all_spaces= sets the
+   two side by side; no single address spans both.
+7. *The MRI's membership is counted two ways.* "A code generator and a set
+   of reference products, at present one per supported TS" (line 5376) and
+   "three individual products" (line 9543) agree only while there are two
+   technical spaces.
+8. *A typo in the one example of a family.* =Famly.Product=, line 8190.
+9. *Level 4 is one sentence.* "MASD is used to model and generate a family
+   of related products" (line 5691) is the whole of it. Line 10250 calls
+   the same level "product family generation", and line 9646 records that
+   Dogen still lacked "a small number of missing features needed to fully
+   support product line generation".
+10. *An environment is not a MASD entity.* The thesis has no notion of a
+    checkout, a work tree or a running instance of a product. Whatever the
+    taxonomy says of environments is compass's.
+
+* What compass holds
+
+| Notion | Where | What it says |
+|--------+-------+--------------|
+| Product, as a codegen option | =.compass.org=, the =codegen= row: =product=compass= | The physical-space root. [[id:65C91AED-EE91-4730-94B0-598248F5921D][Name the product root]] made it an option in place of the literal =ores=: "The product is one value a project states, and every root compass derived from the literal =ores= is derived from it." |
+| Product, on a model | =:product: compass= in the =* Flags= drawer of each entity model, such as [[id:792AEE85-6D38-4FC6-A808-569549C54D12][compass.db.environment]] | The same task: "a third of ORE Studio's models (operations, field groups, families, components) state no =:product:=", so the option is the default. |
+| Product identity | =doc/identity/product_identity.org=, type =product_identity=; [[id:436FB40C-422A-465B-B949-E9F0760820C1][Glossary: Product identity]] | "The durable statement of what compass-ng is and is not." One per repository. It names no product by a machine-read name and no family. |
+| Product, in the MASD pages | =doc/knowledge/masd/logical_space.org= line 90 | The logical address =[product].[component].[internal].[element name]=, with no definition of product. |
+| Folder taxonomy | [[id:787A7429-71D5-4295-829B-A9B56275B1F8][Physical Space]], "The folder taxonomy" | Starts at the component: component, part, facet, module. The product and the component collection of the thesis are left out. |
+| Component, part, facet | [[id:8A0E6F32-C4BC-4667-88E8-7F80CA25437C][Component architecture]], "MASD vocabulary" | "A *component* holds one or more *parts*." "In a composite component the sub-components (=api=, =core=, ...) are also called parts." Every compass component is a simple component. |
+| Components | [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System Model]]; =projects/compass.<name>/=, twenty directories | Components grouped into layers. The layer is a dependency order, not a folder. |
+| Technical space, facet, archetype | =doc/knowledge/masd/=, =projects/modeling/*_facet.org=, =share/masd= | Pages and a library, generic, moved from ORE Studio by [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]]. |
+| Glossary | [[id:47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05][Glossary]] | No entry for product, product family, component, part, facet, technical space or archetype. Its entries are document types and agile terms. |
+| Product family, product line | =doc/knowledge/masd/masd.org= lines 199, 238 and 271; =variability.org= line 115 | Named in passing ("reusable across products and product lines", "Product-line generation") and never defined. |
+
+** How compass tells products apart today
+
+It does not. It tells environments apart, and a product is whichever
+environment its documents were synced as.
+
+- The table =corpus.environment= ([[id:792AEE85-6D38-4FC6-A808-569549C54D12][compass.db.environment]]) is "One row per environment of the
+  repository": a =name= that is unique in the database, a =kind= of
+  =worktree=, =branch= or =release=, a =root=, a =head=. It has no column
+  for a repository or a product.
+- =config::environment_name= (=projects/compass.cli/src/config/local_settings.cpp=)
+  takes the name given, else the local settings', else the checkout's
+  directory name.
+- Every query route is =/v1/{environment}/...= (=projects/compass.http/modeling=):
+  =search=, =facets=, =documents=, =documents/{id}=, =sync=, =sprint=,
+  =testing=, =runs=, =campaigns/{campaign}/notes=, =attachments=. The
+  literal first segments are =environments=, =version= and =catalogue=.
+  "The agile" of a product is =GET /v1/{environment}/sprint= with an
+  environment that happens to hold that product's documents.
+- [[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]]: the database =compass= on port 5433 "holds the repository: the main
+  checkout is environment =compass=, each worktree an environment named by
+  its directory".
+- ORE Studio's documents were synced into a database as an environment
+  named =ore= for measurements: =--environment ore= in
+  =build_the_compass_web_front_end/evidence/search_ranking.org= and in
+  [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]'s link-graph task. So =compass= and =ore= are two environment
+  names that stand for two products, beside worktree names that stand for
+  branches of one of them, in one flat namespace.
+- The environments story of pull request 250 makes a name "unique in its
+  repository for all time" and "its address everywhere compass names one".
+  It does not say what happens when two repositories share a database.
+- [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]] asks "Is a project a database, a schema, or a column" and wants
+  "ORE Studio's board shows ORE Studio's stories by default". It says
+  project where the thesis says product.
+
+* What ORE Studio holds
+
+- =.compass.org= states =product=ores= three times, as an option of the
+  =codegen=, =component_docs= and =physical_inventory= codecs. The
+  product's machine name is =ores=; its title is ORE Studio; the
+  environment it was synced as here is =ore=. Three names for one product.
+- =projects/modeling/component_architecture.org= defines two component
+  meta-models. A simple component has =include/=, =src/=, =tests/= and
+  =modeling/= at its root. A composite component is "A parent directory
+  =projects/ores.<group>/= [that] contains child sub-component directories
+  (short names: =api=, =core=, =service=, ...). Each child is an
+  independent CMake target." It then calls the same children parts: the
+  parent's CMake file adds "its parts", codegen "renders the parts a
+  composite declares in =#+parts:=", and "=ores.shell.trading= is a part of
+  =ores.shell=". Each such part has its own =include/= and =src/=.
+- So ORE Studio's part is a sub-component that holds =include= and =src=,
+  and the thesis's part is =include= or =src= itself. The two cannot both
+  fill the one part segment of the physical address.
+- It has no definition of product, product family or product line: a
+  search of =projects/modeling=, =doc/meta= and =doc/knowledge/masd= finds
+  "product line" only in the two generic MASD pages compass also holds.
+- =doc/meta/= holds 26 document type pages, among them
+  =document_type_product_identity.org=, =document_type_component.org=,
+  =document_type_story.org=, =document_type_sprint.org= and
+  =document_type_version.org=. compass copies this contract verbatim
+  (=CLAUDE.md=: "Documents are org-mode and follow the ORE Studio contract
+  verbatim").
+
+* What Hedgr holds
+
+Hedgr is "A multi-instance ImGui client for OreStudio" (=readme.org=), a
+C++ desktop client over NATS that builds against a pre-built ORE Studio.
+
+- It shares the component structure. =projects/= holds =hedgr.model=,
+  =hedgr.store=, =hedgr.session=, =hedgr.runtime=, =hedgr.ui= and
+  =hedgr.imgui=, named =<product>.<component>=, each with =include/=,
+  =src/=, =tests/= and =modeling/component_overview.org=.
+  =readme.org=: "Hedgr follows the OreStudio component conventions."
+  =docs/adr/0001-component-decomposition.md=: "its layout follows
+  OreStudio's component conventions rather than inventing a private one."
+- It does not share the document structure. It has no =doc/= tree, no
+  =doc/meta/=, no agile tree, no =.compass.org=, no =compass.sh= and no
+  =CLAUDE.md=. Its plans, decisions and glossary are Markdown
+  (=docs/plans/=, =docs/adr/=, =CONTEXT.md=). Its six component overviews
+  carry an =:ID:=, a title and a description, with no =#+type:=, =#+level:=
+  or =#+filetags:=, and their =:ID:= is the component's name, not a UUID.
+- It never uses product, product family, technical space or archetype, and
+  never names compass or MASD.
+
+* Conclusions
+
+1. compass has the product as a string in three places (a codec option, a
+   model property, a document type) and as an entity nowhere. Nothing
+   reads one product's documents apart from another's except by the
+   accident of an environment's name.
+2. The thesis defines the product and everything under it down to the
+   archetype. It names the family and never defines it, and it has no
+   sub-component. A taxonomy that starts at the family has to propose
+   both.
+3. "They share the meta-structure" holds today in two layers. compass and
+   ORE Studio share the component layout, the MASD library and the
+   document contract. Hedgr shares the component layout only. A definition
+   of family membership has to say which layers it requires.
+4. The word part means two things in the two repositories that use it.

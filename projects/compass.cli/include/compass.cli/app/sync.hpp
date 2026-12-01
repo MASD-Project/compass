@@ -82,7 +82,7 @@ sync_report sync_environment(db::io::connection& c, const sync_request& r);
  * to it, into the environment @p environment: its placement follows the
  * file, and leaves the environment when the file is gone. Every other
  * path of the environment stays as it is. The link graph is laid out again
- * when the file changed its documents or links.
+ * when the sync wrote something and the graph's documents or links changed.
  * @throws db::io::error when the database fails.
  */
 sync_report sync_file(db::io::connection& c,

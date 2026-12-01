@@ -36,11 +36,25 @@ namespace compass::db::query {
  * node to the node an id: link of it names, by the document's :ID: or the
  * :ID: of one of its headings; the links of one node to another are one
  * edge, and a link to the node itself is none. A link is broken when no
- * document of the environment holds its target, in the view or not.
+ * document of the environment in the view holds its target: a link to a
+ * document the view hides reads as a link to none, as it does in the
+ * document's own view, so the count tells a caller nothing about what it
+ * may not see.
  *
  * With r.around, only the nodes within r.hops edges of that node, in either
  * direction, and the edges among them; nothing when no node has that :ID:.
  *
+ * At most r.limit nodes are answered: the best linked, by their edges in
+ * the graph or the neighbourhood and then by path, r.around's first, and
+ * the edges among those.
+ *
+ * The positions are the environment's, computed over every document of it:
+ * a view that hides documents sees its own documents where the whole graph
+ * put them. The layout's own record changes when a hidden document does:
+ * a caller answering a view that hides documents leaves it out.
+ *
+ * @pre @p c is in a transaction whose statements see one state of the
+ * environment: a snapshot, or one that holds the environment's row.
  * @throws unknown_environment when the environment does not exist.
  * @throws io::error when a statement fails.
  */

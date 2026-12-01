@@ -54,6 +54,9 @@ export function LanguageMenu(): ReactNode {
         };
     }, [open]);
 
+    if (setLanguage === undefined) {
+        return null;
+    }
     return (
         <div ref={root} className="relative">
             <button

@@ -36,6 +36,7 @@ import {
     compassRoutes,
     linkTo,
     type CompassInputs,
+    type CompassRequestError,
 } from '@compass/pages';
 import './styles.css';
 
@@ -52,14 +53,16 @@ const MENU = [
     { name: 'Documentation', to: `${MOUNT}/` },
 ];
 
-let denied: 401 | 403 | undefined;
+const SESSION_ENDED = new Set(['not-authenticated', 'session-expired']);
+
+let denied: CompassRequestError | undefined;
 const listeners = new Set<() => void>();
 
 const inputs: CompassInputs = {
     httpBase: '/api/compass/',
     linkTo: (place) => MOUNT + linkTo(place),
-    onDenied: (status) => {
-        denied = status;
+    onDenied: (refusal) => {
+        denied = refusal;
         for (const listener of listeners) listener();
     },
     requestHeaders: { 'X-Ores-Request': '1' },
@@ -68,18 +71,22 @@ const inputs: CompassInputs = {
 const PAGES = compassRoutes();
 
 function HostDeniedNotice(): ReactNode {
-    const status = useSyncExternalStore(
+    const refusal = useSyncExternalStore(
         (listener) => {
             listeners.add(listener);
             return () => listeners.delete(listener);
         },
         () => denied,
     );
-    if (status === undefined) return null;
-    return (
+    if (refusal === undefined) return null;
+    const told = `The host was told of a ${refusal.status} ${refusal.code}`;
+    return refusal.status === 401 && SESSION_ENDED.has(refusal.code) ? (
         <p role="status" data-testid="host-denied" className="px-5 py-2 text-sm text-ink">
-            The host was told of a {status} and would send you to sign in.{' '}
-            <a href="/sign-in?as=reader">Sign in</a>
+            {told} and would send you to sign in. <a href="/sign-in?as=reader">Sign in</a>
+        </p>
+    ) : (
+        <p role="status" data-testid="host-denied" className="px-5 py-2 text-sm text-ink">
+            {told} and leaves it to the page.
         </p>
     );
 }

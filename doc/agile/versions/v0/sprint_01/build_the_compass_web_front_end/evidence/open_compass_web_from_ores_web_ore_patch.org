@@ -34,30 +34,41 @@ clarified in the review of #241).
   =git show= and =git archive= into a scratch directory; ORE Studio's
   checkout was not touched.
 - Edited a copy of each file and made the patch with =git diff --no-index=.
-- Checked it on a scratch copy of =projects/ores.web= at the same commit:
-  =npm ci=, then =git apply --check= and =git apply=, then the web package's
-  =tsc --build= and =vitest run=.
+- Checked it on a scratch copy of =projects/ores.web= at the same commit,
+  with ORE Studio's root =.prettierrc.yaml= and =CMakeLists.txt= archived
+  beside it: =npm ci=, then =git apply --check= and =git apply=, then the
+  web package's =tsc --build= and =vitest run=, and =prettier --check= on
+  the ten files the patch touches.
 
 * Findings
 
 - The patch applies to =cf4c3679= with no offset.
 - With it, the web package's =tsc --build= passes and =vitest run= passes
-  232 test files, 2888 tests. Before it, 231 files and 2886 tests passed;
-  the two new ones are =apiReader.test.ts=.
+  233 test files, 2890 tests. Before it, 231 files and 2886 tests passed;
+  the new ones are =apiReader.test.ts= and =documentation.test.ts=.
 - =apiReader.test.ts='s second case fails without the change to
-  =apiReaderUrl=: it answers =http://localhost:21601http://127.0.0.1:8080/?theme=light=.
-- Prettier's verdict on the eight files is the same before and after the
-  patch in the scratch copy, so the check says nothing about it there; the
-  patch is written in the files' own layout.
+  =apiReaderUrl=: it answers =http://localhost:21601http://127.0.0.1:8400/?theme=light=.
+- =documentation.test.ts='s second case fails when =documentationEntry=
+  draws the entry for an empty address.
+- =prettier --check= with ORE Studio's =.prettierrc.yaml= passes on all ten
+  files. The first version of this patch quoted the French and Portuguese
+  leads with double quotes, which that configuration's =singleQuote: true=
+  refuses; its earlier check found nothing because the scratch copy lacked
+  the repository's root =.prettierrc.yaml=, so prettier ran on its defaults.
 
 What the patch does:
 
 - =areas.ts= gains =shell.menu.documentation=, =external: true=, after
-  Development, opening =__COMPASS_WEB_URL__=; =cards.ts= gains its folder
-  card in the same place, so the menu test's order and pairing hold.
+  Development, opening =__COMPASS_WEB_URL__=, through =documentationEntry=;
+  =cards.ts= gains its folder card in the same place through
+  =documentationFolder=, so the menu test's order and pairing hold. Both
+  give nothing when the address is empty.
 - =vite.config.ts= defines =__COMPASS_WEB_URL__= from =ORES_COMPASS_WEB_URL=
-  in ORE Studio's =.env=, by default =http://127.0.0.1:8080/=, =compass
-  serve='s own default address; =vite-env.d.ts= declares it.
+  in ORE Studio's =.env=, with no default: unset, the menu and Home have no
+  Documentation entry. A default would have to guess a port, and
+  =compass serve='s own, 8080, is the BFF's default too (=ORES_BFF_PORT=),
+  so on a developer's defaults the entry would open the BFF.
+  =vite-env.d.ts= declares it.
 - =apiReaderUrl= keeps a whole address as it is and still adds the theme;
   compass.web ignores the =theme= query.
 - The English, French and Portuguese catalogues gain the entry's name and
@@ -89,7 +100,7 @@ index 5d85e06..e7f9da9 100644
              rescue: 'Rescue access',
              audit: 'Sign-ins',
 diff --git a/projects/ores.web/packages/web/src/i18n/locales/fr.ts b/projects/ores.web/packages/web/src/i18n/locales/fr.ts
-index 7fd6e2c..8020f20 100644
+index 7fd6e2c..aa48f35 100644
 --- a/projects/ores.web/packages/web/src/i18n/locales/fr.ts
 +++ b/projects/ores.web/packages/web/src/i18n/locales/fr.ts
 @@ -65,6 +65,9 @@ const fr: SourceCatalogue = {
@@ -97,7 +108,7 @@ index 7fd6e2c..8020f20 100644
              lead: 'Toutes les routes de ce serveur, décrites à partir des routes elles-mêmes.',
          },
 +        documentation: {
-+            lead: "Chercher, lire et tester les documents du produit dans compass.",
++            lead: 'Chercher, lire et tester les documents du produit dans compass.',
 +        },
          theme: {
              toLight: 'Passer à la palette claire',
@@ -111,7 +122,7 @@ index 7fd6e2c..8020f20 100644
              rescue: "Récupération d'accès",
              audit: 'Connexions',
 diff --git a/projects/ores.web/packages/web/src/i18n/locales/pt.ts b/projects/ores.web/packages/web/src/i18n/locales/pt.ts
-index 64b758d..f5c87b0 100644
+index 64b758d..a9ba4c7 100644
 --- a/projects/ores.web/packages/web/src/i18n/locales/pt.ts
 +++ b/projects/ores.web/packages/web/src/i18n/locales/pt.ts
 @@ -70,6 +70,9 @@ const pt: SourceCatalogue = {
@@ -119,7 +130,7 @@ index 64b758d..f5c87b0 100644
              lead: 'Todas as rotas deste servidor, descritas a partir das próprias rotas.',
          },
 +        documentation: {
-+            lead: "Pesquisar, ler e testar os documentos do produto no compass.",
++            lead: 'Pesquisar, ler e testar os documentos do produto no compass.',
 +        },
          theme: {
              toLight: 'Mudar para a paleta clara',
@@ -132,9 +143,9 @@ index 64b758d..f5c87b0 100644
              parties: 'Partes',
              rescue: 'Recuperação de acesso',
              audit: 'Entradas',
-diff --git a/b/projects/ores.web/packages/web/src/shell/apiReader.test.ts b/projects/ores.web/packages/web/src/shell/apiReader.test.ts
+diff --git a/projects/ores.web/packages/web/src/shell/apiReader.test.ts b/projects/ores.web/packages/web/src/shell/apiReader.test.ts
 new file mode 100644
-index 0000000..8f7d613
+index 0000000..2fda48e
 --- /dev/null
 +++ b/projects/ores.web/packages/web/src/shell/apiReader.test.ts
 @@ -0,0 +1,46 @@
@@ -179,8 +190,8 @@ index 0000000..8f7d613
 +    });
 +
 +    it("keeps a page of another server, such as compass.web's, as it is named", () => {
-+        expect(apiReaderUrl('http://127.0.0.1:8080/', at, 'light')).toBe(
-+            'http://127.0.0.1:8080/?theme=light',
++        expect(apiReaderUrl('http://127.0.0.1:8400/', at, 'light')).toBe(
++            'http://127.0.0.1:8400/?theme=light',
 +        );
 +    });
 +});
@@ -206,63 +217,140 @@ index 1501cbb..f8a7bb8 100644
      return `${base}?theme=${encodeURIComponent(theme)}`;
  }
 diff --git a/projects/ores.web/packages/web/src/shell/areas.ts b/projects/ores.web/packages/web/src/shell/areas.ts
-index 78de2de..dc0f866 100644
+index 78de2de..a8e9a13 100644
 --- a/projects/ores.web/packages/web/src/shell/areas.ts
 +++ b/projects/ores.web/packages/web/src/shell/areas.ts
-@@ -109,6 +109,7 @@ export const MENU: readonly MenuItem[] = [
+@@ -45,6 +45,14 @@ export interface MenuItem {
+  * needs. An area that needs no read is drawn for everybody. A person's own
+  * screens, such as their password and sign-ins, are in the account menu.
+  */
++/**
++ * The menu's Documentation entry, opening compass.web at its own address; none
++ * when the deployment names no compass.web.
++ */
++export function documentationEntry(url: string): readonly MenuItem[] {
++    return url === '' ? [] : [{ nameKey: 'shell.menu.documentation', to: url, external: true }];
++}
++
+ export const MENU: readonly MenuItem[] = [
+     { nameKey: 'shell.menu.home', to: '/' },
+     { nameKey: 'shell.menu.refdata', to: PATHS.refdata },
+@@ -109,6 +117,7 @@ export const MENU: readonly MenuItem[] = [
          permission: 'dq::datasets:read',
      },
      { nameKey: 'shell.menu.development', to: '/development' },
-+    { nameKey: 'shell.menu.documentation', to: __COMPASS_WEB_URL__, external: true },
++    ...documentationEntry(__COMPASS_WEB_URL__),
      { nameKey: 'shell.menu.api', to: '/swagger', external: true },
      { nameKey: 'shell.menu.tenants', to: '/tenants', permission: DEPLOYMENT_READ },
  ];
 diff --git a/projects/ores.web/packages/web/src/shell/cards.ts b/projects/ores.web/packages/web/src/shell/cards.ts
-index b34a870..d3275d1 100644
+index b34a870..c9a4424 100644
 --- a/projects/ores.web/packages/web/src/shell/cards.ts
 +++ b/projects/ores.web/packages/web/src/shell/cards.ts
-@@ -681,6 +681,12 @@ export const FOLDERS: readonly FolderDef[] = [
+@@ -671,6 +671,13 @@ export interface FolderDef {
+     readonly external?: boolean;
+ }
+ 
++/** Home's card for the menu's Documentation entry; none when the menu has none. */
++export function documentationFolder(url: string): readonly FolderDef[] {
++    return url === ''
++        ? []
++        : [{ to: url, bodyKey: 'shell.documentation.lead', icon: 'document', external: true }];
++}
++
+ export const FOLDERS: readonly FolderDef[] = [
+     { to: PATHS.refdata, bodyKey: 'refdata.area.lead', icon: 'database' },
+     { to: PATHS.organisation, bodyKey: 'access.hub.lead', icon: 'people' },
+@@ -681,6 +688,7 @@ export const FOLDERS: readonly FolderDef[] = [
      { to: PATHS.reporting, bodyKey: 'reporting.area.lead', icon: 'chart' },
      { to: PATHS.dataQuality, bodyKey: 'dq.area.lead', icon: 'database' },
      { to: '/development', bodyKey: 'development.lead', icon: 'apps' },
-+    {
-+        to: __COMPASS_WEB_URL__,
-+        bodyKey: 'shell.documentation.lead',
-+        icon: 'document',
-+        external: true,
-+    },
++    ...documentationFolder(__COMPASS_WEB_URL__),
      { to: '/swagger', bodyKey: 'shell.api.lead', icon: 'server', external: true },
      { to: '/tenants', bodyKey: 'home.system.tenantsLead', icon: 'party' },
  ];
+diff --git a/projects/ores.web/packages/web/src/shell/documentation.test.ts b/projects/ores.web/packages/web/src/shell/documentation.test.ts
+new file mode 100644
+index 0000000..ee14070
+--- /dev/null
++++ b/projects/ores.web/packages/web/src/shell/documentation.test.ts
+@@ -0,0 +1,45 @@
++/** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
++ *
++ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
++ *
++ * This program is free software; you can redistribute it and/or modify it under
++ * the terms of the GNU General Public License as published by the Free Software
++ * Foundation; either version 3 of the License, or (at your option) any later
++ * version.
++ *
++ * This program is distributed in the hope that it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
++ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
++ * details.
++ *
++ * You should have received a copy of the GNU General Public License along with
++ * this program; if not, write to the Free Software Foundation, Inc., 51
++ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
++ *
++ *
++ */
++
++import { describe, expect, it } from 'vitest';
++import { documentationEntry } from './areas.js';
++import { documentationFolder } from './cards.js';
++
++describe("the menu's Documentation entry", () => {
++    it('opens compass.web where the deployment names it, with its card on Home', () => {
++        expect(documentationEntry('http://127.0.0.1:8400/')).toEqual([
++            { nameKey: 'shell.menu.documentation', to: 'http://127.0.0.1:8400/', external: true },
++        ]);
++        expect(documentationFolder('http://127.0.0.1:8400/')).toEqual([
++            {
++                to: 'http://127.0.0.1:8400/',
++                bodyKey: 'shell.documentation.lead',
++                icon: 'document',
++                external: true,
++            },
++        ]);
++    });
++
++    it('is not drawn, nor its card, where the deployment names no compass.web', () => {
++        expect(documentationEntry('')).toEqual([]);
++        expect(documentationFolder('')).toEqual([]);
++    });
++});
 diff --git a/projects/ores.web/packages/web/src/vite-env.d.ts b/projects/ores.web/packages/web/src/vite-env.d.ts
-index cbf4646..15a6f8c 100644
+index cbf4646..3ae8495 100644
 --- a/projects/ores.web/packages/web/src/vite-env.d.ts
 +++ b/projects/ores.web/packages/web/src/vite-env.d.ts
-@@ -52,3 +52,10 @@ declare const __BUILD_DIRTY__: boolean;
+@@ -52,3 +52,11 @@ declare const __BUILD_DIRTY__: boolean;
   * same screen. The host is the browser's own, taken when the page runs.
   */
  declare const __ORE_SERVER_PORTS__: { readonly cpp: string; readonly bff: string };
 +
 +/**
 + * Where compass.web is: compass serve's own address, which the menu's
-+ * Documentation entry opens. compass admits a link from another site to its
-+ * pages, on a loopback address.
++ * Documentation entry opens, or empty when the deployment names none and the
++ * menu has no such entry. compass admits a link from another site to its pages,
++ * on a loopback address.
 + */
 +declare const __COMPASS_WEB_URL__: string;
 diff --git a/projects/ores.web/packages/web/vite.config.ts b/projects/ores.web/packages/web/vite.config.ts
-index 75880d1..ec6aa40 100644
+index 75880d1..bf7fbd0 100644
 --- a/projects/ores.web/packages/web/vite.config.ts
 +++ b/projects/ores.web/packages/web/vite.config.ts
-@@ -101,6 +101,8 @@ export default defineConfig(({ mode }) => {
+@@ -101,6 +101,9 @@ export default defineConfig(({ mode }) => {
      // The C++ server of the port, which is the address a person opens the app at.
      const HTTP_PORT = env['ORES_HTTP_PORT'] ?? env['ORES_HTTP_SERVER_PORT'] ?? '21601';
      const WEB_PORT = Number(env['ORES_WEB_DEV_PORT'] ?? '5173');
-+    // compass.web, served by compass serve on its own; its default listen address.
-+    const COMPASS_WEB_URL = env['ORES_COMPASS_WEB_URL'] ?? 'http://127.0.0.1:8080/';
++    // compass.web, served by compass serve on its own. With none, the menu has no
++    // Documentation entry, rather than one opening a port another server may hold.
++    const COMPASS_WEB_URL = env['ORES_COMPASS_WEB_URL'] ?? '';
      const stamp = buildStamp(checkout);
  
      return {
-@@ -111,6 +113,7 @@ export default defineConfig(({ mode }) => {
+@@ -111,6 +114,7 @@ export default defineConfig(({ mode }) => {
              __BUILD_COMMIT__: JSON.stringify(stamp.commit),
              __BUILD_DIRTY__: JSON.stringify(stamp.dirty),
              __ORE_SERVER_PORTS__: JSON.stringify({ cpp: HTTP_PORT, bff: BFF_PORT }),
@@ -278,6 +366,6 @@ ORE Studio's product owner decides whether to raise it. When ores.web
 mounts the pages (=@compass/pages= under =/compass=), the entry stops being
 external: its =to= becomes =/compass/=, =external= goes, and the
 =apiReaderUrl= change and =__COMPASS_WEB_URL__= can go with it unless
-another server's page needs them. The default address shares port 8080
-with the BFF's own default (=ORES_BFF_PORT=), so a developer running both
-on their defaults sets =ORES_COMPASS_WEB_URL=.
+another server's page needs them. A developer who wants the entry sets
+=ORES_COMPASS_WEB_URL= to =compass serve='s address, which must not be the
+BFF's port.
