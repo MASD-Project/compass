@@ -61,6 +61,19 @@ add_library(${lib_target_name}
 
 set_target_properties(${lib_target_name} PROPERTIES OUTPUT_NAME ${name})
 
+# The layout gives the positions of its reference to the last bit only when
+# no multiply and add are fused: gcc fuses them by default wherever the
+# target has the instruction, and clang within an expression.
+if(NOT MSVC)
+    set(layout_options -ffp-contract=off)
+elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    set(layout_options /clang:-ffp-contract=off)
+else()
+    set(layout_options /fp:precise)
+endif()
+set_source_files_properties(ops/force_atlas2.cpp PROPERTIES
+    COMPILE_OPTIONS "${layout_options}")
+
 target_include_directories(${lib_target_name} PUBLIC
     ${CMAKE_SOURCE_DIR}/projects/compass.db/include)
 

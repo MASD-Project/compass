@@ -22,13 +22,17 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <format>
 #include <limits>
 #include <thread>
 
 // The reference computes each expression in double precision and rounds only
 // on storing to its single precision matrix; a fused multiply-add would round
-// differently.
-#pragma STDC FP_CONTRACT OFF
+// differently. The build turns contraction off for this file on gcc and
+// clang; MSVC takes it from here.
+#if defined(_MSC_VER) && !defined(__clang__)
+#pragma fp_contract(off)
+#endif
 
 namespace compass::db::ops {
 
@@ -383,6 +387,14 @@ void force_atlas2::move() {
     }
 }
 
+std::string layout_settings() {
+    return std::format("forceatlas2 scaling {} gravity {} theta2 {} "
+        "barnes-hut above {} attempts {} rest {} every {} times {} cap {} "
+        "offset {}", scaling_ratio, gravity, theta_squared, barnes_hut_above,
+        subdivision_attempts, movement_at_rest, check_every, checks_at_rest,
+        iteration_cap, offset_of_diagonal);
+}
+
 std::vector<types::point> seed_positions(std::size_t count) {
     std::uint32_t seed = 1;
     const auto next = [&seed] {
@@ -437,8 +449,21 @@ std::vector<types::point> start_positions(
         add(l.target, l.source);
     }
 
-    const double diagonal = std::hypot(x1 - x0, y1 - y0);
-    const double nudge = offset_of_diagonal * (diagonal != 0 ? diagonal : 1);
+    // Nodes at one point never part: nothing repels at no distance. So the
+    // box new nodes are spread over has room for them, even around a single
+    // stored position.
+    const double least = scaling_ratio * std::sqrt(static_cast<double>(count));
+    const auto widen = [least](double& low, double& high) {
+        if (high - low >= least)
+            return;
+        const double middle = (low + high) / 2;
+        low = middle - least / 2;
+        high = middle + least / 2;
+    };
+    widen(x0, x1);
+    widen(y0, y1);
+
+    const double nudge = offset_of_diagonal * std::hypot(x1 - x0, y1 - y0);
     std::vector<types::point> r(count);
     for (std::size_t n = 0; n < count; ++n) {
         if (stored[n]) {
@@ -448,6 +473,11 @@ std::vector<types::point> start_positions(
         std::uint64_t hash = 14695981039346656037ull;
         for (const char c : ids[n])
             hash = (hash ^ static_cast<unsigned char>(c)) * 1099511628211ull;
+        // FNV-1a alone leaves two :ID:s that differ in their last character
+        // a few millionths of the box apart; these rounds spread them.
+        hash = (hash ^ (hash >> 33)) * 0xff51afd7ed558ccdull;
+        hash = (hash ^ (hash >> 33)) * 0xc4ceb9fe1a85ec53ull;
+        hash ^= hash >> 33;
         const double u = static_cast<double>(hash >> 32) / 4294967296.0;
         const double v =
             static_cast<double>(hash & 0xffffffffull) / 4294967296.0;
