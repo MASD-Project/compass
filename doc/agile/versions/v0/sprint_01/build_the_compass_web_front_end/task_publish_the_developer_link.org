@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/publish-the-developer-link
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -27,12 +27,12 @@ and its environments, given in =doc/developer.org= and the readme.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Search the documents in the browser; Read a document in the browser. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Packages and install proven to carry and serve compass.web; developer.org and the readme say how to run it, with the team address a placeholder. |
+| Waiting on   | The product owner: where the team's compass.web is deployed and its address; the systemd units of [[id:0E48C104-E554-4E34-8395-C611D1DC70B3][Generate and check the systemd units]] (BACKLOG, no tasks); a release. See Notes, Blocked. |
+| Next         | Once the address is decided: deploy, fill it into =doc/developer.org= and =readme.org=. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -42,9 +42,51 @@ and its environments, given in =doc/developer.org= and the readme.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The task's three Acceptance bullets split into what needs no decision and
+what waits on the product owner. This branch does the first part and records
+the second under Notes, Blocked.
+
+** Packages carry compass.web
+
+compass serve reads compass.web from =share/compass/web= beside the
+directory of its binary (=bundle_directory= in
+=projects/compass.http/src/web/bundle.cpp=). The build stages the Vite
+output there in the publish tree and =projects/compass.web/CMakeLists.txt=
+installs it at the same place, so every CPack generator picks it up. There
+are two ways a developer gets an installed compass, and both were checked:
+
+1. *The CPack packages.* Linux builds TGZ and DEB (no RPM is configured),
+   macOS DragNDrop and TGZ, Windows NSIS (or WIX when found) and ZIP. Each
+   was built or downloaded and listed; Measurements has the counts. The
+   install rules needed no change.
+2. *=build/scripts/install_compass.sh=*, which the readme gives as the way
+   to install a release, a CI package of main or a local build as
+   =compass-ng=. It copied the binary, its manifest and the MASD library,
+   and left =share/compass/web= behind, so =compass-ng serve= said
+   compass.web was not installed. Fixed: it now copies compass.web too, and
+   removes an installed one when the build has none, so a front end of
+   another build is never served.
+
+** Tests
+
+- =compass.cli.install= (=projects/compass.cli/tests/install_compass.sh=)
+  gives each fake build a compass.web and checks it is installed from a
+  local build, a release archive and a CI package, replaced by the next
+  build, and removed by a build without one. It fails on the old script.
+- =compass.web.package= (=projects/compass.web/scripts/package_test.sh=, new)
+  runs =cpack -G TGZ= into a directory of its own, unpacks the archive,
+  checks it holds =share/compass/web/index.html= and every asset the index
+  names, and runs the packed =compass serve= against a throwaway cluster,
+  fetching =/= and each asset and comparing the bytes. It runs in
+  Continuous Linux, which otherwise builds no package (=package=0=).
+
+** Developer pages
+
+=doc/developer.org= gains a =* compass.web= section: a table of addresses
+whose Team row is a marked TODO, and how to run compass.web on one's own
+machine (=compass-ng serve=, then http://127.0.0.1:8080/ or the =--listen=
+address). =readme.org='s Using it gains the same in three lines and points
+at the developer guide for the team address.
 
 * Measurements
 
@@ -61,6 +103,55 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+** How to run it
+
+#+begin_src sh
+cmake --build --preset linux-clang-release-ninja --target package
+ctest --preset linux-clang-release-ninja -R 'compass\.(web\.package|cli\.install)$'
+#+end_src
+
+** Blocked
+
+Each item needs the product owner; none was done on this branch.
+
+- *The team's address and where it runs.* A deployment is the product
+  owner's call: which host, which port, whether it is reached directly or
+  behind ORE Studio's gateway (=compass serve= with no gateway secret
+  answers every caller through the =team= view, so a team address on a
+  shared network exposes every document the team view shows), and which
+  database it reads. Once chosen, the Team row of =doc/developer.org='s
+  compass.web table and the readme's pointer take the address.
+- *A deployed serve with no checkout.* =compass serve= reads its settings
+  from a checkout (=read_local_settings= of the working tree). The story's
+  requirement "Production with no checkout: a release environment synced at
+  deploy" is in scope through this task, and needs the product owner to say
+  whether the deployed compass runs from a checkout of =main= synced on
+  each merge or from a release synced once at deploy.
+- *The systemd units.* The Acceptance ties the deployed =compass serve= to
+  units generated by [[id:0E48C104-E554-4E34-8395-C611D1DC70B3][Generate and check the systemd units]]. That story is
+  BACKLOG with no tasks broken out (its Next: "Break the story into
+  tasks"), so there is no generator to use yet. Hand-written units would
+  be the stale, unchecked units that story exists to prevent.
+- *=llama-server='s unit*, when the agent is on: the same story, plus the
+  product owner's call on whether the team deployment runs the agent
+  (=agent_model= in =.compass.org='s =* Serve= names the model).
+- *A release.* The packages that carry compass.web are built by each
+  nightly and Continuous Linux run of =main=; no tagged release has
+  compass.web yet (the latest, =v0.0.13= at =8259d8b2= on 2026-11-22,
+  predates =204b8125=, which added it on 2026-11-30). Cutting one is the
+  product owner's call.
+- *How a deployed environment would be declared.* PR #250's
+  [[https://github.com/MASD-Project/compass/pull/250][Name and show every environment]] story (open, BACKLOG) makes the
+  environment a declared document: =Make environments mandatory= gives the
+  =environment= type its name, state, owner, ports, database and settings;
+  =Generate the environment's .env and settings from its document= writes
+  =.env= and =local.org= (the serve port among the variables) from it; and
+  =Show the fleet= lists every environment. Under it the team deployment
+  would be one more environment document, its address derived from its
+  ports, and the developer link generated from that document rather than
+  typed into two pages. If the product owner prefers that, the Team row
+  waits for those tasks.
 
 * Test Scenarios
 
