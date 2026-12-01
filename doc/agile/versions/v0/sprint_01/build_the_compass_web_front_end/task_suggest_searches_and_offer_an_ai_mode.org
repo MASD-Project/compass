@@ -57,16 +57,16 @@ test the behaviour, and the task records the browser check as evidence.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| compass.web's unit tests | 231 in =@compass/pages= and 3 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =3442ecb8= |
-| compass.web's shell tests | 41 Playwright tests pass, 8 of them the search spec | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome COMPASS_WEB_SCREENSHOTS=<evidence> bash projects/compass.web/scripts/shell_test.sh <publish/bin/compass>=, with the built =packages/web/dist= in =share/compass/web=| =3442ecb8= |
-| The landing page in Chrome | Typed =lighthouse keeper=: the address stayed =/{environment}/search=, the box did not move, the list showed the query row and Hello with its type and path. The shell's 375 px test passes. | [[file:evidence/suggest_searches/search_suggestions.png][search_suggestions.png]] | =3442ecb8= |
+| compass.web's unit tests | 232 in =@compass/pages= and 3 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =b8b90bb2= |
+| compass.web's shell tests | 42 Playwright tests pass, 9 of them the search spec | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome COMPASS_WEB_SCREENSHOTS=<evidence> bash projects/compass.web/scripts/shell_test.sh <publish/bin/compass>=, with the built =packages/web/dist= in =share/compass/web=| =b8b90bb2= |
+| The landing page in Chrome | Typed =lighthouse keeper=: the address stayed =/{environment}/search=, the box did not move, the list showed the query row and Hello with its type and path. The shell's 375 px test passes. | [[file:evidence/suggest_searches/search_suggestions.png][search_suggestions.png]] | =b8b90bb2= |
 
 * Notes
 
 - The landing page's draft is local component state. The address is the single source for a submitted search, and typing on the landing page writes none.
 - The suggestions are a =useQuery= keyed by =suggestionsKey= with a limit of 6 and aborted through the query's signal. =byDocument= groups sections so a document appears once, at its best section.
 - The active row is an index into the suggestion list, and =-1= is the query row.
-- The AI mode is a link carrying the typed query. =AgentScreen= reads it and passes it to =AgentPanel=, which asks once on mount with the existing =ask=.
+- The AI mode is a link carrying the typed query. =AgentScreen= reads it and passes it to =AgentPanel=, which asks once on mount with the existing =ask=. The question is cut to the 500 code points compass.http takes, and the ask waits one tick so StrictMode's simulated unmount cannot abort it.
 - The typing, suggestions, keyboard and Enter flow is covered in =packages/web/e2e/search.spec.ts= against a real =compass serve=. The page's markup and the ask-once guard are covered in =packages/pages= with vitest.
 
 * PRs
