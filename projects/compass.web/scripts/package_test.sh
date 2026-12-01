@@ -17,6 +17,8 @@
 #
 #   package_test.sh <cpack executable> <build directory>
 #
+# It also checks the @compass/pages tarball the build packed for ores.web.
+#
 # The archive goes to a directory of the test's own, so the test never
 # replaces the packages a build or a release wrote.
 set -u -o pipefail
@@ -73,6 +75,19 @@ for asset in $assets; do
     [ -f "$web$asset" ] || fail "the packed index.html names $asset, which the archive lacks"
 done
 
+pages="$(ls "$build"/packages/compass-pages-*.tgz 2>/dev/null | head -n 1)"
+[ -n "$pages" ] || fail "the build wrote no @compass/pages tarball"
+mkdir "$root/pages"
+tar -xzf "$pages" -C "$root/pages" || fail "cannot unpack $(basename "$pages")"
+[ -f "$root/pages/package/dist/index.js" ] || fail "$(basename "$pages") holds no dist/index.js"
+clashes="$(tar -tzf "$pages" | sort -f | uniq -Di)"
+[ -z "$clashes" ] || fail "$(basename "$pages") holds names that differ only in case: $clashes"
+for module in $(cd "$root/pages/package/dist" && find . -name '*.js'); do
+    stem="${module%.js}"
+    [ -f "$root/pages/package/src/$stem.ts" ] || [ -f "$root/pages/package/src/$stem.tsx" ] ||
+        fail "$(basename "$pages") holds dist/${stem#./}.js with no source"
+done
+
 if [ "$(id -u)" -eq 0 ]; then
     id postgres >/dev/null 2>&1 || skip "running as root, and there is no postgres user"
     chown postgres "$cluster"
@@ -121,4 +136,5 @@ for asset in $assets; do
     curl -fsS -o "$root/asset" "$url$asset" || fail "GET $asset failed"
     cmp -s "$root/asset" "$web$asset" || fail "GET $asset is not the packed file"
 done
-echo "package_test: $(basename "$archive") served / and $(wc -w <<<"$assets") assets"
+echo "package_test: $(basename "$archive") served / and $(wc -w <<<"$assets") assets;" \
+    "$(basename "$pages") holds only built modules"

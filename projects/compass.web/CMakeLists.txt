@@ -56,8 +56,9 @@ add_custom_command(
     VERBATIM)
 
 # The build runs again only when a file it reads changes, or when the staged
-# copy is gone. Staging copies afresh, so a file a new build no longer writes
-# is gone from the publish tree too.
+# copy is gone. The pages' dist and the staged copy both start afresh, so a
+# module a new build no longer writes is gone from the publish tree and from
+# the @compass/pages tarball, as tsc --build would leave it in dist.
 file(GLOB_RECURSE web_sources CONFIGURE_DEPENDS
     ${web_dir}/packages/*/src/*
     ${web_dir}/packages/*/package.json
@@ -68,6 +69,7 @@ file(GLOB_RECURSE web_sources CONFIGURE_DEPENDS
 set(staged_index ${web_staged}/index.html)
 add_custom_command(
     OUTPUT ${staged_index}
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${web_dir}/packages/pages/dist"
     COMMAND ${COMPASS_NPM_EXECUTABLE} run build
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${web_staged}"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
