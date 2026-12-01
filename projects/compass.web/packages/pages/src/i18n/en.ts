@@ -429,7 +429,11 @@ export const en: Catalogue = {
         localTitle: 'Link graph',
         localAlone: 'No id: link reaches or leaves this document.',
         localUnplaced: 'The graph has not been laid out yet: run compass sync.',
-        localShown: 'Showing the {shown} best-linked of {documents}.',
+        shown: 'Showing the {shown} best-linked of {documents}.',
+        waiting: {
+            one: '{count} document is waiting for layout and is not drawn.',
+            other: '{count} documents are waiting for layout and are not drawn.',
+        },
     },
     screens: {
         search: {

@@ -21,7 +21,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import type Sigma from 'sigma';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     createClient,
     graphResponseSchema,
@@ -32,6 +33,14 @@ import {
 import { CompassPagesProvider } from './context.js';
 import { environmentsKey } from './environments.js';
 import {
+    GpuWarning,
+    openStage,
+    Stage,
+    type GraphMetrics,
+    type SavedCamera,
+    type StageMount,
+} from './GraphScreen.js';
+import {
     buildModel,
     deriveScene,
     edgeLook,
@@ -39,18 +48,21 @@ import {
     graphParams,
     hoverRepaint,
     hoverScene,
+    isSoftwareRenderer,
     nodeLook,
     OTHER,
     PALETTE,
     readGraphState,
     repaint,
     THEMES,
+    WHOLE_GRAPH_LIMIT,
     type GraphModel,
     type GraphState,
     type Scene,
 } from './graph.js';
 import { enFlat } from './i18n/en.js';
-import { LOCAL_GRAPH_LIMIT, localPicture } from './LocalGraph.js';
+import { TranslationProvider } from './i18n/Provider.js';
+import { LocalGraph, localPicture } from './LocalGraph.js';
 import { compassRoutes } from './pages.js';
 
 type Node = GraphResponse['nodes'][number];
@@ -84,8 +96,18 @@ const answer: GraphResponse = {
         { source: 2, target: 3, links: 1 },
         { source: 0, target: 2, links: 1 },
     ],
+    total: 5,
+    truncated: false,
     layout: LAYOUT,
 };
+
+/** @p response with the documents at @p indices not laid out yet. */
+function unplace(response: GraphResponse, ...indices: number[]): GraphResponse {
+    return {
+        ...response,
+        nodes: response.nodes.map((n, i) => (indices.includes(i) ? { ...n, x: null, y: null } : n)),
+    };
+}
 
 function ready(response: GraphResponse = answer): GraphModel {
     const drawable = buildModel(response, 'untyped');
@@ -112,14 +134,18 @@ function repaintFrom(model: GraphModel, before: Scene, after: Scene) {
 describe("the graph route's answer", () => {
     it('parses the contract, with positions and layout or with null for either', () => {
         expect(graphResponseSchema.parse(answer).nodes).toHaveLength(5);
-        const unplaced = {
-            nodes: answer.nodes.map((n) => ({ ...n, x: null, y: null })),
-            edges: answer.edges,
-            layout: null,
-        };
-        const parsed = graphResponseSchema.parse(unplaced);
+        const parsed = graphResponseSchema.parse({ ...unplace(answer, 0), layout: null });
         expect(parsed.layout).toBeNull();
         expect(parsed.nodes[0]).toMatchObject({ x: null, y: null, state: null });
+    });
+
+    it('refuses an answer without its total, or whose total and truncated disagree with its documents', () => {
+        const { total: _t, ...untotalled } = answer;
+        expect(graphResponseSchema.safeParse(untotalled).success).toBe(false);
+        expect(graphResponseSchema.safeParse({ ...answer, total: 4 }).success).toBe(false);
+        expect(graphResponseSchema.safeParse({ ...answer, total: 9 }).success).toBe(false);
+        expect(graphResponseSchema.safeParse({ ...answer, truncated: true }).success).toBe(false);
+        expect(graphResponseSchema.parse({ ...answer, total: 9, truncated: true }).total).toBe(9);
     });
 
     it('refuses an edge to a document the answer does not hold, or to itself', () => {
@@ -136,7 +162,7 @@ describe("the graph route's answer", () => {
         expect(graphResponseSchema.safeParse(stateless).success).toBe(false);
     });
 
-    it('is asked for whole, or around a document with its hops', async () => {
+    it('is asked for whole, around a document with its hops, and with a limit', async () => {
         const asked: string[] = [];
         const client = createClient(
             { httpBase: '/gateway/', onDenied: () => undefined },
@@ -146,10 +172,12 @@ describe("the graph route's answer", () => {
             },
         );
         await client.graph('compass');
-        await client.graph('compass', { id: 'A B', hops: 2 });
+        await client.graph('compass', { around: { id: 'A B', hops: 2 } });
+        await client.graph('compass', { limit: WHOLE_GRAPH_LIMIT });
         expect(asked).toEqual([
             '/gateway/v1/compass/graph',
             '/gateway/v1/compass/graph?around=A+B&hops=2',
+            '/gateway/v1/compass/graph?limit=20000',
         ]);
     });
 });
@@ -190,14 +218,34 @@ describe('the address of the graph', () => {
 
 describe('the graph built from the answer', () => {
     it('says there is nothing to draw, or nothing laid out, rather than build a pile', () => {
-        expect(buildModel({ nodes: [], edges: [] }, 'untyped').kind).toBe('empty');
-        const noLayout = { ...answer, layout: null };
-        expect(buildModel(noLayout, 'untyped')).toEqual({ kind: 'unplaced', documents: 5 });
-        const oneMissing = {
-            ...answer,
-            nodes: answer.nodes.map((n, i) => (i === 3 ? { ...n, x: null } : n)),
-        };
-        expect(buildModel(oneMissing, 'untyped')).toEqual({ kind: 'unplaced', documents: 5 });
+        const none = { nodes: [], edges: [], total: 0, truncated: false };
+        expect(buildModel(none, 'untyped').kind).toBe('empty');
+        const allMissing = { ...unplace(answer, 0, 1, 2, 3, 4), layout: null };
+        expect(buildModel(allMissing, 'untyped')).toEqual({ kind: 'unplaced', documents: 5 });
+    });
+
+    it('draws the laid-out documents and the links between them, counting those waiting', () => {
+        const model = ready(unplace(answer, 2, 4));
+        expect(model.graph.nodes()).toEqual(['A', 'B', 'D']);
+        expect(model.graph.size).toBe(1);
+        expect(model.graph.hasEdge('A', 'B')).toBe(true);
+        expect(model.waiting).toBe(2);
+        expect(model.graph.getNodeAttributes('D')).toMatchObject({ x: 30, y: 0, inbound: 1 });
+    });
+
+    it('draws a laid-out graph that the view is not told the layout of', () => {
+        const model = ready({ ...answer, layout: null });
+        expect(model.graph.order).toBe(5);
+        expect(model.waiting).toBe(0);
+        expect(model.layout).toBeUndefined();
+        expect(ready().layout).toEqual(LAYOUT);
+    });
+
+    it('carries how many documents the answer holds of how many', () => {
+        expect(ready({ ...answer, total: 40, truncated: true })).toMatchObject({
+            total: 40,
+            truncated: true,
+        });
     });
 
     it('counts links in and out, and puts each document in the overlays it belongs to', () => {
@@ -215,7 +263,13 @@ describe('the graph built from the answer', () => {
             Array.from({ length: 12 - i }, (_, j) => node(`${type}-${j}`, { type })),
         );
         nodes.push(node('blank', { type: '' }));
-        const model = ready({ nodes, edges: [], layout: LAYOUT });
+        const model = ready({
+            nodes,
+            edges: [],
+            total: nodes.length,
+            truncated: false,
+            layout: LAYOUT,
+        });
         expect(model.legend.slice(0, 10).map((l) => l.colour)).toEqual([...PALETTE]);
         expect(model.legend.slice(10).map((l) => l.colour)).toEqual([OTHER, OTHER, OTHER]);
         expect(model.legend.at(-1)).toEqual({ type: 'untyped', count: 1, colour: OTHER });
@@ -356,31 +410,38 @@ describe('what a change repaints', () => {
 
 describe("the document view's local graph", () => {
     it('says the graph is not laid out, or that no link reaches the document', () => {
-        expect(localPicture({ ...answer, layout: null }, 'A').kind).toBe('unplaced');
-        expect(localPicture({ nodes: [node('A')], edges: [], layout: LAYOUT }, 'A').kind).toBe(
-            'alone',
-        );
+        expect(localPicture(unplace(answer, 0, 1, 2, 3, 4), 'A').kind).toBe('unplaced');
+        expect(localPicture(unplace(answer, 1, 2, 3, 4), 'A').kind).toBe('unplaced');
+        const alone = { nodes: [node('A')], edges: [], total: 1, truncated: false, layout: null };
+        expect(localPicture(alone, 'A').kind).toBe('alone');
     });
 
-    it('draws at most the limit, keeping the centre and the best-linked, upward as compass lays out', () => {
-        const nodes = [node('HUB', { x: 0, y: 0 })];
-        const edges: GraphResponse['edges'] = [];
-        for (let i = 1; i <= LOCAL_GRAPH_LIMIT + 20; i += 1) {
-            nodes.push(node(`N${i}`, { x: i, y: i }));
-            edges.push({ source: i, target: 0, links: 1 });
-        }
-        nodes.push(node('CENTRE', { x: -5, y: 50 }));
-        edges.push({ source: nodes.length - 1, target: 1, links: 1 });
-        const picture = localPicture({ nodes, edges, layout: LAYOUT }, 'CENTRE');
+    it('draws every answered document, upward as compass lays out, without being told the layout', () => {
+        const picture = localPicture({ ...answer, layout: null }, 'A');
         if (picture.kind !== 'drawn') throw new Error(picture.kind);
-        expect(picture.dots).toHaveLength(LOCAL_GRAPH_LIMIT);
-        expect(picture.total).toBe(nodes.length);
-        const ids = picture.dots.map((d) => d.id);
-        expect(ids).toContain('CENTRE');
-        expect(ids).toContain('HUB');
-        const hub = picture.dots.find((d) => d.id === 'HUB');
-        const above = picture.dots.find((d) => d.id === 'N10');
-        expect(above?.y).toBeLessThan(hub?.y ?? 0);
+        expect(picture.dots.map((d) => d.id)).toEqual(['A', 'B', 'C', 'D', 'E']);
+        expect(picture.lines).toHaveLength(4);
+        const d = picture.dots.find((dot) => dot.id === 'D');
+        const e = picture.dots.find((dot) => dot.id === 'E');
+        expect(e?.y).toBeLessThan(d?.y ?? 0);
+    });
+
+    it('draws the laid-out documents and their links, and counts those waiting', () => {
+        const picture = localPicture({ ...unplace(answer, 2), total: 12, truncated: true }, 'A');
+        if (picture.kind !== 'drawn') throw new Error(picture.kind);
+        expect(picture.dots.map((d) => d.id)).toEqual(['A', 'B', 'D', 'E']);
+        expect(picture.lines.map(({ from, to }) => `${from.id}>${to.id}`)).toEqual(['A>B']);
+        expect(picture).toMatchObject({ answered: 5, total: 12, truncated: true, waiting: 1 });
+    });
+
+    it("says how many of the neighbourhood's documents it holds and how many wait for layout", () => {
+        const html = drawLocal({ ...unplace(answer, 2, 3), total: 12, truncated: true });
+        expect(html).toContain('Showing the 5 best-linked of 12 documents.');
+        expect(html).toContain('2 documents are waiting for layout and are not drawn.');
+        expect(html.match(/<circle/g)).toHaveLength(3);
+        const whole = drawLocal(answer);
+        expect(whole).toContain('>5 documents</p>');
+        expect(whole).not.toContain('local-graph-waiting');
     });
 });
 
@@ -397,10 +458,31 @@ const environments: Environment[] = [
     { name: 'compass', kind: 'worktree', synced_at: '2026-11-30T09:00:00Z', documents: 5 },
 ];
 
+function drawLocal(response: GraphResponse): string {
+    const queries = new QueryClient();
+    queries.setQueryData(
+        graphKey(inputs.httpBase, 'compass', { around: { id: 'A', hops: 1 } }),
+        response,
+    );
+    const router = createMemoryRouter([
+        { path: '/', element: <LocalGraph environment="compass" id="A" /> },
+    ]);
+    return renderToStaticMarkup(
+        <QueryClientProvider client={queries}>
+            <CompassPagesProvider inputs={inputs}>
+                <RouterProvider router={router} />
+            </CompassPagesProvider>
+        </QueryClientProvider>,
+    );
+}
+
 function drawScreen(address: string, response: GraphResponse): string {
     const queries = new QueryClient();
     queries.setQueryData(environmentsKey(inputs.httpBase), environments);
-    queries.setQueryData(graphKey(inputs.httpBase, 'compass'), response);
+    queries.setQueryData(
+        graphKey(inputs.httpBase, 'compass', { limit: WHOLE_GRAPH_LIMIT }),
+        response,
+    );
     const router = createMemoryRouter(compassRoutes(), { initialEntries: [address] });
     return renderToStaticMarkup(
         <QueryClientProvider client={queries}>
@@ -413,7 +495,7 @@ function drawScreen(address: string, response: GraphResponse): string {
 
 describe('the Graph screen', () => {
     it('says the graph is not laid out and how to lay it out, and draws no stage', () => {
-        const html = drawScreen('/compass/graph', { ...answer, layout: null });
+        const html = drawScreen('/compass/graph', unplace(answer, 0, 1, 2, 3, 4));
         expect(html).toContain('The graph of compass has not been laid out yet.');
         expect(html).toContain('Its 5 documents have no positions');
         expect(html).toContain('Run compass sync in the worktree of compass');
@@ -421,7 +503,12 @@ describe('the Graph screen', () => {
     });
 
     it('says so when no document has an :ID:', () => {
-        const html = drawScreen('/compass/graph', { nodes: [], edges: [] });
+        const html = drawScreen('/compass/graph', {
+            nodes: [],
+            edges: [],
+            total: 0,
+            truncated: false,
+        });
         expect(html).toContain(enFlat['graph.empty']?.replace('{environment}', 'compass'));
     });
 
@@ -441,5 +528,224 @@ describe('the Graph screen', () => {
             '1 document with an id: link that no document of the environment holds.',
         );
         expect(html).toContain('5 nodes, 4 edges');
+        expect(html).toContain('laid out at sync in 440 iterations');
+        expect(html).not.toContain('graph-truncated');
+        expect(html).not.toContain('graph-waiting');
+    });
+
+    it('draws the laid-out documents, says how many wait and how many the graph holds beyond them', () => {
+        const html = drawScreen('/compass/graph', {
+            ...unplace(answer, 4),
+            total: 9000,
+            truncated: true,
+            layout: null,
+        });
+        expect(html).toContain('data-testid="graph-stage"');
+        expect(html).toContain('4 nodes, 4 edges');
+        expect(html).toContain('Showing the 5 best-linked of 9000 documents.');
+        expect(html).toContain('1 document is waiting for layout and is not drawn.');
+        expect(html).not.toContain('laid out at sync');
+    });
+});
+
+describe('the renderer the browser gives WebGL', () => {
+    it.each([
+        ['Google SwiftShader', true],
+        [
+            'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+            true,
+        ],
+        ['llvmpipe (LLVM 17.0.6, 256 bits)', true],
+        ['softpipe', true],
+        ['ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)', true],
+        ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11 vs_5_0 ps_5_0, D3D11)', false],
+        ['ANGLE (Intel, Mesa Intel(R) UHD Graphics 620 (KBL GT2), OpenGL 4.6)', false],
+        ['ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)', false],
+        ['AMD Radeon RX 6800 XT (radeonsi, navi21, LLVM 17.0.6, DRM 3.54)', false],
+    ])('%s is drawn in software: %s', (renderer, software) => {
+        expect(isSoftwareRenderer(renderer)).toBe(software);
+    });
+});
+
+const UNMASKED_RENDERER_WEBGL = 0x9246;
+
+/** A stand-in for sigma that records what the screen asks of it. */
+class FakeSigma {
+    static renderer = '';
+    static made: FakeSigma[] = [];
+    readonly refreshes: unknown[][] = [];
+    readonly handlers = new Map<string, (event: unknown) => void>();
+    killed = false;
+    private view = { x: 0.5, y: 0.5, angle: 0, ratio: 1 };
+    private readonly camera = {
+        getState: () => ({ ...this.view }),
+        setState: (state: Partial<typeof this.view>) => {
+            this.view = { ...this.view, ...state };
+        },
+        animate: () => Promise.resolve(),
+    };
+
+    constructor() {
+        FakeSigma.made.push(this);
+    }
+
+    on(event: string, handler: (event: unknown) => void): this {
+        this.handlers.set(event, handler);
+        return this;
+    }
+
+    getCanvases() {
+        const gl = {
+            RENDERER: 0x1f01,
+            getExtension: () => ({ UNMASKED_RENDERER_WEBGL }),
+            getParameter: (p: number) => (p === UNMASKED_RENDERER_WEBGL ? FakeSigma.renderer : ''),
+        };
+        return { nodes: { getContext: () => gl } };
+    }
+
+    refresh(...args: unknown[]): void {
+        this.refreshes.push(args);
+    }
+
+    kill(): void {
+        this.killed = true;
+    }
+
+    getCamera() {
+        return this.camera;
+    }
+
+    getNodeDisplayData(): undefined {
+        return undefined;
+    }
+
+    setSetting(): void {}
+}
+
+const FakeSigmaClass = FakeSigma as unknown as typeof Sigma;
+const CONTAINER = {} as HTMLElement;
+
+describe('the stage that draws the graph', () => {
+    const model = ready();
+    const failures: string[] = [];
+
+    beforeEach(() => {
+        vi.stubGlobal('requestAnimationFrame', (frame: (at: number) => void) => {
+            frame(0);
+            return 0;
+        });
+    });
+
+    afterEach(() => {
+        expect(failures).toEqual([]);
+        FakeSigma.made = [];
+        vi.unstubAllGlobals();
+    });
+
+    function staged() {
+        const scene = { current: sceneOf(model) };
+        const stage = new Stage(FakeSigmaClass, CONTAINER, model, scene);
+        const sigma = stage.sigma as unknown as FakeSigma;
+        const to = (changes: Partial<GraphState>) => {
+            scene.current = sceneOf(model, changes, scene.current);
+            stage.draw();
+        };
+        return { sigma, to };
+    }
+
+    it('refreshes only the changed nodes, without reindexing, when none shows or sizes anew', () => {
+        const { sigma, to } = staged();
+        to({ focus: 'B' });
+        expect(sigma.refreshes).toEqual([
+            [{ partialGraph: { nodes: ['B'] }, skipIndexation: true }],
+        ]);
+        to({ focus: 'B' });
+        expect(sigma.refreshes).toHaveLength(1);
+    });
+
+    it('refreshes in full when a node shows, hides or sizes anew', () => {
+        const { sigma, to } = staged();
+        to({ focus: 'D', local: true });
+        expect(sigma.refreshes).toEqual([[]]);
+        to({ focus: 'D', local: true, size: 'uniform' });
+        expect(sigma.refreshes).toEqual([[], []]);
+    });
+
+    function mountOf(
+        environment: string,
+        camera: { current: SavedCamera | null },
+        drawn: GraphMetrics[] = [],
+    ): StageMount {
+        return {
+            load: () => Promise.resolve(FakeSigmaClass),
+            container: CONTAINER,
+            environment,
+            model: ready({ ...answer }),
+            scene: { current: sceneOf(model) },
+            stage: { current: null },
+            camera,
+            events: {
+                current: {
+                    select: () => undefined,
+                    open: () => undefined,
+                    drawn: (m) => drawn.push(m),
+                    failed: (reason) => failures.push(reason),
+                },
+            },
+        };
+    }
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it('kills sigma when the screen lets the stage go, and never builds one it let go first', async () => {
+        const camera = { current: null };
+        const close = openStage(mountOf('compass', camera));
+        await settle();
+        const [sigma] = FakeSigma.made;
+        expect(sigma?.killed).toBe(false);
+        close();
+        expect(sigma?.killed).toBe(true);
+        openStage(mountOf('compass', camera))();
+        await settle();
+        expect(FakeSigma.made).toHaveLength(1);
+    });
+
+    it("keeps the reader's pan and zoom when a refetch redraws the same environment, not another", async () => {
+        const camera: { current: SavedCamera | null } = { current: null };
+        const close = openStage(mountOf('compass', camera));
+        await settle();
+        FakeSigma.made[0]?.getCamera().setState({ x: 0.2, y: 0.8, ratio: 0.25 });
+        close();
+        openStage(mountOf('compass', camera));
+        await settle();
+        expect(FakeSigma.made[1]?.getCamera().getState()).toEqual({
+            x: 0.2,
+            y: 0.8,
+            angle: 0,
+            ratio: 0.25,
+        });
+        openStage(mountOf('elsewhere', camera));
+        await settle();
+        expect(FakeSigma.made[2]?.getCamera().getState()).toMatchObject({ x: 0.5, ratio: 1 });
+    });
+
+    async function warningFor(renderer: string): Promise<string> {
+        FakeSigma.renderer = renderer;
+        const drawn: GraphMetrics[] = [];
+        openStage(mountOf('compass', { current: null }, drawn));
+        await settle();
+        expect(drawn).toHaveLength(1);
+        return renderToStaticMarkup(
+            <TranslationProvider>
+                <GpuWarning metrics={drawn[0] ?? null} />
+            </TranslationProvider>,
+        );
+    }
+
+    it('warns that the graph draws without the GPU on a software renderer, and not on a GPU', async () => {
+        const software = await warningFor('Google SwiftShader');
+        expect(software).toContain('data-testid="gpu-warning"');
+        expect(software).toContain('a software renderer, Google SwiftShader');
+        expect(await warningFor('ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11)')).toBe('');
     });
 });

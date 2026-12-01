@@ -440,7 +440,11 @@ const fr: Catalogue = {
         localTitle: 'Graphe des liens',
         localAlone: "Aucun lien id: n'arrive à ce document ni n'en part.",
         localUnplaced: "Le graphe n'a pas encore été disposé : lancez compass sync.",
-        localShown: 'Les {shown} documents les plus liés parmi {documents}.',
+        shown: 'Les {shown} documents les plus liés parmi {documents}.',
+        waiting: {
+            one: "{count} document attend d'être disposé et n'est pas dessiné.",
+            other: "{count} documents attendent d'être disposés et ne sont pas dessinés.",
+        },
     },
     screens: {
         search: {

@@ -436,7 +436,11 @@ const pt: Catalogue = {
         localTitle: 'Grafo das ligações',
         localAlone: 'Nenhuma ligação id: chega a este documento nem parte dele.',
         localUnplaced: 'O grafo ainda não foi disposto: execute compass sync.',
-        localShown: 'Os {shown} documentos mais ligados de {documents}.',
+        shown: 'Os {shown} documentos mais ligados de {documents}.',
+        waiting: {
+            one: '{count} documento aguarda ser disposto e não é desenhado.',
+            other: '{count} documentos aguardam ser dispostos e não são desenhados.',
+        },
     },
     screens: {
         search: {
