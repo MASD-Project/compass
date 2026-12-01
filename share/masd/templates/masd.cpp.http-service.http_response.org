@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -22,8 +22,11 @@ ORE Studio's
 commit =bc0702ad46b8a6097ce5242ece7ba01067699f60=.
 
 Verbatim but for the parameters, the export macro, which compass's static
-library does not need, and body_stream and body_awaitable, left out because
-compass.http's server writes every body from a string.
+library does not need, and body_stream, the synchronous source, left out
+because compass.http writes no file as it reads it. body_awaitable, and its
+note on =body=, are ORE Studio's at commit
+=cf4c3679933f28854a54b754fa42317610998dce=, taken for the compass agent's
+stream of server-sent events.
 
 * Context
 
@@ -47,8 +50,10 @@ The template source. compass's =tangle= codec writes it to
 #ifndef <%guard_prefix%>DOMAIN_HTTP_RESPONSE_HPP
 #define <%guard_prefix%>DOMAIN_HTTP_RESPONSE_HPP
 
+#include "<%component_root%>/domain/awaitable_body_source.hpp"
 #include "<%component_root%>/domain/http_status.hpp"
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <unordered_map>
 
@@ -70,8 +75,19 @@ struct http_response final {
 
     /**
      * @brief Response body.
+     *
+     * Empty on a response that names a =body_awaitable=, because that body is read
+     * as it is written.
      */
     std::string body;
+
+    /**
+     * @brief The body read as it is written by a source that may have to wait.
+     *
+     * A shared pointer because the response outlives the handler that made it, and
+     * because a source may be shared with whatever produced it.
+     */
+    std::shared_ptr<awaitable_body_source> body_awaitable;
 
     /**
      * @brief Content type header value.

@@ -220,6 +220,17 @@ TEST_CASE("an operation model that says what the format does not have is "
             ":writes: true\n", path_field, path_field),
             "reply_request is a GET that writes");
     }
+    SECTION("a stream that names a response") {
+        refused(operation(namespace_line, std::string(routed_get) +
+            ":stream: true\n", path_field, path_field),
+            "reply_request streams, so it writes nothing and names no "
+            ":response:");
+    }
+    SECTION("a stream that writes") {
+        refused(operation(namespace_line, std::string(routed) +
+            ":stream: true\n", path_field, body_field),
+            "reply_request streams, so it writes nothing");
+    }
     SECTION("a flag that is not true or false") {
         refused(operation(namespace_line, std::string(routed) +
             ":destructive: yes\n", path_field, body_field),

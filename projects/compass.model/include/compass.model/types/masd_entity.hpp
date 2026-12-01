@@ -177,7 +177,8 @@ struct masd_field {
  * @brief How the catalogue and the gateway see a routed request: its tool,
  * the area and entity it belongs to, whether it writes, its one-line
  * summary, the caller it needs and the largest body it takes, empty for the
- * router's default.
+ * router's default. A request that streams answers server-sent events its
+ * handler produces, and is no MCP tool.
  */
 struct masd_route {
     std::string tool;
@@ -189,6 +190,7 @@ struct masd_route {
     std::string summary;
     std::string caller;
     std::string max_body_size;
+    bool stream = false;
 };
 
 /**

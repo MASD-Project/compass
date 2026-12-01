@@ -10,7 +10,7 @@
 #+facet_group: masd.cpp
 #+filetags: :codegen:physical-space:cpp:http:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-30
 
 This page is the node for the =masd.cpp.http-routes= facet of the MASD
 library. Its archetypes are
@@ -40,6 +40,7 @@ gates check it as ORE Studio's check its own routes:
 | the request | =input<T>()=, the tool's input schema |
 | =:response:= | =response<T>()= |
 | the handler, as MCP reaches it | =tool_call=, which reads the request from the MCP arguments by the request's reader |
+| =:stream: true= | =no_tool=, in place of =tool_call=; the handler answers the =domain::http_response= itself, whose body the server writes as it is produced |
 
 The binding follows the service's rules, stated once in the component's
 runtime (=net/binding.hpp=): a path field from its placeholder, a query
