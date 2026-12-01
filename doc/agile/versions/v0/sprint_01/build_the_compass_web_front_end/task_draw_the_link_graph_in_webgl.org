@@ -28,11 +28,11 @@ around the open document, and orphans, dead ends and broken links as overlays.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and proved on Run test scenarios with screenshots in the browser's branch: the layout at sync (migration 6), =GET /v1/{environment}/graph=, the Graph screen and the document view's local graph, within the budget on ORE Studio's graph. |
-| Waiting on   | The root's merge: the product owner signed the graph off on 2026-12-01, pending the review round recorded in Review. |
-| Next         | The root merges it after Run test scenarios with screenshots in the browser. |
+| Now          | Signed off by the product owner on 2026-12-01, and merged in #249. |
+| Waiting on   | Nothing. |
+| Next         | Talk to the compass agent in the browser. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
