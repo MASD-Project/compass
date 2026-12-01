@@ -42,8 +42,11 @@ const CATALOGUES: Readonly<Record<Language, Record<string, string>>> = {
 export interface TranslationContextValue extends Translator {
     readonly language: Language;
     readonly languages: readonly Language[];
-    /** Speaks @p language from now on, and remembers it in this browser. */
-    readonly setLanguage: (language: Language) => void;
+    /**
+     * Speaks @p language from now on, and remembers it in this browser; none
+     * when the host gives the language, which the pages then follow.
+     */
+    readonly setLanguage: ((language: Language) => void) | undefined;
 }
 
 const TranslationContext = createContext<TranslationContextValue | undefined>(undefined);
@@ -76,9 +79,9 @@ export function TranslationProvider({
             ...createTranslator(language, enFlat, CATALOGUES[language]),
             language,
             languages: LANGUAGES,
-            setLanguage,
+            setLanguage: hostLanguage === undefined ? setLanguage : undefined,
         }),
-        [language, setLanguage],
+        [hostLanguage, language, setLanguage],
     );
     return <TranslationContext value={value}>{children}</TranslationContext>;
 }
