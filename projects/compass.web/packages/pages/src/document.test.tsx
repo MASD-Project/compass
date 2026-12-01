@@ -451,7 +451,6 @@ const KEYWORDS = 'KEYWORDS-1';
 
 const keywords: DocumentResponse = {
     document: { ...story.document, org_id: KEYWORDS, title: 'Keywords', path: 'doc/keywords.org' },
-    format: 'org',
     body: [
         '#+title: Keywords',
         '#+todo: STARTED(s) WAIT+ | DONE(d!)',
