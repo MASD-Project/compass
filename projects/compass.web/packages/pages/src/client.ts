@@ -243,7 +243,48 @@ export const backlogResponseSchema = z.object({
     synced_at: z.string(),
 });
 
+const count = z.number().int().nonnegative();
+
+/** Where a story's * Tasks table and its task pages disagree, so a chart leaves the task out. */
+export const DISAGREEMENT_KINDS = [
+    'row_without_document',
+    'document_without_row',
+    'done_without_end_date',
+    'done_before_start',
+    'row_state_differs',
+] as const;
+
+/**
+ * A sprint's four charts as compass.http computed them when asked: stories
+ * done in every sprint, tasks done against the scope, tasks done each day
+ * and tasks by state, with each task the two sources disagree on.
+ */
+export const sprintChartsResponseSchema = z.object({
+    sprint: sprintSummarySchema,
+    today: z.string(),
+    velocity: z.array(z.object({ org_id: z.string(), title: z.string(), done: count })),
+    burnup: z.array(z.object({ date: z.string(), done: count })),
+    scope: count,
+    per_day: z.array(z.object({ date: z.string(), day: count, done: count, future: z.boolean() })),
+    per_day_truncated: z.boolean(),
+    by_state: z.array(z.object({ state: z.string(), count })),
+    disagreements: z.array(
+        z.object({
+            kind: z.enum(DISAGREEMENT_KINDS),
+            story_id: z.string(),
+            story: z.string(),
+            task_id: z.string(),
+            task: z.string(),
+            row_state: z.string(),
+            document_state: z.string(),
+        }),
+    ),
+    synced_at: z.string(),
+});
+
 export type SprintSummary = z.infer<typeof sprintSummarySchema>;
+export type SprintChartsResponse = z.infer<typeof sprintChartsResponseSchema>;
+export type Disagreement = SprintChartsResponse['disagreements'][number];
 export type WorkItem = z.infer<typeof workItemSchema>;
 export type StoryState = z.infer<typeof storyStateSchema>;
 export type SprintStateResponse = z.infer<typeof sprintStateResponseSchema>;
@@ -366,6 +407,8 @@ export interface CompassClient {
     readonly image: (address: string) => Promise<ImageResponse>;
     /** A sprint's stories and their tasks: the one @p sprint names, else the present one. */
     readonly sprint: (environment: string, sprint?: string) => Promise<SprintStateResponse>;
+    /** A sprint's four charts: the one @p sprint names, else the present one. */
+    readonly charts: (environment: string, sprint?: string) => Promise<SprintChartsResponse>;
     /** A sprint's stories with their test scenarios and each one's state. */
     readonly testing: (environment: string, sprint?: string) => Promise<TestingResponse>;
     readonly workItem: (environment: string, id: string) => Promise<WorkItemResponse>;
@@ -485,6 +528,11 @@ export function createClient(
             read(
                 `${environmentPath(environment)}/sprint${sprintQuery(sprint)}`,
                 sprintStateResponseSchema,
+            ),
+        charts: (environment, sprint) =>
+            read(
+                `${environmentPath(environment)}/sprint/charts${sprintQuery(sprint)}`,
+                sprintChartsResponseSchema,
             ),
         testing: (environment, sprint) =>
             read(

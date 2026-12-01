@@ -81,6 +81,20 @@ std::optional<types::work_item_response> work_item(io::connection& c,
 [[nodiscard]] types::backlog_response backlog(io::connection& c,
     const types::view_filter& v, const types::backlog_request& r);
 
+/**
+ * @brief The four charts of @p r's sprint inside @p v: stories done in
+ * every sprint of the environment, oldest first; the burn-up of tasks
+ * done against every task of the sprint; tasks done on each day from the
+ * sprint's start to its end, or to today while it has none; and tasks by
+ * state. Each task the story tables and the task pages disagree on is
+ * named.
+ * @throws unknown_environment when the environment does not exist.
+ * @throws unknown_sprint when there is no such sprint.
+ * @throws io::error when a statement fails.
+ */
+[[nodiscard]] types::sprint_charts_response sprint_charts(io::connection& c,
+    const types::view_filter& v, const types::sprint_request& r);
+
 }
 
 #endif

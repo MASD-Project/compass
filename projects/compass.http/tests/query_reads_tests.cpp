@@ -752,3 +752,58 @@ TEST_CASE("work item answers a story with its sprint only in a view that sees it
     CHECK_THAT(backlog.body,
                ContainsSubstring(R"({"buckets":[{"name":"inbox","items":[]},{"name":"next",)"));
 }
+
+TEST_CASE("sprint charts answer the sprint's series inside the view, and refuse a sprint "
+          "or an environment there is not",
+          "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto charts = r.get("/v1/main/sprint/charts?sprint=SPRINT-1", "public");
+    REQUIRE(charts.status == domain::http_status::ok);
+    CHECK_THAT(charts.body, ContainsSubstring(R"({"sprint":{"org_id":"SPRINT-1")"));
+    CHECK_THAT(charts.body,
+               ContainsSubstring(R"("velocity":[{"org_id":"SPRINT-1","title":"Sprint 1","done":0}])"));
+    CHECK_THAT(charts.body, ContainsSubstring(
+        R"("burnup":[],"scope":0,"per_day":[],"per_day_truncated":false,)"));
+    CHECK_THAT(charts.body, ContainsSubstring(R"("by_state":[],"disagreements":[])"));
+
+    const auto missing = r.get("/v1/main/sprint/charts?sprint=Sprint%209");
+    CHECK(missing.status == domain::http_status::not_found);
+    CHECK_THAT(missing.body, ContainsSubstring("unknown_sprint"));
+    CHECK(r.get("/v1/nowhere/sprint/charts").status == domain::http_status::not_found);
+}
+
+TEST_CASE("sprint charts say the days stop short of a sprint longer than 366 days",
+          "[serve][query]") {
+    std::string why;
+    auto* cluster = compass::testing::database::shared_cluster("compass.http.tests", why);
+    if (cluster == nullptr)
+        SKIP(why);
+    corpus data;
+    data.conninfo = cluster->create_database();
+    db::io::connection c(data.conninfo);
+    db::io::init(c, "english");
+    const std::string text = page("SPRINT-L", "sprint", "Long", "",
+        "This page documents a sprint.\n\n* Status\n\n| Field | Value |\n"
+        "|-------+-------|\n| State | STARTED |",
+        "#+created: 2026-11-01\n#+start_date: 1026-11-01\n");
+    compass::org::types::tables t;
+    compass::ingest::org::parse(text, t);
+    const std::vector documents{db::ops::extract(compass::store::ops::blob_id_of(text), text,
+                                                  compass::org::types::view(t))};
+    db::types::environment e;
+    e.name = "main";
+    e.root = "/work/main";
+    const std::vector<db::types::placement> placed{{"doc/sprint.org", documents[0].hash}};
+    db::io::write_environment(c, e, documents, placed);
+
+    reads r(data);
+    const auto charts = r.get("/v1/main/sprint/charts");
+    REQUIRE(charts.status == domain::http_status::ok);
+    CHECK_THAT(charts.body, ContainsSubstring(R"("per_day_truncated":true,)"));
+    std::size_t days = 0;
+    for (auto at = charts.body.find(R"("future":)"); at != std::string::npos;
+         at = charts.body.find(R"("future":)", at + 1))
+        ++days;
+    CHECK(days == 366);
+}

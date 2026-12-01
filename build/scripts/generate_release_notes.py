@@ -295,11 +295,6 @@ def build_context(sprint: dict, stories: list[dict], pr_summary: dict,
     # Sprint slug for filetags (e.g. sprint_17)
     sprint_slug = sprint_dir.name
 
-    # repo-root-relative parent dir for proj: chart links (e.g.
-    # doc/agile/versions/v0), so [[proj:{{parent_dir}}/{{slug}}/x.png]]
-    # resolves to the sprint folder rather than the repo root.
-    parent_dir = sprint_dir.relative_to(repo_root).parent.as_posix()
-
     # The sprint's own dates come first: a story carried from an earlier
     # sprint keeps its original Start, which would stretch a range derived
     # from story dates back into that sprint. Story dates are the fallback
@@ -415,7 +410,6 @@ def build_context(sprint: dict, stories: list[dict], pr_summary: dict,
         "filetags": filetags,
         "date": date.today().isoformat(),
         "month_year": month_year,
-        "parent_dir": parent_dir,
         "slug": sprint_slug,
         "mission": _wrap_para(sprint["mission"]),
         "highlights_block": highlights_block,

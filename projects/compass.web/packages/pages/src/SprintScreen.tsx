@@ -30,6 +30,7 @@ import {
     type StoryTesting,
 } from './client.js';
 import { useCompass } from './context.js';
+import { SprintCharts } from './SprintCharts.js';
 import { useTranslation } from './i18n/Provider.js';
 import { boardColumns, percent, progress, shortTitle, sprintDay, type Progress } from './sprint.js';
 
@@ -74,20 +75,19 @@ export function ProgressBar({
     );
 }
 
-const VIEWS = ['board', 'backlog'] as const;
+const VIEWS = ['board', 'charts', 'backlog'] as const;
 type SprintView = (typeof VIEWS)[number];
 
-/** The sprint screen the address names: ?sprint= (else the present one), ?view= and ?q=. */
 export function readSprintPlace(params: URLSearchParams): {
     readonly sprint?: string;
     readonly view: SprintView;
     readonly q: string;
 } {
     const sprint = params.get('sprint') ?? '';
-    const view = params.get('view');
+    const view = VIEWS.find((v) => v === params.get('view')) ?? 'board';
     return {
         ...(sprint === '' ? {} : { sprint }),
-        view: view === 'backlog' ? 'backlog' : 'board',
+        view,
         q: params.get('q') ?? '',
     };
 }
@@ -423,11 +423,6 @@ function Backlog({ environment }: { readonly environment: string }): ReactNode {
     return <BacklogBuckets environment={environment} backlog={backlog.data} />;
 }
 
-/**
- * The sprint screen: a sprint of the environment, the present one unless
- * the address names another, as a board of its stories by state, and the
- * product backlog. It only reads.
- */
 export function SprintScreen({ environment }: { readonly environment: string }): ReactNode {
     const { t } = useTranslation();
     const { inputs, client } = useCompass();
@@ -485,6 +480,8 @@ export function SprintScreen({ environment }: { readonly environment: string }):
                         ? t('sprint.noneStarted', { environment })
                         : t('sprint.failed', { reason: state.error.message })}
                 </p>
+            ) : place.view === 'charts' ? (
+                <SprintCharts environment={environment} sprint={state.data.sprint.org_id} />
             ) : (
                 <Board
                     environment={environment}

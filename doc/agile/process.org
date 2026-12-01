@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :agile:process:sprint:backlog:knowledge:
 #+created: 2026-05-21
-#+updated: 2026-06-05
+#+updated: 2026-11-30
 
 This doc is the overview of how the agile loop runs in practice —
 distinct from the generic [[id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD][lifecycle]] (which covers TODO state
@@ -100,8 +100,8 @@ the Sprints table on the version page is the historical record.
 - [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][Document types]] — per-type frontmatter and section contract.
 - [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Product backlog]] — what the backlog is and how next/deferred buckets work.
 - [[id:A064D838-F127-4DD6-BB42-9A7902039AEE][Sprint themes]] — the six themes and epic convention for sprint story tables.
-- [[id:A64F482F-8A57-406D-98B2-53476F095E8C][Sprint health charts]] — the four charts on every sprint page: what
-  they measure and how to read them.
+- [[id:A64F482F-8A57-406D-98B2-53476F095E8C][Sprint health charts]] — the four charts compass.web draws on a
+  sprint's Charts view: what they measure and how to read them.
 - [[id:47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05][Glossary]] — definitions of every term used here.
 - [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][How do I create a new doc?]] — the recipe used at every promotion
   step above.

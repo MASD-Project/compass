@@ -61,6 +61,7 @@ template <typename T>
 [[nodiscard]] db::types::facets_request to_db(const messages::facets_request& r);
 [[nodiscard]] db::types::sprint_request to_db(const messages::sprint_state_request& r);
 [[nodiscard]] db::types::sprint_request to_db(const messages::what_needs_testing_request& r);
+[[nodiscard]] db::types::sprint_request to_db(const messages::sprint_charts_request& r);
 [[nodiscard]] db::types::work_item_request to_db(const messages::work_item_request& r);
 [[nodiscard]] db::types::backlog_request to_db(const messages::backlog_request& r);
 
@@ -69,6 +70,8 @@ template <typename T>
 [[nodiscard]] messages::sprint_state_response
 to_message(const db::types::sprint_state_response& r);
 [[nodiscard]] messages::testing_response to_message(const db::types::testing_response& r);
+[[nodiscard]] messages::sprint_charts_response
+to_message(const db::types::sprint_charts_response& r);
 [[nodiscard]] messages::work_item_response to_message(const db::types::work_item_response& r);
 [[nodiscard]] messages::backlog_response to_message(const db::types::backlog_response& r);
 

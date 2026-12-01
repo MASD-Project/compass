@@ -125,6 +125,62 @@ compass::http::messages::backlog_response wire_traits<compass::http::messages::b
     return object::read_json<compass::http::messages::backlog_response>(text);
 }
 
+std::string wire_traits<compass::http::messages::sprint_charts_request>::write_json(const compass::http::messages::sprint_charts_request& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::sprint_charts_request wire_traits<compass::http::messages::sprint_charts_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::sprint_charts_request>(text);
+}
+
+std::string wire_traits<compass::http::messages::velocity_point>::write_json(const compass::http::messages::velocity_point& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::velocity_point wire_traits<compass::http::messages::velocity_point>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::velocity_point>(text);
+}
+
+std::string wire_traits<compass::http::messages::burnup_point>::write_json(const compass::http::messages::burnup_point& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::burnup_point wire_traits<compass::http::messages::burnup_point>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::burnup_point>(text);
+}
+
+std::string wire_traits<compass::http::messages::day_point>::write_json(const compass::http::messages::day_point& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::day_point wire_traits<compass::http::messages::day_point>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::day_point>(text);
+}
+
+std::string wire_traits<compass::http::messages::state_count>::write_json(const compass::http::messages::state_count& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::state_count wire_traits<compass::http::messages::state_count>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::state_count>(text);
+}
+
+std::string wire_traits<compass::http::messages::disagreement>::write_json(const compass::http::messages::disagreement& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::disagreement wire_traits<compass::http::messages::disagreement>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::disagreement>(text);
+}
+
+std::string wire_traits<compass::http::messages::sprint_charts_response>::write_json(const compass::http::messages::sprint_charts_response& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::sprint_charts_response wire_traits<compass::http::messages::sprint_charts_response>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::sprint_charts_response>(text);
+}
+
 std::string wire_traits<compass::http::messages::run_summary>::write_json(const compass::http::messages::run_summary& v) {
     return object::write_json(v);
 }
