@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/serve-compass-behind-ores-gateway
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -42,12 +42,12 @@ product owner, not done from this repository.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Stand up compass.web on the ores.web stack; Serve the OpenAPI document. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Building compass's side: compass.web's host headers, the stand-in gateway and the gateway test; writing ORE Studio's hand-off. |
+| Waiting on   | Nothing. |
+| Next         | The product owner's sign-off. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -59,9 +59,59 @@ product owner, not done from this repository.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-12-01: compass.http's admission (=service::admit=,
+=net::caller_of=), =compass serve='s settings (=#+serve_secret:=, the
+loopback rule), compass.web's client and its inputs, and, at ORE Studio's
+=origin/main= =cf4c3679=, ores.http's session, refusals, routes and
+configuration and ores.web's transport, 401 handling and menu.
+
+compass.http needs no change: with a secret it refuses every request
+without it, reads the view and the caller from the three headers, and every
+query applies the view first. The work is to prove that across every route
+the web story added, to make compass.web's pages work on ores.web's session,
+and to write ORE Studio's side down.
+
+** compass.web
+
+- The client already asks under the host's HTTP base and calls =onDenied=
+  on a 401 or a 403; each screen shows the refusal's message. A test calls
+  every member of the client, named by its type so a new member cannot be
+  missed, and checks each asks under the base with no credentials mode, no
+  =Compass-*=, =Authorization= or =Cookie= header.
+- ores.http refuses a write on its session cookie that lacks
+  =X-Ores-Request=, so a host can now give the pages =requestHeaders= that
+  every request carries. compass.web adds no header of its own.
+- =src/embedded.tsx= mounts the pages as ores.web will: under the host's
+  route, in the host's layout, with =/api/compass/= as the base. It is the
+  reference for Open compass.web from ores.web.
+
+** The gateway test
+
+=scripts/gateway_test.sh=, the ctest entry =compass.web.gateway=: a
+throwaway cluster and a fixture repository with two knowledge pages, a
+sprint, its story and task, and a backlog story.
+
+1. =compass serve= with no secret: a loopback =Host= is answered; another
+   =Host=, a cross-site =Sec-Fetch-Site= and another =Origin= are refused.
+2. The same build with =#+serve_secret:= set, behind =gateway/gateway.mjs=,
+   a stand-in for ores.http that signs a person in with a cookie, maps the
+   person to =team= or =knowledge=, drops whatever =Compass-*= the browser
+   sent and forwards with the secret and the three headers.
+   =gateway/gateway.spec.ts= reads every read route as the reader
+   (=knowledge=) and the developer (=team=): the reader's answers name no
+   sprint page by =:ID:=, path, title, type or words, and the developer's
+   do, so the fixture is shown to hold them. It also reads each sprint page
+   by its =:ID:= (=404=), resolves a knowledge page's link to the sprint
+   (none), lists backlinks with their heading paths (the task's stays the
+   team's), and asks the agent (no passage, and nothing in the model's
+   prompt, from a sprint page).
+3. Directly to compass.http: no secret or a wrong one is =403=; a write
+   with no subject is =401 no_subject=; an undeclared view is =401=. Through
+   the gateway, the agent's write records the reader as subject and the
+   agent as actor.
+4. In Chrome, the stand-in ores.web page reads through the prefix, sends no
+   caller header, shows the knowledge view, and with no session shows the
+   gateway's refusal and calls the host's =onDenied=.
 
 * Measurements
 
@@ -82,26 +132,125 @@ task and name that file in the Command column.
 ** ORE Studio's side, a hand-off
 
 None of this changes ORE Studio from this repository; ORE Studio's product
-owner decides it.
+owner decides it. Read at ORE Studio's =origin/main= =cf4c3679= on
+2026-12-01; paths are relative to its root. The gateway test's stand-in,
+=projects/compass.web/packages/web/gateway/gateway.mjs=, does each step
+below in about 150 lines and is the executable form of this list.
 
-1. *Forward.* ores.http forwards compass's routes to compass.http, as
-   proposal P3 of Design: aligning the document service with ORE Studio's
-   HTTP and MCP describes: the shared secret and the three caller headers,
-   never the user's token, and =503= with =Retry-After= when compass is down.
-   It reads compass's =/openapi.json= to know the routes and to list them in
-   its own Swagger.
-2. *Map roles to views.* ores.http turns the signed-in user's roles or
-   permissions into one compass view name, for example a developer to
-   =team= and every other user to =knowledge=. The mapping is ORE Studio's
-   data; compass never sees a role.
-3. *Declare the views.* ORE Studio's =.compass.org= gains a =* Views= table
-   with the names the mapping uses; it has none at =main= on 2026-11-29.
-4. *Keep the secret.* The secret is in compass's local settings
-   (=#+serve_secret:=) on the compass host and in ores.http's configuration,
-   never in a repository.
-5. *Mount the pages.* ores.web adds compass.web's package as a dependency and
-   mounts its pages under its own routes, with ores.http's prefix as the HTTP
-   base (Open compass.web from ores.web).
+1. *Forward.* ores.http has no HTTP forwarder today: its forwarding goes to
+   the domain services over NATS
+   (=projects/ores.http/nats/include/ores.http.nats/forwarding.hpp=), and its
+   one HTTP client, =ores.http.client='s =beast_transport=
+   (=projects/ores.http/client/include/ores.http.client/net/transport.hpp=),
+   reads a whole body. It needs a route family under a prefix, such as
+   =/api/compass/{path}=, because ores.http already owns =/mcp=, =/=,
+   =/openapi.json= and =/swagger=
+   (=projects/ores.http/api/src/mcp/endpoint.cpp=,
+   =projects/ores.http/core/src/routes/web_bundle_routes.cpp=). For each
+   request the route:
+   - requires a signed-in caller (=.auth_required()=, checked in
+     =projects/ores.http/api/src/net/http_session.cpp=), and keeps ores.http's
+     CSRF rule for a write on the session cookie (=csrf_refusal=);
+   - drops the browser's =Cookie=, =Authorization= and every =Compass-*=
+     header, so neither the person's session nor a view the browser names
+     reaches compass;
+   - adds =Compass-Secret=, =Compass-View= (item 2), =Compass-Subject= from
+     the claims' =subject= and, only when the token acts for an agent,
+     =Compass-Actor= from its =act= (=projects/ores.security/include/ores.security/jwt/jwt_claims.hpp=);
+   - forwards the path after the prefix unchanged, environment included,
+     and passes compass's status and body back unchanged. compass refuses
+     as ores.http does, JSON ={"code", "message"}=
+     (=projects/ores.http/api/src/domain/http_response.cpp=), so ores.web
+     reads both alike;
+   - streams the answer: =GET /v1/{environment}/agent= is server-sent
+     events. ores.http streams its own events through an
+     =awaitable_body_source= (=/api/events= in
+     =projects/ores.http/core/src/routes/change_routes.cpp=); compass needs
+     one that reads an upstream response as it arrives;
+   - answers =503= with =Retry-After= and the code =upstream-unavailable=
+     when compass does not answer.
+   It reads compass's =/openapi.json= to register compass's routes in its
+   own registry and Swagger (=endpoint_registry.hpp=). ORE Studio's agent
+   reaches compass's =/mcp= through the same route (decision 9), with its
+   grant as =Compass-Actor=.
+2. *Map roles to views.* ORE Studio has no developer role or documentation
+   permission (=projects/ores.iam/api/include/ores.iam.api/domain/role_codes.hpp=,
+   =permission_codes.hpp=, =projects/ores.sql/populate/iam/iam_roles_populate.sql=).
+   *Recommendation:* two permissions, =compass::team:read= and
+   =compass::knowledge:read=, seeded in =iam_roles_populate.sql= and read
+   with =forwarding::require_permission='s lookup: a caller holding the first
+   gets =team=, one holding only the second =knowledge=, one holding
+   neither a =403=. The nearest existing grant, =installation::deployment:read=
+   (SuperAdmin), would give =team= only to administrators. The mapping is
+   ORE Studio's data; compass never sees a role, and a view the browser
+   names is never used.
+3. *Declare the views.* ORE Studio's =.compass.org= holds only =* Codecs=
+   and =* Exceptions=. It gains a =* Views= table naming each view the
+   mapping uses, with conditions on ORE Studio's own document types, as the
+   fixture's =.compass.org= in =scripts/gateway_test.sh= declares =team=
+   (=all=) and =knowledge= (=type: knowledge manual=). =compass serve=
+   refuses to start when a view's condition does not compile.
+4. *Keep the secret.* On the compass host, =#+serve_secret:= in the local
+   settings of the checkout =compass serve= serves (=.git/compass/local.org=
+   or the work tree's), never in a repository; with it set compass refuses
+   every request without it and may listen beyond loopback. In ores.http,
+   from the vault through =resolve_credential=, as its OIDC client secret is
+   (=projects/ores.http/server/src/app/application.cpp=), with compass's
+   address as a new option beside =http-base-url= in
+   =projects/ores.http/server/src/config/parser.cpp= (=ORES_HTTP_SERVER_*=).
+5. *Mount the pages.* ores.web adds =@compass/pages= and mounts
+   =compassRoutes()= under its own route, as =src/embedded.tsx= does, with:
+   =httpBase= =/api/compass/=; =linkTo= prefixing its mount; =onDenied=
+   handing a 401 to its session-ended path (=isSessionEnded= in
+   =projects/ores.web/packages/web/src/api/errors.ts=, then =/login=) and
+   leaving a 403 to the page, which shows the refusal's message; and
+   =requestHeaders= ={ 'X-Ores-Request': '1' }=, which its CSRF rule asks
+   of a write. The browser's default credentials mode, =same-origin=, sends
+   ores.web's session cookie to ores.http on its own origin, as ores.web's
+   =transport.ts= does; compass.web sets no credentials mode.
+
+** Environments and the gateway
+
+The product owner's story Name and show every environment (#250, not yet
+merged) makes environments mandatory and attributes every write to one.
+Nothing here contradicts it: a compass environment is the first segment of
+every route's path, which the gateway forwards unchanged, so a write is
+attributed to the environment of its address as #250 asks, and the gateway
+adds no environment header of its own. ORE Studio's deployment
+environments (=environments.json=, =--site-env=,
+=projects/ores.http/core/include/ores.http.core/site/site_configuration.hpp=)
+are a different thing: a deployment of ORE Studio forwards to one compass,
+which serves the environments its database holds. Once #250's .env and
+settings generation lands, =#+serve_secret:= is one of its =secret=
+variables, made once and kept, still outside every tracked file.
+
+** Decisions taken while building
+
+- *compass.http is unchanged.* Its admission and every query already did
+  what the Acceptance asks; the gateway test proves it on every route the
+  story added rather than changing it.
+- *A host may give the pages headers.* ores.http refuses a write on its
+  session cookie without =X-Ores-Request=, so without them the runner's
+  writes would fail inside ORE Studio. =CompassInputs= gains an optional
+  =requestHeaders=, a fourth input beside decision 5's three; compass.web
+  sends none of its own.
+- *The test is a script and Playwright, as the shell test is*, not a C++
+  test: it runs the =compass= binary with its local settings, so the
+  =#+serve_secret:= read, the listen rule and the admission are all the
+  shipped ones.
+- *The fixture is its own repository*, five small pages, not this
+  repository's documents, so the test knows every sprint page by name and
+  runs in seconds after its build.
+
+** Open questions for the product owner
+
+1. Which ORE Studio permission maps to =team=: new =compass::team:read= and
+   =compass::knowledge:read= permissions (recommended, and written in the
+   hand-off), or an existing grant such as =installation::deployment:read=.
+2. Whether a host may give the pages headers (=requestHeaders=), which this
+   task adds so ores.web's CSRF header reaches ores.http. The alternative is
+   ores.http exempting its compass prefix from its CSRF rule, which this
+   task does not recommend.
 
 * Test Scenarios
 
