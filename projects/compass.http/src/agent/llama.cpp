@@ -71,6 +71,14 @@ std::string file_name(std::string_view path) {
 
 asio::awaitable<beast::error_code> connect(beast::tcp_stream& stream,
                                            const types::agent_settings& s) {
+    beast::error_code invalid;
+    const auto literal = asio::ip::make_address(s.host, invalid);
+    if (!invalid) {
+        stream.expires_after(connect_limit);
+        auto [connected] = co_await stream.async_connect(
+            tcp::endpoint(literal, s.port), asio::as_tuple(asio::use_awaitable));
+        co_return connected;
+    }
     tcp::resolver resolver(stream.get_executor());
     auto [resolved, results] = co_await resolver.async_resolve(
         s.host, std::to_string(s.port), asio::as_tuple(asio::use_awaitable));
@@ -148,10 +156,23 @@ std::string start_command(const types::agent_settings& s) {
 
 messages::agent_status_response status(const types::agent_settings& s) {
     asio::io_context io;
-    auto result = asio::co_spawn(io, check(s), asio::use_future);
+    asio::cancellation_signal cancel;
+    auto result = asio::co_spawn(
+        io, check(s), asio::bind_cancellation_slot(cancel.slot(), asio::use_future));
     io.run_for(std::chrono::seconds(3));
     if (result.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
         return result.get();
+    // Let the coroutine unwind and release its resolver state before the
+    // io_context dies with it.
+    cancel.emit(asio::cancellation_type::terminal);
+    io.restart();
+    io.run_for(std::chrono::seconds(1));
+    if (result.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        try {
+            static_cast<void>(result.get());
+        } catch (const std::exception&) {
+        }
+    }
     messages::agent_status_response out;
     out.model = file_name(s.model);
     out.server = address(s);
