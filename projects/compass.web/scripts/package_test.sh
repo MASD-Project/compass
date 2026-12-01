@@ -15,15 +15,10 @@
 # this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
 # Street, Fifth Floor, Boston, MA 02110-1301, USA.
 #
-# Packs compass as a release does, unpacks the archive and serves compass.web
-# from the compass inside it, with nothing else installed:
-#
 #   package_test.sh <cpack executable> <build directory>
 #
-# cpack writes the archive into a directory of the test's own, not into the
-# build's packages directory. The compass in the archive serves against a
-# throwaway PostgreSQL cluster and a one-document repository, and the test
-# fetches / and every asset index.html names.
+# The archive goes to a directory of the test's own, so the test never
+# replaces the packages a build or a release wrote.
 set -u -o pipefail
 
 cpack="$1"

@@ -16,8 +16,9 @@
 # Street, Fifth Floor, Boston, MA 02110-1301, USA.
 #
 # Installs copies of the compass executable named by $2, each beside a
-# hand-written manifest, a MASD library and a compass.web build, with the install script named by
-# $1, under a temporary HOME; then runs compass through the link it made.
+# hand-written manifest, a MASD library and a compass.web build, with the
+# install script named by $1, under a temporary HOME; then runs compass through
+# the link it made.
 set -u
 
 script="$1"
@@ -238,6 +239,8 @@ EOF
     expect_version "commit: $built (eeeeeee)"
     [ "$(cat "$masd/templates/t.mustache")" = "$built" ] ||
         fail "the MASD library of the build of main was not installed"
+    [ "$(cat "$web/index.html")" = "$built" ] ||
+        fail "compass.web of the build of main was not installed"
 
     bash "$script" --from "$(build $clean false)" >"$root/out" 2>&1 ||
         fail "a reinstall of the clean build did not succeed"

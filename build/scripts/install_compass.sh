@@ -198,11 +198,7 @@ esac
 
 # Each file is written under a temporary name and renamed over the old one,
 # so a running compass never sees a half-written file. cp -p keeps the
-# binary's mtime, which compass --version reports as the build time. The
-# library and compass.web are each copied whole beside the old copy and then
-# swapped in. A build with no compass.web, as one on a host without npm,
-# removes the installed one, so compass serve never serves a front end of
-# another build.
+# binary's mtime, which compass --version reports as the build time.
 bin="$opt/bin"
 share="$opt/share/compass"
 mkdir -p "$bin" "$share" "$(dirname "$link")"
@@ -214,15 +210,16 @@ mv -f "$bin/.compass.tmp.$$" "$bin/compass"
     echo "installed=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } >"$bin/.compass.manifest.tmp.$$"
 mv -f "$bin/.compass.manifest.tmp.$$" "$bin/compass.manifest"
-rm -rf "${share:?}/.masd.tmp.$$"
-cp -Rp "$masd" "$share/.masd.tmp.$$"
-rm -rf "${share:?}/masd"
-mv "$share/.masd.tmp.$$" "$share/masd"
-rm -rf "${share:?}/.web.tmp.$$"
+swap_in() {
+    local source="$1" name="$2"
+    rm -rf "${share:?}/.$name.tmp.$$"
+    cp -Rp "$source" "$share/.$name.tmp.$$"
+    rm -rf "${share:?}/$name"
+    mv "$share/.$name.tmp.$$" "$share/$name"
+}
+swap_in "$masd" masd
 if [ -f "$web/index.html" ]; then
-    cp -Rp "$web" "$share/.web.tmp.$$"
-    rm -rf "${share:?}/web"
-    mv "$share/.web.tmp.$$" "$share/web"
+    swap_in "$web" web
 else
     rm -rf "${share:?}/web"
     echo "no compass.web at $web; compass serve will not serve it"
