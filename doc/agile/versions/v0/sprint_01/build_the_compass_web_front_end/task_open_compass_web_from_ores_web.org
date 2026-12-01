@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/open-compass-web-from-ores-web
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -33,12 +33,12 @@ documentation screen the inventory lists is decommissioned in ORE Studio
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Serve compass behind ORE Studio's gateway; ORE Studio's product owner for the ORE side. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | compass's side is built and proved: =@compass/pages= packed as a release tarball, mounted from it by a host shaped like ores.web behind the stand-in gateway, and every inventory row names its page. ORE Studio's menu entry is a patch in the evidence. |
+| Waiting on   | The product owner's sign-off; ORE Studio's product owner for raising the menu patch and mounting the pages. |
+| Next         | The product owner's sign-off. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -48,9 +48,34 @@ documentation screen the inventory lists is decommissioned in ORE Studio
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-12-01, ORE Studio at =origin/main= =cf4c3679= with =git show=
+and =git archive= only: ores.web's =main.tsx=, =AppRoutes.tsx=, =AppShell=,
+=shell/areas.ts=, =cards.ts=, =apiReader.ts=, =menu.test.ts=, its
+=styles.css= and package manifests, and how ORE Studio already takes
+compass (=.github/actions/install-compass/action.yml=).
+
+1. *Publish the pages.* compass's build packs =@compass/pages= with
+   =npm pack= at compass's version, =packages/compass-pages-<version>.tgz=
+   beside cpack's archives, and CI uploads it with them, so a release
+   attaches it with its checksum. ores.web depends on the release address.
+2. *Make the package whole for a host outside the workspace.* What only
+   =@compass/web= had and a host needs moves into the package: the link
+   builder that matches =compassRoutes()= (=linkTo=), and the stylesheet:
+   the document's look (=.compass-org=) and Tailwind's =@source= for the
+   pages' classes, which Tailwind does not look for under =node_modules=.
+3. *The spike.* =projects/compass.web/host/= is a host shaped like ores.web:
+   one data route taking every address, a JSX route table inside it, a shell
+   with a menu, and the pages as a descendant route at =/compass/*=. The
+   gateway test copies it outside the workspace, installs the build's
+   tarball into it, typechecks it against the package's types, builds it,
+   and serves it behind =gateway.mjs=; Playwright opens a page from the
+   host's menu, inside its shell, reading through the prefix. It replaces
+   task 17's stand-in page (=src/embedded.tsx=), which built from the
+   workspace's sources.
+4. *Fix what the spike finds* in compass, with a test that fails first.
+5. *Name each inventory row's page*, and check every address with a script.
+6. *Write ORE Studio's menu entry as a patch*, check it on a scratch copy of
+   ores.web, and add what mounting needs to the hand-off.
 
 * Measurements
 
@@ -64,10 +89,118 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| ORE Studio commit read | =cf4c3679933f=, 2026-11-30 18:36 UTC | =git -C ~/Development/OreStudio/ores_dev_brave_hopper log -1 origin/main=; never fetched | ORE cf4c3679 |
+| The pages' tarball | =compass-pages-0.0.13.tgz=, 252,193 bytes, 177 files, no test file and no =tsbuildinfo= | =cmake --build ... --target compass.web=, then =tar -tzf= | =63c72f6c= |
+| compass.web's unit tests | 186 in =@compass/pages= and 3 in =@compass/web=, passing; the descendant-route test fails on the old =place.ts= | =npm test= in =projects/compass.web= | =63c72f6c= |
+| compass.web's ctest entries | 5 of 5 pass; the gateway entry runs 30 Playwright tests, 4 of them the host's | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= in the build tree | =63c72f6c= |
+| The host's =last-sync= check before =usePlace= changed | fails: element not found | =ctest -R compass.web.gateway= | =63c72f6c=, with the old =place.ts= |
+| A host stylesheet with and without =@import '@compass/pages/styles.css'= | 28 =.compass-org= rules against 0; =max-w-160= and =tracking-label= present against absent; 31,792 bytes against 10,094 | =vite build= of the host with ores.web's =styles.css=, in [[file:evidence/open_compass_web_from_ores_web_browser_check.org][the browser check]] | =63c72f6c= |
+| The pages inside a shell shaped like ores.web, in Chrome | 5 checks; 19 requests through =/api/compass/=, none with a =Compass-*= or =Authorization= header | [[file:evidence/open_compass_web_from_ores_web_browser_check.org][open_compass_web_from_ores_web_browser_check.org]] | =63c72f6c= |
+| Inventory addresses that are pages | 33 of 33 in 33 rows; 4 failing on a copy with 3 broken | [[file:evidence/open_compass_web_from_ores_web_inventory_check.org][open_compass_web_from_ores_web_inventory_check.org]] | =63c72f6c= |
+| ORE Studio's web package with the menu patch, in a scratch copy | =tsc --build= passes; 232 test files, 2888 tests pass, against 231 and 2886 before | [[file:evidence/open_compass_web_from_ores_web_ore_patch.org][open_compass_web_from_ores_web_ore_patch.org]] | ORE cf4c3679 |
 
 * Notes
 
+** How ores.web takes the pages
+
+ores.web's npm workspace depends on its own packages, =@ores/org= among
+them, with ="*"=, which only resolves inside one workspace. compass is
+another repository, so ores.web cannot list =@compass/pages= the same way.
+The choices were:
+
+| Mechanism | Why not, or why |
+|-----------+-----------------|
+| A workspace path (=file:= to a compass checkout) | Needs a compass checkout at a fixed place beside ORE Studio's, on every machine and in CI. |
+| A git dependency | npm cannot take a package from a subdirectory of a git repository, and the package ships built =dist/=, which a git dependency would have to build on install. |
+| A registry | npmjs needs the =@compass= scope, which compass does not hold; GitHub Packages' npm registry asks for a token even to read a public package. |
+| *A tarball on compass's release* | *Chosen.* ORE Studio already pins compass's release archives and checks their checksums (=install-compass= and =build/scripts/compass_ng.pin=). npm takes a tarball's address as a version and records its integrity in =package-lock.json=. |
+
+ores.web's =packages/web/package.json= gains, for the release that carries
+the pages it wants:
+
+#+begin_src json
+"@compass/pages": "https://github.com/MASD-Project/compass/releases/download/v0.0.14/compass-pages-0.0.14.tgz"
+#+end_src
+
+The package keeps =private: true=, so nothing publishes it to a registry by
+mistake; =npm pack= does not mind it. Its peers are the versions ores.web
+already pins: React 19.3.0, React Router 8.4.0 and TanStack Query 5.103.1.
+
+** Mounting the pages in ores.web
+
+With task 17's hand-off, item 5, ores.web:
+
+- adds the dependency above;
+- adds =@import '@compass/pages/styles.css';= after =@import 'tailwindcss';=
+  in =packages/web/src/styles.css=; its design tokens already cover every
+  token the pages use (compass.web's =tokens.css= is a copy of them);
+- adds, in =AppRoutes.tsx=, a route
+  =<Route path="/compass/*" element={signedIn(..., () => <CompassArea />, 'workspace')} />=,
+  where =CompassArea= wraps =useRoutes(compassRoutes())= in
+  =CompassPagesProvider= with the inputs of the hand-off and
+  =language={useTranslation().language}=, and draws =EnvironmentPicker=
+  and =LastSync= above the pages, as =host/src/main.tsx= does;
+- turns the menu entry of the patch into =to: '/compass/'= with no
+  =external=.
+
+** The product's place in an address
+
+The products story (#253, not merged) proposes addresses
+=/{product}/{environment}/...=. The link builder input needs no new shape
+for it: a =Place= gains a =product= member, =compassRoutes()= gains a
+=:product= segment and =linkTo= writes it first. A host that serves one
+product, as ores.web serves ORE Studio, either fills it in its own
+=linkTo= (=(place) => '/compass' + linkTo({ ...place, product: 'ore-studio' })=)
+or mounts the pages under that product's segment. Nothing here implements it.
+
+** Decisions taken while building
+
+- *=linkTo= lives in the pages' package.* The host's link builder is still
+  an input; the package gives the one that matches its routes, which a
+  host puts its mount in front of. =@compass/web= imports it.
+- *The pages carry their own stylesheet*, =@compass/pages/styles.css=: the
+  document's look, moved from =@compass/web='s =styles.css=, and =@source=
+  of the package's =src=. =src= ships in the tarball, tests left out, so
+  Tailwind reads the classes and the source maps resolve.
+  =@compass/web='s stylesheet imports it, and its tokens moved to
+  =tokens.css=, which the gateway test copies into the host.
+- *=usePlace= matches the pages' routes itself.* It read the router's
+  matches, which under a data router list only the data router's own
+  routes. ores.web's pages would be descendant routes under its one =*=
+  route, so the environment picker and the last sync knew no environment
+  there. It now matches =compassRoutes()= against the address from where
+  the host mounts them: the splat of a =*= route, or the route's own path.
+  It is called in the element that mounts the pages, as both hosts do.
+- *The host gives the pages its language.* =CompassPagesProvider= takes an
+  optional =language=; the pages speak it and follow it, and set no =lang=
+  of their own. Search the documents in the browser left this to this
+  task. It is a prop, not an input, so a change of language does not make
+  a new client.
+- *One host, built from the tarball.* The gateway test's host is installed
+  in a temporary directory outside the workspace, so a file or dependency
+  the tarball lacks is not found in the workspace's =node_modules= instead.
+  It typechecks against the package's declarations with library checks
+  on.
+- *The ORE Studio menu entry is a patch*, in [[file:evidence/open_compass_web_from_ores_web_ore_patch.org][the patch's evidence page]]:
+  the brief keeps ORE Studio read-only. Raising it is ORE Studio's product
+  owner's call.
+
+** Open questions for the product owner
+
+1. *Raise the external entry, or go straight to mounting?* The entry opens
+   =compass serve='s own address (=ORES_COMPASS_WEB_URL=, by default
+   =http://127.0.0.1:8080/=), which works for a developer with compass on
+   their machine but not for an ORE Studio deployment, where compass runs
+   behind ores.http with a secret and only the mounted pages reach it.
+   ores.web's existing external entries are pages of ores.http, so the
+   patch also teaches =apiReaderUrl= to keep a whole address.
+   *Recommendation:* raise it only if developers want compass.web before the
+   mount lands; a deployment needs the forwarder and the mount either way.
+2. *The refusal's wording behind a gateway* (task 17's evidence asked it of
+   this task). A screen says /compass.http did not answer .../ followed by
+   the refusal's message, though a 401 there comes from ores.http.
+   *Recommendation:* leave it: ores.web sends a 401 to its sign-in screen
+   before a person reads it, and a 403's message is the gateway's own.
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
