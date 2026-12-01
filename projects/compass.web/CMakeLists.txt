@@ -62,6 +62,7 @@ file(GLOB_RECURSE web_sources CONFIGURE_DEPENDS
     ${web_dir}/packages/*/src/*
     ${web_dir}/packages/*/package.json
     ${web_dir}/packages/*/tsconfig.json
+    ${web_dir}/packages/pages/styles.css
     ${web_dir}/packages/web/index.html
     ${web_dir}/packages/web/vite.config.ts)
 set(staged_index ${web_staged}/index.html)
@@ -78,7 +79,17 @@ add_custom_command(
     WORKING_DIRECTORY ${web_dir}
     COMMENT "Building compass.web and staging it beside the compass binary"
     VERBATIM)
-add_custom_target(${name} ALL DEPENDS ${staged_index})
+
+set(pages_tarball ${CMAKE_BINARY_DIR}/packages/compass-pages-${PROJECT_VERSION}.tgz)
+add_custom_command(
+    OUTPUT ${pages_tarball}
+    COMMAND "${CMAKE_COMMAND}" -DNPM=${COMPASS_NPM_EXECUTABLE} -DWORKSPACE=${web_dir}
+        -DSTAGING=${CMAKE_CURRENT_BINARY_DIR}/pages -DDESTINATION=${CMAKE_BINARY_DIR}/packages
+        -DVERSION=${PROJECT_VERSION} -P ${web_dir}/pack_pages.cmake
+    DEPENDS ${staged_index} ${web_dir}/pack_pages.cmake
+    COMMENT "Packing @compass/pages for ores.web"
+    VERBATIM)
+add_custom_target(${name} ALL DEPENDS ${staged_index} ${pages_tarball})
 
 install(DIRECTORY ${web_staged}/ DESTINATION share/compass/web)
 
@@ -95,9 +106,21 @@ add_test(NAME ${name}.format
 add_test(NAME ${name}.tests
     COMMAND ${COMPASS_NPM_EXECUTABLE} run test
     WORKING_DIRECTORY ${web_dir})
-set_tests_properties(${name}.typecheck ${name}.tests PROPERTIES
+
+add_test(NAME ${name}.case_fold
+    COMMAND node ${web_dir}/scripts/case_fold_check.mjs ${web_dir} ${pages_tarball})
+
+set(inventory_tasks
+    ${PROJECT_SOURCE_DIR}/doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end)
+add_test(NAME ${name}.inventory
+    COMMAND node
+        ${inventory_tasks}/evidence/open_compass_web_from_ores_web_inventory_check.mjs
+        ${inventory_tasks}/task_inventory_ore_studios_documentation_screens.org ${web_dir}
+    WORKING_DIRECTORY ${web_dir})
+set_tests_properties(${name}.typecheck ${name}.tests ${name}.inventory PROPERTIES
     RESOURCE_LOCK compass_web_dist)
-set(web_tests ${name}.typecheck ${name}.format ${name}.tests)
+set(web_tests ${name}.typecheck ${name}.format ${name}.tests ${name}.case_fold
+    ${name}.inventory)
 
 # The shell test starts compass serve against a throwaway cluster, which needs
 # PostgreSQL's server programs and a POSIX shell.
@@ -112,11 +135,12 @@ if(UNIX)
     list(APPEND web_tests ${name}.shell)
     add_test(NAME ${name}.gateway
         COMMAND bash ${web_dir}/scripts/gateway_test.sh $<TARGET_FILE:compass.cli.exe>
+            ${pages_tarball}
         WORKING_DIRECTORY ${web_dir})
     set_tests_properties(${name}.gateway PROPERTIES
         SKIP_RETURN_CODE 77
         RESOURCE_LOCK compass_web_dist
-        TIMEOUT 300)
+        TIMEOUT 600)
     list(APPEND web_tests ${name}.gateway)
 endif()
 

@@ -51,7 +51,7 @@ export {
 } from './environments.js';
 export { useTranslation, type TranslationContextValue } from './i18n/Provider.js';
 export { LANGUAGE_NAMES, LANGUAGES, type Language } from './i18n/languages.js';
-export { compassRoutes, Screen } from './pages.js';
+export { compassRoutes, linkTo, Screen } from './pages.js';
 export { usePlace, type CurrentPlace } from './place.js';
 export {
     FIRST_SCREEN,

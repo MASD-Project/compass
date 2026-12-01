@@ -1,0 +1,83 @@
+:PROPERTIES:
+:ID: 8362E0ED-A96E-4925-9A4F-BFB31498EDDA
+:END:
+#+title: Investigation: every compass.web page the inventory names is a page
+#+description: The check that each address in the compass.web page column of Inventory ORE Studio's documentation screens is a route of @compass/pages, with a screen, view and tab the pages read, and the address linkTo writes, with its output on 2026-12-01.
+#+type: investigation
+#+level: s1
+#+filetags: :web:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] for the [[id:44146C3F-FE10-4832-9311-7C2A87D17CDC][Open compass.web from ores.web]]
+task: the compass.web page it named for each row of [[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's
+documentation screens]] exists.
+
+* Methodology
+
+[[file:open_compass_web_from_ores_web_inventory_check.mjs][open_compass_web_from_ores_web_inventory_check.mjs]] reads the inventory's
+table and, for each address in its last column that starts at the pages'
+root, an environment or a permalink, fills the placeholders, matches the
+path against =compassRoutes()= from the pages' build, checks the screen
+against =SCREEN_KEYS=, a =view= against the sprint page's own reading of
+its query and a =tab= against =SCENARIO_TABS=, and compares the address
+with =linkTo='s for the same place. It takes =react-router= from the
+workspace it is given; ctest runs it as =compass.web.inventory=:
+
+#+begin_src sh
+node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/open_compass_web_from_ores_web_inventory_check.mjs \
+    doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_inventory_ore_studios_documentation_screens.org \
+    projects/compass.web
+#+end_src
+
+* Findings
+
+#+begin_example
+1	/	ok
+2	/{environment}/search	ok
+3	/{environment}/testing	ok
+3	/{environment}/testing?sprint={id}	ok
+4	/{environment}/sprint	ok
+4	/{environment}/sprint?sprint={id}	ok
+5	/{environment}/sprint	ok
+6	/{environment}/sprint?view=backlog	ok
+7	/{environment}/sprint?view=charts	ok
+8	/{environment}/docs/{id}#{anchor}	ok
+8	/docs/{id}	ok
+9	/{environment}/docs/{id}	ok
+9	/{environment}/scenarios/{id}?tab=story	ok
+9	/{environment}/scenarios/{id}?tab=task	ok
+10	/{environment}/docs/{id}	ok
+11	/{environment}/scenarios/{id}?tab=steps	ok
+12	/{environment}/scenarios/{id}?tab=steps	ok
+13	/{environment}/scenarios/{id}?tab=report&run={run}	ok
+14	/{environment}/scenarios/{id}?tab=steps	ok
+14	/{environment}/scenarios/{id}?tab=report&run={run}	ok
+15	/{environment}/sprint	ok
+16	/{environment}/sprint	ok
+17	/{environment}/sprint?view=charts	ok
+19	/{environment}/sprint?view=backlog	ok
+20	/{environment}/docs/{id}	ok
+21	/{environment}/testing	ok
+22	/{environment}/scenarios/{id}	ok
+23	/{environment}/docs/{id}	ok
+24	/{environment}/scenarios/{id}?tab=steps	ok
+25	/{environment}/scenarios/{id}?tab=steps	ok
+26	/{environment}/scenarios/{id}?tab=steps	ok
+26	/{environment}/scenarios/{id}?tab=report&run={run}	ok
+29	/{environment}/agent	ok
+33 addresses in 33 rows, 0 failing
+#+end_example
+
+The same check on a copy with three addresses broken (=?view=backlogs=,
+=?tab=step=, =/{environment}/agents=) names four failing addresses and
+exits 1.
+
+Row 18 names the environment picker, which is above every page rather than
+at an address. Rows 27, 28 and 30 to 33 name no page: an API page that
+stays in ORE Studio, a link that goes with the last screen, and libraries
+the pages replace.
+
+* Recommendation
+
+None.

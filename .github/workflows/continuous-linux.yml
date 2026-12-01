@@ -333,6 +333,13 @@ jobs:
             check --no-blame -j "$(nproc)" --set document_index.enabled=false \
             --ratchet HEAD^1
 
+      - name: Check the pages' tarball was packed
+        # The upload below fails only when none of its paths matches anything,
+        # so a build that packed no tarball would publish a release without it.
+        if: ${{ (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && matrix.buildtype == 'release' }}
+        run: |
+          ls build/output/${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja/packages/compass-pages-*.tgz
+
       - name: Upload the package
         # install_compass.sh --build finds main's package by this name.
         if: ${{ (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && matrix.buildtype == 'release' }}
@@ -343,6 +350,7 @@ jobs:
           path: |
             ./build/output/${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja/packages/compass_*_amd64.deb
             ./build/output/${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja/packages/compass-*-Linux-*.tar.gz
+            ./build/output/${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja/packages/compass-pages-*.tgz
           if-no-files-found: error
 
       - name: Report disk usage after build

@@ -1,0 +1,26 @@
+{
+  "name": "compass-pages-host",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A host shaped like ores.web that mounts @compass/pages from its packed tarball, as ores.web would. The gateway test installs the tarball into a copy of it outside the workspace and builds it.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.103.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-router": "8.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.1",
+    "tailwindcss": "^4.3.3",
+    "typescript": "5.9.3",
+    "vite": "8.3.4"
+  }
+}

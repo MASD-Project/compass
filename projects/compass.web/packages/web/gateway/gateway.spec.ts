@@ -662,7 +662,37 @@ async function mcp(person: Person) {
     };
 }
 
-test.describe("compass.web's pages mounted by a host behind the gateway", () => {
+test.describe("compass.web's pages, installed from their tarball, in a host shaped like ores.web", () => {
+    test("open from the host's menu inside its shell, and know the environment", async ({
+        page,
+    }) => {
+        await page.goto(`${GATEWAY}/sign-in?as=reader`);
+        await page.goto(`${GATEWAY}/`);
+        const menu = page.getByRole('navigation', { name: 'Areas' });
+        await menu.getByRole('link', { name: 'Documentation' }).click();
+
+        await expect(page).toHaveURL(`${GATEWAY}/compass/${ENVIRONMENT}/search`);
+        await expect(page.getByTestId('host-shell')).toBeVisible();
+        await expect(menu.getByRole('link', { name: 'Documentation' })).toHaveAttribute(
+            'aria-current',
+            'page',
+        );
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Search');
+        await expect(page.getByRole('combobox', { name: 'Environment' })).toHaveValue(ENVIRONMENT);
+        await expect(page.getByTestId('last-sync')).toContainText('synced');
+    });
+
+    test("draw a document with the pages' own classes and look", async ({ page }) => {
+        await page.goto(`${GATEWAY}/sign-in?as=reader`);
+        await page.goto(`${GATEWAY}/compass/${ENVIRONMENT}/docs/${MANUAL}`);
+        const title = page.getByRole('heading', { level: 1 });
+        await expect(title).toHaveText('The lamp manual');
+        await expect(title).toHaveCSS('font-size', '24px');
+        const section = page.getByTestId('document-body').getByRole('heading', { level: 2 });
+        await expect(section).toContainText('Filling the lamp');
+        await expect(section).toHaveCSS('font-size', '20px');
+    });
+
     test('read through the prefix, send no caller header, and show the knowledge view', async ({
         page,
     }) => {

@@ -23,7 +23,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { CompassPagesProvider, environmentsKey, type Environment } from '@compass/pages';
-import { linkTo, routes, standalone } from './app.js';
+import { routes, standalone } from './app.js';
 
 const environments: Environment[] = [
     { name: 'compass', kind: 'worktree', synced_at: '2026-11-30T09:00:00Z', documents: 742 },
@@ -74,50 +74,5 @@ describe('the shell', () => {
         expect(agent).not.toContain('data-testid="agent-toggle"');
         expect(agent).toContain('data-testid="agent-panel"');
         expect(agent).not.toContain('Not built yet');
-    });
-});
-
-describe("compass.web's addresses", () => {
-    it('put the environment first, escaped, and the screen after it', () => {
-        expect(linkTo({ environment: 'compass', screen: 'sprint' })).toBe('/compass/sprint');
-        expect(linkTo({ environment: 'a b' })).toBe('/a%20b');
-    });
-
-    it('name a sprint other than the present one in the query', () => {
-        expect(linkTo({ environment: 'compass', screen: 'sprint', sprint: 'Sprint 1' })).toBe(
-            '/compass/sprint?sprint=Sprint+1',
-        );
-        expect(linkTo({ environment: 'compass', screen: 'testing', sprint: 'S-1' })).toBe(
-            '/compass/testing?sprint=S-1',
-        );
-    });
-
-    it('open a scenario by its :ID:, with the view of it and the run it shows', () => {
-        expect(linkTo({ environment: 'compass', screen: 'testing', scenario: 'SC 1' })).toBe(
-            '/compass/scenarios/SC%201',
-        );
-        expect(
-            linkTo({
-                environment: 'compass',
-                screen: 'testing',
-                scenario: 'SC-1',
-                tab: 'report',
-                run: 7,
-            }),
-        ).toBe('/compass/scenarios/SC-1?tab=report&run=7');
-    });
-
-    it('open a document at the anchor of a heading', () => {
-        expect(
-            linkTo({
-                environment: 'compass',
-                screen: 'documents',
-                document: 'A-1',
-                anchor: 'see also',
-            }),
-        ).toBe('/compass/docs/A-1#see%20also');
-        expect(linkTo({ environment: 'compass', screen: 'documents', document: 'A-1' })).toBe(
-            '/compass/docs/A-1',
-        );
     });
 });

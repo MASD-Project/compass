@@ -18,7 +18,8 @@
  *
  */
 
-import { useMatches } from 'react-router';
+import { matchRoutes, useLocation, useParams, useResolvedPath } from 'react-router';
+import { compassRoutes } from './pages.js';
 import { isScreenKey, type ScreenKey } from './screens.js';
 
 export interface CurrentPlace {
@@ -26,17 +27,29 @@ export interface CurrentPlace {
     readonly screen?: ScreenKey;
 }
 
+const PAGES = compassRoutes();
+
+function usePagesPath(): string {
+    const { pathname } = useLocation();
+    const mount = useResolvedPath('.').pathname;
+    const splat = useParams()['*'];
+    // useParams has decoded the splat and matchRoutes decodes its path again.
+    if (splat !== undefined) return `/${splat.split('/').map(encodeURIComponent).join('/')}`;
+    return mount === '/' ? pathname : pathname.slice(mount.replace(/\/$/, '').length) || '/';
+}
+
 /**
- * The environment and screen the address names, read from the deepest route
- * matched, so a host's shell above the pages' routes knows them too: the
- * screen is the address's, or the route's handle names it, as a document's
- * route does. Needs a data router, as ores.web and compass.web both use.
+ * The environment and screen the address names, matched against the pages'
+ * routes from where the host mounts them, as children of a data route or as
+ * descendant routes of its own route table: the screen is the address's, or
+ * the route's handle names it, as a document's route does. Call it in the
+ * element that mounts the pages.
  */
 export function usePlace(): CurrentPlace {
-    const deepest = useMatches().at(-1);
+    const deepest = matchRoutes(PAGES, usePagesPath())?.at(-1);
     const params = deepest?.params ?? {};
     const environment = params['environment'];
-    const handle: unknown = deepest?.handle;
+    const handle: unknown = deepest?.route.handle;
     const screen =
         params['screen'] ??
         (typeof handle === 'object' && handle !== null && 'screen' in handle

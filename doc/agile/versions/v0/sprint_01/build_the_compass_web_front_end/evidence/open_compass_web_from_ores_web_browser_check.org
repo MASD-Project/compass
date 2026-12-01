@@ -1,0 +1,71 @@
+:PROPERTIES:
+:ID: 0D7A35FD-27E6-4FC8-867B-0B8ABAD85C90
+:END:
+#+title: Investigation: compass.web's pages in a shell shaped like ores.web, in Chrome
+#+description: What compass.web's pages did in Chrome on 2026-12-01, installed from their packed tarball into a host shaped like ores.web's shell and styled with ores.web's own stylesheet, reading this checkout's documents behind the stand-in gateway as the reader, the developer and no one.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:service:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the [[id:44146C3F-FE10-4832-9311-7C2A87D17CDC][Open compass.web from ores.web]]
+task's spike in a real browser: one compass.web page, and then four more,
+inside ores.web's shell, reading through ores.http, without changing ORE
+Studio.
+
+* Context
+
+ores.web cannot be changed from this repository and does not run without
+ORE Studio's services, so the spike uses a host shaped like it:
+=projects/compass.web/host/=. Its shape is ores.web's at ORE Studio's
+=cf4c3679=: one data route that takes every address, a route table of
+JSX =<Route>= elements inside it, a shell with a menu of =NavLink= entries,
+and the pages mounted as a descendant route at =/compass/*=, each inside the
+shell. For this check its stylesheet is ores.web's own =styles.css= at
+=cf4c3679=, with the one line ores.web would add after =@import 'tailwindcss';=:
+
+#+begin_src css
+@import '@compass/pages/styles.css';
+#+end_src
+
+* Methodology
+
+- This branch's =compass= at the working tree over =0d6889e1=, committed as =63c72f6c=, its documents
+  synced into a throwaway cluster on port 5459: 775 documents in the
+  environment =open-from-ores=, 79 of them in the =knowledge= view.
+- =compass serve --listen 127.0.0.1:8401= with =#+serve_secret:= set in the
+  work tree's local settings: =compass: serving 37 routes on
+  http://127.0.0.1:8401, behind the gateway=.
+- =@compass/pages= packed by the build as =compass-pages-0.0.13.tgz=, then
+  =npm install= of that file into a copy of the host outside the workspace,
+  =tsc --noEmit= and =vite build=.
+- =gateway/gateway.mjs= on 8402 with that secret, serving the host's build.
+- [[file:open_compass_web_from_ores_web_browser_check.mjs][open_compass_web_from_ores_web_browser_check.mjs]] in Chrome 1280 by 900,
+  a fresh context for each person.
+
+* Findings
+
+| Person | Address | What the page showed | Requests to =/api/compass/=, those with a =Compass-*= or =Authorization= header | Screenshot |
+|--------+---------+----------------------+------------------------------------------------------------------------------+------------|
+| reader (=knowledge=) | =/=, then the menu's Documentation | The host's shell and menu, Documentation current; the pages opened =/compass/open-from-ores/search=; the environment picker on =open-from-ores= and /synced 2026-12-01T01:43:08Z · 79 documents/ | 2, 0 | [[file:open_compass_web_from_ores_web/reader_opens_documentation.png]] |
+| reader | =/compass/open-from-ores/search?q=component+architecture= | 13 results, none work history | 4, 0 | [[file:open_compass_web_from_ores_web/reader_searches.png]] |
+| reader | the first result, =/compass/open-from-ores/docs/8A0E6F32-…= | /Component architecture/: title 24 px, its sections 20 px with a rule under each, the outline, backlinks and local graph beside it | 8, 0 | [[file:open_compass_web_from_ores_web/reader_reads_a_document.png]] |
+| developer (=team=) | =/compass/open-from-ores/sprint= | Sprint 1's board, 5 columns, 38 stories | 4, 0 | [[file:open_compass_web_from_ores_web/developer_opens_the_board.png]] |
+| no one | =/compass/open-from-ores/search= | the host's banner /The host was told of a 401 and would send you to sign in/ | 1, 0 | [[file:open_compass_web_from_ores_web/no_one_signed_in.png]] |
+
+The same host built without the =@import= line has none of the pages'
+classes or document look: its stylesheet holds 0 =.compass-org= rules
+against 28, and neither =max-w-160= nor =tracking-label=, at 10,094 bytes
+against 31,792.
+
+Before =usePlace= was changed, the picker and the last sync could not tell
+which environment the address named under this host's descendant route; the
+gateway test's Playwright check of =last-sync= failed there, and passes
+since.
+
+* Recommendation
+
+None beyond the task's Notes: the pages render inside ores.web's shell,
+take ores.web's design tokens, read through the gateway's prefix on the
+host's session, send no caller header, and hand the host a 401.

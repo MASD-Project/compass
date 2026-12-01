@@ -42,14 +42,24 @@ const CATALOGUES: Readonly<Record<Language, Record<string, string>>> = {
 export interface TranslationContextValue extends Translator {
     readonly language: Language;
     readonly languages: readonly Language[];
-    /** Speaks @p language from now on, and remembers it in this browser. */
-    readonly setLanguage: (language: Language) => void;
+    /**
+     * Speaks @p language from now on, and remembers it in this browser; none
+     * when the host gives the language, which the pages then follow.
+     */
+    readonly setLanguage: ((language: Language) => void) | undefined;
 }
 
 const TranslationContext = createContext<TranslationContextValue | undefined>(undefined);
 
-export function TranslationProvider({ children }: { readonly children: ReactNode }): ReactNode {
-    const [language, setLanguageState] = useState<Language>(initialLanguage);
+export function TranslationProvider({
+    language: hostLanguage,
+    children,
+}: {
+    readonly language?: Language | undefined;
+    readonly children: ReactNode;
+}): ReactNode {
+    const [chosen, setLanguageState] = useState<Language>(initialLanguage);
+    const language = hostLanguage ?? chosen;
 
     const setLanguage = useCallback((next: Language) => {
         setLanguageState(next);
@@ -59,17 +69,19 @@ export function TranslationProvider({ children }: { readonly children: ReactNode
     // The document states its language, so a screen reader pronounces it and
     // the browser offers the right dictionary.
     useEffect(() => {
-        globalThis.document?.documentElement.setAttribute('lang', language);
-    }, [language]);
+        if (hostLanguage === undefined) {
+            globalThis.document?.documentElement.setAttribute('lang', language);
+        }
+    }, [hostLanguage, language]);
 
     const value = useMemo<TranslationContextValue>(
         () => ({
             ...createTranslator(language, enFlat, CATALOGUES[language]),
             language,
             languages: LANGUAGES,
-            setLanguage,
+            setLanguage: hostLanguage === undefined ? setLanguage : undefined,
         }),
-        [language, setLanguage],
+        [hostLanguage, language, setLanguage],
     );
     return <TranslationContext value={value}>{children}</TranslationContext>;
 }

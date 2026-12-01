@@ -20,18 +20,38 @@
 
 import { StrictMode, useSyncExternalStore, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Outlet, RouterProvider, createBrowserRouter } from 'react-router';
+import {
+    NavLink,
+    Route,
+    RouterProvider,
+    Routes,
+    createBrowserRouter,
+    useRoutes,
+} from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
     CompassPagesProvider,
+    EnvironmentPicker,
+    LastSync,
     compassRoutes,
+    linkTo,
     type CompassInputs,
     type CompassRequestError,
 } from '@compass/pages';
-import { linkTo } from './app.js';
 import './styles.css';
 
+/*
+ * The shape of ores.web read at ORE Studio's main (cf4c3679): main.tsx gives
+ * one data route that takes every address to ConnectedApp, whose <Routes>
+ * draw each screen inside AppShell, and AppShell's menu is a NavLink for each
+ * entry of MENU. The pages mount as a descendant route of that table.
+ */
 const MOUNT = '/compass';
+
+const MENU = [
+    { name: 'Home', to: '/' },
+    { name: 'Documentation', to: `${MOUNT}/` },
+];
 
 const SESSION_ENDED = new Set(['not-authenticated', 'session-expired']);
 
@@ -47,6 +67,8 @@ const inputs: CompassInputs = {
     },
     requestHeaders: { 'X-Ores-Request': '1' },
 };
+
+const PAGES = compassRoutes();
 
 function HostDeniedNotice(): ReactNode {
     const refusal = useSyncExternalStore(
@@ -69,21 +91,67 @@ function HostDeniedNotice(): ReactNode {
     );
 }
 
-function HostLayout(): ReactNode {
+function AppShell({ children }: { readonly children: ReactNode }): ReactNode {
     return (
         <div className="flex min-h-full flex-col bg-bg-primary">
-            <header className="border-b border-line px-5 py-3 text-sm text-ink">
-                A stand-in for ores.web
+            <header className="flex items-center gap-4 border-b border-line px-5 py-3 text-sm text-ink">
+                <span data-testid="host-shell">A host shaped like ores.web</span>
+                <nav aria-label="Areas" className="flex items-center gap-1">
+                    {MENU.map((item) => (
+                        <NavLink
+                            key={item.to}
+                            to={item.to}
+                            end={item.to === '/'}
+                            className="rounded-md px-2 py-1 text-xs text-ink-muted aria-[current=page]:text-ink"
+                        >
+                            {item.name}
+                        </NavLink>
+                    ))}
+                </nav>
             </header>
             <HostDeniedNotice />
-            <Outlet />
+            <main className="flex-1">{children}</main>
         </div>
     );
 }
 
-const router = createBrowserRouter([
-    { path: MOUNT, element: <HostLayout />, children: compassRoutes() },
-]);
+function DocumentationArea(): ReactNode {
+    const pages = useRoutes(PAGES);
+    return (
+        <CompassPagesProvider inputs={inputs}>
+            <div className="flex items-center border-b border-line px-5 py-2">
+                <EnvironmentPicker />
+                <LastSync />
+            </div>
+            <div className="p-5">{pages}</div>
+        </CompassPagesProvider>
+    );
+}
+
+function ConnectedApp(): ReactNode {
+    return (
+        <Routes>
+            <Route
+                path="/"
+                element={
+                    <AppShell>
+                        <p className="p-5">Home</p>
+                    </AppShell>
+                }
+            />
+            <Route
+                path={`${MOUNT}/*`}
+                element={
+                    <AppShell>
+                        <DocumentationArea />
+                    </AppShell>
+                }
+            />
+        </Routes>
+    );
+}
+
+const router = createBrowserRouter([{ path: '*', element: <ConnectedApp /> }]);
 
 const container = document.getElementById('root');
 if (container === null) {
@@ -93,9 +161,7 @@ if (container === null) {
 createRoot(container).render(
     <StrictMode>
         <QueryClientProvider client={new QueryClient()}>
-            <CompassPagesProvider inputs={inputs}>
-                <RouterProvider router={router} />
-            </CompassPagesProvider>
+            <RouterProvider router={router} />
         </QueryClientProvider>
     </StrictMode>,
 );
