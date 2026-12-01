@@ -180,6 +180,49 @@ and with =--status= its services and database; =-f json= prints rows.
 - *Agent work trees.* Eleven under =.claude/worktrees/= (=git worktree
   list=), each made with hooks off.
 
+** Blame and the name as an address (added 2026-12-01)
+
+Read after the product owner made environments mandatory and tied them to
+blame, at compass =f3b8fd8f= and ORE Studio =origin/main=, read only.
+
+- =compass blame <path>:<line>:<codec>/<rule>=
+  (=projects/compass.cli/src/app/application.cpp= =run_blame=,
+  =src/app/blame.cpp=) runs the check, finds the finding and traces it by
+  the rule's =blame_method= (=line=, =added=, =drift=, or =bisect= of main's
+  merges, the default and fallback; =compass.codec/types/descriptor.hpp=).
+  Each culprit carries its commit, subject, author, pull request, the
+  trailers the =commit_provenance= check document names, and =environment=:
+  the value of the trailer =notify= names, else the first trailer with no
+  type (=blame.cpp= lines 184 and 513 to 519), empty when not stated
+  (=types/results.hpp= =culprit=).
+- =check= blames the findings already on main by default (=--blame=,
+  =--blame=bisect=, =--no-blame=) and groups them into one notice per
+  environment, those that state none last (=ops::notices_of=).
+- =compass blames= (=run_blames=) lists the open reports of the document
+  types =.compass.org='s =* Open reports= table names, with the =* Status=
+  field naming the owning environments, the current environment's first;
+  =--brief= prints only its own and a count, as =check= and the git hooks
+  do (=types/open_reports.hpp=).
+- In compass itself all three name no environment: =.compass.org= line 60
+  turns =commit_provenance= off, it has no =* Open reports= table, and no
+  commit carries an =Environment= trailer.
+- The current environment of =sync=, =serve=, =test export=, =blames= and
+  =check= comes from one function, =config::environment_name=
+  (=src/config/local_settings.cpp=): =--environment=, else =#+environment:=
+  of the local settings, else the checkout directory's name.
+- ORE Studio: =doc/recipes/git/how_do_i_blame_a_break.org= reads the owner
+  from the commit's =Story-ID=, =Task-ID=, =Environment= and
+  =Co-Authored-By= trailers and uses =compass-ng blame= for a checker
+  finding; the runbook =doc/llm/runbooks/blame-a-break/runbook.org= files one
+  =blame_report= per owning environment with =build/scripts/blame_run.py=,
+  the owner in =Environment= and the finder in =Found by=.
+- Names as addresses: the routes over one environment's data are
+  =/v1/{environment}/...= (=git grep '"/v1/'= over =projects/compass.http=);
+  compass.web routes =:environment/:screen= and
+  =:environment/documents/:id= (=projects/compass.web/packages/pages/src/pages.tsx=);
+  =corpus.environment.name= is =UNIQUE= and =activity.action.environment= is
+  nullable text (=projects/compass.db/sql/schema.sql=).
+
 * Measurements
 
 | What | Value | Command | Commit |
@@ -189,6 +232,8 @@ and with =--status= its services and database; =-f json= prints rows.
 | ORE Studio =.env= format versions | 39 | rows of =* Versions= of =compass/checks/env_format.org= | =cf4c3679= |
 | Name space of the generator | 870 (30 × 29) | =env_create.py= lists | =cf4c3679= |
 | compass agent work trees | 11 | =git worktree list= | =6651ade2= |
+| compass checkouts, agent work trees among them | 13, 12 | =git worktree list= | =f3b8fd8f= |
+| HTTP routes not under =/v1/{environment}/= | 4 | =git grep '"/v1/'= over =projects/compass.http= | =f3b8fd8f= |
 | compass variables read from =.env= | 1 | =git grep -n '\.env'= over the build | =6651ade2= |
 
 * Conclusions
@@ -211,6 +256,9 @@ and with =--status= its services and database; =-f json= prints rows.
 - Ignore =.env= before any generated file can hold a secret.
 - Keep git's commands with the user: print them, and make compass's own
   setup idempotent around them.
+- Replace the directory fallback of =config::environment_name= with the
+  declaration, and have blame read the environment through one resolver
+  rather than one trailer.
 
 * See also
 

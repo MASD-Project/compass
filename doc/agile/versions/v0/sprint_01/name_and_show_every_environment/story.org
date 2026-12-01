@@ -2,10 +2,10 @@
 :ID: 1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0
 :END:
 #+title: Story: Name and show every environment
-#+description: Make named environments a compass notion: compass knows a repository's environments, each described by a literate environment document from which compass generates the environment's .env and settings, helps name them in ORE Studio's adjective_scientist style, sets up its side of each (settings, .env, database, ports, hooks) while leaving the git worktree or clone to git, and shows the fleet, every environment and what it is doing now, on the CLI, an HTTP route, an MCP tool and a compass.web screen.
+#+description: Make the named environment a foundation of compass: every repository declares at least one environment, so there is always a fleet, possibly of one; each environment's unique name is its address in routes, URLs, the database, stamps and trailers; every story, task, commit and write is attributed to one; blame reports by it; and compass describes each environment in a literate document, generates its .env and settings from it, names it in ORE Studio's adjective_scientist style, sets up its own side of it while git keeps the checkouts, and shows the fleet.
 #+type: story
 #+level: s2
-#+filetags: :agile:environment:fleet:service:ui:sprint_01:v0:
+#+filetags: :agile:environment:fleet:attribution:blame:service:ui:sprint_01:v0:
 #+created: 2026-12-01
 #+updated: 2026-12-01
 #+environment:
@@ -15,40 +15,56 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 * Goal
 
-Several environments work on one repository at once: ORE Studio runs ten
-named work trees beside one bare repository, each with its own =.env=,
-database, ports and agent. compass serves those environments' documents and
-is about to attribute every story, task and commit to one of them
-([[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]]), yet compass itself does not know
-which environments a repository has. A name is whatever directory a sync ran
-from, the environment's =.env= is ORE Studio's Python's to write, and
-=compass.sh fleet= is documented here but was never carried over.
+From this version on, the environment is a foundation of compass, not a way
+of laying out a checkout. Anyone using compass has at least one named
+environment. There is always a fleet, even a fleet of one. Each member's
+name is unique and is its address, and everything that flows through
+compass, stories, tasks, commits and every write, says which environment it
+came from.
 
-This story makes the environment a compass notion:
+Today none of that holds. An environment is whatever directory a sync ran
+from (=config::environment_name= falls back to the checkout's directory
+name), no document declares one, two agile documents in 218 carry a stamp,
+no commit on main carries an =Environment= trailer, and =compass blame=
+names an environment only when a commit happens to state one. ORE Studio runs
+ten named work trees beside one bare repository, each with its own =.env=,
+database, ports and agent, and compass serves their documents without
+knowing which they are.
 
-- *Described.* Each environment has one literate org document of its own:
-  its name, purpose, owner, ports, database and settings, with prose. It is
-  the declaration of the environment, so a gate can ask whether a name is
-  known.
-- *Generated.* From that document and the repository's environment file
-  format compass writes the environment's =.env= and its local settings,
-  idempotently, keeping secrets out of every tracked file and reporting a
-  hand edit instead of overwriting it. compass takes over the management of
-  =.env= that ORE Studio built: generation, format versions, status,
-  activities.
-- *Named.* compass proposes a name in ORE Studio's style, an adjective and
-  a scientist, and refuses one already taken.
-- *Set up and torn down.* A command sets up compass's side of an
-  environment (document, =.env=, settings, database rows, port, hooks) and
-  its inverse removes it. Creating and removing the checkout stays git's:
-  compass prints the git command and acts when the checkout exists.
-- *Shown.* The fleet: every environment of the repository and what it is
-  doing now (branch, story and task, pull request, behind main, last sync,
-  whether its =.env= is current), on the CLI, an HTTP route, an MCP tool
-  and a compass.web screen.
+This story makes the environment a compass foundation:
 
-compass's own checkout moves first, to ORE Studio's pattern with a single
-environment, so the rest is built and proven on compass itself.
+- *Mandatory.* A repository declares its environments, at least one. compass
+  refuses its environment-dependent commands in a repository that declares
+  none, with an error that names =compass env add=, and refuses to write on
+  behalf of a checkout that is not a declared environment (open decisions 17
+  and 18).
+- *Addressed.* An environment's name is unique in its repository for all
+  time and is its address everywhere compass names one: the HTTP routes
+  =/v1/{environment}/...=, the MCP tools' =environment= argument, the
+  compass.web addresses =/{environment}/...=, =corpus.environment.name= and
+  =activity.action.environment=, the =Environment= trailer, the
+  =#+environment:= stamp and the timeline. A retired name is never reused.
+- *Attributed.* Every story and task carries its environment's stamp, every
+  commit its story, task and environment trailers, and every write compass
+  records (a sync, a test run, a step, a note, an attachment) its
+  environment. The two gates the timeline story first captured live here.
+- *Blamed by environment.* =compass blame= and the blame inside =check= name
+  the environment that introduced a finding, a document's state or a commit,
+  from the same attribution the timeline reads.
+- *Described and generated.* Each environment has one literate org document
+  of its own, which is its declaration. From it compass writes the
+  environment's =.env= and local settings, idempotently, keeping secrets out
+  of every tracked file, and takes over the =.env= management ORE Studio
+  built: generation, format versions, status and activities.
+- *Named, set up, kept current and shown.* compass proposes names in ORE
+  Studio's style, sets up and removes its own side of an environment while
+  git creates and removes the checkout, says what an environment must do
+  after pulling main, and shows the fleet on the CLI, an HTTP route, an MCP
+  tool and a compass.web screen.
+
+compass itself adopts it first: its checkout moves to ORE Studio's pattern,
+a bare repository with one environment beside it, so the rest is built and
+proven on compass.
 
 * Status
 
@@ -56,23 +72,68 @@ environment, so the rest is built and proven on compass itself.
 |---------------+----------------------------------------|
 | State         | BACKLOG                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its research from three product owner messages. Not yet started. |
-| Waiting on    | The product owner's answers to the open decisions, first 1 (where the checkout lives) and 3 (tracked environment documents). |
-| Next          | Check out compass by environment, with one environment. |
+| Now           | Reframed on 2026-12-01 around the product owner's fourth message: environments are mandatory, a name is an address, all work is attributed, blame reports by environment. The timeline story's two gates moved here. Not yet started. |
+| Waiting on    | The product owner's answers to the open decisions, first 17 (what compass does with no environment), 18 (which commands need one) and 3 (tracked environment documents). |
+| Next          | Make environments mandatory. |
 | Last touched  | 2026-12-01                               |
 
 * Acceptance
 
-- *One environment, ORE Studio's layout.* compass's repository is a bare
-  repository with one environment work tree beside it, named in ORE
-  Studio's style; the dogfood service, its hooks and its settings run from
-  that environment, and the memory
-  [[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]] says so.
+- *No environment, no work.* In a fixture repository that declares no
+  environment, each command of open decision 18's first two rows exits
+  non-zero with one message that names =compass env add <name>= and
+  =compass env name=, and writes nothing (no database row, no file); the
+  commands of its last row still run. A test runs each command once.
+- *A fleet of one is a fleet.* In a fixture with one declared environment,
+  every command runs, =compass env list= lists that one, and no code path
+  takes an environment's name from a directory name: a test renames the
+  checkout's directory and sees the same name recorded.
 - *An environment is a document.* Each environment has a document of type
-  =environment= that follows the document contract; =compass check=
-  reports one that lacks its name, ports, database or a required section,
-  one whose name breaks the naming rule, and two that claim one name or one
-  port. A fixture test has each fault once.
+  =environment= that follows the document contract; =compass check= reports
+  one that lacks its name, ports, database or a required section, one whose
+  name breaks the naming rule, and two that claim one name or one port. A
+  fixture test has each fault once.
+- *The name is the address, once.* =compass env add= refuses a name any
+  environment document holds, retired or not, and a malformed one; the HTTP
+  routes, the MCP tools and the compass.web addresses answer a declared name
+  and refuse an undeclared one with a message naming it; a test asks each
+  surface for one of each.
+- *Every story and task names its environment.* =compass check= fails a
+  story or task whose =#+environment:= is missing, empty or names no
+  environment the repository declares. A test gives a fixture checkout one
+  story with no stamp, one with an undeclared name and one with a declared
+  name, and sees exactly the first two reported; on main the check reports
+  none. (Moved from [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]], 2026-12-01.)
+- *Every commit of a branch names its story, task and environment.*
+  =compass check --ratchet= fails a branch when any commit in
+  =$(git merge-base origin/main HEAD)..HEAD=, merges aside, lacks a
+  =Story-ID=, =Task-ID= or =Environment= trailer, or names a document that is
+  not a story or task of the checkout, or an environment the repository does
+  not declare. A test builds a branch over a fixture repository with one
+  commit of each fault and sees each reported once; CI runs the same check
+  on every pull request over the pull request's own commits, and a pull
+  request whose commits lack a trailer fails. (Moved from the timeline
+  story, 2026-12-01.)
+- *Every write names its environment.* Each row compass writes into
+  =corpus.environment= and =activity.action= names a declared environment,
+  and =activity.action.environment= is never empty: a sync, a test run
+  started, a step recorded, a note added and addressed, and an attachment,
+  each made once over HTTP or MCP in a test, carry the environment of the
+  address they were made under, and a write under an undeclared one is
+  refused.
+- *Blame reports by environment.* =compass blame= and the blame of =check=
+  name, for each finding, the environment that introduced it, read through
+  the one attribution resolver the timeline also uses (open decision 23);
+  =compass blame= on a document's state names the environment of the commit
+  that set it. Over a fixture with two environments, a test plants a finding
+  in each and sees each attributed to its own, and a finding from a commit
+  with no trailer reported as unattributed, never guessed.
+- *compass adopts it.* compass's repository is a bare repository with one
+  environment work tree beside it, named in ORE Studio's style and declared
+  by its document; the dogfood service, its hooks and its settings run from
+  that environment; every story and task of the repository carries its
+  stamp; the shared database holds no environment that is not declared; the
+  memory [[id:313CA4BD-D325-436C-85D7-BAA8A155B036][Dogfood compass on compass]] says so.
 - *=.env= is generated.* =compass env generate= writes the environment's
   =.env= from its document and the repository's =compass/checks/env_format.org=;
   run twice it writes nothing the second time; a hand edit of a generated
@@ -85,15 +146,15 @@ environment, so the rest is built and proven on compass itself.
   format; =compass env version new= records a version. As ORE Studio's do,
   tested over a fixture.
 - *Names.* =compass env name= proposes an unused adjective and scientist
-  name, and =compass env add= refuses a taken or malformed one. A test
-  fixes the random source and asserts the name, and asserts the refusals.
+  name. A test fixes the random source and asserts the name.
 - *Add and remove.* =compass env add <name>= writes the environment's
   document, =.env=, local settings and port, installs the hooks and prints
   the exact git command that makes the checkout; run again it changes
-  nothing. =compass env remove <name>= undoes compass's side, refuses the
-  environment it runs in, and prints the git command that removes the
-  checkout. compass runs no git command that creates, moves or deletes a
-  checkout or a branch. Tested over a fixture repository.
+  nothing. =compass env remove <name>= marks the document retired, undoes
+  compass's side, refuses the environment it runs in and the last live one,
+  and prints the git command that removes the checkout. compass runs no git
+  command that creates, moves or deletes a checkout or a branch. Tested over
+  a fixture repository.
 - *The fleet.* =compass env list=, =GET /v1/environments= and its MCP tool,
   and a compass.web screen show every declared environment with its state:
   present on this machine or not, branch, head and how far behind main,
@@ -101,9 +162,6 @@ environment, so the rest is built and proven on compass itself.
   and activities outstanding, and an environment that is present but not
   declared. The route and the tool agree; a Playwright test drives the
   screen; the product owner validates it in a browser.
-- *Attribution uses the names.* The story and task stamps and the commit
-  trailers that [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]] gates are checked
-  against the declared environments, and the timeline groups by them.
 - *Every ORE Studio capability is placed.* Each row of the ORE Studio
   capability table below is delivered by its task or stated out of scope
   with its reason.
@@ -112,15 +170,18 @@ environment, so the rest is built and proven on compass itself.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| Check out compass by environment, with one environment | BACKLOG | | | Move compass to ORE Studio's layout: a bare repository with one environment work tree beside it (open decisions 1 and 2), its local settings naming the environment, the dogfood service on its port, the sync hooks in the bare repository's hooks directory, the vcpkg submodule initialised, and the memory Dogfood compass on compass and the recipes rewritten for it; the present checkout at =/home/marco/Vault/Development/masd/compass= retires once the environment is proven. Acceptance: =git worktree list= in the bare repository shows the one environment; =compass db status= in it names its settings file and the environment's name; a commit there runs the hooks and the environment's rows in the =compass= database carry its name; =compass serve= answers on its port; the old checkout's environment is pruned. |
-| Describe an environment in an environment document | BACKLOG | | | A document type =environment= (its contract page under =doc/meta/=, its template for =./compass.sh add environment=) holding the environment's name, purpose, owner, kind, ports, database and settings as tables with prose; one document per environment where open decision 3 puts them; =compass check= validates them. Acceptance: the contract page and template exist; the one environment of the first task has its document; a fixture test reports a missing name, port or database, a malformed name, a duplicate name and a duplicate port, each once. |
-| Generate the environment's .env and settings from its document | BACKLOG | | | Adopt compass's own =env_format= codec and =compass env generate= (=projects/compass.env=, ported from ORE Studio in =73816032=) for compass: a =compass/checks/env_format.org= whose first variables are compass's (=COMPASS_ENV_VERSION=, =COMPASS_ENV_NAME=, =COMPASS_COMPILER_CACHE=, the serve port), with inputs read from the environment document instead of ORE Studio's Python; write the local settings =local.org= from the same document; keep =.env.old= and print the diff; list the variables with secrets masked; read a named file (=--env <name>=) for another host; ignore =.env= in git. Acceptance: two runs write once; a hand edit is reported as drift with its diff and kept unless =--force=; a =secret= variable is made once and kept; no tracked file holds a secret value (a test scans the tree for the generated values); =compass env list= masks secrets; a fresh checkout builds with the cache the document names. |
+| Make environments mandatory | BACKLOG | | | The foundation. Declaration: a document type =environment= (its contract page under =doc/meta/=, its template, a catalogue page listing them; open decisions 3 and 9) holding the environment's name, state (live or retired), purpose, owner, ports, database and settings as tables with prose, validated by =compass check=. Naming: the naming rule (open decision 5) and uniqueness over every environment document, retired ones included, for all time (open decision 19). Address: one resolver of the current environment, the checkout's local settings naming a declared environment (open decision 10), replacing =config::environment_name='s directory fallback; the routes, MCP tools and compass.web refuse an undeclared name. Refusal: the commands of open decision 18 stop in a repository that declares none, with the message of open decision 17, and those that write stop in a checkout that is not a declared environment. A minimal =compass env add <name>= that writes the document and the local settings, so the message has a command to name. Acceptance: the first four bullets of Acceptance, over fixture repositories with none, one and two environments. |
+| Name environments | BACKLOG | | | =compass env name=: a generator in ORE Studio's style (its 30 adjectives and 29 scientists, =env_create.py=) that proposes a name no environment document holds and no sibling directory uses, and the derived names (directory, database, port slot). Acceptance: with a fixed seed it prints a known name; a name held by a retired document or a directory is never proposed. |
+| Check out compass by environment, with one environment | BACKLOG | | | How this repository adopts the foundation, on ORE Studio's bare-repository pattern: a bare =compass.git= with one environment work tree beside it (open decisions 1 and 2), declared by its document, its local settings naming it, the dogfood service on its port, the sync hooks in the bare repository's hooks directory, the vcpkg submodule initialised; the shared database migrated (open decision 20); the memory Dogfood compass on compass and the recipes rewritten for it; the present checkout at =/home/marco/Vault/Development/masd/compass= retired once the environment is proven. Acceptance: =git worktree list= in the bare repository shows the one environment; =compass db status= in it names its settings file and the environment's name; a commit there runs the hooks and the environment's rows carry its name; =compass db status= lists no undeclared environment; =compass serve= answers on its port. |
+| Gate every story and task on its environment | BACKLOG | | | Moved from the timeline story on 2026-12-01. A =compass check= rule that every document of type story or task carries =#+environment:= naming a declared environment, evidence aside, with the backfill of open decision 15 in the same change, and =./compass.sh add story= and =add task= stamping the checkout's environment from compass's local settings instead of ORE Studio's =.env=. Acceptance: a fixture test reports a story with no stamp, one with an empty stamp and one with an undeclared name, and not one with a declared name; a test of the scaffolder finds the stamp on a new story and task; =compass check --no-blame --ratchet origin/main= on the change reports nothing, and =compass check= on main after it reports no story or task under the rule. |
+| Gate every commit on its story, task and environment | BACKLOG | | | Moved from the timeline story on 2026-12-01. Turn on compass's own =commit_provenance= codec with a check document =compass/checks/commit_provenance.org= shaped like ORE Studio's (=Story-ID=, =Task-ID=, =Environment=; =f3229157b4=), add a rule that the =Environment= value names a declared environment rather than matching a pattern, check in CI the pull request's own commits (today's =--ratchet HEAD^1= over a depth-2 checkout sees only the merge commit, which the codec skips), and catch a missing trailer before the commit exists with a =commit-msg= hook (open decision 12). Acceptance: a fixture branch with one commit lacking each trailer, one naming a capture as its story, one naming an undeclared environment and one merge from main reports the first five and not the merge; a pull request opened with a commit lacking =Task-ID= fails CI on its exact head; the hook refuses that message locally; the pull request table rows of open decision 13 are checked as ORE Studio's are. |
+| Attribute every write to its environment | BACKLOG | | | Replaces Attribute work to named environments. Every write compass records names a declared environment: =compass sync= records the declared name, never a directory's; =activity.action.environment= becomes required and is checked against the declarations on every write over HTTP and MCP (start and finish a run, record a step, attach a screenshot, add and address a note, sync); captures, evidence and other documents are attributed through their commit's trailer, with no stamp of their own (open decision 21); agent scratch work trees act as the environment that made them and do not sync (open decision 8). A migration makes the column required after the shared database's rows are mapped (open decision 20). Acceptance: the Acceptance bullet Every write names its environment; a sync from a scratch work tree is refused with a message naming its environment. |
+| Report blame by environment | BACKLOG | | | Make blame answer /which environment introduced this?/ for a finding, a document's state and a commit, through one attribution resolver shared with the timeline (open decision 23): the commit's =Environment= trailer, else the stamp of the story or task its =Task-ID= names, else unattributed, stated as such. =check='s blame already groups its notices by environment (=ops::notices_of=); this makes the environment always present once the commit gate holds, names it in =compass blame='s output for a target, adds a document target (=compass blame <path>= with a state: the commit that set the =* Status= State and its environment), and has =compass blames= order reports by the declared environments and flag an owner field naming an undeclared one. Acceptance: the Acceptance bullet Blame reports by environment; =compass blames= in a fixture reports a blame report owned by an undeclared environment as a problem. |
+| Generate the environment's .env and settings from its document | BACKLOG | | | Adopt compass's own =env_format= codec and =compass env generate= (=projects/compass.env=, ported from ORE Studio in =73816032=) for compass: a =compass/checks/env_format.org= whose first variables are compass's (=COMPASS_ENV_VERSION=, =COMPASS_ENV_NAME=, =COMPASS_COMPILER_CACHE=, the serve port), with inputs read from the environment document instead of ORE Studio's Python; write the local settings =local.org= from the same document; keep =.env.old= and print the diff; list the variables with secrets masked; read a named file (=--env <name>=) for another host. Acceptance: two runs write once; a hand edit is reported as drift with its diff and kept unless =--force=; a =secret= variable is made once and kept; no tracked file holds a secret value (a test scans the tree for the generated values); =compass env list= masks secrets; a fresh checkout builds with the cache the document names. |
 | Version the environment file format | BACKLOG | | | Turn on the =env_format= check for compass with its Versions table, =compass env version= and =version new --adds/--removes/--format-only=, and =compass env status=; have the commands that read =.env= or the local settings refuse a stale one with the command to run, as ORE Studio's =validate_env_version.sh= does before =recreate_database=. Acceptance: a fixture variable added without a version fails =compass check=; =env status= exits 1 on a file one version behind and 0 after =env generate=; a reading command refuses the stale file with the regenerate command in its message. |
-| Name environments | BACKLOG | | | A name generator in ORE Studio's style (its 30 adjectives and 29 scientists, =env_create.py=), the naming rule (open decision 5) and the derived names (directory, label, database environment, port slot), with uniqueness over the declared environments and the sibling directories. Acceptance: with a fixed seed =compass env name= prints a known name; a name taken by a document or a directory is never proposed; =env add= refuses a malformed name with the rule in the message. |
-| Add and remove an environment | BACKLOG | | | =compass env add [<name>]= (open decision 4) writes the environment document, allocates its port slot, generates =.env= and =local.org=, installs the hooks, warns on low disk, and prints the git command that makes the checkout (open decision 7); =compass env remove <name>= undoes compass's side, refuses the current environment, prunes its database rows and prints the git command that removes the checkout. Both are idempotent. Acceptance: over a fixture bare repository, add then add again changes nothing the second time; remove of the current environment is refused; after remove the document is marked retired, the rows are gone and the printed command removes the checkout; no git process that writes refs or work trees is started by compass (a test wraps =git= and records its calls). |
+| Add and remove an environment | BACKLOG | | | Complete =compass env add [<name>]= (open decision 4): beyond the declaration of the first task, allocate the port slot, generate =.env= and =local.org=, install the hooks, warn on low disk, and print the git command that makes the checkout (open decision 7); =compass env remove <name>= marks the document retired, undoes compass's side, refuses the current environment and the last live one, prunes its corpus rows (its =activity.action= rows stay) and prints the git command that removes the checkout. Both are idempotent. Acceptance: over a fixture bare repository, add then add again changes nothing the second time; remove of the current environment and of the last live one is refused; after remove the document is marked retired, its corpus rows are gone and the printed command removes the checkout; no git process that writes refs or work trees is started by compass (a test wraps =git= and records its calls). |
 | Keep an environment current | BACKLOG | | | ORE Studio's environment activity log (one-off manual steps a checkout acknowledges, =compass env activity new/ack=) and its update-to-main recipe as compass commands and recipes: what an environment must do after pulling main (regenerate =.env=, update the submodule, reinstall hooks, outstanding activities), reported by =compass env status=, with the git steps printed for the user. Acceptance: a fixture activity above an environment's acknowledged number is listed by =env status= until =env activity ack= records it; a stale submodule or hook is reported with the command that fixes it. |
-| Show the fleet | BACKLOG | | | Every environment and what it is doing now, read from the environment documents (declared), =git worktree list= (present here), the database (last sync, head) and =gh= (pull requests): =compass env list=, an operation model generated into =GET /v1/environments= and its MCP tool, and a compass.web screen. Replaces the =compass.sh fleet= recipe copied from ORE Studio and never implemented here. Acceptance: over a fixture with a declared environment absent here, one present and undeclared, and one behind main, each state is shown; the route and the MCP tool agree in a test; a Playwright test drives the screen; the product owner signs it off in a browser. |
-| Attribute work to named environments | BACKLOG | | | Make the names this story declares the ones the timeline story's gates check and its events carry: the =Environment= trailer and the =#+environment:= stamp take the environment's label, =compass sync= in an environment syncs under that label rather than the directory's name, and agent scratch work trees follow open decision 8. Acceptance: =compass sync= in the environment records its label; a stamp or trailer naming a retired environment still passes the gates; one naming an undeclared one fails. |
+| Show the fleet | BACKLOG | | | Every environment and what it is doing now, read from the environment documents (declared), =git worktree list= (present here), the database (last sync, head) and =gh= (pull requests): =compass env list=, an operation model generated into =GET /v1/environments= and its MCP tool, and a compass.web screen. Replaces the =compass.sh fleet= recipe copied from ORE Studio and never implemented here. Acceptance: over a fixture with a declared environment absent here, one present and undeclared, one retired and one behind main, each state is shown; the route and the MCP tool agree in a test; a Playwright test drives the screen; the product owner signs it off in a browser. |
 
 * ORE Studio capabilities and where each lands
 
@@ -130,12 +191,12 @@ each.
 
 | ORE Studio capability | ORE Studio document or code | compass task |
 |-----------------------+-----------------------------+--------------|
-| One bare repository, every environment a work tree beside it; genesis =ores_dev_prime_origin= | =~/Development/OreStudio/ores.git= (=core.bare=true=); =doc/llm/dsh_settings.org=; provision recipe | Check out compass by environment |
-| Provision a named work tree: directory, ports, =git worktree add <dir> origin/main=, submodule, skeleton =.env=, skills and settings | =how_do_i_provision_an_environment_with_compass.org=; =env_create.py= =run_provision= | Add and remove an environment |
+| One bare repository, every environment a work tree beside it; genesis =ores_dev_prime_origin= | =~/Development/OreStudio/ores.git= (=core.bare=true=); =doc/llm/dsh_settings.org=; provision recipe | Check out compass by environment, with one environment |
+| Provision a named work tree: directory, ports, =git worktree add <dir> origin/main=, submodule, skeleton =.env=, skills and settings | =how_do_i_provision_an_environment_with_compass.org=; =env_create.py= =run_provision= | Make environments mandatory (the declaration); Add and remove an environment (the rest) |
 | Deprovision: refuse the current one, confirm, =git worktree remove --force=, prune | =how_do_i_deprovision_an_environment_with_compass.org=; =run_deprovision= | Add and remove an environment |
-| Adjective and scientist names, uniqueness over sibling directories | =env_create.py= =_ADJECTIVES=, =_NOUNS=, =_generate_name=, =_NAME_RE= | Name environments |
+| Adjective and scientist names, uniqueness over sibling directories | =env_create.py= =_ADJECTIVES=, =_NOUNS=, =_generate_name=, =_NAME_RE= | Make environments mandatory (the rule and uniqueness); Name environments (the generator) |
 | Derived names: directory =ores_dev_<label>=, label, database, NATS prefix | provision recipe's naming table; =env_init.py= (label from the directory) | Name environments |
-| Port slots: 1000 wide from 50000, found by scanning sibling =.env= files | =env_init.py= =_scan_ports= | Describe an environment; Add and remove an environment |
+| Port slots: 1000 wide from 50000, found by scanning sibling =.env= files | =env_init.py= =_scan_ports= | Make environments mandatory (declared in the document); Add and remove an environment (allocated) |
 | Low disk guard before a full work tree | =env_create.py=, =disk_guard= | Add and remove an environment |
 | =.env= generated from a format: kinds =value=, =offset=, =secret= (made once, kept), =kept=, =inherited=, =environment=, =version=, =file=, =carried=; sections and comments; conditions | =compass/checks/env_format.org=; =compass-ng env generate= (ORE Studio =7f086f0da4=) | Generate the environment's .env and settings |
 | Inputs the generator is given (name, label, base port, preset) | =env_format.org= =* Inputs=; =env_init.py= | Generate the environment's .env and settings (read from the environment document) |
@@ -148,7 +209,9 @@ each.
 | Environment activities: one-off manual steps, =env activity new/ack=, listed by =bearings= | =doc/knowledge/architecture/environment_activity_log.org=; =env_activity.py= | Keep an environment current |
 | Update a work tree to main: fetch, detach, submodule, rebuild settings and skills | =how_do_i_update_a_worktree_to_latest_main.org=; skill =compass-devops-update-environment= | Keep an environment current |
 | The fleet: every work tree, its identity, branch, task, story, pull request, staleness, services and database | =compass.py= =cmd_fleet=; compass's copied recipe =how_do_i_see_what_every_worktree_is_doing.org= | Show the fleet |
-| The environment named on every commit and stamped on started and finished work | memory =check_git_commit_conventions.org=; =compass_pr.py= =_record_message=; =compass task start= | Attribute work to named environments |
+| The environment stamped on started and finished work | =compass task start=; =compass_pr.py= | Gate every story and task on its environment |
+| The environment named on every commit, checked against a pattern | memory =check_git_commit_conventions.org=; =compass/checks/commit_provenance.org=; =compass_pr.py= =_record_message= | Gate every commit on its story, task and environment (checked against the declarations, not a pattern) |
+| Blame a break to its commit, pull request and environment; one blame report per owning environment | =doc/recipes/git/how_do_i_blame_a_break.org=; runbook =blame-a-break=; =build/scripts/blame_run.py= | Report blame by environment |
 | NATS certificates, IAM signing key, NATS server configuration | init and manage recipes | Out of scope |
 | System packages, =env install-packages= | provision recipe | Out of scope |
 | Services, systemd scopes and =busctl= | provision recipe, =ORES_USE_BUSCTL= | Out of scope |
@@ -168,16 +231,18 @@ each.
    so the old checkout stays usable until the new one is proven, then
    retires. The product owner may prefer =~/Development/compass/= beside
    ORE Studio.
-2. *The one environment's name.* *Recommendation:* let the first task draw
-   it with ORE Studio's word lists, and record it in the environment
-   document; a name is the label in the trailers forever, so pick once.
+2. *The one environment's name.* *Recommendation:* let =compass env name=
+   draw it with ORE Studio's word lists, and record it in the environment
+   document; a name is an address forever (open decision 19), so pick once.
 3. *Tracked or untracked environment documents.* ORE Studio keeps nothing
    about an environment in git: its =.env= is ignored, and the trailer is
-   checked against a pattern only. *Recommendation:* track them. A tracked
-   document is what CI and =compass check --ratchet= at the merge base can
-   check a name against, it gives the timeline a history of environments,
-   and it holds no secret: secrets live only in the generated, ignored
-   =.env=. A retired environment's document stays, marked retired.
+   checked against a pattern only. *Recommendation:* track them. Mandatory
+   environments make this close to forced: CI and =compass check --ratchet=
+   at the merge base can only check a name against a declaration they can
+   read, and the database is not in CI. A tracked document gives the
+   timeline a history of environments and holds no secret: secrets live only
+   in the generated, ignored =.env=. A retired environment's document stays,
+   marked retired.
 4. *The command.* compass-ng's =compass env= already holds =generate=,
    =version= and =status= of the environment file, and compass.legacy's
    =./compass.sh add <type>= scaffolds documents. *Recommendation:*
@@ -189,8 +254,9 @@ each.
    its label =<adjective>_<noun>=, its =ORES_ENV_NAME= =<adjective>-<noun>=,
    and its trailer pattern =[a-z]+_[a-z]+=. *Recommendation:* one name, the
    label =<adjective>_<scientist>=, used in the document, the trailer, the
-   stamp, the database and =.env=; the directory adds the prefix
-   =compass_dev_=. No hyphenated second form.
+   stamp, the routes, the URLs, the database and =.env=; the directory adds
+   the prefix =compass_dev_=. No hyphenated second form. A name must also be
+   safe as a URL path segment without escaping, which =[a-z]+_[a-z]+= is.
 6. *Where environments are declared.* The candidates are =.compass.org=, the
    database (=corpus.environment=) and the filesystem (=git worktree list=).
    *Recommendation:* the environment documents declare; the database
@@ -204,11 +270,15 @@ each.
    and runs when the checkout exists. It may read git (=worktree list=,
    =rev-parse=, =log=) freely.
 8. *Agent scratch work trees.* compass's agents work in
-   =.claude/worktrees/<name>= with hooks off; eleven exist as this is
-   written. Each would sync as an environment named by its directory if a
-   hook ran. *Recommendation:* they are not environments; their commits and
-   stamps carry the environment that made them, they do not sync, and the
-   fleet lists them under that environment.
+   =.claude/worktrees/<name>= with hooks off; twelve exist as this is
+   written. Under mandatory environments a scratch tree either is a fleet
+   member or acts for one. *Recommendation:* they are not fleet members and
+   get no environment document. Each acts as the environment that made it:
+   its work-tree local settings name that environment, its commits and
+   stamps carry that name, it does not sync (a sync from a checkout other
+   than the environment's recorded root is refused), and the fleet lists it
+   under that environment. A long-lived agent that needs its own database,
+   port and sync is an environment and is declared like any other.
 9. *One file per environment or one listing all.* *Recommendation:* one
    document per environment, named by its label, with a catalogue page
    listing them, as recipes and memories have; an environment is added
@@ -221,6 +291,144 @@ each.
     =local.org= for compass and =.env= for the build and everything else;
     both stay generated artefacts only, never edited by hand except where
     the format marks a variable =kept=, and a hand edit elsewhere is drift.
+    The =#+environment:= of =local.org= is how a checkout says which
+    declared environment it is; with no directory fallback, a checkout whose
+    =local.org= names none is not an environment.
+11. *What a known environment is.* (Moved from the timeline story's open
+    decision 8.) The gates need a list to check a name against, and CI
+    checks without the database, so =corpus.environment= cannot be that
+    list; ORE Studio checks only a pattern, =[a-z]+_[a-z]+= (its
+    =compass/checks/commit_provenance.org=). *Recommendation:* a known
+    environment is one the checkout declares in its environment documents
+    (open decisions 3 and 6); a retired environment stays declared, so
+    documents and commits that name it still pass.
+12. *Where the commit gate runs.* (Moved from the timeline story's open
+    decision 11.) Branches here are never amended or rebased once pushed, so
+    a commit CI finds without a trailer can only be replaced by a new
+    branch. ORE Studio has no =commit-msg= hook: its gate is the local
+    =build/scripts/local_checks.py=, which runs
+    =compass-ng check --ratchet {base}=, and its =compass pr= writes the
+    trailers on the commit it makes
+    (=projects/ores.compass/src/compass_pr.py=, =_record_message=).
+    *Recommendation:* a =commit-msg= hook that refuses a message without the
+    three trailers, installed beside the sync hooks by
+    =compass db hooks install=, and CI as the backstop over the pull
+    request's own commits.
+13. *Trailer names and the pull request.* (Moved from the timeline story's
+    open decision 12.) *Recommendation:* ORE Studio's names, =Story-ID= and
+    =Task-ID= (uppercase =:ID:=) and =Environment= (the environment's name),
+    which compass's codec and =compass blame= already read
+    (=types/provenance.hpp=), and its pull request /Traceability/ table
+    (Story and Task in column 3, Environment in column 2), required in CI
+    only (=require_pull_request=true= there).
+14. *Commits with no task.* (Moved from the timeline story's open decision
+    13.) This story's own capture commits name a story and no task; ORE
+    Studio exempts nothing. *Recommendation:* one exemption, subjects
+    starting =[agile] Capture =, which may omit =Task-ID=; every other
+    commit carries all three.
+15. *The documents already written.* (Moved from the timeline story's open
+    decision 9.) At =6651ade2= the repository holds 39 stories and 192
+    tasks, evidence aside: 216 carry an empty =#+environment:= line, 15
+    carry none, none names an environment. =--ratchet= cannot force a
+    changed document to fill its stamp, because it excuses a finding the
+    merge base had at the same path, rule and line
+    (=projects/compass.cli/src/ops/ratchet.cpp=, =split_new=).
+    *Recommendation:* backfill, in the gate's own change, every story and
+    task with the one environment the checkout task names: until a second
+    environment exists, all of compass's work was that one environment's,
+    so the stamp is true, and the gate is then total rather than a ratchet
+    that leaves 231 documents unattributed.
+16. *Merge commits.* (Moved from the timeline story's open decision 10.) A
+    branch here takes main by merging it (never by rebasing), and CI checks
+    GitHub's merge commit. *Recommendation:* skip merges, as the
+    =commit_provenance= codec already does and ORE Studio does: their
+    parents' commits were checked on their own branches.
+17. *What compass does in a repository with no environment.* (a) Refuse,
+    with one message naming the next command; (b) a guided first run that
+    proposes a name, asks, and declares it. *Recommendation:* (a). compass
+    runs non-interactively most of the time, from git hooks, CI and agents,
+    where a prompt would hang or be answered by nobody. The message is the
+    guide: /this repository declares no environment; run =compass env name=
+    to propose one and =compass env add <name>= to declare it/. =compass env
+    add= with no name proposes one and asks only when standard input is a
+    terminal, which gives a person the guided first run without making any
+    other command interactive.
+18. *Which commands need an environment.* *Recommendation:* three rows.
+    - /Need the repository to declare one and the checkout to be one/,
+      because they write on its behalf: =sync=, =serve= (it answers
+      =/v1/{environment}/...= and syncs), =test export=, =db hooks install=,
+      =./compass.sh add story= and =add task= (they stamp), the
+      =commit-msg= hook, and =env generate= (it writes this environment's
+      =.env=).
+    - /Need the repository to declare one/, but run from any checkout,
+      including CI, a release and an agent's scratch tree, because they
+      check names against the declarations or address an environment by
+      name: =check= and every gate built on it, =hook=, =blame=, =blames=,
+      =db prune=, =db status=, =env list=, =env status=.
+    - /Need none/: =env add=, =env name=, =db init=, =db migrate=,
+      =config=, =generate=, =diff=, =gc=, =--help= and =--version=, which
+      either make the first environment or attribute nothing.
+19. *Uniqueness over time.* A name is an address in trailers and stamps that
+    live in git forever. *Recommendation:* a name is unique within its
+    repository for all time: =env add= refuses any name an environment
+    document holds, live or retired, and =compass check= reports two
+    documents with one name. A retired name is never reused, so an old
+    trailer never points at a new environment; 870 names in ORE Studio's
+    word lists leave room. Across repositories that share one database,
+    =corpus.environment.name= is unique over the whole database today;
+    whether the address becomes =<project>/<environment>= is for
+    [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]], and until it
+    decides, one database serves one repository's environments.
+20. *Migrating compass's shared dogfood database.* The product owner counts
+    24 environments in it today, named by work-tree directory, many of them
+    agents' scratch trees (not re-measured: this capture reads no database;
+    =git worktree list= shows 13 checkouts, 12 of them under
+    =.claude/worktrees/=). =corpus.*= rows are derived from the checkouts and
+    can be synced again; =activity.action= and the test-run rows are
+    retained and exist nowhere else (=schema.sql=). *Recommendation:* in the
+    checkout task, one migration maps every existing name in the retained
+    tables to the one declared environment (true for the same reason as
+    open decision 15: all of compass's work so far was that environment's),
+    drops the =corpus.environment= rows that are not declared, then syncs
+    the declared one; it runs once, is idempotent, and is rehearsed on a
+    throwaway cluster before it touches the shared one.
+21. *What else is attributed.* The product owner named stories, tasks and
+    commits. *Recommendation:* stories and tasks by their stamp; commits by
+    their trailer; every database write (syncs, test runs, steps, notes,
+    attachments) by =activity.action.environment=, made required; captures,
+    evidence, recipes and other documents through the trailer of the commit
+    that added or changed them, not a stamp of their own, so there is one
+    source per fact and no second stamp to drift.
+22. *Other repositories, and the release install.* ORE Studio runs compass
+    from a pinned release and declares no compass environment; the
+    installed =~/.local/opt/compass-dev= is the binary this repository's own
+    gates run. *Recommendation:* no fallback and no warning period: the
+    release that ships the refusal is one ORE Studio adopts when it has
+    declared its ten environments, which a note through the web story's
+    gateway task asks it to do (ORE Studio's pin, inferred from its
+    =7f086f0da4= /Generate .env with compass-ng v0.0.8/, keeps it working
+    until then). An installed binary is a tool, not an environment: it acts
+    as the checkout it runs in. A release synced with =--commit= is recorded
+    as a =release= row named by its version, which the naming rule can never
+    produce, so it is not a fleet member and needs no document.
+23. *How blame and the timeline share attribution.* Both ask which
+    environment a commit, a document change or a finding belongs to.
+    *Recommendation:* one resolver in compass.cli, used by =blame=,
+    =blames=, the timeline's sync-time recording and its backfill: the
+    commit's =Environment= trailer, else the stamp of the story or task its
+    =Task-ID= names, else unattributed, said so and counted. =check='s blame
+    stops reading the trailer named by the =notify= setting for the
+    environment and calls the resolver; =notify= stays only to name who to
+    tell, which defaults to the environment. The resolver belongs to the
+    blame task here, and the timeline story consumes it.
+24. *compass.web addresses.* compass.web already routes
+    =/{environment}/{screen}= and =/{environment}/documents/{id}=
+    (=projects/compass.web/packages/pages/src/pages.tsx=), while the task
+    [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] states a document's address as
+    =/docs/{id}#{anchor}=. *Recommendation:* the environment stays the first
+    segment of every compass.web address, so a link names where it was read;
+    that task's Acceptance is aligned to =/{environment}/documents/{id}#{anchor}=
+    when it starts.
 
 * Decisions
 
@@ -231,7 +439,8 @@ we should also add an environment based checkout of comapass (we just need a
 single environment for now just to follow the pattern).
 #+end_quote
 
-The checkout with one environment is this story's first task.
+The checkout with one environment is a task of this story: since the fourth
+message below, it is how this repository adopts mandatory environments.
 
 ** The product owner on named environments, 2026-12-01
 
@@ -278,24 +487,66 @@ functionality.
 - Every ORE Studio capability of environments and =.env= is mapped to a
   task in the table above, or put out of scope with its reason.
 
+** The product owner on environments as a foundation, 2026-12-01
+
+#+begin_quote
+ok so just to be clear, where you say "1. a per environment checkout of compass" what i mean to say is, from this version onwards, the very notion of environments becomes bolted in to compass. in other words, anyone using compass must have at least one named environment. there is always a fleet even if it's a fleet of one. each member of the fleet should have a unique name which serves as it's address, and all information flowing in compass (stories, tasks, commits) must be attributed. this will also link to the blame command.
+#+end_quote
+
+What follows from it:
+
+- The environment is a foundation of compass, not a checkout layout. The
+  first task is now /Make environments mandatory/: the declaration, the
+  naming rule, the name as address and the refusal without one. The
+  per-environment checkout is one later task, how this repository adopts it.
+- compass refuses to work without at least one declared environment (open
+  decisions 17 and 18). A repository with one has a fleet of one, and the
+  fleet's commands and screen treat it as a fleet.
+- A name is unique and is the environment's address in every place compass
+  names one (Goal, /Addressed/), and unique for all time, so a retired name
+  is never reused (open decision 19). The directory fallback of
+  =config::environment_name= goes.
+- All information is attributed. The two gates first captured on
+  [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]], every story and task names its
+  environment and every commit its story, task and environment, moved here
+  with their tasks, their Acceptance and their open decisions (now 11 to
+  16), so one story owns each attribution rule and the timeline consumes
+  them. Writes to the database are attributed too (open decision 21).
+- Blame reports by environment: a task makes =compass blame=, =check='s
+  blame and =compass blames= answer which environment introduced a finding,
+  a document's state or a commit, through one resolver shared with the
+  timeline (open decision 23).
+- Migration of existing repositories and of the shared database, agent
+  scratch work trees and the release install are open decisions 8, 20 and
+  22.
+
 * Dependencies
 
-- [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]]: its two gates check stamps and
-  trailers against the environments this story declares, and need the
-  first task's environment before they can run.
-- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]: =corpus.environment=, =compass sync=,
-  =compass db prune= and the hooks this story extends.
+- [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]]: the timeline consumes this story's
+  attribution (the gates, the attributed writes and the resolver of open
+  decision 23) and groups by its environments.
+- [[id:41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9][Trace a break to its cause]]: =compass blame=, the trailer check and
+  =check='s per-environment notices, which the blame task extends.
+- [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]]: =compass blames= and the owner field
+  of a blame report, which the blame task checks against the declarations.
+- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]: =corpus.environment=, =activity.action=,
+  =compass sync=, =compass db prune= and the hooks this story extends.
 - [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]]: what a project and
-  its environments share.
-- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: its environment picker, which the
-  fleet screen extends.
+  its environments share, and whether an address gains the project (open
+  decision 19).
+- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: its environment picker and
+  =/{environment}/...= addresses (open decision 24), which the fleet screen
+  extends.
 - [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]]: the fleet's
-  route and MCP tool come from an operation model.
+  route and MCP tool, and the refusal of an undeclared name in every route,
+  come from operation models.
 
 * Out of scope
 
 - Running git for the user: creating, moving or deleting checkouts and
   branches (open decision 7).
+- An interactive first run for any command but =compass env add= in a
+  terminal (open decision 17).
 - NATS certificates, the IAM signing key and the NATS server configuration:
   compass runs no NATS and no IAM. A project that needs them declares the
   variables in its own format.
@@ -310,14 +561,18 @@ functionality.
   sets its compiler cache from =CI=).
 - More than one machine; a named env file reaches another host's settings,
   nothing more.
+- Users and people: an environment is the unit of attribution; the agent
+  and the person stay what =Co-Authored-By= and =activity.action.actor=
+  say.
 
 * Notes
 
 ** The product owner's requests, 2026-12-01
 
-The three messages are quoted verbatim under Decisions: named environments
-and the fleet, the environment file, and ORE Studio's =.env=
-documentation.
+The four messages are quoted verbatim under Decisions: named environments
+and the fleet, the environment file, ORE Studio's =.env= documentation, and
+environments as a foundation of compass. The fourth reframed the story on
+the day it was captured.
 
 ** What the research found
 
@@ -342,11 +597,33 @@ The full record, with commands and citations, is
 - *compass's =.env= today.* Read for one variable,
   =COMPASS_COMPILER_CACHE=, by =CMakeLists.txt= and
   =build/scripts/compiler_cache_wrapper.sh=; written by nothing; and not
-  ignored by git, so a generated =.env= with a secret could be committed.
-  The =env_format= codec is off and the repository has no
-  =compass/checks/env_format.org=.
+  ignored by git on main (PR #251, open, adds the rule). The =env_format=
+  codec is off and the repository has no =compass/checks/env_format.org=.
 - *The fleet was dropped on purpose.* /Bring up compass legacy/ copied a
   slice of ORE Studio's tool and dropped environments, the fleet and the
   timeline (=cee7361f=, 2026-10-27, its Decisions), but the bootstrap kept
   ORE Studio's environment and fleet recipes under =doc/recipes/compass/=,
   which describe commands compass does not have.
+- *Where a name is already an address.* Every HTTP route over one
+  environment's data, reads and writes, is =/v1/{environment}/...=; only
+  =/v1/environments=, =/v1/catalogue=, =/v1/broken= and =/v1/version= are
+  not (=compass.http= routes). Each MCP tool is generated from its route and
+  takes the same request, =environment= included;
+  compass.web routes =/{environment}/{screen}= and
+  =/{environment}/documents/{id}=; =corpus.environment.name= is unique;
+  =activity.action.environment= is nullable text, checked against nothing.
+- *What blame does today.* =compass blame <path>:<line>:<codec>/<rule>=
+  traces one finding to its likely commit, pull request and environment by
+  the rule's method (line, added, drift or bisect of main's merges);
+  =check= blames the findings already on main and writes one notice per
+  environment (=ops::notices_of=); =compass blames= lists the open reports
+  of the types =.compass.org='s =* Open reports= names, the current
+  environment's first. The environment is read from the trailer the
+  =commit_provenance= check document names (=notify=, else its first
+  trailer with no type), so it is empty here: compass's =.compass.org=
+  turns =commit_provenance= off, declares no open report type, and no
+  commit carries an =Environment= trailer. ORE Studio's equivalent is the
+  recipe /How do I blame a break on main?/ and the runbook /Blame a break on
+  main/: =compass-ng blame= for a checker finding, the commit's trailers
+  read by hand for the rest, and one =blame_report= document per owning
+  environment, which =compass blames= surfaces.
