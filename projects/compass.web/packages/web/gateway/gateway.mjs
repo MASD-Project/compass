@@ -33,6 +33,7 @@ const PEOPLE = {
     developer: { subject: 'developer@ores', view: 'team' },
     reader: { subject: 'reader@ores', view: 'knowledge' },
     agent: { subject: 'reader@ores', actor: 'agent:grant-7', view: 'knowledge' },
+    archivist: { subject: 'archivist@ores', view: 'archive' },
 };
 
 const HEADERS_COMPASS_NEVER_SEES =
@@ -61,9 +62,10 @@ function csrfRefusal(request) {
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method ?? 'GET')) return undefined;
     if ((request.headers['x-ores-request'] ?? '') === '')
         return 'A session request must carry the X-Ores-Request header';
-    if (request.headers.origin !== `http://${request.headers.host}`)
-        return 'A session request must come from this server';
-    return undefined;
+    const origin = (request.headers.origin ?? '').toLowerCase();
+    if (origin === '') return 'A session request must carry an Origin';
+    if (origin === `http://${(request.headers.host ?? '').toLowerCase()}`) return undefined;
+    return 'The Origin does not match this deployment';
 }
 
 function toCompass(request, response, person) {

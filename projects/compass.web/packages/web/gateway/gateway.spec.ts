@@ -38,6 +38,8 @@ const SPRINT = '479C5308-916C-427A-977E-6636A60EF141';
 const STORY = '05FB229B-937C-4934-9644-A21C3726D4A4';
 const TASK = '8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58';
 const BACKLOG = '2E6F4A19-8D3C-4B71-9A05-C3F7E1D2B864';
+const SCENARIO = 'B22AE41D-AD66-4215-BBC9-1911D2D2D36C';
+const NO_SUCH_PAGE = '00000000-0000-4000-8000-000000000000';
 
 const SPRINT_PAGES = [
     [SPRINT, 'doc/agile/sprint_1.org', 'Sprint 1'],
@@ -48,9 +50,20 @@ const SPRINT_PAGES = [
         'doc/agile/product_backlog/inbox/polish_the_brass/story.org',
         'Story: Polish the brass',
     ],
+    [
+        SCENARIO,
+        'doc/agile/scenario_light_the_lamp_at_dusk.org',
+        'Test Scenario: Light the lamp at dusk',
+    ],
 ] as const;
-const SPRINT_NAMES = new Set<string>([...SPRINT_PAGES.flat(), 'sprint', 'story', 'task']);
-const SPRINT_WORDS = /trim its\s+wick|polish the brass\s+rail/i;
+const SPRINT_NAMES = new Set<string>([
+    ...SPRINT_PAGES.flat(),
+    'sprint',
+    'story',
+    'task',
+    'test_scenario',
+]);
+const SPRINT_WORDS = /trim its\s+wick|polish the brass\s+rail|wickwright/i;
 
 const MEMBERS_QUOTING_A_PAGES_ORG = new Set(['body', 'written']);
 
@@ -69,7 +82,9 @@ function sprintPagesIn(answer: unknown): string[] {
     );
 }
 
-function as(person: 'developer' | 'reader' | 'agent'): Promise<APIRequestContext> {
+type Person = 'developer' | 'reader' | 'agent' | 'archivist';
+
+function as(person: Person): Promise<APIRequestContext> {
     return requests.newContext({
         baseURL: `${GATEWAY}/api/compass/`,
         extraHTTPHeaders: { Cookie: `ores_session=${person}` },
@@ -91,6 +106,14 @@ const READS: readonly { readonly what: string; readonly path: string }[] = [
     { what: 'search', path: v1('search?q=lighthouse&limit=50') },
     { what: 'facets', path: v1('facets?q=lighthouse') },
     { what: 'facets of every page', path: v1('facets?q=') },
+    {
+        what: "facets of a keyword's and a property's values",
+        path: v1('facets?q=&facet_keyword=owner&facet_property=CUSTODIAN'),
+    },
+    { what: 'search by a keyword', path: v1('search?q=lighthouse&keyword=owner:wickwright') },
+    { what: 'facets by a property', path: v1('facets?q=&property=CUSTODIAN:wickwright') },
+    { what: 'search in the sprint', path: v1(`search?q=lighthouse&sprint=${SPRINT}`) },
+    { what: 'facets in the sprint', path: v1(`facets?q=&sprint=${SPRINT}`) },
     { what: 'list', path: v1('documents?limit=100') },
     { what: "the knowledge page's links", path: v1(`documents/${HELLO}`) },
     { what: 'backlinks', path: v1(`documents/${MANUAL}/backlinks`) },
@@ -121,7 +144,18 @@ test.describe('a request naming the knowledge view', () => {
         });
     }
 
-    for (const id of [SPRINT, STORY, TASK, BACKLOG]) {
+    for (const filter of ['search?q=lighthouse&sprint=', 'facets?q=&sprint=']) {
+        test(`answers ${filter} of a sprint it cannot see as of one that is not there`, async () => {
+            const reader = await as('reader');
+            const answer = async (id: string) => {
+                const read = await reader.get(v1(filter + id));
+                return { status: read.status(), body: (await read.text()).replaceAll(id, '{id}') };
+            };
+            expect(await answer(SPRINT)).toEqual(await answer(NO_SUCH_PAGE));
+        });
+    }
+
+    for (const id of [SPRINT, STORY, TASK, BACKLOG, SCENARIO]) {
         test(`reads no sprint page by its :ID:, ${id}`, async () => {
             const reader = await as('reader');
             for (const path of [
@@ -189,6 +223,27 @@ test.describe('a request naming the knowledge view', () => {
         expect(sprintPagesNamedIn(developer.stream)).not.toEqual([]);
     });
 
+    test("reads a knowledge page's image, and not a sprint page's", async () => {
+        const image = async (person: Person, id: string) => {
+            const people = await as(person);
+            const page = (await json(await people.get(v1(`documents/${id}`)))) as {
+                images: { address: string | null }[];
+            };
+            const address = page.images[0]?.address ?? '';
+            expect(address, `${id} has an image`).toMatch(/\/images\/\d+$/);
+            return address.replace(/^\/+/, '');
+        };
+        const reader = await as('reader');
+        const knowledge = await reader.get(await image('reader', HELLO));
+        expect(knowledge.status()).toBe(200);
+        expect(await json(knowledge)).toMatchObject({ media_type: 'image/png' });
+        const sprintImage = await image('developer', TASK);
+        expect((await (await as('developer')).get(sprintImage)).status()).toBe(200);
+        const refused = await reader.get(sprintImage);
+        expect(refused.status()).toBe(404);
+        expect(sprintPagesIn(await json(refused))).toEqual([]);
+    });
+
     test('is the view the gateway names, whatever view the browser names', async () => {
         const reader = await as('reader');
         const read = await reader.get(v1(`documents/${TASK}`), {
@@ -240,6 +295,22 @@ test.describe('compass.http behind the gateway', () => {
         expect(await json(read)).toMatchObject({ code: 'no_view' });
     });
 
+    test("keeps ores.http's rule for a write on the session cookie", async () => {
+        const developer = await as('developer');
+        for (const [headers, message] of [
+            [{ Origin: GATEWAY }, 'A session request must carry the X-Ores-Request header'],
+            [{ 'X-Ores-Request': '1' }, 'A session request must carry an Origin'],
+            [
+                { 'X-Ores-Request': '1', Origin: 'https://evil.example' },
+                'The Origin does not match this deployment',
+            ],
+        ] as const) {
+            const write = await developer.post(v1('sync'), { headers });
+            expect(write.status()).toBe(403);
+            expect(await json(write)).toMatchObject({ code: 'forbidden', message });
+        }
+    });
+
     test("records the gateway's subject and actor on a write", async () => {
         const agent = await as('agent');
         const write = await agent.post(v1('sync'), {
@@ -248,6 +319,329 @@ test.describe('compass.http behind the gateway', () => {
         expect(write.status(), await write.text()).toBe(200);
     });
 });
+
+const WRITE = { 'X-Ores-Request': '1', Origin: GATEWAY };
+const ONE_PIXEL_PNG =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
+
+interface Recorded {
+    readonly run: number;
+    readonly campaign: number;
+    readonly attached: number;
+    readonly step: number;
+    readonly note: number;
+    readonly image: string;
+}
+
+async function write(
+    people: APIRequestContext,
+    method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    path: string,
+    data?: unknown,
+): Promise<APIResponse> {
+    return people.fetch(path, { method, headers: WRITE, ...(data === undefined ? {} : { data }) });
+}
+
+async function recordARun(): Promise<Recorded> {
+    const developer = await as('developer');
+    const ok = async (answer: Promise<APIResponse>) => {
+        const response = await answer;
+        expect(response.status(), await response.text()).toBeLessThan(300);
+        return response.status() === 204 ? {} : ((await json(response)) as Record<string, unknown>);
+    };
+    const started = await ok(write(developer, 'POST', v1('runs'), { scenario_id: SCENARIO }));
+    const run = started['run'] as number;
+    const campaign = started['campaign'] as number;
+    const step = (started['steps'] as { ord: number }[])[0]?.ord ?? 0;
+    await ok(
+        write(developer, 'PUT', v1(`runs/${run}/steps/${step}`), {
+            outcome: 'pass',
+            notes: "the wickwright's match",
+        }),
+    );
+    const attached = await ok(
+        write(developer, 'POST', v1('attachments'), {
+            run,
+            step_ord: step,
+            media_type: 'image/png',
+            bytes: ONE_PIXEL_PNG,
+            caption: "the wickwright's lamp",
+        }),
+    );
+    const noted = await ok(
+        write(developer, 'POST', v1(`campaigns/${campaign}/notes`), {
+            scenario_id: SCENARIO,
+            step_ord: step,
+            kind: 'defect',
+            text: 'The wickwright wants a longer match.',
+        }),
+    );
+    const task = (await ok(developer.get(v1(`documents/${TASK}`)))) as {
+        images: { address: string }[];
+    };
+    return {
+        run,
+        campaign,
+        attached: attached['attached'] as number,
+        step,
+        note: noted['note'] as number,
+        image: (task.images[0]?.address ?? '').replace(/^\/+/, ''),
+    };
+}
+
+test.describe('a run of a scenario the knowledge view does not hold', () => {
+    let recorded: Recorded;
+    test.beforeAll(async () => {
+        recorded = await recordARun();
+    });
+
+    const reads = (r: Recorded) => [
+        {
+            what: 'the scenario',
+            path: v1(`scenarios/${SCENARIO}`),
+            none: v1(`scenarios/${NO_SUCH_PAGE}`),
+        },
+        { what: 'the run', path: v1(`runs/${r.run}`), none: v1('runs/999999') },
+        {
+            what: "the campaign's notes",
+            path: v1(`campaigns/${r.campaign}/notes`),
+            none: v1('campaigns/999999/notes'),
+        },
+        {
+            what: 'the screenshot',
+            path: v1(`attachments/${r.attached}`),
+            none: v1('attachments/999999'),
+        },
+    ];
+
+    test('is read whole by the team view', async () => {
+        const developer = await as('developer');
+        for (const { what, path } of reads(recorded)) {
+            const read = await developer.get(path);
+            expect(read.status(), what).toBe(200);
+        }
+        const run = (await json(await developer.get(v1(`runs/${recorded.run}`)))) as {
+            scenario_id: string;
+            steps: { ord: number; notes: string | null }[];
+        };
+        expect(run.scenario_id).toBe(SCENARIO);
+        expect(run.steps.find((s) => s.ord === recorded.step)?.notes).toMatch(SPRINT_WORDS);
+    });
+
+    test('is not there for the knowledge view, as one that never was', async () => {
+        const reader = await as('reader');
+        for (const { what, path, none } of reads(recorded)) {
+            const read = await reader.get(path);
+            const never = await reader.get(none);
+            expect(read.status(), what).toBe(404);
+            expect(never.status(), what).toBe(404);
+            expect((await json(never)) as object, what).toMatchObject({ code: 'not_found' });
+            expect((await json(read)) as object, what).toMatchObject({ code: 'not_found' });
+            expect(sprintPagesIn(await json(read)), what).toEqual([]);
+        }
+    });
+
+    test("refuses the knowledge view's writes to it, and leaves the run as it was", async () => {
+        const reader = await as('reader');
+        const r = recorded;
+        const writes = [
+            write(reader, 'POST', v1('runs'), { scenario_id: SCENARIO }),
+            write(reader, 'PUT', v1(`runs/${r.run}/steps/${r.step}`), {
+                outcome: 'fail',
+                notes: 'x',
+            }),
+            write(reader, 'DELETE', v1(`runs/${r.run}/steps/${r.step}`)),
+            write(reader, 'POST', v1(`runs/${r.run}/finish`)),
+            write(reader, 'POST', v1('attachments'), {
+                run: r.run,
+                step_ord: r.step,
+                media_type: 'image/png',
+                bytes: ONE_PIXEL_PNG,
+                caption: null,
+            }),
+            write(reader, 'POST', v1(`campaigns/${r.campaign}/notes`), {
+                scenario_id: SCENARIO,
+                step_ord: null,
+                kind: 'defect',
+                text: 'x',
+            }),
+            write(reader, 'PATCH', v1(`notes/${r.note}`), { reply: 'x' }),
+        ];
+        for (const answer of await Promise.all(writes)) {
+            expect(answer.status(), `${answer.url()} ${await answer.text()}`).toBe(404);
+            expect(sprintPagesIn(await json(answer))).toEqual([]);
+        }
+        const developer = await as('developer');
+        const run = (await json(await developer.get(v1(`runs/${r.run}`)))) as {
+            finished: unknown;
+            steps: { ord: number; outcome: string | null }[];
+            attachments: unknown[];
+        };
+        expect(run.finished).toBeNull();
+        expect(run.steps.find((s) => s.ord === r.step)?.outcome).toBe('pass');
+        expect(run.attachments).toHaveLength(1);
+        const notes = (await json(await developer.get(v1(`campaigns/${r.campaign}/notes`)))) as {
+            notes: { addressed: unknown }[];
+        };
+        expect(notes.notes.map((n) => n.addressed)).toEqual([null]);
+    });
+
+    test("through /mcp, the knowledge view's tools find no sprint page, and the team's do", async () => {
+        const r = recorded;
+        const reads: Readonly<
+            Record<
+                string,
+                { args: object; refusedAs?: string; teamSees?: true; aboutTheService?: true }
+            >
+        > = {
+            search_documents: { args: { q: 'lighthouse' }, teamSees: true },
+            list_facets: {
+                args: { q: '', keywords: ['owner'], properties: ['CUSTODIAN'] },
+                teamSees: true,
+            },
+            list_documents: { args: {}, teamSees: true },
+            get_document: { args: { id: TASK }, refusedAs: 'not_found', teamSees: true },
+            get_document_image: {
+                args: { id: TASK, link: Number(r.image.split('/').pop()) },
+                refusedAs: 'not_found',
+            },
+            list_backlinks: { args: { id: MANUAL }, teamSees: true },
+            get_graph: { args: {}, teamSees: true },
+            get_sprint_state: { args: {}, refusedAs: 'unknown_sprint', teamSees: true },
+            get_sprint_charts: { args: {}, refusedAs: 'unknown_sprint', teamSees: true },
+            list_scenarios_to_test: { args: {}, refusedAs: 'unknown_sprint', teamSees: true },
+            get_work_item: { args: { id: TASK }, refusedAs: 'not_found', teamSees: true },
+            list_backlog: { args: {}, teamSees: true },
+            get_scenario: { args: { id: SCENARIO }, refusedAs: 'not_found', teamSees: true },
+            get_run: { args: { run: r.run }, refusedAs: 'not_found', teamSees: true },
+            list_notes: { args: { campaign: r.campaign }, refusedAs: 'not_found', teamSees: true },
+            get_attachment: {
+                args: { attached: r.attached },
+                refusedAs: 'not_found',
+                teamSees: true,
+            },
+            list_environments: { args: {} },
+            get_version: { args: {}, aboutTheService: true },
+            get_agent: { args: {}, aboutTheService: true },
+            get_catalogue: { args: {}, aboutTheService: true },
+        };
+        const writes: Readonly<Record<string, object>> = {
+            start_run: { scenario_id: SCENARIO },
+            record_step_result: { run: r.run, step_ord: r.step, outcome: 'fail', notes: 'x' },
+            clear_step_result: { run: r.run, step_ord: r.step },
+            finish_run: { run: r.run },
+            attach_screenshot: {
+                run: r.run,
+                step_ord: null,
+                media_type: 'image/png',
+                bytes: ONE_PIXEL_PNG,
+                caption: null,
+            },
+            add_note: {
+                campaign: r.campaign,
+                scenario_id: SCENARIO,
+                step_ord: null,
+                kind: 'defect',
+                text: 'x',
+            },
+            address_note: { note: r.note, reply: 'x' },
+        };
+        const NOT_A_VIEWS_MATTER = new Set(['sync_environment']);
+        const OF_EVERY_ENVIRONMENT = new Set([
+            'list_environments',
+            'get_version',
+            'get_agent',
+            'get_catalogue',
+        ]);
+
+        const reader = await mcp('reader');
+        const developer = await mcp('developer');
+        const listed = (await reader.ask('tools/list')) as {
+            tools: { name: string; annotations: { readOnlyHint: boolean } }[];
+        };
+        const named = (readOnly: boolean) =>
+            listed.tools
+                .filter(
+                    (t) =>
+                        t.annotations.readOnlyHint === readOnly && !NOT_A_VIEWS_MATTER.has(t.name),
+                )
+                .map((t) => t.name)
+                .sort();
+        expect(named(true)).toEqual(Object.keys(reads).sort());
+        expect(named(false)).toEqual(Object.keys(writes).sort());
+
+        for (const [name, { args, refusedAs, teamSees, aboutTheService }] of Object.entries(
+            reads,
+        )) {
+            const asked = OF_EVERY_ENVIRONMENT.has(name)
+                ? args
+                : { ...args, environment: ENVIRONMENT };
+            const read = await reader.call(name, asked);
+            const team = await developer.call(name, asked);
+            expect(team.isError, `${name} ${JSON.stringify(team.answer)}`).toBe(false);
+            if (aboutTheService === true) {
+                expect(read.answer, name).toEqual(team.answer);
+                continue;
+            }
+            expect(read.isError, `${name} ${JSON.stringify(read.answer)}`).toBe(
+                refusedAs !== undefined,
+            );
+            if (refusedAs !== undefined)
+                expect(read.answer, name).toMatchObject({ code: refusedAs });
+            expect(sprintPagesIn(read.answer), name).toEqual([]);
+            if (teamSees === true)
+                expect(
+                    sprintPagesIn(team.answer),
+                    `the team view sees them in ${name}`,
+                ).not.toEqual([]);
+        }
+        for (const [name, args] of Object.entries(writes)) {
+            const refused = await reader.call(name, { ...args, environment: ENVIRONMENT });
+            expect(refused.isError, name).toBe(true);
+            expect(refused.answer, name).toMatchObject({ code: 'not_found' });
+        }
+    });
+});
+
+async function mcp(person: Person) {
+    const people = await as(person);
+    let id = 0;
+    let session = '';
+    const post = async (method: string, params: object = {}) => {
+        id += 1;
+        const answer = await people.post('mcp', {
+            headers: {
+                ...WRITE,
+                Accept: 'application/json, text/event-stream',
+                ...(session === '' ? {} : { 'Mcp-Session-Id': session }),
+            },
+            data: { jsonrpc: '2.0', id, method, params },
+        });
+        expect(answer.status(), `${method} ${await answer.text()}`).toBe(200);
+        session = answer.headers()['mcp-session-id'] ?? session;
+        const body = (await json(answer)) as { result?: unknown; error?: unknown };
+        expect(body.error, method).toBeUndefined();
+        return body.result;
+    };
+    await post('initialize', {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'gateway test' },
+    });
+    return {
+        ask: post,
+        call: async (name: string, args: object) => {
+            const result = (await post('tools/call', { name, arguments: args })) as {
+                isError: boolean;
+                content: { text: string }[];
+            };
+            return {
+                isError: result.isError,
+                answer: JSON.parse(result.content[0]?.text ?? 'null') as unknown,
+            };
+        },
+    };
+}
 
 test.describe("compass.web's pages mounted by a host behind the gateway", () => {
     test('read through the prefix, send no caller header, and show the knowledge view', async ({
@@ -288,9 +682,27 @@ test.describe("compass.web's pages mounted by a host behind the gateway", () => 
         page,
     }) => {
         await page.goto(`${GATEWAY}/compass/${ENVIRONMENT}/search`);
-        await expect(page.getByTestId('host-denied')).toContainText('401');
+        await expect(page.getByTestId('host-denied')).toContainText(
+            'told of a 401 not-authenticated and would send you to sign in',
+        );
         await expect(page.getByRole('alert')).toContainText(
             'A bearer token or a session cookie is required',
         );
+    });
+
+    test("show compass's refusal of a view it does not declare, and the host keeps the session", async ({
+        page,
+    }) => {
+        await page.goto(`${GATEWAY}/sign-in?as=archivist`);
+        const at = `${GATEWAY}/compass/${ENVIRONMENT}/search?q=lighthouse`;
+        await page.goto(at);
+        await expect(page.getByRole('alert')).toContainText(
+            'The view archive is not one this service serves.',
+        );
+        await expect(page.getByTestId('host-denied')).toContainText(
+            'told of a 401 no_view and leaves it to the page',
+        );
+        await expect(page.getByTestId('host-denied').getByRole('link')).toHaveCount(0);
+        expect(page.url()).toBe(at);
     });
 });

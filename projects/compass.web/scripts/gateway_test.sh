@@ -102,6 +102,12 @@ person's roles to one of them.
 |-----------+------------------------|
 | team      | all                    |
 | knowledge | type: knowledge manual |
+
+* Note kinds
+
+| kind   | meaning                                         |
+|--------+-------------------------------------------------|
+| defect | The product does not do what the scenario says. |
 EOF
 cat >"$repo/doc/hello.org" <<'EOF'
 :PROPERTIES:
@@ -109,10 +115,15 @@ cat >"$repo/doc/hello.org" <<'EOF'
 :END:
 #+title: Hello
 #+type: knowledge
+#+owner: keeper
 
 The lighthouse keeper works through [[id:479C5308-916C-427A-977E-6636A60EF141][Sprint 1]] and reads
 [[id:7C1D9E52-6A3B-4F80-B2C7-1E8D4A6F9B30][The lamp manual]].
+
+[[file:lamp.png]]
 EOF
+printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==' |
+    base64 -d >"$repo/doc/lamp.png" || fail "base64 failed"
 cat >"$repo/doc/manual/lamp.org" <<'EOF'
 :PROPERTIES:
 :ID: 7C1D9E52-6A3B-4F80-B2C7-1E8D4A6F9B30
@@ -158,9 +169,11 @@ EOF
 cat >"$repo/doc/agile/task_light_the_lamp.org" <<'EOF'
 :PROPERTIES:
 :ID: 8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58
+:CUSTODIAN: wickwright
 :END:
 #+title: Task: Light the lamp
 #+type: task
+#+owner: wickwright
 
 A task of [[id:05FB229B-937C-4934-9644-A21C3726D4A4][Keep the light]].
 
@@ -174,6 +187,37 @@ A task of [[id:05FB229B-937C-4934-9644-A21C3726D4A4][Keep the light]].
 
 Light the lighthouse lamp at dusk as [[id:7C1D9E52-6A3B-4F80-B2C7-1E8D4A6F9B30][The lamp manual]] says, and trim its
 wick at midnight, so the ships that pass see it from the open sea.
+
+[[file:../lamp.png]]
+EOF
+cat >"$repo/doc/agile/scenario_light_the_lamp_at_dusk.org" <<'EOF'
+:PROPERTIES:
+:ID: B22AE41D-AD66-4215-BBC9-1911D2D2D36C
+:END:
+#+title: Test Scenario: Light the lamp at dusk
+#+type: test_scenario
+#+todo: PENDING | PASSED FAILED
+
+* Scenario Info
+
+| Field         | Value |
+|---------------+-------|
+| Verifies task | [[id:8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58][Light the lamp]] |
+| Parent story  | [[id:05FB229B-937C-4934-9644-A21C3726D4A4][Keep the light]] |
+| Target screen | The lamp room |
+| State         | PENDING |
+
+* Steps
+
+** Strike the match
+
+- Strike a match by the lamp.
+- Pass: it lights.
+
+** Trim the wick
+
+- Trim its wick to a clean edge.
+- Pass: the flame burns without smoke.
 EOF
 cat >"$repo/doc/agile/product_backlog/inbox/polish_the_brass/story.org" <<'EOF'
 :PROPERTIES:
@@ -267,7 +311,7 @@ gateway_port="$(wait_port "$root/gateway.log" '^gateway on \([0-9]*\)$' "$gatewa
         "$playwright" test --config gateway/playwright.config.ts) || fail "gateway.spec.ts failed"
 
 recorded="$("$pg_bin/psql" -h "$cluster" -U compass -d postgres -tA -c \
-    "SELECT subject || ' ' || coalesce(actor, '') FROM activity.action ORDER BY id DESC LIMIT 1")"
+    "SELECT DISTINCT subject || ' ' || actor FROM activity.action WHERE actor IS NOT NULL")"
 [ "$recorded" = "reader@ores agent:grant-7" ] ||
-    fail "the gateway's write recorded '$recorded', not the reader's subject and the agent's actor"
+    fail "the gateway's writes recorded '$recorded', not the reader's subject and the agent's actor"
 echo "gateway_test: the gateway's write recorded its subject and actor"
