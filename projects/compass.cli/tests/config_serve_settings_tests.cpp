@@ -35,10 +35,9 @@ constexpr std::string_view page =
     "\n"
     "* Serve\n"
     "\n"
-    "| setting       | value                 |\n"
-    "|---------------+-----------------------|\n"
-    "| listen        | 0.0.0.0:9000          |\n"
-    "| link_template | /read/{id}#{anchor}   |\n"
+    "| setting | value        |\n"
+    "|---------+--------------|\n"
+    "| listen  | 0.0.0.0:9000 |\n"
     "\n"
     "* Views\n"
     "\n"
@@ -56,7 +55,7 @@ constexpr std::string_view page =
 
 }
 
-TEST_CASE("serve reads its address, link template and views from the page, and "
+TEST_CASE("serve reads its address and views from the page, and "
           "its database and secret from the local settings", "[config][serve]") {
     config::local_settings local;
     local.database = "dbname=compass";
@@ -65,8 +64,6 @@ TEST_CASE("serve reads its address, link template and views from the page, and "
     REQUIRE(s);
     CHECK(s->server.address == "0.0.0.0");
     CHECK(s->server.port == 9000);
-    CHECK(s->service.render.link_template == "/read/{id}#{anchor}");
-    CHECK(s->service.render.image_template == "/files/{path}");
     REQUIRE(s->service.views.size() == 2);
     CHECK(s->service.views[1].name == "guides");
     CHECK(s->service.views[1].documents == "type: knowledge");
@@ -132,6 +129,16 @@ TEST_CASE("serve refuses a listen address, a setting or a view it cannot use",
                                            {}, "", "ana")
                    .error(),
                ContainsSubstring("'colour'"));
+    for (const auto* retired : {"link_template", "image_template"}) {
+        const auto error = config::read_serve_settings(
+                               std::string("* Serve\n\n| setting | value |\n|-+-|\n| ")
+                                   + retired + " | /docs/{id} |\n",
+                               {}, "", "ana")
+                               .error();
+        CHECK_THAT(error, ContainsSubstring(std::string("'") + retired + "'"));
+        CHECK_THAT(error, ContainsSubstring("no longer reads"));
+        CHECK_THAT(error, ContainsSubstring("delete the row"));
+    }
     CHECK_THAT(config::read_serve_settings("* Views\n\n| view | documents |\n|-+-|\n"
                                            "| odd | colour: red |\n",
                                            {}, "", "ana")
@@ -142,4 +149,32 @@ TEST_CASE("serve refuses a listen address, a setting or a view it cannot use",
                                            {}, "", "ana")
                    .error(),
                ContainsSubstring("'defect' twice"));
+}
+
+TEST_CASE("serve's agent asks llama-server where * Serve says, else on 127.0.0.1:8081",
+          "[config][serve]") {
+    const auto bare = config::read_serve_settings("#+title: x\n", {}, "", "ana");
+    REQUIRE(bare);
+    CHECK(bare->service.agent.host == "127.0.0.1");
+    CHECK(bare->service.agent.port == 8081);
+    CHECK_THAT(bare->service.agent.model, ContainsSubstring("Qwen2.5-7B-Instruct-Q4_K_M.gguf"));
+
+    const std::string with_agent = "* Serve\n\n| setting | value |\n|-+-|\n"
+                                   "| agent_server | [::1]:8425 |\n"
+                                   "| agent_model | /models/m.gguf |\n";
+    const auto s = config::read_serve_settings(with_agent, {}, "", "ana");
+    REQUIRE(s);
+    CHECK(s->service.agent.host == "::1");
+    CHECK(s->service.agent.port == 8425);
+    CHECK(s->service.agent.model == "/models/m.gguf");
+
+    CHECK_THAT(config::read_serve_settings(
+                   "* Serve\n\n| setting | value |\n|-+-|\n| agent_server | nowhere |\n", {},
+                   "", "ana")
+                   .error(),
+               ContainsSubstring("the agent's server 'nowhere' is not host:port"));
+    compass::http::types::agent_settings flag;
+    REQUIRE(config::parse_agent_server("127.0.0.1:8426", flag));
+    CHECK(flag.port == 8426);
+    CHECK_FALSE(config::parse_agent_server("127.0.0.1:0", flag));
 }

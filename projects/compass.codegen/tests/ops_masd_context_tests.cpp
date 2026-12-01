@@ -622,6 +622,42 @@ TEST_CASE("a routed request binds each field where :http_in: puts it and "
     CHECK(read.find(".idempotent()") == std::string::npos);
 }
 
+TEST_CASE("a streamed route's handler answers the response itself and it is "
+    "no tool", "[codegen][masd]") {
+    mtypes::masd_operation op;
+    op.component = "http";
+    op.entity = "agent";
+    op.ns = "compass::http::messages";
+    auto ask = message("agent_request",
+        {message_field("environment", "std::string", {}, "",
+             mtypes::http_in::path),
+         message_field("q", "std::string", {}, "", mtypes::http_in::query)},
+        "get");
+    ask.http_path = "/v1/{environment}/agent";
+    ask.route = {"ask_agent", "documents", "agent", false, false, false,
+        "Ask", "view", "", true};
+    op.messages = {ask};
+    const auto render = [&](const std::string& name) {
+        return rendered(name, [&](auto& b, auto library) {
+            return ops::masd_operation_context(b, library, op, "compass",
+                "db");
+        });
+    };
+
+    const auto header = render("masd_cpp_http_routes.hpp.mustache");
+    CHECK_THAT(header, ContainsSubstring(
+        "using ask_agent_handler = std::function<domain::http_response(\n"
+        "    const domain::caller&, const "
+        "compass::http::messages::agent_request&)>;"));
+    const auto impl = render("masd_cpp_http_routes.cpp.mustache");
+    CHECK_THAT(impl, ContainsSubstring(
+        "        .input<compass::http::messages::agent_request>()\n"
+        "        .no_tool()\n"
+        "        .handler("));
+    CHECK(impl.find("tool_call") == std::string::npos);
+    CHECK(impl.find(".response<") == std::string::npos);
+}
+
 TEST_CASE("a row's JSON codec states the row's members and the text form "
     "of each enumeration", "[codegen][masd]") {
     auto e = heading();

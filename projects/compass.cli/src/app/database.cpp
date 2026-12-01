@@ -86,6 +86,15 @@ void write_sync(std::ostream& to, const sync_report& r, bool steps) {
     if (r.collection.ran)
         to << std::format("compass: collected the corpus: {} documents "
             "removed, {} left\n", r.collection.removed, r.collection.left);
+    using laid_out = db::io::layout_result::outcome;
+    if (r.layout.how == laid_out::moved)
+        to << "compass: the link graph changed while it was laid out; the "
+            "next sync lays it out\n";
+    else if (r.layout.how != laid_out::unchanged)
+        to << std::format("compass: laid out the link graph: {} documents, "
+            "{} links, {} iterations{}\n", r.layout.nodes, r.layout.edges,
+            r.layout.iterations,
+            r.layout.settled ? "" : ", stopped at the cap");
     for (const auto& e : r.errors)
         to << "compass: warning: not synced: " << e << "\n";
     if (!steps)

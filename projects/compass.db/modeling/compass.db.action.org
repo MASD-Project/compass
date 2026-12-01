@@ -54,7 +54,7 @@ When the write ran: the start of its transaction. The database writes it.
 ** operation
 :PROPERTIES:
 :type:    text
-:values:  start_run record_step_result attach_screenshot add_note address_note finish_run sync_environment
+:values:  start_run record_step_result clear_step_result attach_screenshot add_note address_note finish_run sync_environment
 :END:
 
 The write, by the tool name the service gives it.

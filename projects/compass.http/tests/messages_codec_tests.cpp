@@ -39,7 +39,6 @@ namespace codec = compass::db::codec;
 namespace messages = compass::http::messages;
 using attach_traits = codec::wire_traits<messages::attach_request>;
 using step_traits = codec::wire_traits<messages::step_result_request>;
-using document_traits = codec::wire_traits<messages::get_document_request>;
 
 /**
  * @brief A screenshot of three bytes, one of them not text.
@@ -192,15 +191,11 @@ TEST_CASE("a request refuses a value its enumeration does not list, and "
         MessageMatches(ContainsSubstring("In member outcome: Not a "
             "step_outcome: 'passed' is not one of pass, fail, blocked, "
             "skipped")));
-    const auto pdf = std::string("{\"environment\":\"main\",\"id\":\"x\","
-        "\"format\":\"pdf\"}");
-    CHECK_THROWS_MATCHES(document_traits::read_json(pdf),
-        std::invalid_argument,
-        MessageMatches(ContainsSubstring("'pdf' is not one of html, org")));
-    const auto schema = codec::json_schema<messages::get_document_request>();
+    const auto schema = codec::json_schema<messages::step_result_request>();
     CHECK_THAT(schema, ContainsSubstring(
-        "\"format\":{\"type\":\"string\",\"enum\":[\"html\",\"org\"]}"));
-    CHECK(codec::schema_violation(schema, pdf).has_value());
+        "\"outcome\":{\"type\":\"string\",\"enum\":[\"pass\",\"fail\",\"blocked\","
+        "\"skipped\"]}"));
+    CHECK(codec::schema_violation(schema, outcome).has_value());
 }
 
 TEST_CASE("a refusal of text that is not JSON says where, not what",

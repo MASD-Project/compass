@@ -18,9 +18,10 @@
  *
  */
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import {
+    AgentPanel,
     EnvironmentPicker,
     isPlaceholder,
     LastSync,
@@ -32,6 +33,29 @@ import {
 import compassRose from '@compass-images/compass_rose.svg';
 import { LanguageMenu } from './LanguageMenu.js';
 import { ThemeToggle } from './ThemeToggle.js';
+
+/**
+ * Publishes the sticky header's height as --shell-header, so a page's sticky
+ * column and its headings' landing line sit below the header however many rows
+ * it wraps to.
+ */
+function useShellHeight() {
+    const header = useRef<HTMLElement>(null);
+    useEffect(() => {
+        const element = header.current;
+        if (element === null) return;
+        const root = document.documentElement.style;
+        const observer = new ResizeObserver(() => {
+            root.setProperty('--shell-header', `${element.offsetHeight}px`);
+        });
+        observer.observe(element);
+        return () => {
+            observer.disconnect();
+            root.removeProperty('--shell-header');
+        };
+    }, []);
+    return header;
+}
 
 /**
  * compass.web's shell, with ores.web's header: compass's mark and name, the
@@ -48,10 +72,19 @@ export function Shell(): ReactNode {
     const { t } = useTranslation();
     const { inputs } = useCompass();
     const place = usePlace();
+    const [agentOpen, setAgentOpen] = useState(false);
+    const beside =
+        place.environment !== undefined && place.screen !== 'agent' ? place.environment : undefined;
+    const sidePanel = agentOpen && beside !== undefined;
+    const header = useShellHeight();
 
     return (
-        <div className="flex min-h-full flex-col bg-bg-primary">
-            <header className="sticky top-0 z-10 border-b border-line bg-bg-primary">
+        <div
+            className={
+                'flex min-h-full flex-col bg-bg-primary' + (sidePanel ? ' lg:mr-[28rem]' : '')
+            }
+        >
+            <header ref={header} className="sticky top-0 z-10 border-b border-line bg-bg-primary">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
                     <div className="flex items-center gap-3">
                         <img className="h-7 w-auto" src={compassRose} alt="" data-testid="logo" />
@@ -92,15 +125,52 @@ export function Shell(): ReactNode {
                         <EnvironmentPicker />
                         <LastSync />
                         <div className="flex items-center gap-1">
+                            {beside === undefined ? null : (
+                                <button
+                                    type="button"
+                                    aria-pressed={agentOpen}
+                                    title={agentOpen ? t('shell.agentClose') : t('shell.agentOpen')}
+                                    className={
+                                        'rounded-md px-2 py-1 text-xs hover:text-ink ' +
+                                        (agentOpen
+                                            ? 'bg-surface-overlay text-ink'
+                                            : 'text-ink-muted')
+                                    }
+                                    onClick={() => {
+                                        setAgentOpen(!agentOpen);
+                                    }}
+                                    data-testid="agent-toggle"
+                                >
+                                    {t('shell.agent')}
+                                </button>
+                            )}
                             <LanguageMenu />
                             <ThemeToggle />
                         </div>
                     </div>
                 </div>
             </header>
-            <main className="min-w-0 flex-1 px-5 py-6 md:px-8">
+            <main className="min-w-0 flex-1 px-5 py-6 md:px-8 2xl:px-12">
                 <Outlet />
             </main>
+            {sidePanel ? (
+                <aside
+                    className="fixed inset-y-0 right-0 z-20 w-full overflow-y-auto border-l border-line bg-bg-primary px-5 pt-4 shadow-glow sm:w-[28rem]"
+                    data-testid="agent-side"
+                >
+                    <AgentPanel
+                        environment={beside}
+                        onClose={() => {
+                            setAgentOpen(false);
+                        }}
+                        onFollow={() => {
+                            if (!globalThis.matchMedia?.('(min-width: 64rem)').matches) {
+                                setAgentOpen(false);
+                            }
+                        }}
+                    />
+                </aside>
+            ) : null}
         </div>
     );
 }

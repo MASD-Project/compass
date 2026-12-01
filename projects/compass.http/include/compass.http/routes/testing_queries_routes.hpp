@@ -57,6 +57,42 @@ using list_scenarios_to_test_handler = std::function<compass::http::messages::te
 void add_list_scenarios_to_test(net::router& r, list_scenarios_to_test_handler h);
 
 /**
+ * @brief What answers get_work_item: Show a story or a task.
+ */
+using get_work_item_handler = std::function<compass::http::messages::work_item_response(
+    const domain::caller&, const compass::http::messages::work_item_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/work_items/{id}, the tool get_work_item, to @p r, answered by
+ * @p h.
+ */
+void add_get_work_item(net::router& r, get_work_item_handler h);
+
+/**
+ * @brief What answers list_backlog: Show the product backlog.
+ */
+using list_backlog_handler = std::function<compass::http::messages::backlog_response(
+    const domain::caller&, const compass::http::messages::backlog_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/backlog, the tool list_backlog, to @p r, answered by
+ * @p h.
+ */
+void add_list_backlog(net::router& r, list_backlog_handler h);
+
+/**
+ * @brief What answers get_sprint_charts: Show a sprint's charts.
+ */
+using get_sprint_charts_handler = std::function<compass::http::messages::sprint_charts_response(
+    const domain::caller&, const compass::http::messages::sprint_charts_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/sprint/charts, the tool get_sprint_charts, to @p r, answered by
+ * @p h.
+ */
+void add_get_sprint_charts(net::router& r, get_sprint_charts_handler h);
+
+/**
  * @brief What answers get_run: Read a test run.
  */
 using get_run_handler = std::function<compass::http::messages::get_run_response(
@@ -79,6 +115,30 @@ using list_notes_handler = std::function<compass::http::messages::list_notes_res
  * @p h.
  */
 void add_list_notes(net::router& r, list_notes_handler h);
+
+/**
+ * @brief What answers get_attachment: Read an attached screenshot.
+ */
+using get_attachment_handler = std::function<compass::http::messages::get_attachment_response(
+    const domain::caller&, const compass::http::messages::get_attachment_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/attachments/{attached}, the tool get_attachment, to @p r, answered by
+ * @p h.
+ */
+void add_get_attachment(net::router& r, get_attachment_handler h);
+
+/**
+ * @brief What answers get_scenario: Show a test scenario and its runs.
+ */
+using get_scenario_handler = std::function<compass::http::messages::get_scenario_response(
+    const domain::caller&, const compass::http::messages::get_scenario_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/scenarios/{id}, the tool get_scenario, to @p r, answered by
+ * @p h.
+ */
+void add_get_scenario(net::router& r, get_scenario_handler h);
 
 }
 

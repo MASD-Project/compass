@@ -49,7 +49,9 @@ describe('the shell', () => {
         expect(html).toContain('data-testid="logo"');
         expect(html).toContain('<option value="compass" selected="">compass</option>');
         expect(html).toContain('<option value="agent-a">agent-a</option>');
-        expect(html).toContain('synced 2026-11-30T09:00:00Z · 742 documents');
+        expect(html).toContain(
+            'title="2026-11-30T09:00:00Z">synced 2026-11-30 09:00 · 742 documents<',
+        );
     });
 
     it('links every screen of the menu in the environment the address names', () => {
@@ -60,7 +62,18 @@ describe('the shell', () => {
         expect(html).toMatch(
             /aria-current="page"[^>]*href="\/agent-a\/graph"|href="\/agent-a\/graph"[^>]*aria-current="page"/,
         );
-        expect(html).toContain('synced 2026-11-29T23:00:00Z · 1 document<');
+        expect(html).toContain('synced 2026-11-29 23:00 · 1 document<');
+    });
+
+    it('offers the agent beside every screen but its own, which draws the panel', () => {
+        const search = draw('/compass/search');
+        expect(search).toContain('data-testid="agent-toggle"');
+        expect(search).not.toContain('data-testid="agent-panel"');
+
+        const agent = draw('/compass/agent');
+        expect(agent).not.toContain('data-testid="agent-toggle"');
+        expect(agent).toContain('data-testid="agent-panel"');
+        expect(agent).not.toContain('Not built yet');
     });
 });
 
@@ -68,6 +81,30 @@ describe("compass.web's addresses", () => {
     it('put the environment first, escaped, and the screen after it', () => {
         expect(linkTo({ environment: 'compass', screen: 'sprint' })).toBe('/compass/sprint');
         expect(linkTo({ environment: 'a b' })).toBe('/a%20b');
+    });
+
+    it('name a sprint other than the present one in the query', () => {
+        expect(linkTo({ environment: 'compass', screen: 'sprint', sprint: 'Sprint 1' })).toBe(
+            '/compass/sprint?sprint=Sprint+1',
+        );
+        expect(linkTo({ environment: 'compass', screen: 'testing', sprint: 'S-1' })).toBe(
+            '/compass/testing?sprint=S-1',
+        );
+    });
+
+    it('open a scenario by its :ID:, with the view of it and the run it shows', () => {
+        expect(linkTo({ environment: 'compass', screen: 'testing', scenario: 'SC 1' })).toBe(
+            '/compass/scenarios/SC%201',
+        );
+        expect(
+            linkTo({
+                environment: 'compass',
+                screen: 'testing',
+                scenario: 'SC-1',
+                tab: 'report',
+                run: 7,
+            }),
+        ).toBe('/compass/scenarios/SC-1?tab=report&run=7');
     });
 
     it('open a document at the anchor of a heading', () => {
@@ -78,9 +115,9 @@ describe("compass.web's addresses", () => {
                 document: 'A-1',
                 anchor: 'see also',
             }),
-        ).toBe('/compass/documents/A-1#see%20also');
+        ).toBe('/compass/docs/A-1#see%20also');
         expect(linkTo({ environment: 'compass', screen: 'documents', document: 'A-1' })).toBe(
-            '/compass/documents/A-1',
+            '/compass/docs/A-1',
         );
     });
 });

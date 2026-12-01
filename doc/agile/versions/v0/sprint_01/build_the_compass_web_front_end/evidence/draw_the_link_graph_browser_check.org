@@ -1,0 +1,151 @@
+:PROPERTIES:
+:ID: 599BBCEB-5ED5-410B-AD70-DAE6BD41A89C
+:END:
+#+title: Investigation: compass.web's Graph screen in Chrome
+#+description: What compass.web's Graph screen and the document view's local graph did on 2026-11-30 against compass serve on this branch over a throwaway database holding compass's documents and a copy of ORE Studio's, checked against the graph route's answer and the prototype's export query.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:graph:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-12-01
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] task on compass's documents and ORE
+Studio's, before the pull request was reviewed.
+
+* Context
+
+The Graph screen reads =GET /v1/{environment}/graph= and draws it at the
+positions the sync stored; the document view reads the same route with
+=around= and =hops=. The question: is the graph the route serves the one
+the signed-off prototype exported, does the screen draw all of it laid out
+on the GPU, and do search, overlays, the local graph, the address, the
+document card and the document view's local graph do what the design note
+says, on compass's graph and on ORE Studio's.
+
+* Methodology
+
+- A throwaway PostgreSQL 18 cluster on port 5456, =compass db init=, and
+  =compass sync= with this branch's compass of two trees: this worktree
+  (environment =link-graph=, 768 documents) and a scratch repository of
+  ORE Studio's 12,009 =.org= files at its main
+  =cf4c3679933f28854a54b754fa42317610998dce= (environment =ore=). Then
+  =compass serve --listen 127.0.0.1:8470= in local mode. No write reached
+  the shared database on port 5433, and nothing was written in ORE
+  Studio's tree.
+- [[file:draw_the_link_graph_browser_check.py][draw_the_link_graph_browser_check.py]] reads the route, runs the
+  prototype's =graphs/export.py= query read only against the same
+  database, and drives Google Chrome 158 headless through Playwright at
+  1440 by 900, with WebGL on the GPU (Intel UHD Graphics 630 through ANGLE),
+  then once in SwiftShader. Every expected count comes from the route's
+  answer or the export, never from the page.
+- Run at =ca78ce7a=:
+  =CHROMIUM=/opt/google/chrome/chrome evidence/draw_the_link_graph_browser_check.py http://127.0.0.1:8470 <shots> link-graph ore --database "host=/tmp/claude-1000/t15s port=5456 dbname=compass"=.
+
+* Findings
+
+#+begin_example
+G01	PASS	link-graph: route 767 nodes, 3026 edges, 1 broken; export.py 767, 3026, 1
+G02	PASS	link-graph: all placed True, layout {'iterations': 610, 'settled': True, 'laid_out_at': '2026-11-30T19:58:38Z'}
+G03	PASS	link-graph: drawn [767, 3026], renderer ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2), OpenGL ES 3.2), first frame 1181 ms
+G04	PASS	link-graph: 'sprint' lights 291 documents: 291 documents match
+G12	PASS	link-graph: the panel holds the matches' titles: {'scroll': 288, 'client': 288, 'over': 0}
+G05	PASS	link-graph: orphans 15: 15 orphans: no link in or out.
+G05	PASS	link-graph: deadends 65: 65 dead ends: linked to, linking to nothing.
+G05	PASS	link-graph: broken 1: 1 document with an id: link that no document of the environment holds.
+G06	PASS	link-graph: selected 'Glossary' (318 inbound)
+G07	PASS	link-graph: 2 hops shows 650 documents
+G08	PASS	link-graph: reload of q=sprint&focus=47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05&local=1&hops=2
+G09	PASS	link-graph: document view draws 150 of the around answer's 335 documents
+G11	PASS	link-graph: page errors []
+G01	PASS	ore: route 11921 nodes, 46836 edges, 0 broken; export.py 11921, 46836, 0
+G02	PASS	ore: all placed True, layout {'iterations': 1580, 'settled': True, 'laid_out_at': '2026-11-30T20:03:52Z'}
+G03	PASS	ore: drawn [11921, 46836], renderer ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2), OpenGL ES 3.2), first frame 3042 ms
+G04	PASS	ore: 'sprint' lights 6237 documents: 6237 documents match
+G12	PASS	ore: the panel holds the matches' titles: {'scroll': 288, 'client': 288, 'over': 0}
+G05	PASS	ore: orphans 198: 198 orphans: no link in or out.
+G05	PASS	ore: deadends 969: 969 dead ends: linked to, linking to nothing.
+G05	PASS	ore: broken 0: 0 documents with an id: link that no document of the environment holds.
+G06	PASS	ore: selected 'Glossary' (8140 inbound)
+G07	PASS	ore: 2 hops shows 9846 documents
+G08	PASS	ore: reload of q=sprint&focus=47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05&local=1&hops=2
+G09	PASS	ore: document view draws 150 of the around answer's 8165 documents
+G11	PASS	ore: page errors []
+G10	PASS	link-graph: The graph is drawing without the GPU. The browser gave WebGL a software renderer, ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver), so panning, zooming and hovering will be slow. Open chrome://gpu in a new tab to see why: it lists whether WebGL is hardware accelerated and the problems that turned it off.
+27 of 27 checks pass
+#+end_example
+
+- The route's graph equals the prototype's export, node for node, edge for
+  edge with link counts, and broken link for broken link, on both
+  environments (G01): the build serves the graph the product owner signed
+  off, under the =team= view, which sees every document.
+- Every node arrives placed and both layouts settled (G02); the screen draws
+  all 11,921 nodes and 46,836 edges of ORE Studio's graph on the GPU (G03).
+- Search, the three overlays, the 2-hop local graph and the reload of the
+  address agree with counts computed from the route (G04 to G08). On ORE
+  Studio's graph the glossary's 2-hop neighbourhood is 9,846 of 11,921
+  documents: a hub's local graph is most of the graph.
+- The card opens the document in the document view, whose local graph
+  draws the 150 best-linked of the =around= answer (G09).
+- In SwiftShader the warning names the software renderer (G10).
+- The first frame in G03 is the browser check's, with the machine at a load
+  average of 30 to 48 from other builds; [[id:0CE56C17-7A5F-4CFE-B1CD-D766896C7502][the measurements]] give
+  the first frame against the budget.
+- The first run of this check, before =f0cd5598=, found the panel 391 px
+  wide in its 288 px column once a search listed long titles, which
+  clipped the search box; G12 was added and the panel fixed.
+
+** After the review of #249, 2026-12-01
+
+The route now answers at most =limit= documents, 150 unless asked; the
+check reads the whole graph with =limit=20000= and expects the document
+view to draw the =around= answer, which holds at most 150 documents and
+says how many the neighbourhood holds (G09). Run at =913456ca=, at a load
+average of 41:
+
+#+begin_example
+G01	PASS	link-graph: route 770 nodes, 3037 edges, 1 broken; export.py 770, 3037, 1
+G02	PASS	link-graph: all placed True, layout {'iterations': 30, 'settled': True, 'laid_out_at': '2026-12-01T05:05:15Z'}
+G03	PASS	link-graph: drawn [770, 3037], renderer ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2), OpenGL ES 3.2), first frame 1298 ms
+G04	PASS	link-graph: 'sprint' lights 294 documents: 294 documents match
+G12	PASS	link-graph: the panel holds the matches' titles: {'scroll': 288, 'client': 288, 'over': 0}
+G05	PASS	link-graph: orphans 15: 15 orphans: no link in or out.
+G05	PASS	link-graph: deadends 65: 65 dead ends: linked to, linking to nothing.
+G05	PASS	link-graph: broken 1: 1 document with an id: link that no document of the environment holds.
+G06	PASS	link-graph: selected 'Glossary' (320 inbound)
+G07	PASS	link-graph: 2 hops shows 653 documents
+G08	PASS	link-graph: reload of q=sprint&focus=47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05&local=1&hops=2
+G09	PASS	link-graph: document view draws 150, the around answer holds 150 of the neighbourhood's 337 documents
+G11	PASS	link-graph: page errors []
+G01	PASS	ore: route 11921 nodes, 46836 edges, 0 broken; export.py 11921, 46836, 0
+G02	PASS	ore: all placed True, layout {'iterations': 1580, 'settled': True, 'laid_out_at': '2026-12-01T05:06:16Z'}
+G03	PASS	ore: drawn [11921, 46836], renderer ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2), OpenGL ES 3.2), first frame 1747 ms
+G04	PASS	ore: 'sprint' lights 6237 documents: 6237 documents match
+G12	PASS	ore: the panel holds the matches' titles: {'scroll': 288, 'client': 288, 'over': 0}
+G05	PASS	ore: orphans 198: 198 orphans: no link in or out.
+G05	PASS	ore: deadends 969: 969 dead ends: linked to, linking to nothing.
+G05	PASS	ore: broken 0: 0 documents with an id: link that no document of the environment holds.
+G06	PASS	ore: selected 'Glossary' (8140 inbound)
+G07	PASS	ore: 2 hops shows 9846 documents
+G08	PASS	ore: reload of q=sprint&focus=47341FC6-B8FB-499E-AAE0-F4EE0ABFDA05&local=1&hops=2
+G09	PASS	ore: document view draws 150, the around answer holds 150 of the neighbourhood's 8165 documents
+G11	PASS	ore: page errors []
+G10	PASS	link-graph: The graph is drawing without the GPU. The browser gave WebGL a software renderer, ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver), so panning, zooming and hovering will be slow. Open chrome://gpu in a new tab to see why: it lists whether WebGL is hardware accelerated and the problems that turned it off.
+27 of 27 checks pass
+#+end_example
+
+* Screenshots
+
+| File | What it shows |
+|------+---------------|
+| [[file:draw_the_link_graph/01_link-graph_01_graph.png][01]] | compass's graph laid out, legend and foot |
+| [[file:draw_the_link_graph/02_link-graph_02_search.png][02]] | the search for /sprint/ on compass's graph |
+| [[file:draw_the_link_graph/03_link-graph_05_local_2_hops.png][03]] | the glossary's 2-hop local graph, with its card |
+| [[file:draw_the_link_graph/04_link-graph_06_document.png][04]] | the glossary opened in the document view from its card |
+| [[file:draw_the_link_graph/05_ore_01_graph.png][05]] | ORE Studio's graph laid out |
+| [[file:draw_the_link_graph/06_ore_02_search.png][06]] | the search for /sprint/ on ORE Studio's graph, the panel holding long titles |
+| [[file:draw_the_link_graph/07_ore_03_overlay_deadends.png][07]] | ORE Studio's 969 dead ends |
+| [[file:draw_the_link_graph/08_ore_04_selected.png][08]] | ORE Studio's hub selected, its links lit |
+| [[file:draw_the_link_graph/09_ore_05_local_2_hops.png][09]] | the hub's 2-hop local graph |
+| [[file:draw_the_link_graph/10_ore_06_document.png][10]] | the document view of ORE Studio's glossary |
+| [[file:draw_the_link_graph/11_link-graph_07_software_renderer.png][11]] | the warning in SwiftShader |

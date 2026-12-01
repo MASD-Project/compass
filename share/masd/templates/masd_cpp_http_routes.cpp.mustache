@@ -64,9 +64,14 @@ void add_{{tool}}(net::router& r, {{tool}}_handler h) {
 {{#has_response}}
         .response<{{response}}>()
 {{/has_response}}
+{{#stream}}
+        .no_tool()
+{{/stream}}
+{{^stream}}
         .tool_call([h](const domain::caller& c, std::string_view arguments) {
             return net::call_tool<{{qualified}}>(c, arguments, h);
         })
+{{/stream}}
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::{{caller}},
                 [&](const domain::caller& c) { return h(c, bind_{{tool}}(req)); }));

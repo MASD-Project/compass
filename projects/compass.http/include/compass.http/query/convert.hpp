@@ -24,6 +24,7 @@
 #include <string_view>
 #include <type_traits>
 #include "compass.db/codec/text_form.hpp"
+#include "compass.db/types/graph.hpp"
 #include "compass.db/types/search.hpp"
 #include "compass.db/types/testing.hpp"
 #include "compass.http/messages/document_queries_protocol.hpp"
@@ -61,12 +62,21 @@ template <typename T>
 [[nodiscard]] db::types::facets_request to_db(const messages::facets_request& r);
 [[nodiscard]] db::types::sprint_request to_db(const messages::sprint_state_request& r);
 [[nodiscard]] db::types::sprint_request to_db(const messages::what_needs_testing_request& r);
+[[nodiscard]] db::types::sprint_request to_db(const messages::sprint_charts_request& r);
+[[nodiscard]] db::types::work_item_request to_db(const messages::work_item_request& r);
+[[nodiscard]] db::types::backlog_request to_db(const messages::backlog_request& r);
+[[nodiscard]] db::types::graph_request to_db(const messages::graph_request& r);
 
 [[nodiscard]] messages::search_response to_message(const db::types::search_response& r);
 [[nodiscard]] messages::facets_response to_message(const db::types::facets_response& r);
 [[nodiscard]] messages::sprint_state_response
 to_message(const db::types::sprint_state_response& r);
 [[nodiscard]] messages::testing_response to_message(const db::types::testing_response& r);
+[[nodiscard]] messages::sprint_charts_response
+to_message(const db::types::sprint_charts_response& r);
+[[nodiscard]] messages::work_item_response to_message(const db::types::work_item_response& r);
+[[nodiscard]] messages::backlog_response to_message(const db::types::backlog_response& r);
+[[nodiscard]] messages::graph_response to_message(const db::types::graph_response& r);
 
 }
 

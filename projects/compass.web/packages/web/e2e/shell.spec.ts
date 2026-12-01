@@ -75,9 +75,7 @@ test('compass serve opens the shell with its environments, its logo and no sign-
     await expect(page).toHaveURL(`/${encodeURIComponent(latest)}/sprint`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sprint');
     await expect(page.getByTestId('screen-environment')).toHaveText(`Environment ${latest}`);
-    await expect(
-        page.getByText('Show the sprint board, its stories and its tasks builds'),
-    ).toBeVisible();
+    await expect(page.getByTestId('sprint-title')).toHaveText('Sprint 1');
 
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sprint');

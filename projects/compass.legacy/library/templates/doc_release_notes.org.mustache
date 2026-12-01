@@ -42,40 +42,6 @@
 
 {{{deferred_block}}}
 
-* 📈 Sprint Charts
-
-** PRs and Commits per Day
-
-Dual-axis bar chart. PRs (left axis) and commits (right axis) per day.
-A high commits-to-PR ratio may indicate scope creep.
-
-#+attr_html: :width 100%
-[[proj:{{parent_dir}}/{{slug}}/prs_commits.png]]
-
-** Daily Line Churn
-
-Lines added (green) and deleted (red) per day. Building work produces
-mostly additions; refactoring produces a mix.
-
-#+attr_html: :width 100%
-[[proj:{{parent_dir}}/{{slug}}/line_churn.png]]
-
-** PR Cycle Time
-
-Hours from PR open to merge, one bar per PR. Long bars indicate
-review bottlenecks.
-
-#+attr_html: :width 100%
-[[proj:{{parent_dir}}/{{slug}}/pr_cycle.png]]
-
-** Cumulative Stories Done
-
-Line chart tracking stories marked DONE during the sprint.
-Steady upward slope is healthy; plateauing signals a stall.
-
-#+attr_html: :width 100%
-[[proj:{{parent_dir}}/{{slug}}/stories_done.png]]
-
 * 📊 Time Summary
 
 {{{time_block}}}

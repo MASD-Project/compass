@@ -23,6 +23,7 @@ import re
 import sys
 
 SPLIT = {"sprint_state_request": "sprint_request",
+         "sprint_charts_request": "sprint_request",
          "what_needs_testing_request": "sprint_request"}
 
 NEW = {
@@ -30,11 +31,16 @@ NEW = {
     "add_note_response",
     "document_summary", "list_documents_request", "list_documents_response",
     "get_document_request", "get_document_response",
-    "backlinks_request", "backlink", "backlinks_response",
+    "link_target", "document_link", "document_image",
+    "get_image_request", "get_image_response",
+    "backlinks_request", "backlink", "backlink_heading", "backlinks_response",
     "list_environments_request", "list_environments_response",
     "version_request", "version_response", "sync_request", "sync_response",
     "get_run_request", "step_result", "get_run_response",
     "list_notes_request", "campaign_note", "list_notes_response",
+    "run_attachment", "get_attachment_request", "get_attachment_response",
+    "get_scenario_request", "scenario_run", "get_scenario_response",
+    "clear_step_result_request",
     # The campaign writes take these messages since Serve the documents over
     # HTTP deleted compass.db's request and response structs.
     "start_run_request", "run_step", "start_run_response",
@@ -44,6 +50,10 @@ NEW = {
     # get_catalogue's tool reads its arguments as this message; compass.db
     # has no catalogue.
     "catalogue_request",
+    # The agent's messages; compass.db has no agent.
+    "agent_request", "agent_status_request", "agent_status_response",
+    "agent_passage", "agent_passages_event", "agent_token_event",
+    "agent_done_event", "agent_failure_event",
 }
 
 UNMODELLED = {
@@ -51,6 +61,7 @@ UNMODELLED = {
     "exported_screenshot", "exported_step", "exported_run",
     "exported_scenario", "exported_note", "exported_image", "page_ref",
     "campaign_rows", "exported_file", "corpus_document", "campaign_snapshot",
+    "document_section",
 }
 
 # A message of the name of a struct that holds an enumerated member as the
@@ -73,7 +84,11 @@ CHANGED = {
 }
 
 # A request whose query function answers a type its :response: wraps.
-RESPONSE_WRAPS = {}
+RESPONSE_WRAPS = {
+    "work_item_request": ("std::optional<work_item_response>",
+                          "work_item_response"),
+    "graph_request": ("std::optional<graph_response>", "graph_response"),
+}
 
 
 def strip_comments(text):

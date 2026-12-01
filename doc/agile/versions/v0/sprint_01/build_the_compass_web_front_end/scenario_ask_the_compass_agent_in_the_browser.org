@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: 02895129-EEC4-4893-9765-2E3D33A7283A
+:END:
+#+title: Test Scenario: Ask the compass agent in the browser
+#+description: Ask the compass agent a question in compass.web, watch the answer stream, follow a citation, ask one no document matches, and see what the panel says when llama-server is not running.
+#+type: test_scenario
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+target_dialog: compass.web, the Agent screen and the agent panel beside a screen
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment:
+#+todo: PENDING | PASSED FAILED
+#+startup: inlineimages
+
+This page documents a test scenario verifying [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]] in [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]. It is filled in with the target screen and checklist of steps before testing starts; record the outcome by hand in =* Results=.
+
+* Before you start
+
+compass serves this repository's documents with compass.web, and the
+environment was synced after this page was written. llama-server serves
+Qwen2.5-7B-Instruct at Q4_K_M at the address =agent_server= of
+=.compass.org= names, started with the command =GET /v1/agent= answers as
+=start=. Open compass.web at the address =compass serve= prints, such as
+=http://127.0.0.1:8433/=. On a CPU an answer takes half a minute or more.
+
+* Scenario Info
+
+| Field         | Value                                   |
+|---------------+------------------------------------------|
+| Verifies task | [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]] |
+| Parent story  | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]   |
+| Target screen | Agent, and the agent panel beside Search |
+| Clients       |                                          |
+| State         | PENDING                               |
+
+* Steps
+
+** Open the Agent screen
+
+- Choose Agent in the top bar.
+- Pass: the panel names Qwen2.5-7B-Instruct-Q4_K_M.gguf and says it is
+  ready.
+
+** Ask how to build compass
+
+- Type /How do I build and run compass?/ and press Enter.
+- Pass: the status says /Searching compass/, then /Reading N sections/ with
+  the seconds counting, then the answer streams in with numbered chips.
+
+** Read the sources and times
+
+- Wait for /Answered in/.
+- Pass: the sources list each cited section with Knowledge or Work history,
+  and the times show the first token, tokens a second and the tokens.
+
+** Follow a citation
+
+- Click the first numbered chip in the answer.
+- Pass: the document opens at the cited heading.
+
+** Ask what no document answers
+
+- Choose Agent again, type /How do I bake sourdough bread?/ and press Enter.
+- Pass: the status says no document matched; the answer says so and cites
+  nothing.
+
+** Ask beside another screen
+
+- Choose Search, then the agent button at the right of the top bar, and ask
+  /Why are C++ builds capped at -j2?/.
+- Pass: the panel answers beside the search screen, and choosing Documents
+  keeps the conversation.
+
+** Stop llama-server and ask
+
+- Stop llama-server, then ask anything.
+- Pass: the panel says llama-server is not running and shows the command
+  that starts it; asking shows the same.
+
+* Results
+
+| Field         | Value |
+|---------------+-------|
+| Status        |       |
+| Completed at  |       |
+| Branch        |       |
+| Commit        |       |
+| Worktree      |       |
+
+* Notes
+
+- The Playwright test of compass.web, =e2e/agent.spec.ts=, runs these steps
+  against a stub of llama-server; =evidence/talk_to_the_agent_browser_check.mjs=
+  runs the first six against Qwen2.5-7B.

@@ -53,6 +53,8 @@ struct sprint_summary {
     std::string org_id;
     std::string title;
     std::string state;
+    std::string start_date;
+    std::string end_date;
 };
 
 /**
@@ -130,6 +132,11 @@ struct work_item {
     std::string title;
     std::string state;
     std::string path;
+    std::string branch;
+    std::string pr;
+    std::string blocked_on;
+    std::string start_date;
+    std::string end_date;
 };
 
 /**
@@ -148,6 +155,134 @@ struct story_state {
 struct sprint_state_response {
     sprint_summary sprint;
     std::vector<story_state> stories;
+    std::string synced_at;
+};
+
+struct work_item_request {
+    std::string environment;
+    std::string id;
+};
+
+struct work_item_response {
+    std::optional<sprint_summary> sprint;
+    story_state story;
+    std::string synced_at;
+};
+
+struct backlog_request {
+    std::string environment;
+};
+
+struct backlog_item {
+    std::string org_id;
+    std::string title;
+    std::string type;
+    std::string description;
+    std::string path;
+    std::string updated;
+    std::uint64_t tasks = 0;
+};
+
+struct backlog_bucket {
+    std::string name;
+    std::vector<backlog_item> items;
+};
+
+struct backlog_response {
+    std::vector<backlog_bucket> buckets;
+    std::string synced_at;
+};
+
+/**
+ * @brief How many stories of a sprint are DONE.
+ */
+struct velocity_point {
+    std::string org_id;
+    std::string title;
+    std::uint64_t done = 0;
+};
+
+/**
+ * @brief How many tasks the sprint's story tables give as DONE on or
+ * before a date.
+ */
+struct burnup_point {
+    std::string date;
+    std::uint64_t done = 0;
+};
+
+/**
+ * @brief The tasks the story tables give as DONE on one day of the sprint,
+ * counted from one; future when the day is after today.
+ */
+struct day_point {
+    std::string date;
+    std::uint64_t day = 0;
+    std::uint64_t done = 0;
+    bool future = false;
+};
+
+struct state_count {
+    std::string state;
+    std::uint64_t count = 0;
+};
+
+/**
+ * @brief Where a story's * Tasks table and its task pages disagree, so a
+ * chart that reads one of them leaves the task out of the other's count.
+ *
+ * - row_without_document: a row names no task page of the story.
+ * - document_without_row: a task page of the story has no row.
+ * - done_without_end_date: a DONE row has no End date, so the burn-up
+ *   cannot place it.
+ * - done_before_start: a DONE row's End date is before the sprint's
+ *   start, so the burn-up leaves it out.
+ * - row_state_differs: the row's State is not the page's.
+ */
+enum class disagreement_kind {
+    row_without_document,
+    document_without_row,
+    done_without_end_date,
+    done_before_start,
+    row_state_differs
+};
+
+[[nodiscard]] std::string_view to_string(disagreement_kind k) noexcept;
+
+/**
+ * @brief One task the two sources disagree on: its story, the task's
+ * :ID: and title (the row's text when it has no page), the row's State
+ * and the page's, each empty when there is none.
+ */
+struct disagreement {
+    disagreement_kind kind = disagreement_kind::row_without_document;
+    std::string story_id;
+    std::string story;
+    std::string task_id;
+    std::string task;
+    std::string row_state;
+    std::string document_state;
+};
+
+/**
+ * @brief The four sprint charts of a sprint, computed from what sync
+ * stored when asked, as ORE Studio's agile-charts.ts defines them: the
+ * burn-up and the days read the End dates of the DONE rows of each
+ * story's * Tasks table, on or after the sprint's start; the scope and
+ * the states read the task pages. today is the day in UTC. per_day holds
+ * at most 366 days, the most recent up to today or the sprint's end;
+ * per_day_truncated says the sprint runs longer than them.
+ */
+struct sprint_charts_response {
+    sprint_summary sprint;
+    std::string today;
+    std::vector<velocity_point> velocity;
+    std::vector<burnup_point> burnup;
+    std::uint64_t scope = 0;
+    std::vector<day_point> per_day;
+    bool per_day_truncated = false;
+    std::vector<state_count> by_state;
+    std::vector<disagreement> disagreements;
     std::string synced_at;
 };
 

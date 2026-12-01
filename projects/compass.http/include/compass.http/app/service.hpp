@@ -160,6 +160,18 @@ public:
     void add_read_routes(net::router& r);
 
     /**
+     * @brief Adds the compass agent's two routes to @p r: GET
+     * /v1/{environment}/agent, which searches inside the caller's view,
+     * hands the passages to llama-server and streams its answer as
+     * server-sent events, and GET /v1/agent, the model and whether its server
+     * answers. Neither changes anything, and the stream is no MCP tool. Only
+     * a caller who runs the service is told llama-server's address, what it
+     * said and the command that starts it; four streams are open at most,
+     * and one more is refused as busy.
+     */
+    void add_agent_routes(net::router& r);
+
+    /**
      * @brief Serves MCP's Streamable HTTP transport at /mcp on @p r: one
      * direct tool per route @p r holds when a client asks, each calling its
      * route's handler. @p r must outlive the routes.
@@ -211,6 +223,12 @@ public:
     [[nodiscard]] const db::types::view_filter& view_of(const domain::caller& c) const;
 
 private:
+    /**
+     * @brief Whether @p c is whoever runs the service, by the view: the one
+     * a request without a gateway is given, or one that sees every document.
+     */
+    [[nodiscard]] bool runs_the_service(const domain::caller& c) const;
+
     types::settings settings_;
     std::map<std::string, db::types::view_filter, std::less<>> views_;
     connection_pool& pool_;

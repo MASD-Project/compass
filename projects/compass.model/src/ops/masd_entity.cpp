@@ -63,7 +63,7 @@ constexpr std::string_view schema_flag_keys[] = {"product", "component"};
 
 constexpr std::string_view message_keys[] = {"response", "http_method",
     "http_path", "tool", "area", "entity", "writes", "destructive",
-    "idempotent", "summary", "caller", "max_body_size"};
+    "idempotent", "summary", "caller", "max_body_size", "stream"};
 
 constexpr std::string_view field_keys[] = {"cpp_type", "default", "http_in",
     "http_name", "required", "encoding", "values"};
@@ -460,6 +460,9 @@ void check_route(const types::masd_message& m) {
             ":area:, :entity: and :summary:");
     if (m.http_method == "get" && r.writes)
         throw model_error(m.name + " is a GET that writes");
+    if (r.stream && (r.writes || !m.response.empty()))
+        throw model_error(m.name + " streams, so it writes nothing and names "
+            "no :response:; its handler answers the stream itself");
 }
 
 }
@@ -512,13 +515,14 @@ types::masd_operation parse_masd_operation(const document& d) {
             else if (key == "max_body_size")
                 route.max_body_size = v;
             else if (key == "writes" || key == "destructive" ||
-                     key == "idempotent") {
+                     key == "idempotent" || key == "stream") {
                 if (v != "true" && v != "false")
                     throw model_error(message.name + "'s :" + std::string(key) + ": is '" +
                         v + "'; it is true or false");
                 (key == "writes" ? route.writes
                     : key == "destructive" ? route.destructive
-                                           : route.idempotent) = v == "true";
+                    : key == "idempotent" ? route.idempotent
+                                          : route.stream) = v == "true";
             }
         }
         if (!message.http_method.empty() &&

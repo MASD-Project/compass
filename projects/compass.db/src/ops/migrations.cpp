@@ -296,11 +296,41 @@ ALTER TABLE corpus.section ADD COLUMN words integer GENERATED ALWAYS AS (
 ) STORED NOT NULL;
 )sql";
 
+constexpr std::string_view clear_step_result = R"sql(
+ALTER TABLE activity.action DROP CONSTRAINT action_operation_check;
+ALTER TABLE activity.action ADD CONSTRAINT action_operation_check
+    CHECK (operation IN ('start_run', 'record_step_result',
+        'clear_step_result', 'attach_screenshot', 'add_note',
+        'address_note', 'finish_run', 'sync_environment'));
+)sql";
+
+// The tables start empty: the next sync of an environment lays it out.
+constexpr std::string_view link_graph_layout = R"sql(
+CREATE TABLE corpus.layout (
+    environment bigint PRIMARY KEY
+        REFERENCES corpus.environment ON DELETE CASCADE,
+    fingerprint bytea NOT NULL,
+    iterations integer NOT NULL,
+    settled boolean NOT NULL,
+    laid_out_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE corpus.position (
+    environment bigint NOT NULL
+        REFERENCES corpus.environment ON DELETE CASCADE,
+    org_id text NOT NULL,
+    x double precision NOT NULL,
+    y double precision NOT NULL,
+    PRIMARY KEY (environment, org_id)
+);
+)sql";
+
 constexpr std::array all{
     migration{1, "the corpus, test and activity schemas", create_schemas},
     migration{2, "the document state and sprint for search", search_columns},
     migration{3, "who made each write", action_table},
     migration{4, "the word count of each section for search", section_words},
+    migration{5, "the clearing of a step's outcome", clear_step_result},
+    migration{6, "the layout of the link graph", link_graph_layout},
 };
 
 }

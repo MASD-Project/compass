@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :agile:done:quality:knowledge:
 #+created: 2026-06-05
-#+updated: 2026-06-05
+#+updated: 2026-11-30
 
 * Summary
 
@@ -58,7 +58,7 @@ transition is checked against. Two properties matter:
   honest if =DONE= has an objective meaning; the definition of done is
   that meaning.
 - /It protects the charts and reviews./ The [[id:A64F482F-8A57-406D-98B2-53476F095E8C][sprint health charts]]
-  count story transitions and the [[id:30FE3C0F-ECCB-46AD-AC1F-75C6CE05F0E7][health reviews]] reason about
+  count the stories and tasks marked =DONE= and the [[id:30FE3C0F-ECCB-46AD-AC1F-75C6CE05F0E7][health reviews]] reason about
   them; both are garbage-in-garbage-out without real done criteria.
 - /It makes hand-offs cheap./ Any agent or human can pick up, finish,
   or audit work without re-deriving what "finished" was supposed to

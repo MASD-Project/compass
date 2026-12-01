@@ -20,16 +20,19 @@ set(lib_target_name ${name}.lib)
 set(tests_target_name ${name}.tests)
 
 add_executable(${tests_target_name}
+    agent_llama_tests.cpp
     app_http_server_tests.cpp
     app_service_tests.cpp
     mcp_conformance_tests.cpp
     mcp_endpoint_tests.cpp
+    messages_agent_protocol_tests.cpp
     messages_campaign_writes_protocol_tests.cpp
     messages_codec_tests.cpp
     messages_document_queries_protocol_tests.cpp
     messages_errors_protocol_tests.cpp
     messages_testing_queries_protocol_tests.cpp
     openapi_document_tests.cpp
+    ops_agent_tests.cpp
     query_reads_tests.cpp
     query_writes_tests.cpp
     web_bundle_tests.cpp)
@@ -37,6 +40,7 @@ add_executable(${tests_target_name}
 target_link_libraries(${tests_target_name}
     PRIVATE
         ${lib_target_name}
+        compass.ingest.lib
         compass.platform.lib
         compass.store.lib
         compass.testing.lib

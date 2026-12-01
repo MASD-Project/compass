@@ -105,6 +105,18 @@ struct search_hit {
 };
 
 /**
+ * @brief One section of a document, in document order: the titles from the
+ * outermost heading down to its own, empty for the text before the first
+ * heading, the heading's anchor and the section's text as search indexes
+ * it.
+ */
+struct document_section {
+    std::vector<std::string> heading_path;
+    std::string anchor;
+    std::string text;
+};
+
+/**
  * @brief A page of hits, how many sections match in all, and when the
  * environment was last synced.
  */

@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-28
+#+updated: 2026-11-30
 
 This page is the archetype that writes the header of an operation model's
 routes for the [[id:FAFD18B3-BB36-40EE-8C25-DAA9B93D5529][masd.cpp.http-routes]]
@@ -23,8 +23,9 @@ The context is the library's values and =masd_operation=:
   =component_namespace=.
 - =messages=: each message, of which this page writes those that are
   =routed=, with =tool=, =summary=, =http_verb=, the method in capitals,
-  =http_path=, =qualified=, the request, and =response=, qualified too and
-  =void= when the route answers nothing.
+  =http_path=, =qualified=, the request, and =response=, qualified too,
+  =void= when the route answers nothing and =domain::http_response= when it
+  streams.
 
 A handler is a =std::function= rather than one interface per model, so a
 service adds the routes it answers one at a time: the reads of a model can

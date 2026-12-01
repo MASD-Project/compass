@@ -36,7 +36,7 @@ namespace compass::db::types {
 /**
  * @brief The values of activity.action.operation.
  */
-enum class action_operation : std::uint8_t { start_run, record_step_result, attach_screenshot, add_note, address_note, finish_run, sync_environment };
+enum class action_operation : std::uint8_t { start_run, record_step_result, clear_step_result, attach_screenshot, add_note, address_note, finish_run, sync_environment };
 
 /**
  * @brief Each value of action_operation as activity.action stores it.
@@ -45,6 +45,7 @@ enum class action_operation : std::uint8_t { start_run, record_step_result, atta
     switch (v) {
     case action_operation::start_run: return "start_run";
     case action_operation::record_step_result: return "record_step_result";
+    case action_operation::clear_step_result: return "clear_step_result";
     case action_operation::attach_screenshot: return "attach_screenshot";
     case action_operation::add_note: return "add_note";
     case action_operation::address_note: return "address_note";
@@ -63,6 +64,8 @@ enum class action_operation : std::uint8_t { start_run, record_step_result, atta
         return action_operation::start_run;
     if (text == "record_step_result")
         return action_operation::record_step_result;
+    if (text == "clear_step_result")
+        return action_operation::clear_step_result;
     if (text == "attach_screenshot")
         return action_operation::attach_screenshot;
     if (text == "add_note")

@@ -1,0 +1,336 @@
+:PROPERTIES:
+:ID: 127BE790-567D-48EC-B0FC-9376C002EB88
+:END:
+#+title: compass.http.agent
+#+description: Codegen operation model for the compass agent: a question answered by a local model on llama-server from the sections compass's search finds, streamed as server-sent events, and the state of the model's server.
+#+type: masd.codegen.operation
+#+component: http
+#+namespace: compass::http::messages
+#+entity_singular: agent
+#+brief: The compass agent: questions answered from the documents by a local model.
+#+filetags: :model:operation:http:
+#+created: 2026-11-30
+#+updated: 2026-12-01
+
+The compass agent answers a question about an environment's documents with a
+local model served by llama.cpp's =llama-server=, as the product owner signed
+off on 2026-11-30 (decision 4 (a)). The model never searches and never writes
+a link: compass searches through the same query as the search route, hands
+the model the best sections numbered, streams its answer and turns each
+passage number the answer names into a citation. The browser talks only to
+compass; compass alone talks to =llama-server=, on the address its settings
+name.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <cstdint>
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** agent_request
+:PROPERTIES:
+:tool:        get_agent_answer
+:area:        documents
+:entity:      agent
+:writes:      false
+:stream:      true
+:summary:     Ask the compass agent
+:http_method: get
+:http_path:   /v1/{environment}/agent
+:caller:      view
+:END:
+
+A question answered from the environment's documents inside the caller's
+view, as server-sent events (=text/event-stream=), each event's data one
+line of JSON: =passages= once, an =agent_passages_event=, the sections
+handed to the model; =token=, an =agent_token_event=, for each piece of the
+answer as the model writes it; then =done=, an =agent_done_event=, with the
+citations, or =failure=, an =agent_failure_event=, when the model's server
+cannot answer. A line that begins with a colon is a comment, sent every 15
+seconds while the model is silent, and carries nothing. When no section
+matches, the model is still asked, and tells the user no document matched.
+A question searches at most twelve times. Four questions are answered at
+once; one more is refused with 503 =busy=.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment whose documents answer.
+
+*** q
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  query
+:END:
+
+The question, at most 500 characters, counted as code points; an empty or
+longer one is refused as =invalid=.
+
+** agent_status_request
+:PROPERTIES:
+:tool:        get_agent
+:area:        documents
+:entity:      agent
+:writes:      false
+:summary:     Show the compass agent's model
+:response:    agent_status_response
+:http_method: get
+:http_path:   /v1/agent
+:caller:      view
+:END:
+
+The model the agent answers with, whether its server answers, and how to
+start the server when it does not. Only a caller who runs the service, by
+the view a request without a gateway is given or a view of every document,
+is told =server=, =detail= and =start=; for any other they are empty.
+
+** agent_status_response
+
+*** model
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The model file the agent asks =llama-server= to serve, as the settings name
+it.
+
+*** server
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The address of =llama-server=, host and port.
+
+*** health
+:PROPERTIES:
+:cpp_type: agent_health
+:values:   ready loading not_running failing
+:END:
+
+=ready= when the server answers, =loading= while it loads the model,
+=not_running= when nothing listens at the address, =failing= when it answers
+with an error.
+
+*** detail
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+What the server said when it is not =ready=; empty when it is.
+
+*** start
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The command that starts =llama-server= with the model at the address.
+
+** agent_passage
+
+A section handed to the model, under the number the answer cites it by.
+
+*** number
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default:  0
+:END:
+
+The passage's number in the prompt, from 1.
+
+*** org_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The document's =:ID:=.
+
+*** title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** type
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** path
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** heading_path
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+The titles from the outermost heading down to the section's, empty for the
+text before the first heading.
+
+*** anchor
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The heading's anchor, where a citation opens the document.
+
+*** kind
+:PROPERTIES:
+:cpp_type: hit_kind
+:values:   knowledge work_history
+:END:
+
+Whether the passage is the history of the work, a page under =doc/agile/=,
+or knowledge, every other page. The prompt labels each passage with it.
+
+** agent_passages_event
+
+The =passages= event, the first of the stream.
+
+*** queries
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+The searches the agent ran, in order.
+
+*** passages
+:PROPERTIES:
+:cpp_type: std::vector<agent_passage>
+:END:
+
+The sections handed to the model, by number; empty when nothing matched.
+
+*** retrieval_ms
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default:  0
+:END:
+
+How long the searches and reads took.
+
+** agent_token_event
+
+The =token= event: the next piece of the answer.
+
+*** text
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** agent_done_event
+
+The =done= event, the last of an answered stream.
+
+*** cited
+:PROPERTIES:
+:cpp_type: std::vector<std::uint32_t>
+:END:
+
+The passage numbers the answer names that were given, in the order the
+answer first names them.
+
+*** dropped
+:PROPERTIES:
+:cpp_type: std::vector<std::uint32_t>
+:END:
+
+The numbers the answer names that no passage had. They cite nothing.
+
+*** first_token_ms
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default:  0
+:END:
+
+From the question's arrival to the answer's first piece; 0 when the model
+wrote nothing.
+
+*** total_ms
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default:  0
+:END:
+
+From the question's arrival to the answer's end.
+
+*** prompt_tokens
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default:  0
+:END:
+
+The prompt's tokens the model read, as =llama-server= counts them.
+
+*** generated_tokens
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default:  0
+:END:
+
+*** tokens_per_second
+:PROPERTIES:
+:cpp_type: double
+:default:  0
+:END:
+
+How fast the model wrote, as =llama-server= measures it.
+
+*** finish_reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+=stop= when the model ended the answer, =length= when it reached the
+token limit.
+
+** agent_failure_event
+
+The =failure= event, the last of a stream the model could not answer.
+
+*** code
+:PROPERTIES:
+:cpp_type: agent_health
+:values:   ready loading not_running failing
+:END:
+
+Why: =not_running=, =loading= or =failing=, as the status names them.
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+A sentence the panel can show, naming the command that starts the server
+when it is not running.
+
+* Physical space
+
+| Address                | Enabled |
+|------------------------+---------|
+| =masd.cpp.http-routes= | true    |
+
+* Notes
+
+- =agent_request= is the one route with =:stream: true=: its handler
+  answers the response itself, whose body the server writes as the agent
+  produces it, as ORE Studio's change stream does. Its events are this
+  model's =agent_*_event= messages, written by their codecs. It is no MCP
+  tool: an agent over MCP has a model of its own and searches with
+  =search_documents=.
+- =agent_failure_event.code= takes =agent_health=, since a failure is the
+  server's state; it is never =ready=.
+- =agent_passage.kind= is =hit_kind= of [[id:4152E925-E32D-40C3-AFF1-24F2AB244C5F][compass.http.document_queries]],
+  with the same values.
+
+* See also
+
+- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]], which lists the properties these models use.
+- [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Task: Talk to the compass agent in the browser]].

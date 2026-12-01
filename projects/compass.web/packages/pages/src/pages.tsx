@@ -18,11 +18,11 @@
  *
  */
 
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useParams, type RouteObject } from 'react-router';
-import { CompassRequestError, retryable, UNREADABLE, type Environment } from './client.js';
+import { CompassRequestError, UNREADABLE, type Environment } from './client.js';
 import { useCompass } from './context.js';
+import { anchorOf, DocumentScreen } from './DocumentScreen.js';
 import {
     defaultEnvironment,
     rememberEnvironment,
@@ -30,6 +30,7 @@ import {
     useEnvironments,
 } from './environments.js';
 import { useTranslation } from './i18n/Provider.js';
+import { ScenarioScreen } from './ScenarioScreen.js';
 import { FIRST_SCREEN, isScreenKey, SCREEN_PAGES, type ScreenKey } from './screens.js';
 
 /**
@@ -41,10 +42,16 @@ export function compassRoutes(): RouteObject[] {
         { index: true, element: <EnvironmentIndex /> },
         { path: ':environment', element: <EnvironmentHome /> },
         { path: ':environment/:screen', element: <ScreenPage /> },
+        { path: 'docs/:id', element: <DocumentPermalink />, handle: { screen: 'documents' } },
         {
-            path: ':environment/documents/:id',
+            path: ':environment/docs/:id',
             element: <DocumentPage />,
             handle: { screen: 'documents' },
+        },
+        {
+            path: ':environment/scenarios/:id',
+            element: <ScenarioPage />,
+            handle: { screen: 'testing' },
         },
     ];
 }
@@ -112,62 +119,54 @@ function EnvironmentIndex(): ReactNode {
 }
 
 /**
- * A document opened from a result, at the heading the address's fragment
- * names. Read a document in the browser draws its body; until then the page
- * names the document compass.http answered and the section it was opened at.
+ * A document of an environment, at the heading the address's fragment names.
+ * The address names the document by its :ID:, never by its path.
  */
 function DocumentPage(): ReactNode {
-    const { t } = useTranslation();
-    const { inputs, client } = useCompass();
     const { environment = '', id = '' } = useParams();
-    const anchor = decodeURIComponent(useLocation().hash.replace(/^#/, ''));
-    const document = useQuery({
-        queryKey: ['compass', inputs.httpBase, 'document', environment, id],
-        queryFn: () => client.document(environment, id),
-        retry: retryable,
-    });
+    useEffect(() => rememberEnvironment(environment), [environment]);
     return (
         <WithEnvironments>
-            {() => (
-                <section className="grid max-w-184 gap-3" aria-labelledby="document-title">
-                    {document.isPending ? (
-                        <p className="text-xs text-ink-faint">{t('document.loading')}</p>
-                    ) : document.isError ? (
-                        <p role="alert">
-                            {t('document.failed', { reason: document.error.message })}
-                        </p>
-                    ) : (
-                        <>
-                            <div className="flex min-w-0 items-center gap-2 text-xs text-ink-faint">
-                                <span className="shrink-0 rounded-chip border border-line px-1.5">
-                                    {document.data.type}
-                                </span>
-                                <span className="truncate font-mono">{document.data.path}</span>
-                            </div>
-                            <h1 id="document-title" className="text-xl font-semibold">
-                                {document.data.title}
-                            </h1>
-                            <p className="text-ink-muted">{document.data.description}</p>
-                        </>
-                    )}
-                    {anchor === '' ? null : (
-                        <p className="text-xs text-ink-faint" data-testid="opened-at">
-                            {t('document.openedAt', { anchor })}
-                        </p>
-                    )}
-                    <div className="grid gap-2 rounded-tile border border-dashed border-roadmap-line bg-roadmap-dim p-6">
-                        <span className="text-micro font-semibold uppercase tracking-label text-roadmap">
-                            {t('screen.notBuilt')}
-                        </span>
-                        <p className="text-ink-muted">
-                            {t('screen.builtBy', {
-                                task: t('screens.documents.task'),
-                                what: t('screens.documents.what'),
-                            })}
-                        </p>
-                    </div>
-                </section>
-            )}
+            {() => <DocumentScreen environment={environment} id={id} />}
+        </WithEnvironments>
+    );
+}
+
+function ScenarioPage(): ReactNode {
+    const { environment = '', id = '' } = useParams();
+    useEffect(() => rememberEnvironment(environment), [environment]);
+    return (
+        <WithEnvironments>
+            {() => <ScenarioScreen environment={environment} id={id} />}
+        </WithEnvironments>
+    );
+}
+
+/**
+ * A document's permalink with no environment, /docs/{id}#{anchor}: it opens
+ * in the environment the person chose last, else the one synced last.
+ */
+function DocumentPermalink(): ReactNode {
+    const { inputs } = useCompass();
+    const { id = '' } = useParams();
+    const { hash } = useLocation();
+    return (
+        <WithEnvironments>
+            {(environments) => {
+                const chosen = defaultEnvironment(environments, rememberedEnvironment());
+                const anchor = anchorOf(hash);
+                return chosen === undefined ? null : (
+                    <Navigate
+                        replace
+                        to={inputs.linkTo({
+                            environment: chosen.name,
+                            screen: 'documents',
+                            document: id,
+                            ...(anchor === '' ? {} : { anchor }),
+                        })}
+                    />
+                );
+            }}
         </WithEnvironments>
     );
 }

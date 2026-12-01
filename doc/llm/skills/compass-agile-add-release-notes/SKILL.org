@@ -7,7 +7,7 @@
 #+level: s4
 #+filetags: :llm:skill:skills:claude_code:agile:release:github:
 #+created: 2024-09-01
-#+updated: 2026-06-06
+#+updated: 2026-11-30
 
 #+begin_export markdown
 ---
@@ -25,7 +25,7 @@ sprint's PRs, tagging =main=, and opening a draft GitHub release.
 * How to use this skill
 
 The whole pipeline runs through =compass release-notes=
-(=projects/compass.legacy/src/compass_release_notes.py=) — five
+(=projects/compass.legacy/src/compass_release_notes.py=) — four
 verbs, run in order, from a task branch off =main=.
 
 1. /Confirm the sprint to close/. It is always the *previous*
@@ -55,14 +55,7 @@ verbs, run in order, from a task branch off =main=.
    Retrospective=), and health reviews. Keep the opening paragraph
    to 4–6 sentences.
 
-4. /Charts/: render the sprint's gnuplot health charts so the org
-   file's chart images resolve to real files.
-
-   #+begin_src sh
-   ./compass.sh release-notes charts --sprint <N>
-   #+end_src
-
-5. /Export/: batch-export =release_notes.org= to GitHub-flavoured
+4. /Export/: batch-export =release_notes.org= to GitHub-flavoured
    Markdown.
 
    #+begin_src sh
@@ -72,9 +65,9 @@ verbs, run in order, from a task branch off =main=.
    Output: =release_notes.md= — this is the file that ships
    verbatim as the GitHub release body.
 
-6. /Commit/: stage, commit, and push =release_notes.org=/=.md= and
-   the four chart PNGs on the current branch. There is no separate
-   "upload images" step — the markdown embeds them via
+5. /Commit/: stage, commit, and push =release_notes.org=/=.md= and
+   the screenshot, if any, on the current branch. There is no separate
+   "upload images" step — the markdown embeds images via
    =raw.githubusercontent.com/.../main/...= URLs, so they only
    render correctly once these files are merged to =main=.
 
@@ -85,7 +78,7 @@ verbs, run in order, from a task branch off =main=.
    Open and merge the PR the normal way (see [[id:CC928252-E0C5-4C3C-A7A8-D613593E4E37][How do I create a PR?]])
    before the next step, so the images resolve.
 
-7. /Draft/: tag =main= and open a *draft* GitHub release. A
+6. /Draft/: tag =main= and open a *draft* GitHub release. A
    codename is invented per release (house convention: =v0.0.20,
    "Capopolo"=) — =--codename= is required.
 
@@ -98,7 +91,7 @@ verbs, run in order, from a task branch off =main=.
    fact) — reuses/updates in place rather than erroring or losing
    work.
 
-8. /Hand off to a human/. The release is always created in /draft/
+7. /Hand off to a human/. The release is always created in /draft/
    so a maintainer can review, attach binaries/screenshots, and
    publish.
 
@@ -113,7 +106,7 @@ owns it at sprint level.
 
 * Reference
 
-- [[id:BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF][The compass release-notes pipeline]] — why it's five verbs, the
+- [[id:BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF][The compass release-notes pipeline]] — why it's four verbs, the
   image-resolution mechanism, tag/release idempotency, the title
   convention.
 - [[id:7D72A9DA-984F-4130-BFF6-97B66B233907][Sprint closure]] phase — where this skill is invoked.

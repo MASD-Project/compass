@@ -217,6 +217,26 @@ struct step_result_request {
     };
 }
 
+struct clear_step_result_request {
+    std::string environment;
+    std::int64_t run = 0;
+    std::int32_t step_ord = 0;
+
+    friend bool operator==(const clear_step_result_request&, const clear_step_result_request&) = default;
+};
+
+/**
+ * @brief The members of clear_step_result_request, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<clear_step_result_request>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"environment", &clear_step_result_request::environment},
+        ::compass::db::codec::field{"run", &clear_step_result_request::run},
+        ::compass::db::codec::field{"step_ord", &clear_step_result_request::step_ord},
+    };
+}
+
 struct finish_run_request {
     std::string environment;
     std::int64_t run = 0;
@@ -497,6 +517,15 @@ struct wire_traits<compass::http::messages::step_result_request> {
     static compass::http::messages::step_result_request read_body_json(std::string_view text);
 
     static std::string body_json_schema();
+};
+
+template <>
+struct wire_traits<compass::http::messages::clear_step_result_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::clear_step_result_request& v);
+
+    static compass::http::messages::clear_step_result_request read_json(std::string_view text);
 };
 
 template <>

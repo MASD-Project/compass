@@ -202,6 +202,9 @@ sync_report sync_environment(db::io::connection& c, const sync_request& r) {
     timed(out, "collect", [&] {
         out.collection = db::io::collect_when_grown(c);
     });
+    timed(out, "layout", [&] {
+        out.layout = db::io::lay_out(c, r.environment);
+    });
     out.ms = since(start);
     return out;
 }
@@ -215,10 +218,19 @@ sync_report sync_file(db::io::connection& c, const fs::path& checkout,
     e.name = environment;
     e.root = checkout.string();
     const std::vector<std::string> scope{std::string(path)};
+    const auto lay_out_what_changed = [&] {
+        const auto& w = out.written;
+        if (w.inserted + w.added + w.changed + w.removed == 0)
+            return;
+        timed(out, "layout", [&] {
+            out.layout = db::io::lay_out(c, environment);
+        });
+    };
 
     std::error_code ec;
     if (!fs::is_regular_file(checkout / path, ec)) {
         out.written = db::io::write_environment(c, e, {}, {}, scope);
+        lay_out_what_changed();
         out.ms = since(start);
         return out;
     }
@@ -252,6 +264,8 @@ sync_report sync_file(db::io::connection& c, const fs::path& checkout,
         if (!out.written.retry)
             break;
     }
+    if (out.errors.empty() && !out.written.retry)
+        lay_out_what_changed();
     out.ms = since(start);
     return out;
 }

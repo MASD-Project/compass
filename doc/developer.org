@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :developer:
 #+created: 2026-05-25
-#+updated: 2026-06-08
+#+updated: 2026-11-30
 
 Quick reference for the compass-ng developer workflow. The
 =* Workflow Recipes= section links to the key recipes organised by
@@ -104,7 +104,6 @@ Version bumps, release notes, and sprint close-out.
 |--------+--------------|
 | [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][How do I bump the project version?]] | Bump the version in =CMakeLists.txt=, =vcpkg.json=, workflow filenames, and readme badges. |
 | [[id:9F274EE4-3CAB-47FD-BB6E-449D8B789D8C][How do I generate release notes?]] | Scaffold =release_notes.org= from merged-PR data and the closing sprint's stories; tag and open a draft GitHub release. |
-| [[id:6F3D9B1A-5C7E-4A2D-8F1B-3C9D7E5F2A1B][How do I generate sprint health charts?]] | Use =compass sprint charts= to extract git/PR metrics and render the four sprint health PNGs. |
 
 ** Agile
 

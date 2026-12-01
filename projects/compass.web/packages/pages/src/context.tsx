@@ -20,6 +20,7 @@
 
 import { createContext, use, useMemo, type ReactNode } from 'react';
 import { createClient, type CompassClient, type CompassInputs } from './client.js';
+import { ConversationProvider } from './conversation.js';
 import { TranslationProvider } from './i18n/Provider.js';
 
 interface CompassContextValue {
@@ -30,8 +31,9 @@ interface CompassContextValue {
 const CompassContext = createContext<CompassContextValue | undefined>(undefined);
 
 /**
- * The pages' inputs and their client, for every page below. The host wraps its
- * router in this, inside its own QueryClientProvider.
+ * The pages' inputs, their client and the conversation with the compass agent,
+ * for every page below. The host wraps its router in this, inside its own
+ * QueryClientProvider.
  */
 export function CompassPagesProvider({
     inputs,
@@ -43,7 +45,11 @@ export function CompassPagesProvider({
     const value = useMemo(() => ({ inputs, client: createClient(inputs) }), [inputs]);
     return (
         <CompassContext value={value}>
-            <TranslationProvider>{children}</TranslationProvider>
+            <TranslationProvider>
+                <ConversationProvider client={value.client} httpBase={inputs.httpBase}>
+                    {children}
+                </ConversationProvider>
+            </TranslationProvider>
         </CompassContext>
     );
 }
