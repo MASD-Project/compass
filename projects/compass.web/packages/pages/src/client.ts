@@ -634,6 +634,11 @@ export interface CompassInputs {
     readonly linkTo: (place: Place) => string;
     /** Called when compass.http, or the gateway in front of it, refuses the caller. */
     readonly onDenied: (status: 401 | 403) => void;
+    /**
+     * Headers the host's gateway asks of every request, such as ores.http's
+     * X-Ores-Request, which it requires of a write on its session cookie.
+     */
+    readonly requestHeaders?: Readonly<Record<string, string>>;
 }
 
 /** The code of a failure whose answer was not the shape compass.http states. */
@@ -774,7 +779,7 @@ function environmentPath(environment: string): string {
  * before it is thrown, so the host can send the person to sign in.
  */
 export function createClient(
-    inputs: Pick<CompassInputs, 'httpBase' | 'onDenied'>,
+    inputs: Pick<CompassInputs, 'httpBase' | 'onDenied' | 'requestHeaders'>,
     fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init),
 ): CompassClient {
     function refused(method: string, path: string, status: number, body: unknown): Error {
@@ -791,8 +796,17 @@ export function createClient(
               );
     }
 
-    async function ask(method: string, path: string, init: RequestInit): Promise<unknown> {
-        const response = await fetchImpl(inputs.httpBase + path, init);
+    const hostHeaders = inputs.requestHeaders ?? {};
+
+    async function ask(
+        method: string,
+        path: string,
+        init: RequestInit & { readonly headers: Record<string, string> },
+    ): Promise<unknown> {
+        const response = await fetchImpl(inputs.httpBase + path, {
+            ...init,
+            headers: { ...hostHeaders, ...init.headers },
+        });
         const body: unknown =
             response.status === 204 ? undefined : await response.json().catch(() => undefined);
         if (!response.ok) {
@@ -824,7 +838,7 @@ export function createClient(
     ): AsyncGenerator<AgentEvent> {
         const path = `${environmentPath(environment)}/agent?${new URLSearchParams({ q: question })}`;
         const response = await fetchImpl(inputs.httpBase + path, {
-            headers: { Accept: 'text/event-stream' },
+            headers: { ...hostHeaders, Accept: 'text/event-stream' },
             signal,
         });
         if (!response.ok) {
