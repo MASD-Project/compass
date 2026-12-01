@@ -88,6 +88,8 @@ constexpr std::uint32_t max_limit = 100;
 
 constexpr std::int32_t max_hops = 4;
 
+constexpr std::uint32_t max_graph_limit = 20000;
+
 /// @throws refusal invalid when @p limit is above max_limit.
 std::uint32_t within_ceiling(std::uint32_t limit) {
     if (limit > max_limit)
@@ -341,15 +343,23 @@ void service::add_read_routes(net::router& r) {
         if (q.hops < 1 || q.hops > max_hops)
             throw refusal::invalid("hops is " + std::to_string(q.hops) + "; it is 1 to " +
                                    std::to_string(max_hops) + ".");
+        if (q.limit < 1 || q.limit > max_graph_limit)
+            throw refusal::invalid("limit is " + std::to_string(q.limit) + "; it is 1 to " +
+                                   std::to_string(max_graph_limit) + ".");
         return refusing([&] {
-            auto out = pool_.read([&](connection& conn) {
-                return db::query::graph(conn, view_of(c), query::to_db(q));
+            const auto& view = view_of(c);
+            const auto out = pool_.read([&](connection& conn) {
+                db::io::transaction snapshot(conn, db::io::transaction::snapshot);
+                return db::query::graph(conn, view, query::to_db(q));
             });
             if (!out)
                 throw refusal::not_found("The environment " + q.environment +
                                          " has no document " + q.around.value_or("") +
                                          " in this view.");
-            return query::to_message(*out);
+            auto answer = query::to_message(*out);
+            if (!ops::sees_every_document(view))
+                answer.layout.reset();
+            return answer;
         });
     });
     routes::add_list_scenarios_to_test(

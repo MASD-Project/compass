@@ -624,11 +624,11 @@ TEST_CASE("the link graph answers the view's documents, the links among them and
     CHECK(occurrences(pub.body, R"({"id":")") == 4);
     CHECK_THAT(pub.body, ContainsSubstring(R"({"nodes":[{"id":"STORY-PUB","title":"Publish the guide","type":"story",)"));
     CHECK_THAT(pub.body, ContainsSubstring(R"({"id":"SPRINT-1","title":"Sprint 1","type":"sprint","state":"STARTED",)"));
-    CHECK_THAT(pub.body, ContainsSubstring(R"("tags":["howto"],"path":"doc/p15.org","broken_links":0,"x":)"));
+    // The guide links to STORY-PUB by its :ID: and by its heading's, and to the hidden
+    // STORY-1, which is no edge here and is broken, as a link to no document is.
+    CHECK_THAT(pub.body, ContainsSubstring(R"("tags":["howto"],"path":"doc/p15.org","broken_links":1,"x":)"));
     CHECK(pub.body.find("STORY-1") == std::string::npos);
     CHECK(pub.body.find("SC-HID") == std::string::npos);
-    // The guide links to STORY-PUB by its :ID: and by its heading's, and to the hidden
-    // STORY-1, which is neither an edge nor a broken link here.
     CHECK_THAT(pub.body,
                ContainsSubstring(R"("edges":[{"source":0,"target":3,"links":1},)"
                                  R"({"source":1,"target":0,"links":1},)"
@@ -637,11 +637,13 @@ TEST_CASE("the link graph answers the view's documents, the links among them and
     CHECK(occurrences(pub.body, R"("y":)") == 4);
     CHECK(pub.body.find(R"("x":null)") == std::string::npos);
     CHECK(pub.body.find(R"("y":null)") == std::string::npos);
-    CHECK_THAT(pub.body, ContainsSubstring(R"("layout":{"iterations":)"));
-    CHECK_THAT(pub.body, ContainsSubstring(R"("settled":true,"laid_out_at":"20)"));
+    CHECK_THAT(pub.body, ContainsSubstring(R"(],"total":4,"truncated":false,"layout":null})"));
 
     const auto team = r.get("/v1/main/graph");
     REQUIRE(team.status == domain::http_status::ok);
+    CHECK_THAT(team.body, ContainsSubstring(R"("path":"doc/p15.org","broken_links":0,"x":)"));
+    CHECK_THAT(team.body, ContainsSubstring(R"(],"total":7,"truncated":false,"layout":{"iterations":)"));
+    CHECK_THAT(team.body, ContainsSubstring(R"("settled":true,"laid_out_at":"20)"));
     CHECK(occurrences(team.body, R"({"id":")") == 7);
     CHECK(occurrences(team.body, R"("x":)") == 7);
     CHECK(team.body.find(R"("x":null)") == std::string::npos);
@@ -698,6 +700,30 @@ TEST_CASE("a local graph answers the documents within the hops asked for, and re
         CHECK_THAT(refused.body, ContainsSubstring("invalid"));
     }
     CHECK(r.get("/v1/main/graph?around=SPRINT-1&hops=4").status == domain::http_status::ok);
+}
+
+TEST_CASE("the link graph answers at most the limit asked for, the best linked first, and "
+          "says what it left out",
+          "[serve][query][graph]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto few = r.get("/v1/main/graph?limit=2");
+    REQUIRE(few.status == domain::http_status::ok);
+    CHECK(occurrences(few.body, R"({"id":")") == 2);
+    CHECK_THAT(few.body, ContainsSubstring(R"("total":7,"truncated":true,)"));
+
+    const auto around = r.get("/v1/main/graph?around=SC-HID&hops=2&limit=1");
+    REQUIRE(around.status == domain::http_status::ok);
+    CHECK_THAT(around.body, ContainsSubstring(R"({"nodes":[{"id":"SC-HID",)"));
+    CHECK_THAT(around.body, ContainsSubstring(R"("edges":[],)"));
+    CHECK_THAT(around.body, ContainsSubstring(R"("truncated":true,)"));
+
+    for (const auto* limit : {"0", "20001"}) {
+        const auto refused = r.get(std::string("/v1/main/graph?limit=") + limit);
+        CHECK(refused.status == domain::http_status::bad_request);
+        CHECK_THAT(refused.body, ContainsSubstring("limit is"));
+    }
+    CHECK(r.get("/v1/main/graph?limit=20000").status == domain::http_status::ok);
 }
 
 TEST_CASE("sprint charts answer the sprint's series inside the view, and refuse a sprint "

@@ -590,6 +590,7 @@ struct graph_request {
     std::string environment;
     std::optional<std::string> around;
     std::int32_t hops = 1;
+    std::uint32_t limit = 150;
 
     friend bool operator==(const graph_request&, const graph_request&) = default;
 };
@@ -603,6 +604,7 @@ struct graph_request {
         ::compass::db::codec::field{"environment", &graph_request::environment},
         ::compass::db::codec::field{"around", &graph_request::around},
         ::compass::db::codec::field{"hops", &graph_request::hops, true},
+        ::compass::db::codec::field{"limit", &graph_request::limit, true},
     };
 }
 
@@ -681,6 +683,8 @@ struct graph_layout {
 struct graph_response {
     std::vector<graph_node> nodes;
     std::vector<graph_edge> edges;
+    std::uint64_t total = 0;
+    bool truncated = false;
     std::optional<graph_layout> layout;
 
     friend bool operator==(const graph_response&, const graph_response&) = default;
@@ -694,6 +698,8 @@ struct graph_response {
     return ::compass::db::codec::field_list{
         ::compass::db::codec::field{"nodes", &graph_response::nodes, true},
         ::compass::db::codec::field{"edges", &graph_response::edges, true},
+        ::compass::db::codec::field{"total", &graph_response::total, true},
+        ::compass::db::codec::field{"truncated", &graph_response::truncated, true},
         ::compass::db::codec::field{"layout", &graph_response::layout},
     };
 }

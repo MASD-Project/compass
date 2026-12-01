@@ -843,6 +843,7 @@ The link graph of an environment inside the caller's view: its documents
 that have an =:ID:=, the =id:= links between them, and where the layout the
 last sync computed put each. With =around=, only the documents within =hops=
 links of that document, in either direction: the local graph of one document.
+At most =limit= documents are answered, the best linked first.
 
 *** environment
 :PROPERTIES:
@@ -871,6 +872,19 @@ as =not_found=.
 
 How many links from =around= a document may be, 1 to 4; another number is
 refused as =invalid=. Read only with =around=.
+
+*** limit
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default:  150
+:http_in:  query
+:END:
+
+The most documents to answer, 1 to 20,000; another number is refused as
+=invalid=. When the graph, or the neighbourhood of =around=, holds more, the
+answer keeps the best linked: those with the most edges in it, then the
+first by path, the =around= document before any other; and only the edges
+between the documents it keeps.
 
 ** graph_node
 
@@ -919,8 +933,9 @@ The document's work state; absent when it has none.
 :default:  0
 :END:
 
-The document's =id:= links whose target no document of the environment
-holds. A link to a document outside the view is not broken.
+The document's =id:= links whose target no document of the environment in
+the view holds. A link to a document outside the view counts as one to no
+document, as it reads in the document's own view.
 
 *** x
 :PROPERTIES:
@@ -935,7 +950,7 @@ Where the layout put the document, in the layout's own units; absent, with
 :cpp_type: std::optional<double>
 :END:
 
-Grows downwards, as on a screen.
+Grows upwards, as on a chart: a document with a larger =y= is drawn higher.
 
 ** graph_edge
 
@@ -1008,12 +1023,32 @@ The documents, by path.
 The links between them, by source then target. Both ends of an edge are in
 =nodes=.
 
+*** total
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+The documents the graph, or the neighbourhood of =around=, holds in the
+view.
+
+*** truncated
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+Whether =limit= left documents out: =total= is more than =nodes= holds.
+
 *** layout
 :PROPERTIES:
 :cpp_type: std::optional<graph_layout>
 :END:
 
-Absent until a sync has laid the environment out.
+Absent until a sync has laid the environment out, and to a view that does
+not see every document: the layout is computed over every document of the
+environment, so when it last ran would tell such a view that a document it
+cannot see changed.
 
 ** list_environments_request
 :PROPERTIES:
@@ -1244,7 +1279,9 @@ is inside it; such a caller sees only how many there were, in unreadable.
   ORE Studio's 46,557 edges cost two small numbers each and not two
   =:ID:=s. The generated codec writes an empty optional as =null=: a node
   not yet laid out has ='"x":null,"y":null'=, and an environment never laid
-  out ='"layout":null'=.
+  out ='"layout":null'=. =limit= defaults to the 150 documents a local
+  graph draws and stops at 20,000, so the tool =get_graph= answers a
+  picture's worth unless asked for more: ORE Studio's whole graph is 5.8 MB.
 - =GET /v1/catalogue= (=get_catalogue=) is not modelled here as a route. Its
   answer is the copied =route_catalogue= of every route, which the copied
   route family writes with its own codec. Its input, =catalogue_request=, is
