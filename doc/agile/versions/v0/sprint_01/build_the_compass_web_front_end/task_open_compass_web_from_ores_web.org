@@ -33,11 +33,11 @@ documentation screen the inventory lists is decommissioned in ORE Studio
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | The review's six findings and its nits are fixed and task 17 is merged at =f0eab061=: =@compass/pages= packed afresh as a release tarball, mounted from it by a host installed from its own lockfile behind the stand-in gateway, and every inventory row names its page under ctest. ORE Studio's menu entry is a patch in the evidence, clean under ORE's prettier, drawn only when compass.web's address is set. |
-| Waiting on   | The product owner's sign-off; ORE Studio's product owner for raising the menu patch and mounting the pages. |
-| Next         | The product owner's sign-off. |
+| Now | Signed off by the product owner on 2026-12-01, and merged in #256. Raising ORE Studio's menu entry and mounting the pages remain ORE Studio's product owner's. |
+| Waiting on | Nothing on compass's side; ORE Studio's product owner raises the menu entry and mounts the pages. |
+| Next | Publish the developer link. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
