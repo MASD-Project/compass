@@ -305,6 +305,31 @@ TEST_CASE("a hit carries its document, heading, anchor and snippet",
     CHECK(pre.hits[0].snippet.find("<b>story</b>") != std::string::npos);
 }
 
+TEST_CASE("a document's sections come in order with their headings, inside "
+    "the view", "[query][search]") {
+    auto c = work_database();
+    const auto story = query::sections(c, everything, "main", "doc1.org");
+    REQUIRE(story.size() == 3);
+    CHECK(story[0].heading_path.empty());
+    CHECK(story[0].anchor.empty());
+    CHECK(story[0].text.find("This page documents a story") != std::string::npos);
+    CHECK(story[1].heading_path == std::vector<std::string>{"Status"});
+    CHECK(story[2].heading_path == std::vector<std::string>{"Goal"});
+    CHECK(story[2].text.find("A widget people use.") != std::string::npos);
+
+    const auto all = query::sections(c, everything, "main", "doc3.org");
+    REQUIRE(all.size() == 1);
+    CHECK(all[0].heading_path == std::vector<std::string>{"Overview"});
+    CHECK(all[0].anchor == "OVERVIEW-ID");
+    CHECK(all[0].text.find("A widget turns a crank.") != std::string::npos);
+
+    const types::view_filter manuals{"d.type = 'manual'"};
+    CHECK(query::sections(c, manuals, "main", "doc3.org").empty());
+    CHECK(query::sections(c, everything, "main", "nowhere.org").empty());
+    CHECK_THROWS_AS(query::sections(c, everything, "other", "doc3.org"),
+        query::unknown_environment);
+}
+
 TEST_CASE("each filter keeps only the documents it names",
     "[query][search]") {
     auto c = work_database();

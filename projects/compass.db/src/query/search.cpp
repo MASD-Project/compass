@@ -187,6 +187,28 @@ ORDER BY page.rank DESC, page.type_rank, page.type, page.path, page.ord
     return out;
 }
 
+std::vector<types::document_section> sections(io::connection& c,
+    const types::view_filter& v, const std::string& environment,
+    const std::string& path) {
+    const auto e = find_environment(c, environment);
+    statement s;
+    s.sql = "SELECT coalesce(array_to_string(h.path, E'\\x1f'), ''), "
+        "coalesce(h.anchor, ''), sc.text\n"
+        "FROM corpus.placement p\n"
+        "JOIN corpus.document d ON d.hash = p.hash\n"
+        "JOIN corpus.section sc ON sc.hash = d.hash\n"
+        "LEFT JOIN corpus.heading h ON h.hash = sc.hash "
+        "AND h.ord = sc.heading_ord\n";
+    where_documents(s, e.id, v, {});
+    s.sql += "  AND p.path = " + s.bind(path) + "\nORDER BY sc.ord";
+    const auto rows = c.exec(s.sql, s.parameters);
+    std::vector<types::document_section> out;
+    for (std::size_t row = 0; row < rows.rows(); ++row)
+        out.push_back({split_path(rows.value(row, 0)),
+            std::string(rows.value(row, 1)), std::string(rows.value(row, 2))});
+    return out;
+}
+
 types::facets_response facets(io::connection& c, const types::view_filter& v,
     const types::facets_request& r) {
     const auto e = find_environment(c, r.environment);
