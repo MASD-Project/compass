@@ -63,6 +63,8 @@ export const en: Catalogue = {
     },
     search: {
         label: 'Search the documents',
+        aiMode: 'AI mode',
+        suggestions: 'Document suggestions',
         hint: 'Type words, "a phrase", or, or -a word to leave out.',
         count: {
             one: '{count} section matches',
