@@ -1,0 +1,92 @@
+:PROPERTIES:
+:ID: D1FF3FF9-A413-42FF-A865-F0A081B9574B
+:END:
+#+title: compass.db.position
+#+description: Codegen entity model for corpus.position: where the layout of an environment's link graph put one document.
+#+type: masd.codegen.entity
+#+component: db
+#+filetags: :model:entity:database:
+#+brief: Where an environment's layout put one document of its link graph.
+#+entity_singular: position
+#+entity_plural: positions
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+One row per node of an environment's link graph. =lay_out= replaces every
+position of the environment in one transaction with the upsert of its
+=corpus.layout= row. The next layout starts each node it still holds from its
+row, so the picture stays the one its reader knows.
+
+* Flags
+:PROPERTIES:
+:product:    compass
+:component:  db
+:schema:     corpus
+:profile:    environment-state
+:END:
+
+The profile =environment-state= fixes =current_state= and neither =read_only= nor =retained=: a layout rewrites the row, and =drop_environment= deletes it.
+
+* Columns
+
+** environment
+:PROPERTIES:
+:type:         bigint
+:primary_key:  true
+:key_kind:     owner
+:END:
+
+The environment whose graph holds the node: the owner's key. The writer takes it as an argument, so the row type leaves it out.
+
+** org_id
+:PROPERTIES:
+:type:         text
+:primary_key:  true
+:key_kind:     natural
+:END:
+
+The =:ID:= of the document the node stands for.
+
+** x
+:PROPERTIES:
+:type:      double precision
+:cpp_type:  double
+:END:
+
+The node's horizontal position, in the layout's own units.
+
+** y
+:PROPERTIES:
+:type:      double precision
+:cpp_type:  double
+:END:
+
+The node's vertical position, growing downwards as on a screen.
+
+* Foreign keys
+
+** environment
+:PROPERTIES:
+:references:  corpus.environment
+:on_delete:   cascade
+:END:
+
+Deleting an environment deletes its positions.
+
+* C++
+
+The row is =compass::db::types::position_row= of
+=compass.db/types/position_row.hpp=: =org_id=, =x= and =y=. =environment= is
+an =owner= key, which the writer takes beside the row.
+
+* Notes
+
+No foreign key ties =org_id= to a document: an =:ID:= is not a key of
+=corpus.document=, whose key is the content hash, and two documents of an
+environment can carry one =:ID:=.
+
+* See also
+
+- [[id:493B7D68-516E-4430-B4CE-688C6FBE1271][compass.db]]: the component overview, which lists every model.
+- [[id:5A1AB68E-0ECC-4F80-AB42-2E88A6FC6C26][compass.db.layout]]: the layout the positions belong to.
+- [[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]]: the features, key kinds and profiles these models use.

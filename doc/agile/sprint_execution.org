@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :agile:sprint:execution:knowledge:
 #+created: 2026-06-05
-#+updated: 2026-06-05
+#+updated: 2026-11-30
 
 * Summary
 
@@ -21,8 +21,8 @@ pull requests. Agents pick up =BACKLOG= [[id:A7CF5191-6786-408F-A4A6-3A508DCADAC
 the [[id:8810E0F9-C5B9-4CFA-A710-774AD6C771DD][lifecycle]] one PR at a time; the /heartbeat rule/ keeps every
 in-flight document's Status honest; and work discovered along the way
 is triaged into the sprint or the backlog without derailing the
-mission. Mid-sprint [[id:30FE3C0F-ECCB-46AD-AC1F-75C6CE05F0E7][health reviews]] read the [[id:A64F482F-8A57-406D-98B2-53476F095E8C][sprint charts]] to
-catch drift while there is still time to react.
+mission. Mid-sprint [[id:30FE3C0F-ECCB-46AD-AC1F-75C6CE05F0E7][health reviews]] read the [[id:A64F482F-8A57-406D-98B2-53476F095E8C][sprint charts]] in
+compass.web to catch drift while there is still time to react.
 
 * Detail
 

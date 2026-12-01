@@ -43,8 +43,8 @@ export function EnvironmentPicker(): ReactNode {
     }
 
     return (
-        <label className="flex items-center gap-2 border-l border-line pl-6">
-            <span className="text-micro font-semibold uppercase tracking-label text-ink-faint">
+        <label className="flex items-center gap-2 border-l border-line pl-6 lg:pl-4 xl:pl-6">
+            <span className="text-micro font-semibold uppercase tracking-label text-ink-faint lg:hidden xl:inline">
                 {t('shell.environment')}
             </span>
             <select
@@ -71,7 +71,10 @@ export function EnvironmentPicker(): ReactNode {
     );
 }
 
-/** When the environment the address names was last synced, and what it holds. */
+/**
+ * When the environment the address names was last synced, to the minute, and
+ * what it holds; the full time is the label's title.
+ */
 export function LastSync(): ReactNode {
     const { plural } = useTranslation();
     const place = usePlace();
@@ -81,8 +84,14 @@ export function LastSync(): ReactNode {
         return null;
     }
     return (
-        <span className="ml-auto text-xs text-ink-faint" data-testid="last-sync">
-            {plural('environments.lastSync', shown.documents, { when: shown.synced_at })}
+        <span
+            className="text-xs whitespace-nowrap text-ink-faint"
+            data-testid="last-sync"
+            title={shown.synced_at}
+        >
+            {plural('environments.lastSync', shown.documents, {
+                when: shown.synced_at.slice(0, 16).replace('T', ' '),
+            })}
         </span>
     );
 }

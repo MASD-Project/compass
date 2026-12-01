@@ -20,6 +20,7 @@
 #ifndef COMPASS_DB_QUERY_TESTING_HPP
 #define COMPASS_DB_QUERY_TESTING_HPP
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include "compass.db/io/connection.hpp"
@@ -57,6 +58,41 @@ public:
  * @throws io::error when a statement fails.
  */
 [[nodiscard]] types::sprint_state_response sprint_state(io::connection& c,
+    const types::view_filter& v, const types::sprint_request& r);
+
+/**
+ * @brief The story or task @p r names inside @p v, as its story with its
+ * tasks, and the sprint the story's opening sentence names; nothing when
+ * the environment holds no such story or task in the view.
+ * @throws unknown_environment when the environment does not exist.
+ * @throws io::error when a statement fails.
+ */
+[[nodiscard]]
+std::optional<types::work_item_response> work_item(io::connection& c,
+    const types::view_filter& v, const types::work_item_request& r);
+
+/**
+ * @brief The product backlog of @p r's environment inside @p v: its four
+ * buckets, inbox, next, deferred and discarded, each with the captures
+ * directly in its directory and the story.org of each directory in it.
+ * @throws unknown_environment when the environment does not exist.
+ * @throws io::error when a statement fails.
+ */
+[[nodiscard]] types::backlog_response backlog(io::connection& c,
+    const types::view_filter& v, const types::backlog_request& r);
+
+/**
+ * @brief The four charts of @p r's sprint inside @p v: stories done in
+ * every sprint of the environment, oldest first; the burn-up of tasks
+ * done against every task of the sprint; tasks done on each day from the
+ * sprint's start to its end, or to today while it has none; and tasks by
+ * state. Each task the story tables and the task pages disagree on is
+ * named.
+ * @throws unknown_environment when the environment does not exist.
+ * @throws unknown_sprint when there is no such sprint.
+ * @throws io::error when a statement fails.
+ */
+[[nodiscard]] types::sprint_charts_response sprint_charts(io::connection& c,
     const types::view_filter& v, const types::sprint_request& r);
 
 }

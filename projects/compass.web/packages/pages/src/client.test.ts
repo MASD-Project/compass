@@ -57,6 +57,27 @@ describe('the client', () => {
         expect(denied).toEqual([]);
     });
 
+    it("reads a document's image through the HTTP base, at the address compass.http gave", async () => {
+        const asked: string[] = [];
+        const client = createClient(
+            { httpBase: '/gateway/compass/', onDenied: () => undefined },
+            answering(200, { media_type: 'image/png', bytes: 'iVBORw0KGgo=' }, asked),
+        );
+        const image = await client.image('/v1/compass/documents/A-1/images/3');
+        expect(asked).toEqual(['/gateway/compass/v1/compass/documents/A-1/images/3']);
+        expect(image.media_type).toBe('image/png');
+    });
+
+    it('refuses an image answer whose media type is not an image', async () => {
+        const client = createClient(
+            { httpBase: '/', onDenied: () => undefined },
+            answering(200, { media_type: 'text/html', bytes: 'PHNjcmlwdD4=' }),
+        );
+        await expect(client.image('/v1/compass/documents/A-1/images/3')).rejects.toMatchObject({
+            code: UNREADABLE,
+        });
+    });
+
     it('refuses an answer that is not the shape compass.http states', async () => {
         const client = createClient(
             { httpBase: '/', onDenied: () => undefined },

@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/read-a-document-in-the-browser
+#+pr: https://github.com/MASD-Project/compass/pull/243
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,12 +31,12 @@ view, and compass.web renders it in TypeScript with uniorg.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Stand up compass.web on the ores.web stack. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Signed off by the product owner on 2026-12-01, with the address and images as base64 JSON accepted, and merged in #243. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Retire the HTML document route removes the html format now that compass.web renders org. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -49,9 +49,45 @@ view, and compass.web renders it in TypeScript with uniorg.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: the shell prototype's document view and its design
+note ([[id:261253DD-7963-4C8C-AEF0-24B67B554027][Shell and reader prototype]]), the search task's document stub,
+=compass.http='s =get_document= and its HTML path (=read_document=,
+=render_html=, compass.html's =render.cpp= and =anchors.cpp=), and at ORE
+Studio's main =d11f6850= =@ores/org='s =render.ts= and =package.json=.
+
+** The data
+
+=get_document= gains what the design note signed off, from the rows sync
+already stores, so the answer outlives Retire the HTML document route:
+
+| Field | From |
+|-------+------|
+| =anchors= | =corpus.heading.anchor= by =ord=: compass.html's =heading_anchors= at sync |
+| =links= | =corpus.link= rows of type =id=, =file= and =proj=, once per =type:path=. An =id:= target is the holder =read_document= already finds for the HTML path, now with its title and the heading's anchor; a =file:= or =proj:= target is the document placed at the resolved path, one query for all of them. =null= outside the view |
+| =images= | =file:= and =proj:= links to an image; the address names the link's =ord=, and is =null= when the checkout lacks the file inside its root |
+
+=GET /v1/{environment}/documents/{id}/images/{link}= (=get_document_image=)
+answers =media_type= and the bytes as base64, as =attach_screenshot= takes
+them; an operation model has no form for a file answer.
+
+** The page
+
+- =org.ts=: uniorg parses, links and images take the response's targets,
+  raw HTML becomes text, rehype-sanitize as =@ores/org=, then the n-th
+  heading drawn takes the n-th stored anchor. =hast-util-to-jsx-runtime=
+  turns the tree into React, so a link opens through the router.
+- =DocumentScreen.tsx=: metadata, the body, the outline and the backlinks;
+  the address's fragment is the heading landed on.
+- The address is =/{environment}/docs/{id}#{anchor}=; =/docs/{id}= opens
+  the same in the default environment. Search results move to it.
+
+** Steps
+
+1. The operation model and its generated code; the reads; C++ tests.
+2. The client, =org.ts=, the view, the unit tests and the Playwright tests.
+3. Prove it: the touched suites, =ctest -L '^compass\.web$'=, every
+   document of this repository rendered by a script, and Chrome against a
+   throwaway database.
 
 * Measurements
 
@@ -65,9 +101,199 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Documents whose org has as many headings as compass stored anchors | 761 of 761 | =read_a_document_measure.mjs= on compass serve over a throwaway database; [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]] | =42744320= |
+| Headings drawn whose anchor fits the heading | 5,878 of 5,878, placed by each headline's tag; at =6741f0aa= 279 of 5,872 fit with the anchors shifted by one | the same | =42744320= |
+| Documents with fewer headings drawn than anchors, before left-out headings were skipped | 74, every skill with a =:noexport:= heading | the same, at the first build | =6741f0aa= |
+| id:, file: and proj: links uniorg finds that the answer lists under the page's key | 4,935 of 5,004; 58 of the rest are described links to an image, which link to its bytes, 11 are links inside verbatim text | the same | =42744320= |
+| Links resolved through the team view | 4,606 | the same | =42744320= |
+| Images listed, addressed, and read | 28, 5, 5; the other 23 files are not in the checkout | the same | =42744320= |
+| Render time per document | median 7.6 ms, p95 38 ms, max 1.8 s on a 637 kB page; at =6741f0aa= 2,056 ms of 1.9 s was uniorg-parse | the same | =42744320= |
+| Checks in Chrome | 11 of 11 pass | =read_a_document_browser_check.mjs=; [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]] | =42744320= |
+| Requests to a host other than the page's | 0 | the same | =42744320= |
+| compass.http's ctest entries | 232 of 232 pass | =ctest -L '^compass\.http$'= in the build tree | =42744320= |
+| compass.http's read tests | 11 test cases, 252 assertions; each image rule fails a test when removed (the type from the link's name, since review row 13; the =.git= check; the limit doubled or made strict; the =:ID:= unencoded) | =publish/bin/compass.http.tests "[query]"= | =a6ca9bae= |
+| compass.web's unit tests | 65 in =@compass/pages= and 4 in =@compass/web=, passing; each change of review rows 14 and 16 to 19 fails a test when removed | =npm test= in =projects/compass.web= | =7acccbd4= |
+| compass.web's ctest entries | 4 of 4 pass; the shell entry runs 15 Playwright tests, 7 of them the document view's; the anchor and the scroll tests each fail with their fix reverted, and the download test fails when the image is read at render or opened in a tab | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= | =7acccbd4= |
+| Layout at 1690 px: gutters, outline, article, links | 48 and 48 px; 270, 872 and 372 px; before, 32 and 594 px with a 256 px outline beside a 768 px article | =read_a_document_browser_check.mjs=; [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]] | =3f529402= |
+| Prose measure | at most 110ch (972 px from 1920 px up, 99ch at 1690, 96ch at 1280, 72ch at 1024); before, 87ch at 1280 and up | the same | =3f529402= |
+| Outline entries truncated | 0 at every width; before, 32 of 32 on the story and 17 of 17 on the task | the same | =3f529402= |
+| Header | one 65 px row from 1024 px, nothing clipped, no sideways scroll at 375 px | the same | =3f529402= |
+| Backlinks with an excerpt that holds the link | 4,076 of 4,076, 132 cut around the link, longest 605 bytes; heading path ends at the stored anchor for 3,424 of 3,424 under a heading | =read_a_document_backlinks_measure.py= | =3f529402= |
+| Backlinks of the most-linked document | 758, answered in 27 to 36 ms (533 kB); the development build renders the 758 excerpts in 1.3 to 1.6 s | =curl=; Playwright timing | =3f529402= |
+| Checks in Chrome after the layout requests | 171 of 171 pass | =read_a_document_browser_check.mjs= | =3f529402= |
+| compass.http's ctest entries after the layout requests | 235 of 235 pass | =ctest -L compass.http= | =484b3d58= |
+| compass.web's unit tests after the layout requests | 70 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =3f529402= |
+| compass.web's ctest entries after the layout requests | 4 of 4 pass; the shell entry runs 18 Playwright tests, 3 of them the header and sideways-scroll check at 375, 1024 and 1690 px | =ctest -L compass.web= | =3f529402= |
+| Links column scroll while the article crosses the story's headings | stays at 600 px at 1920 and 1280 px; at =6537ed3a= 600, 215, 0 at 1920 | =read_a_document_browser_check.mjs=; [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]] | =f88a971d= |
+| Section marked after opening What ORE Studio does | What ORE Studio does at 1920 and 1280 px; at =6537ed3a= the section above it | the same | =f88a971d= |
+| Page Not Found's links column, folded | 758 backlinks in 201 documents, 1,636 elements, no excerpt; first document drawn 483 ms after navigation | the same | =f88a971d= |
+| Forward links card at 375 px on Page Not Found | 8,230 px below the backlinks list's top | the same | =f88a971d= |
+| Checks in Chrome after the third review | 179 of 179 pass | the same | =f88a971d= |
+| compass.http's ctest entries after the third review | 235 of 235 pass; the backlinks read test holds 35 assertions | =ctest -L compass.http= | =0444fbd0= |
+| compass.web's unit tests after the third review | 71 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =f88a971d= |
+| compass.web's ctest entries after the third review | 4 of 4 pass; the shell entry runs 26 Playwright tests; the four scroll and foot-of-page tests fail on =6537ed3a='s view | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L compass.web= | =f88a971d= |
 
 * Notes
+
+** How to run it
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8451
+#+end_src
+
+Open =http://127.0.0.1:8451/docs/D8019709-7EF9-43E0-AC64-85DB34A078BE=,
+this story. To check every document, run
+=evidence/read_a_document_measure.mjs projects/compass.web --base … --environment …=.
+
+** Decisions taken while building
+
+- *Resolved from the stored rows.* Anchors come from =corpus.heading= and
+  links from =corpus.link=, both written at sync, so the org answer needs
+  no parse and keeps working once Retire the HTML document route removes
+  the renderer from the service. The =id:= holders are the HTML path's own
+  query, now carrying the title and the heading's anchor.
+- *=written= is =type:path=.* uniorg's address for a link is the link as
+  written; compass's row has its type and path. A bare path such as
+  =./other.org= is a =file:= link in both, so the page looks a link up as
+  =file:./other.org=.
+- *=proj:= links resolve from the environment's root*, as the signed-off
+  response names them; compass.html's renderer never handled them.
+- *An image is read as JSON*, =media_type= and base64 bytes, addressed by
+  the link's =ord= in the document, and drawn from a =data:= address. An
+  operation model has no file answer, and inside ORE Studio an =<img>=
+  could not carry the gateway's headers. The file is read from the
+  environment's checkout only when its real path is inside the real root
+  and outside its =.git=, is a regular file of at most 16 MiB, and the
+  real file's own name is an image's; the media type comes from that name.
+  A symbolic link out of the checkout, into =.git=, or to a file that is
+  not an image answers 404. The address percent-encodes the environment
+  and the =:ID:=.
+- *The service model checks learn the new messages.* CI's
+  =service_model_struct_check.py= pins =link_target=, =document_link=,
+  =document_image= and =get_image_*= as new messages, and
+  =service_model_binding_check.py= and compass.http's component overview
+  allow =:encoding: base64= on a response field, as =get_image_response=
+  needs; it stays refused on a query or path field.
+- *Headings uniorg leaves out keep their anchors.* uniorg draws no
+  commented or =:noexport:= heading nor any heading under it, while
+  compass stores an anchor for each; the page skips those anchors, so the
+  headings after them keep theirs. Found by the measure: 74 skills had a
+  =:noexport:= heading. Each headline is tagged with its position among
+  all the document's headings before uniorg-rehype draws it, and the drawn
+  heading takes the anchor at that position, so a heading uniorg leaves
+  out or draws past level six cannot shift the others. A heading deeper
+  than six is drawn as the smallest heading.
+- *A heading by title.* =[[*Heading]]= matches the headline's title as
+  written, without its TODO keyword, priority or tags, and the outline
+  shows that title.
+- *In-page links.* =[[#custom-id]]= goes to the heading whose =CUSTOM_ID=
+  it names, as compass.html does; any other =#= link, a footnote's
+  included, stays on the page at the id the sanitiser gives
+  (=user-content-=), so footnotes are followable.
+- *A link is looked up as written.* uniorg percent-encodes a =file:= link
+  or a bare path; the page decodes it before the lookup.
+- *A described link to an image* links to the image's bytes, which the
+  browser saves under the file's name. Opening it in a tab instead would
+  let an SVG's script run as the page.
+- *Landing.* The page lands on a heading once per address, and again
+  when an image above it loads only while the reader has not scrolled,
+  pressed a key or touched the page. The heading is looked up inside the
+  document's body, so an anchor that matches an id of the page itself,
+  such as =document-title=, still lands.
+- *Backlinks* are listed once per linking document's path; one with no
+  =:ID:= is drawn as text.
+- *No subscripts.* uniorg parses =A_B= as a subscript by default, which
+  turned the rule table's =missing_overview= into one. compass's documents
+  set =^:nil= (53 of them in =#+options=) and compass's own HTML draws no
+  subscript, so the page parses none.
+- *The page renders to React*, not to an HTML string, so a link the view
+  holds is a router link and opens inside compass.web without a reload.
+- *A Documents screen.* The menu's Documents opened a placeholder naming
+  this task; it now lists an environment's documents by path, 50 a page
+  with the server's total, filtered by type, each opening by its =:ID:=.
+- *The org's look* is in =packages/web/src/styles.css=, as the prototype
+  drew it. ores.web mounting the pages needs those rules too; Open
+  compass.web from ores.web carries that.
+
+- *The layout the product owner asked for (2026-11-30 and 12-01).* From
+  1536 px the document's structure is a sticky left column, the article
+  the middle and the link cards a sticky right column, each column scrolled
+  on its own. From 1024 px to 1536 px the outline card sits above the link
+  cards on the right, its list scrolled within 45% of the window so the
+  links stay in reach. On a phone the cards follow the article. ores.web's
+  colour tokens are kept; its spacing is not followed, as the product
+  owner said. Prose keeps 110ch; tables and source take the article's
+  width.
+- *Backlinks follow org-roam's buffer.* Read in org-roam 20250701.528's
+  =org-roam-mode.el=: =org-roam-mode-sections= defaults to the
+  Backlinks and Reflinks sections; =org-roam-backlinks-section= lists every
+  link (=:unique nil=), each under its source node's title with its
+  outline path (=Top= before the first heading), and a preview from
+  =org-roam-preview-default-function=, the text under the link's
+  headline. compass shows each linking document once, then each link with
+  its heading breadcrumb (=Top= before the first heading), each crumb
+  opening that heading, and the paragraph, list item or table row that
+  holds the link rather than the whole section, as the product owner's
+  example shows. compass has no =ROAM_REFS=, so there is no Reflinks
+  card; forward links, which org-roam's buffer lacks, are the product
+  owner's addition.
+- *The excerpt is found by parsing, not stored.* compass.http parses the
+  linking document's stored org at read time and takes the link by its
+  ordinal, checked against the stored path; sync stores no offsets. The
+  excerpt is org, rendered by the page with the body's sanitising
+  renderer; its own link opens the source at the link's heading, every
+  other link is plain text.
+- *The sync label* is =synced 2026-11-30 19:25=, the full time its
+  title, and the Environment caption hides between 1024 and 1280 px, so
+  the header is one row at 1024 px.
+
+** Known limits
+
+- uniorg-parse takes about 2 s on the largest document, a 637 kB evidence
+  page of tables; parse is 2,056 ms of it, sanitise 25 ms. The median
+  document renders in under 8 ms.
+- 11 =id:= links uniorg finds inside verbatim text, which compass's parser
+  does not read as links, have no entry and show as plain text.
+- *The image route reads the environment's working tree, not the synced
+  content.* An address is given only for a link the document's synced
+  row holds, but the bytes come from the checkout at read time, so the
+  route can answer a file git does not track or a version newer than the
+  last sync. Recorded as a known property for the product owner.
+- An inline footnote after a numbered one shows the wrong body:
+  =a[fn:1] b[fn:: inline one]= gives both footnotes =fn:1='s text.
+  uniorg-rehype 2.2.0 files an inline footnote under its position, the
+  number 1 here, and the definition =[fn:1]= under its label, the string
+  ="1"=, in one object, so the definition overwrites it
+  (=org-to-hast.js=, =footnote-reference= and =footnote-definition=).
+  Named footnotes and inline ones in a document with no numbered labels
+  are drawn right.
+
+- A document linked from hundreds of places draws every backlink: the
+  most-linked, Page Not Found, has 758 and the development build takes
+  1.3 to 1.6 s to render their excerpts. Folding a linking document's
+  links or drawing only those in view would bound it.
+- The product owner's screenshot at about 1690 px showed the header cut at
+  the right. Headless Chrome at 1690 px did not reproduce it before the
+  change; it fits a window wider than the screen (a guess). The shorter
+  label and the one-row check stand either way.
+
+** Open questions for the product owner
+
+- *The address.* Answered on 2026-12-01: accepted; see the story's
+  Decisions. The acceptance names =/docs/{id}#{anchor}=; compass.web
+  names the environment in every address, so a document is
+  =/{environment}/docs/{id}#{anchor}=, and =/docs/{id}#{anchor}= opens it
+  in the environment chosen last, else synced last. compass.html's
+  =link_template= already writes =/docs/{id}#{anchor}=, so such links land.
+  An environment named =docs= would be shadowed.
+- *Images as base64 JSON.* Answered on 2026-12-01: /images: fine/; they
+  stay base64 JSON. Following =attach_screenshot=; a file answer in
+  the operation model would let the browser cache an image by its address.
+- *Reflinks and unlinked references.* org-roam's buffer can also list
+  reflinks (links to a node's =ROAM_REFS=) and unlinked references (the
+  node's title written without a link). compass has no refs; unlinked
+  references would need a text search per document. Left out.
 
 * Test Scenarios
 
@@ -78,18 +304,69 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+|          |       | None: the Playwright tests of =e2e/documents.spec.ts= and the Chrome check cover the acceptance. |
 
 * PRs
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/243][#243]] | [web] Read a document in the browser, rendered from its org with uniorg |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A heading past level six is drawn as bare text but counted, so every later heading takes the wrong anchor (=* A= / =******* deep seven= / =* B= gives B =a-deep-seven=). | =org.ts= | Fixed in =42744320= | Each headline is tagged with its position before uniorg-rehype and the drawn heading reads it back; the second positional walk is gone. A deep heading is drawn as =h6= with its anchor. Unit test fails on the old code. |
+| 2 | uniorg percent-encodes a =file:= href (=a%20b.org=, =%C3%A9.org=), so the lookup on the written link misses. | =org.ts= | Fixed in =42744320= | =decodeURI= for a =file:= link or bare path, the raw href if it throws. Unit test with a space and an accent, as links and as images; it fails with the decode removed. |
+| 3 | The image route checks the link's name, not the file: an in-checkout symlink =x.png -> ../.git/compass/local.org= is served as =image/png=. | =reads.cpp= | Fixed in =8adbb394= | The real file must be inside the root, outside =.git=, and its own name an image's, which also gives the media type. Tests for a symlink to =.git/compass/local.org= and to a real PNG under =.git=; each fails with the =.git= rule removed. The name rule had no test of its own until 13. |
+| 4 | A linker with no =:ID:= gives a dead =/{env}/docs/= link, and ID-less linkers collapse into one row. | =DocumentScreen.tsx= | Fixed in =42744320= | Deduplicated on path; a linker with no =:ID:= is text. Unit test. |
+| 5 | Footnote references and =[[#custom-id]]= are drawn as unresolved document links. | =org.ts= | Fixed in =42744320= | A =#= link stays on the page: to the heading with that =CUSTOM_ID=, else at the sanitiser's =user-content-= id, so a footnote and its back link are followable. Unit test. |
+| 6 | =[[*Heading]]= fails when the heading has a TODO keyword, priority or tags; the outline shows =A   ARCHIVE=. | =org.ts= | Fixed in =42744320= | Matched on the headline's =rawValue=; the outline shows the title's text alone. Unit test. |
+| 7 | A described link to an image says it is not a document this view holds. | =org.ts=, =DocumentScreen.tsx= | Fixed in =42744320= | Looked up in =images=: it links to the image's bytes, saved under the file's name, or names a missing file. A download, not a new tab, so an SVG's script cannot run as the page. Unit test; checked in Chrome. |
+| 8 | =getElementById= finds the page's own =<h1 id="document-title">=. | =DocumentScreen.tsx= | Fixed in =42744320= | The heading is looked up among the ids inside the article. Not =CSS.escape=: the unit tests have no DOM, and comparing =id= needs no escaping. Playwright test with a =Document title= heading; it fails on the old lookup. |
+| 9 | Each image's load re-lands on the anchor, pulling back a reader who scrolled. | =DocumentScreen.tsx= | Fixed in =42744320= | Lands once per address; an image re-lands only until the reader scrolls, presses a key or touches the page. Playwright test holds the image, scrolls, releases it; it fails when every load re-lands. |
+| 10 | The image address joins the environment and the =:ID:= unencoded. | =reads.cpp= | Fixed in =8adbb394= | Both segments are percent-encoded; the client uses the address as given. Test reads a document whose =:ID:= is =IMG/2 é= through its address; it fails without the encoding. |
+| 11 | =create_symlink= failure is ignored in the test fixture. | =query_reads_tests.cpp= | Fixed in =8adbb394= | =REQUIRE_FALSE= on its error. |
+| 12 | No test for the 16 MiB limit, nor for 1 and 2. | =query_reads_tests.cpp=, =document.test.tsx= | Fixed in =8adbb394= and =42744320= | A file of exactly 16 MiB is read and one byte more answers no address and 404; doubling the limit or making it strict fails the test. 1 and 2 as above. |
+| 13 | No test fails when the media type comes from the link's name: the only non-image symlink points into =.git=, which that rule refuses on its own. | =query_reads_tests.cpp= | Fixed in =a6ca9bae= | =doc/named.png -> ../notes.txt=, outside =.git=: no address and 404. Both checks fail when =image_file= takes the type from the link's name. |
+| 14 | The =#+todo:= line is stripped before uniorg parses, so a custom keyword is title text: =[[*Work]]= misses =* STARTED Work= and the outline shows =STARTED Work=. | =org.ts= | Fixed in =7acccbd4= | The document's =#+todo:=, =#+seq_todo:= and =#+typ_todo:= keywords, without fast-access keys and escaped, go to uniorg-parse's =todoKeywords=; org's TODO and DONE when it declares none. Unit test with =STARTED= and =WAIT+=; it fails without the option or the escaping. |
+| 15 | Every described image link fetches its image, up to 16 MiB as base64, at render and holds it twice; until then it has no =href= and cannot be focused. | =DocumentScreen.tsx= | Fixed in =7acccbd4= | A button that reads the image on a click and saves it from a Blob URL with =download=, never opened in a tab. Playwright test: one image request before the click, a keyboard Enter downloads =chart.svg=, no new page, and the SVG's script does not run. |
+| 16 | =[[#nope]]= with no such =CUSTOM_ID= becomes a dead link. | =org.ts= | Fixed in =7acccbd4= | A =#= link stays live only when a =CUSTOM_ID= or an id the tree holds, such as a footnote's, matches it; else it is unresolved text. Unit test fails with the check removed; the footnote test still passes. |
+| 17 | The download name keeps a search option (=pic.png::search=). | =org.ts= | Fixed in =7acccbd4= | =downloadName= drops the link's type and its =::= option. Unit test. |
+| 18 | The outline indents by the uncapped level and overflows. | =org.ts= | Fixed in =7acccbd4= | The outline's level stops at 5, as deep as the page draws a heading (=h6=). Unit test on a level-seven heading. |
+| 19 | The outline drops entities and timestamps (=\alpha=, =<2026-01-01 Thu>=). | =org.ts= | Fixed in =7acccbd4= | An entity gives its UTF-8 character, a timestamp its text. Unit test fails with either removed. |
+| 20 | An inline footnote =[fn:: text]= shows footnote 1's body (=a[fn:1] b[fn:: inline one]=). | - | Recorded | uniorg-rehype's own behaviour, in Known limits. |
+| - | The image route reads the environment's working tree, not synced content. | =reads.cpp= | Recorded | In Known limits, for the product owner. |
+| 21 | The product owner, 2026-11-30: "ok so the page for the sign off of task 10 looks good but one thing, can we make the spacing a bit more sensible." | =DocumentScreen.tsx=, =Shell.tsx=, =styles.css= | Fixed in =3f529402= | The content uses the window with equal gutters, prose keeps 110ch, the outline wraps, the sync label is shorter. Measured in [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]]. |
+| 22 | The product owner, 2026-11-30: "to be fair, for spacing we don't necessarily need to follow ores.web, I think it also does not use space particularly well. just rethink the issue. we have a large screen, let's make sure we make the most of it. seems to me both the side bar and the main content could use more space. the side bar in particular is very important when roaming." | =DocumentScreen.tsx= | Fixed in =3f529402= | No narrow centred column; both side columns grow with the window (270 and 372 px at 1690, 352 and 480 px at 2560), entries read in full, the current section is marked and kept in view. |
+| 23 | The product owner, 2026-12-01: "the side bar should follow org roam sidebar and also have both incoming links as well as outgoing links. maybe instead of a single sidebar we can have "side cards" or some other visual cue, of different types." | =DocumentScreen.tsx=, =links.ts= | Fixed in =3f529402= | Outline, Backlinks and Forward links cards, each with its own edge colour, icon and count, folding open and shut. org-roam's sections in Notes. |
+| 24 | The product owner, 2026-12-01: "here is an example of how backlinks work, it provides you with breadcrumbs into the document and a paragraph: https://static0.howtogeekimages.com/wordpress/wp-content/uploads/2025/09/an-emacs-window-is-open-with-a-buffer-of-extensive-text-about-emacs-on-the-left-and-a-backlinks-buffer-on-the-right-that-displays-excerpts-from-paragraphs-containing-the-links.png?q=49&fit=crop&w=825&dpr=2" | =reads.cpp=, the operation model, =DocumentScreen.tsx= | Fixed in =484b3d58= and =3f529402= | The backlinks answer gives each link its heading path and paragraph; the card shows the breadcrumb, each crumb landing on its heading, and the paragraph with the link marked. Server test for a link three headings down, two in one paragraph, a table cell, a list item and a long paragraph cut around the link; Playwright test of the breadcrumb and paragraph. |
+| 25 | The product owner, 2026-12-01: "for the screen layout: i am thinking maybe we can have the left hand side for the document structure and the right hand side for backlinks and forward links." | =DocumentScreen.tsx= | Fixed in =3f529402= | Structure left, article centre, link cards right from 1536 px; screenshots at 2560, 1920, 1690, 1280, 1024 and 375 px in the evidence. |
+| 26 | The product owner, 2026-12-01: "can you make the backlinks collapsable so by default it does not show the detailed description." | =DocumentScreen.tsx= | Fixed in =f88a971d= | Each linking document is folded to its title, type and link count; a button with =aria-expanded= opens it to its crumbs and paragraphs, and Expand all or Collapse all does every one; the choice lasts while the page is open. An excerpt is rendered only when its document is open. Unit tests: folded by default, opened shows every link; Playwright: folded, opened from the keyboard, the crumb still lands on its heading, Expand all and Collapse all. |
+| 27 | The links column's scroll is thrown to the top when the current section changes: the hidden outline at 1536 px and up, and the folded one below when its list does not overflow, scroll the links column. | =DocumentScreen.tsx= | Fixed in =f88a971d= | Only the outline the window shows is mounted (a =matchMedia= on Tailwind's 2xl); it scrolls only its own box, the list when it shares the links column, else its own column, and only when that box overflows. Playwright at 1920 and 1280 px: scroll the links column to its foot, read across two headings, the scroll stays; each fails on =6537ed3a= (0 against 403 and 677). Chrome check on the repository in [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]]. |
+| 28 | The forward-link count counts written forms, not occurrences: a target linked 13 times shows no count. | =links.ts=, =DocumentScreen.tsx= | Fixed in =f88a971d= | The count is gone: the answer lists each written link once, so the page cannot know it, and sending counts would grow the operation model for a number org-roam does not show. Each linked document is listed once; the unit test no longer leans on two written forms. |
+| 29 | The last sections can never be marked current: opening What ORE Studio does marks the section above it. | =DocumentScreen.tsx= | Fixed in =f88a971d= | Once the reader has scrolled to the foot of the page, the heading the address names is marked when it is in view, else the last heading in view. Playwright at 1920 and 1280 px opens the last two sections of a fixture story; both fail on =6537ed3a=. Checked on the story in Chrome. |
+| 30 | The 758-backlink page renders every excerpt up front, and at 375 px the forward links sit under about 90,000 px of backlinks. | =DocumentScreen.tsx= | Fixed in =f88a971d= | Answered by row 26: folded, the page draws no excerpt (201 documents, 1,636 elements in the links column) and the forward links start 8,230 px down at 375 px. In [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]]. |
+| 31 | The linking documents are deduplicated by a linear find, quadratic in the rows. | =reads.cpp= | Fixed in =0444fbd0= | An =unordered_set=. |
+| 32 | A link on a heading line excerpts as a heading, a link in a =#+caption:= as nothing, and a table row cut at 600 bytes loses its pipes. | =reads.cpp= | Fixed in =0444fbd0= | A line excerpt leaves out the heading's stars or the keyword's name; a cut row keeps its leading and trailing pipe around the ellipses. Server test for each; each fails with its rule removed. |
+| 33 | The excerpt's docstring says every other link is plain text, but a web link stays a link; =task_1690_dark_backlinks.png= is the same bytes as =task_1690_dark.png=. | =DocumentScreen.tsx=, the evidence | Fixed in =f88a971d= | The docstring names the web link. The screenshot is retaken with the backlinks opened. |
+| 34 | No test for an excerpt cut in multi-byte text, a stale ordinal, links in a heading, drawer or source block, nor of the width check on a task page. | =query_reads_tests.cpp=, =documents.spec.ts= | Fixed in =0444fbd0= and =f88a971d= | Server test: a cut through =ação é= is whole UTF-8; a stored ordinal that names another link gives an empty excerpt and the link's text; drawer and source-block links are not backlinks; a heading's link excerpts as text. The width test runs on the task at 375, 1024 and 1690 px. |
 
 * Result
+
+The product owner signed off on 2026-12-01: /sign off/, accepting the
+address =/{environment}/docs/{id}#{anchor}=, with =/docs/{id}= opening the
+environment chosen last, and images as base64 JSON (/images: fine/).
+A document opens by its =:ID:= with its metadata and its org rendered in the
+browser with uniorg, stable heading anchors, =id:= links that stay inside
+compass.web, images read through the view, and three columns: the outline
+on the left, the article, and Backlinks and Forward links cards on the
+right, each backlink folded to its document and opening to org-roam's
+breadcrumb and paragraph. Three independent reviews found 29 defects,
+among them wrong anchors past level six, an image route that served a
+symlink into =.git=, custom TODO keywords and a links column thrown to the
+top. All but two were fixed, most with a test that fails on the old code;
+an inline footnote's body (uniorg-rehype's own) and the image route reading
+the working tree are recorded under Known limits. The product owner's six
+requests on spacing, the side cards and folded backlinks were built and
+measured in Chrome.

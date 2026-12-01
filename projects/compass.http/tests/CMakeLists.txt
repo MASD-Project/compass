@@ -37,6 +37,7 @@ add_executable(${tests_target_name}
 target_link_libraries(${tests_target_name}
     PRIVATE
         ${lib_target_name}
+        compass.ingest.lib
         compass.platform.lib
         compass.store.lib
         compass.testing.lib

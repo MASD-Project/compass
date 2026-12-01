@@ -18,8 +18,8 @@ IDENTITY = {"tester", "author", "addressed_by", "subject", "actor", "view",
 RESERVED_FIRST_SEGMENTS = {"environments", "version", "catalogue"}
 SCALARS = {"std::string", "std::uint32_t", "std::uint64_t", "std::int64_t",
            "std::int32_t", "double", "bool"}
-ENUMS = {"scenario_state", "step_outcome", "run_outcome", "document_format",
-         "environment_kind", "error_code", "hit_kind"}
+ENUMS = {"scenario_state", "step_outcome", "run_outcome",
+         "environment_kind", "error_code", "hit_kind", "disagreement_kind"}
 ROUTE_PROPS = ("tool", "area", "entity", "writes", "summary", "http_method",
                "http_path", "caller")
 ERROR_CODES = ["invalid", "no_view", "no_subject", "forbidden", "not_found",
@@ -90,7 +90,7 @@ def check(msgs, fail):
                 fail(f"{at}: :http_in: {fp.get('http_in')} is not one of "
                      f"{sorted(HTTP_IN)}")
             if not routed:
-                for k in ("http_in", "http_name", "required", "encoding"):
+                for k in ("http_in", "http_name", "required"):
                     if k in fp and not (k == "http_name" and name in spread):
                         fail(f"{at}: :{k}: on a message with no route")
             if routed and f["name"] in IDENTITY:
@@ -103,9 +103,9 @@ def check(msgs, fail):
                      "field with no default")
             if "encoding" in fp and (fp["encoding"] != "base64"
                                      or fp.get("cpp_type") != "std::string"
-                                     or fp.get("http_in") != "body"):
+                                     or (routed and fp.get("http_in") != "body")):
                 fail(f"{at}: :encoding: base64 belongs only on a "
-                     "std::string body field")
+                     "std::string body or response field")
             if routed and f["name"] == "bytes" and "encoding" not in fp:
                 fail(f"{at}: a field named bytes holds a file and states "
                      ":encoding: base64")

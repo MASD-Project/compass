@@ -2,7 +2,7 @@
 :ID: 493B7D68-516E-4430-B4CE-688C6FBE1271
 :END:
 #+title: compass.db
-#+description: compass's own PostgreSQL database: a small RAII wrapper over libpq, the versioned migrations of the corpus, test and activity schemas, the corpus rows a parsed document becomes, the transaction that writes an environment's documents and placements, and collection.
+#+description: compass's own PostgreSQL database: a small RAII wrapper over libpq, the versioned migrations of the corpus, test and activity schemas, the corpus rows a parsed document becomes, the transaction that writes an environment's documents and placements, the link graph and its layout, and collection.
 #+type: component
 #+level: cross
 #+filetags: :database:postgresql:corpus:component:
@@ -96,7 +96,10 @@ The component has four parts.
   migration 3 adds =action=, one row per campaign write naming its subject,
   its actor and what it touched; migration 4 adds =section.words=, the
   distinct words of a section, which the database computes when the row is
-  written so a search does not split each matched section again. A
+  written so a search does not split each matched section again; migration
+  5 lets =action= record =clear_step_result=, the runner's Clear; migration
+  6 adds =corpus.layout= and =corpus.position=, the layout of an
+  environment's link graph. A
   document's rows are keyed by its blob ID (=bytea=) and an =ord=, and they
   cascade from =corpus.document=. Activity names documents by =:ID:= and by
   the hash of the definition it used. Nothing in =activity= references the
@@ -211,6 +214,23 @@ The component has four parts.
   =drop_environment= deletes =corpus.environment=, which a campaign names by
   text; an export marks a campaign and deletes nothing. Should a run ever
   need to go, deleting its actions first is the decision, made in the open.
+- *The link graph.* =query::graph= answers an environment's documents that
+  have an =:ID:= and the =id:= links between them, inside a view: a node is
+  the first document by path of each =:ID:=, an edge the links of one node
+  that name another by its =:ID:= or a heading's, and a link is broken when
+  no document of the environment holds its target. Asked =around= a
+  document, it answers only the nodes within so many links of it.
+- *Laying the graph out.* =lay_out= runs in one transaction that holds the
+  environment's row against a sync. It reads the whole graph and takes the
+  SHA-1 of its =:ID:=s and edges; when =corpus.layout= holds that
+  fingerprint it writes nothing. Otherwise it runs =force_atlas2=, a port of
+  graphology-layout-forceatlas2 0.10.1 that gives the same single precision
+  positions as the package to the last bit, from the stored positions, a new
+  node starting beside its neighbours, or from seeds when nothing is stored.
+  It stops as the link graph prototype's layout does, then replaces the
+  environment's =corpus.position= rows and upserts =corpus.layout=. Above
+  2,000 nodes the repulsion is Barnes-Hut, on up to eight threads that each
+  write only their own nodes, so the positions do not depend on the threads.
 - *Collection.* =collect= takes an advisory lock and gives up at once when
   another collection holds it. It deletes every document that no placement
   and no =activity.run= names, skipping a row a sync has locked
@@ -239,6 +259,11 @@ The component has four parts.
 | =include/compass.db/types/campaign_export.hpp= | =campaign_rows= and what it holds, =exported_file=. |
 | =include/compass.db/query/campaign_export.hpp= | =read_campaigns=, =mark_exported=. |
 | =include/compass.db/ops/campaign_page.hpp= | =render_campaign=, =derived_id=, =test_campaign_contract_id=. |
+| =include/compass.db/types/graph.hpp= | =graph_request=, =graph_response=, =graph_node=, =graph_edge=, =graph_layout=. |
+| =include/compass.db/query/graph.hpp= | =graph=. |
+| =include/compass.db/types/layout.hpp= | =point=, =link=, =settled_layout=. |
+| =include/compass.db/ops/force_atlas2.hpp= | =force_atlas2=, =seed_positions=, =start_positions=, =settle=. |
+| =include/compass.db/io/layout.hpp= | =lay_out=, =layout_result=. |
 | =include/compass.db/ops/copy_text.hpp= | =copy_writer=: COPY's text format. |
 | =include/compass.db/io/corpus.hpp= | =present=, =write_environment=, =collect=, =collect_when_grown=, =environments=, =drop_environment=. |
 | =tests/ops_extract_tests.cpp= | Metadata, headings, anchors, sections, links, test scenarios and their definition hash. |
@@ -247,6 +272,9 @@ The component has four parts.
 | =tests/io_corpus_tests.cpp= | Writing, sharing between environments, scoped writes, the retry, search weights, the test schema, collection. |
 | =tests/query_search_tests.cpp= | Ranking order and the type tie-break, hit fields and snippets, each filter, the view, environment isolation, facets, paging. |
 | =tests/query_testing_tests.cpp= | Each scenario state, the latest run, a changed definition, environment isolation, open note counts, the present and a named sprint, the view, sprint state. |
+| =tests/query_graph_tests.cpp= | Nodes, edges and broken links, the view, a local graph by hops, an unknown document and environment. |
+| =tests/ops_force_atlas2_tests.cpp= | Positions equal to graphology's with and without Barnes-Hut, the seeds, the stop rule, where a layout starts. |
+| =tests/io_layout_tests.cpp= | A first layout, an unchanged graph written nowhere, a changed graph laid out from the stored positions, one layout per environment. |
 | =tests/ops_run_outcome_tests.cpp= | The outcome rule. |
 | =tests/ops_campaign_page_tests.cpp= | The page's paths, frontmatter, runs, steps, screenshots, notes open and addressed by kind, the agents beside the person, escaping of what a tester types, purity, and =derived_id=. |
 
@@ -309,6 +337,8 @@ says what it chose where its table is unusual.
 | [[id:B98265D5-4604-41A0-8DA4-614188437D47][compass.db.link]] | =corpus.link= | =owned-child-row= | One link of a corpus document. |
 | [[id:792AEE85-6D38-4FC6-A808-569549C54D12][compass.db.environment]] | =corpus.environment= | =environment-state= | A worktree, branch or release of the repository. |
 | [[id:7D21B661-16D5-4347-8F57-7335D954D2A0][compass.db.placement]] | =corpus.placement= | =environment-state= | A path of an environment and the document it holds. |
+| [[id:5A1AB68E-0ECC-4F80-AB42-2E88A6FC6C26][compass.db.layout]] | =corpus.layout= | =environment-state= | The last layout of an environment's link graph. |
+| [[id:D1FF3FF9-A413-42FF-A865-F0A081B9574B][compass.db.position]] | =corpus.position= | =environment-state= | Where an environment's layout put one document of its link graph. |
 | [[id:C5D4EA97-AF1F-4E6C-A121-F43FF42221CE][compass.db.scenario]] | =test.scenario= | =content-addressed-row= | The test definition of a test_scenario document. |
 | [[id:2D0A4E24-ECAD-48FF-9357-E44B99B4AD13][compass.db.step]] | =test.step= | =owned-child-row= | One step of a test scenario. |
 | [[id:D7327443-286D-41B1-9A8C-1FBB0CDE2BD6][compass.db.campaign]] | =activity.campaign= | =activity-record= | The testing of one story in one environment. |

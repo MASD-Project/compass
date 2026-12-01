@@ -360,7 +360,7 @@ TEST_CASE("tools/call answers the route's response, and refuses arguments "
     CHECK_THAT(refused("search_documents", R"({"environment":"main","q":"x","limit":"ten"})"),
                ContainsSubstring("limit"));
     CHECK_THAT(refused("get_document",
-                       R"({"environment":"main","id":"X","format":"pdf"})"),
+                       R"({"environment":"main","id":"X","format":"org"})"),
                ContainsSubstring("format"));
     CHECK_THAT(refused("get_catalogue", R"({"all":true})"), ContainsSubstring("all"));
 

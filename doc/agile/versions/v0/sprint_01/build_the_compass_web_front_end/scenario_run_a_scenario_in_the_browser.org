@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 93E7F7AC-FAD4-43E2-9974-01E55A26C471
+:END:
+#+title: Test Scenario: Run a scenario in the browser
+#+description: Run a test scenario step by step in compass.web, with a pasted screenshot, see it in the run's report, and export the campaign to git.
+#+type: test_scenario
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+target_dialog: compass.web, the Testing screen and a scenario's page
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment:
+#+todo: PENDING | PASSED FAILED
+#+startup: inlineimages
+
+This page documents a test scenario verifying [[id:55AACEE0-4551-43E8-8985-A79CE53666C2][Run test scenarios with screenshots in the browser]] in [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]. It is filled in with the target screen and checklist of steps before testing starts; record the outcome by hand in =* Results=.
+
+* Before you start
+
+compass serves this repository's documents with compass.web, and the
+environment holds this scenario: a =compass sync= of the checkout ran after
+this page was written. Open compass.web at the address =compass serve=
+prints, such as =http://127.0.0.1:8433/=. Keep a screenshot on the
+clipboard, of anything.
+
+* Scenario Info
+
+| Field         | Value                                   |
+|---------------+------------------------------------------|
+| Verifies task | [[id:55AACEE0-4551-43E8-8985-A79CE53666C2][Run test scenarios with screenshots in the browser]] |
+| Parent story  | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]   |
+| Target screen | Testing, and the scenario's Steps and Report |
+| Clients       |                                          |
+| State         | PENDING                               |
+
+* Steps
+
+** Find this scenario to test
+
+- Choose Testing in the top bar.
+- Pass: /Build the compass web front end/ lists /Run a scenario in the
+  browser/, untested or failed, with the task it verifies.
+
+** Start a run of it
+
+- Open the scenario and press /Start a run/.
+- Pass: the runner opens at step 1 of 6 and the address names the new run.
+  Mark steps 1 and 2 Pass.
+
+** Mark a step and move on
+
+- Press Pass on this step.
+- Pass: the runner moves to the next step, and this one reads Pass when you
+  go Back.
+
+** Fail a step with a note
+
+- Press Fail on this step, type a note, then click outside the note.
+- Pass: the runner stays on the step and says every mark is saved.
+
+** Paste a screenshot on the step
+
+- Click the box under the note and paste the screenshot, or choose a file.
+- Pass: the screenshot shows under the step.
+
+** Finish the run and read its report
+
+- Mark this step, press /Finish the run/, then open Report.
+- Pass: the run is failed, with the note and the screenshot under the
+  failed step; Steps shows the run read-only with Retest.
+
+* Results
+
+| Field         | Value |
+|---------------+-------|
+| Status        |       |
+| Completed at  |       |
+| Branch        |       |
+| Commit        |       |
+| Worktree      |       |
+
+* Notes
+
+- =compass test export --environment <environment>= then writes the
+  campaign of /Build the compass web front end/, with the screenshot, into
+  the story's directory as =test_campaign_<id>.org=. The Playwright test of
+  compass.web runs these steps on its own copy of this repository and the
+  export after them.

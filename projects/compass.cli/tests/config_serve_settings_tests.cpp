@@ -35,10 +35,9 @@ constexpr std::string_view page =
     "\n"
     "* Serve\n"
     "\n"
-    "| setting       | value                 |\n"
-    "|---------------+-----------------------|\n"
-    "| listen        | 0.0.0.0:9000          |\n"
-    "| link_template | /read/{id}#{anchor}   |\n"
+    "| setting | value        |\n"
+    "|---------+--------------|\n"
+    "| listen  | 0.0.0.0:9000 |\n"
     "\n"
     "* Views\n"
     "\n"
@@ -56,7 +55,7 @@ constexpr std::string_view page =
 
 }
 
-TEST_CASE("serve reads its address, link template and views from the page, and "
+TEST_CASE("serve reads its address and views from the page, and "
           "its database and secret from the local settings", "[config][serve]") {
     config::local_settings local;
     local.database = "dbname=compass";
@@ -65,8 +64,6 @@ TEST_CASE("serve reads its address, link template and views from the page, and "
     REQUIRE(s);
     CHECK(s->server.address == "0.0.0.0");
     CHECK(s->server.port == 9000);
-    CHECK(s->service.render.link_template == "/read/{id}#{anchor}");
-    CHECK(s->service.render.image_template == "/files/{path}");
     REQUIRE(s->service.views.size() == 2);
     CHECK(s->service.views[1].name == "guides");
     CHECK(s->service.views[1].documents == "type: knowledge");
@@ -132,6 +129,16 @@ TEST_CASE("serve refuses a listen address, a setting or a view it cannot use",
                                            {}, "", "ana")
                    .error(),
                ContainsSubstring("'colour'"));
+    for (const auto* retired : {"link_template", "image_template"}) {
+        const auto error = config::read_serve_settings(
+                               std::string("* Serve\n\n| setting | value |\n|-+-|\n| ")
+                                   + retired + " | /docs/{id} |\n",
+                               {}, "", "ana")
+                               .error();
+        CHECK_THAT(error, ContainsSubstring(std::string("'") + retired + "'"));
+        CHECK_THAT(error, ContainsSubstring("no longer reads"));
+        CHECK_THAT(error, ContainsSubstring("delete the row"));
+    }
     CHECK_THAT(config::read_serve_settings("* Views\n\n| view | documents |\n|-+-|\n"
                                            "| odd | colour: red |\n",
                                            {}, "", "ana")
