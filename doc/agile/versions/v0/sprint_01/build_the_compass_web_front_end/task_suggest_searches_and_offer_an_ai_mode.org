@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/search-suggestions
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/259
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -65,4 +65,4 @@ right of the box hands the query to the agent screen, which asks it there.
 
 | PR | Title |
 |----+-------|
-|  |  |
+| [[https://github.com/MASD-Project/compass/pull/259][#259]] | [web] Suggest documents as the search is typed, and add AI mode |
