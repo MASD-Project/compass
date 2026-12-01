@@ -143,6 +143,7 @@ if(UNIX)
         WORKING_DIRECTORY ${web_dir})
     set_tests_properties(${name}.gateway PROPERTIES
         SKIP_RETURN_CODE 77
+        RESOURCE_LOCK compass_web_dist
         TIMEOUT 600)
     list(APPEND web_tests ${name}.gateway)
 endif()
