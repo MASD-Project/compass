@@ -75,14 +75,21 @@ export function AgentPanel({
     const started = useRef(false);
 
     // The AI mode hands the panel its question in the address. Ask it once,
-    // even when a re-render gives the same question again.
+    // even when a re-render gives the same question again. StrictMode mounts
+    // and unmounts the panel twice, and an ask started in the first mount is
+    // aborted by its cleanup, so the ask waits for the remount.
     useEffect(() => {
         const question = initialQuestion?.trim() ?? '';
         if (started.current || question === '') {
-            return;
+            return undefined;
         }
-        started.current = true;
-        ask(environment, question);
+        const timer = setTimeout(() => {
+            started.current = true;
+            ask(environment, clipQuestion(question));
+        }, 0);
+        return () => {
+            clearTimeout(timer);
+        };
     }, [ask, environment, initialQuestion]);
 
     return (
