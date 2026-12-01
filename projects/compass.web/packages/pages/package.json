@@ -2,7 +2,7 @@
   "name": "@compass/pages",
   "version": "0.0.1",
   "private": true,
-  "description": "compass's pages over compass.http, for a host to mount: the compass.web application on its own, or ores.web inside ORE Studio. The host gives the HTTP base, the link builder and what to do on a 401 or 403, and its own React, router and query client.",
+  "description": "compass's pages over compass.http, for a host to mount: the compass.web application on its own, or ores.web inside ORE Studio. The host gives the HTTP base, the link builder, what to do on a 401 or 403 and the headers its gateway asks of every request, optionally its language, and its own React, router and query client. Hosts outside this workspace install the tarball compass's release attaches and import @compass/pages/styles.css.",
   "type": "module",
   "exports": {
     ".": {
