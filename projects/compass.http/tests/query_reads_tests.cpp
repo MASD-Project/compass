@@ -42,6 +42,7 @@
 #include "compass.http/query/writes.hpp"
 #include "compass.store/ops/blob_hash.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
+#include "llama_stub.hpp"
 
 namespace {
 
@@ -171,6 +172,24 @@ const corpus& seeded() {
     return *made;
 }
 
+domain::http_response answer(const app::service& s, const net::router& router,
+                             const std::string& target, const std::string& view) {
+    domain::http_request req;
+    req.target = target;
+    req.headers["compass-view"] = view;
+    req.headers["host"] = "localhost";
+    const auto path = req.target.substr(0, req.target.find('?'));
+    const auto route = router.match(req.method, path, req.path_params);
+    REQUIRE(route);
+    for (auto& [name, value] : net::query_parameters(req.target))
+        req.query_params.try_emplace(name, value);
+    REQUIRE_FALSE(s.admit(req));
+    boost::asio::io_context io;
+    auto done = boost::asio::co_spawn(io, route->handler(req), boost::asio::use_future);
+    io.run();
+    return done.get();
+}
+
 /// A router answering the read routes from the seeded database.
 struct reads final {
     explicit reads(const corpus& data,
@@ -187,20 +206,78 @@ struct reads final {
     }
 
     domain::http_response get(const std::string& target, const std::string& view = "team") {
-        domain::http_request req;
-        req.target = target;
-        req.headers["compass-view"] = view;
-        req.headers["host"] = "localhost";
-        const auto path = req.target.substr(0, req.target.find('?'));
-        const auto route = router.match(req.method, path, req.path_params);
-        REQUIRE(route);
-        for (auto& [name, value] : net::query_parameters(req.target))
-            req.query_params.try_emplace(name, value);
-        REQUIRE_FALSE(s.admit(req));
-        boost::asio::io_context io;
-        auto done = boost::asio::co_spawn(io, route->handler(req), boost::asio::use_future);
-        io.run();
-        return done.get();
+        return answer(s, router, target, view);
+    }
+
+    app::connection_pool pool;
+    app::service s;
+    net::router router;
+};
+
+/// Skips the test when the machine has no PostgreSQL server programs.
+const std::string& lighthouse() {
+    static std::string conninfo;
+    if (!conninfo.empty())
+        return conninfo;
+    std::string why;
+    auto* cluster = compass::testing::database::shared_cluster("compass.http.tests", why);
+    if (cluster == nullptr)
+        SKIP(why);
+    auto made = cluster->create_database();
+    db::io::connection c(made);
+    db::io::init(c, "english");
+    std::deque<std::string> sources;
+    std::deque<compass::org::types::tables> tables;
+    std::vector<db::types::corpus_document> documents;
+    for (auto text :
+         {page("LAMP", "knowledge", "The lighthouse", "",
+               "A page.\n\n* The lamp\n\nThe lighthouse lamp burns colza oil, which the keeper "
+               "trims and fills each evening before dusk falls on the rock."),
+          page("REPAIR", "story", "Repair the lighthouse", "",
+               "A story.\n\n* Plan\n\nThe lighthouse lamp will burn paraffin once the ZEPHYR-9 "
+               "burner is fitted, which the team decided this winter and tells nobody.")}) {
+        auto& source = sources.emplace_back(std::move(text));
+        auto& t = tables.emplace_back();
+        compass::ingest::org::parse(source, t);
+        documents.push_back(db::ops::extract(compass::store::ops::blob_id_of(source), source,
+                                             compass::org::types::view(t)));
+    }
+    db::types::environment e;
+    e.name = "main";
+    e.root = "/work/main";
+    const std::vector<db::types::placement> placed{{"doc/lamp.org", documents[0].hash},
+                                                   {"doc/agile/repair.org", documents[1].hash}};
+    db::io::write_environment(c, e, documents, placed);
+    conninfo = std::move(made);
+    return conninfo;
+}
+
+struct asking final {
+    explicit asking(const types::agent_settings& model)
+        : pool(lighthouse())
+        , s(settings(model), pool) {
+        s.add_agent_routes(router);
+    }
+
+    static types::settings settings(const types::agent_settings& model) {
+        types::settings out;
+        out.views = ops::default_views();
+        out.agent = model;
+        return out;
+    }
+
+    domain::http_response get(const std::string& target, const std::string& view) {
+        return answer(s, router, target, view);
+    }
+
+    std::string events_text(const std::string& target, const std::string& view) {
+        const auto response = get(target, view);
+        REQUIRE(response.status == domain::http_status::ok);
+        REQUIRE(response.body_awaitable);
+        std::string out;
+        for (const auto& e : compass::http::tests::drain(*response.body_awaitable, 4096))
+            out += e.name + " " + e.data + "\n";
+        return out;
     }
 
     app::connection_pool pool;
@@ -753,4 +830,109 @@ TEST_CASE("sprint charts say the days stop short of a sprint longer than 366 day
          at = charts.body.find(R"("future":)", at + 1))
         ++days;
     CHECK(days == 366);
+}
+
+TEST_CASE("the agent hands the model, and names to the caller, only sections of the "
+          "caller's view",
+          "[agent][serve][database]") {
+    using compass::http::tests::llama_stub;
+    llama_stub model(llama_stub::mode::ready, {"Colza oil [1]."});
+    asking a(model.settings());
+    const std::string question = "/v1/main/agent?q=What+does+the+lighthouse+lamp+burn%3F";
+
+    const auto team = a.events_text(question, "team");
+    CHECK_THAT(team, ContainsSubstring(R"("org_id":"REPAIR")"));
+    CHECK_THAT(model.last_body(), ContainsSubstring("ZEPHYR-9"));
+    CHECK_THAT(model.last_body(), ContainsSubstring("colza oil"));
+
+    const auto knowledge = a.events_text(question, "knowledge");
+    CHECK_THAT(knowledge, ContainsSubstring(R"("org_id":"LAMP")"));
+    CHECK_THAT(knowledge, ContainsSubstring(R"("text":"Colza oil [1]."})"));
+    CHECK_THAT(knowledge, ContainsSubstring(R"("cited":[1])"));
+    for (const auto* hidden : {"REPAIR", "Repair the lighthouse", "ZEPHYR-9", "paraffin",
+                               "repair.org"}) {
+        INFO(hidden);
+        CHECK(knowledge.find(hidden) == std::string::npos);
+        CHECK(model.last_body().find(hidden) == std::string::npos);
+    }
+    CHECK_THAT(model.last_body(), ContainsSubstring("colza oil"));
+}
+
+TEST_CASE("the agent refuses an empty question, one longer than 500 characters and an "
+          "environment the database does not hold",
+          "[agent][serve][database]") {
+    using compass::http::tests::llama_stub;
+    llama_stub model(llama_stub::mode::ready, {"No."});
+    asking a(model.settings());
+    for (const auto* empty : {"/v1/main/agent?q=", "/v1/main/agent?q=%20%09", "/v1/main/agent"}) {
+        INFO(empty);
+        const auto refused = a.get(empty, "team");
+        CHECK(refused.status == domain::http_status::bad_request);
+        CHECK_THAT(refused.body, ContainsSubstring(R"("code":"invalid")"));
+    }
+    const auto too_long = a.get("/v1/main/agent?q=" + std::string(501, 'a'), "team");
+    CHECK(too_long.status == domain::http_status::bad_request);
+    CHECK_THAT(too_long.body, ContainsSubstring("longer than 500 characters"));
+    std::string accented;
+    for (int i = 0; i < 500; ++i)
+        accented += "%C3%A9";
+    CHECK(a.get("/v1/main/agent?q=" + accented, "team").status == domain::http_status::ok);
+    CHECK(a.get("/v1/main/agent?q=" + accented + "a", "team").status ==
+          domain::http_status::bad_request);
+
+    for (const auto* question : {"lighthouse+lamp", "how+do+i"}) {
+        INFO(question);
+        const auto nowhere = a.get(std::string("/v1/nowhere/agent?q=") + question, "team");
+        CHECK(nowhere.status == domain::http_status::not_found);
+        CHECK_THAT(nowhere.body, ContainsSubstring(R"("code":"unknown_environment")"));
+    }
+}
+
+TEST_CASE("the agent answers four questions at once and refuses a fifth as busy until "
+          "one ends",
+          "[agent][serve][database]") {
+    using compass::http::tests::llama_stub;
+    llama_stub model(llama_stub::mode::ready, {"No."});
+    asking a(model.settings());
+    const std::string question = "/v1/main/agent?q=lighthouse";
+    std::vector<domain::http_response> open;
+    for (int i = 0; i < 4; ++i)
+        open.push_back(a.get(question, "team"));
+    const auto fifth = a.get(question, "team");
+    CHECK(fifth.status == domain::http_status::service_unavailable);
+    CHECK_THAT(fifth.body, ContainsSubstring(R"("code":"busy")"));
+    CHECK(a.get("/v1/nowhere/agent?q=lighthouse", "team").status ==
+          domain::http_status::service_unavailable);
+    open.pop_back();
+    CHECK(a.get("/v1/nowhere/agent?q=lighthouse", "team").status ==
+          domain::http_status::not_found);
+    CHECK(a.get(question, "team").status == domain::http_status::ok);
+}
+
+TEST_CASE("only a caller who runs the service is told where llama-server is and how to "
+          "start it",
+          "[agent][serve][database]") {
+    types::agent_settings nobody;
+    nobody.host = "127.0.0.1";
+    nobody.port = 1;
+    nobody.model = "/secret/models/qwen.gguf";
+    asking a(nobody);
+    const auto team = a.get("/v1/agent", "team");
+    CHECK_THAT(team.body, ContainsSubstring(R"("health":"not_running")"));
+    CHECK_THAT(team.body, ContainsSubstring(R"("server":"127.0.0.1:1")"));
+    CHECK_THAT(team.body, ContainsSubstring("llama-server --model /secret/models/qwen.gguf"));
+
+    const auto knowledge = a.get("/v1/agent", "knowledge");
+    CHECK_THAT(knowledge.body, ContainsSubstring(R"("health":"not_running")"));
+    CHECK_THAT(knowledge.body, ContainsSubstring(R"("model":"qwen.gguf")"));
+    CHECK_THAT(knowledge.body, ContainsSubstring(R"("server":"","health":"not_running","detail":"","start":"")"));
+    CHECK(knowledge.body.find("/secret") == std::string::npos);
+    CHECK(knowledge.body.find("127.0.0.1") == std::string::npos);
+
+    const auto failure = a.events_text("/v1/main/agent?q=lighthouse", "knowledge");
+    CHECK_THAT(failure, ContainsSubstring("The agent's model is not running."));
+    CHECK(failure.find("/secret") == std::string::npos);
+    CHECK(failure.find("127.0.0.1") == std::string::npos);
+    CHECK_THAT(a.events_text("/v1/main/agent?q=lighthouse", "team"),
+               ContainsSubstring("Start it with: llama-server --model /secret/models/qwen.gguf"));
 }

@@ -10,7 +10,7 @@
 #+brief: The compass agent: questions answered from the documents by a local model.
 #+filetags: :model:operation:http:
 #+created: 2026-11-30
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 
 The compass agent answers a question about an environment's documents with a
 local model served by llama.cpp's =llama-server=, as the product owner signed
@@ -45,11 +45,16 @@ name.
 :END:
 
 A question answered from the environment's documents inside the caller's
-view, as server-sent events: =passages= once, the sections handed to the
-model; =token= for each piece of the answer as the model writes it; then
-=done=, with the citations, or =failure=, when the model's server cannot
-answer. When no section matches, the model is still asked, and tells the
-user no document matched.
+view, as server-sent events (=text/event-stream=), each event's data one
+line of JSON: =passages= once, an =agent_passages_event=, the sections
+handed to the model; =token=, an =agent_token_event=, for each piece of the
+answer as the model writes it; then =done=, an =agent_done_event=, with the
+citations, or =failure=, an =agent_failure_event=, when the model's server
+cannot answer. A line that begins with a colon is a comment, sent every 15
+seconds while the model is silent, and carries nothing. When no section
+matches, the model is still asked, and tells the user no document matched.
+A question searches at most twelve times. Four questions are answered at
+once; one more is refused with 503 =busy=.
 
 *** environment
 :PROPERTIES:
@@ -65,8 +70,8 @@ The environment whose documents answer.
 :http_in:  query
 :END:
 
-The question, at most 500 characters; an empty or longer one is refused as
-=invalid=.
+The question, at most 500 characters, counted as code points; an empty or
+longer one is refused as =invalid=.
 
 ** agent_status_request
 :PROPERTIES:
@@ -82,7 +87,9 @@ The question, at most 500 characters; an empty or longer one is refused as
 :END:
 
 The model the agent answers with, whether its server answers, and how to
-start the server when it does not.
+start the server when it does not. Only a caller who runs the service, by
+the view a request without a gateway is given or a view of every document,
+is told =server=, =detail= and =start=; for any other they are empty.
 
 ** agent_status_response
 
