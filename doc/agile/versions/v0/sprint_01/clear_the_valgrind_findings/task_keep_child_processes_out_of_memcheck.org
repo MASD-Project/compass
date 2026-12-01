@@ -2,17 +2,17 @@
 :ID: 2A0E9B81-1427-401A-B4BA-8C3D97749F5E
 :END:
 #+title: Task: Keep child processes out of memcheck
-#+description: Stop the end-to-end and install tests reporting the shells, git and other programs they start as compass's leaks: trace only compass's own binaries, or suppress the rest with a reason.
+#+description: Stop the end-to-end, install and MCP conformance tests reporting the shells, git, Node and other programs they start as compass's leaks: trace only compass's own binaries, or suppress the rest with a reason.
 #+type: task
 #+level: s1
 #+filetags: :clear_the_valgrind_findings:sprint_01:v0:
 #+owner: marco
-#+branch: feature/valgrind-suppressions
+#+branch: feature/keep-node-out-of-memcheck
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-18
-#+updated: 2026-11-19
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -21,23 +21,24 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 * Goal
 
 The programs the tests start report nothing as compass's: the shells,
-git and the other system programs, and the forked copies of a test
+git, Node and the other system programs, and the forked copies of a test
 binary.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | DONE |
+| State        | STARTED |
 | Parent story | [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] |
-| Now          | Done: system programs are not traced, forked children are silent, and the shells the tests run are suppressed. |
-| Waiting on   | Nothing.                               |
-| Next         | Nothing. |
-| Last touched | 2026-11-19 |
+| Now          | Reopened on 2026-12-01: the MCP conformance test's Node child is traced, and the debug nightly reports 2,264 defects for =linux-gcc-debug= and 2,295 for =linux-clang-debug=, all in Node. |
+| Waiting on   | Nothing. |
+| Next         | Extend the skip list to the Node toolchain, rerun the nightly, and sign off. |
+| Last touched | 2026-12-01 |
 
 * Acceptance
 
 - Memcheck does not trace programs under =/usr= or =/bin=.
+- Memcheck does not trace the Node toolchain the MCP conformance test starts.
 - A child a test forks and does not exec reports nothing.
 - A child that execs, such as the compass an end-to-end test runs, is
   still checked.
@@ -63,8 +64,19 @@ task and name that file in the Command column.
 | Stacks from the store's forked children | 5,670 | =build/scripts/run_memcheck.sh build/output/linux-clang-debug-ninja= | d5e140f |
 | Stacks from bash, install and end-to-end tests | 1,006 | =build/scripts/run_memcheck.sh build/output/linux-clang-debug-ninja= | d5e140f |
 | Stacks from dash, formatter tests | 219 | =build/scripts/run_memcheck.sh build/output/linux-clang-debug-ninja= | d5e140f |
+| Valgrind defects, linux-gcc-debug nightly | 2,264 | CDash dynamic analysis, build 4670099 | a7154f |
+| Valgrind defects, linux-clang-debug nightly | 2,295 | CDash dynamic analysis, build 4672114 | eb03a2 |
 
 * Notes
+
+The debug nightlies of 2026-12-01 reported 2,264 defects for =linux-gcc-debug=
+and 2,295 for =linux-clang-debug=. The only analysis with defects is the MCP
+conformance test's child: its Node process, started through =npx=, ran under
+valgrind because the tool cache's path is outside =/usr= and =/bin=. Every one
+of the 5,466 frames in the clang log names the CI's =node= binary and none
+names compass. Replaying the child trace with a Node outside =/usr= and
+=/bin= gave 96,092 error lines before the skip and none after, and the
+conformance test itself passed under valgrind with the skip in place.
 
 * Test Scenarios
 
@@ -102,3 +114,7 @@ whole heap as still reachable, 5,670 stacks in all.
 under memcheck that execs a copy of bash outside =/usr= reports the
 copy's heap with the option on as with it off, so an exec'd child is
 still checked.
+
+The MCP conformance test's =npx= and Node likewise run outside =/usr= and
+=/bin=, so the skip list also names =*/bin/node=, =*/bin/nodejs= and
+=*/bin/npx=.
