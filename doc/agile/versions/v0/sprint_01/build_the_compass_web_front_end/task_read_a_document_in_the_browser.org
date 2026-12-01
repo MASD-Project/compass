@@ -31,11 +31,11 @@ view, and compass.web renders it in TypeScript with uniorg.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | The third review answered and the backlinks folded per linking document, as the product owner asked. |
-| Waiting on   | The product owner's sign-off. |
-| Next         | Sign-off, then Retire the HTML document route. |
+| Now          | Signed off by the product owner on 2026-12-01, with the address and images as base64 JSON accepted, and merged in #243. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Retire the HTML document route removes the html format now that compass.web renders org. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
@@ -280,13 +280,15 @@ this story. To check every document, run
 
 ** Open questions for the product owner
 
-- *The address.* The acceptance names =/docs/{id}#{anchor}=; compass.web
+- *The address.* Answered on 2026-12-01: accepted; see the story's
+  Decisions. The acceptance names =/docs/{id}#{anchor}=; compass.web
   names the environment in every address, so a document is
   =/{environment}/docs/{id}#{anchor}=, and =/docs/{id}#{anchor}= opens it
   in the environment chosen last, else synced last. compass.html's
   =link_template= already writes =/docs/{id}#{anchor}=, so such links land.
   An environment named =docs= would be shadowed.
-- *Images as base64 JSON.* Following =attach_screenshot=; a file answer in
+- *Images as base64 JSON.* Answered on 2026-12-01: /images: fine/; they
+  stay base64 JSON. Following =attach_screenshot=; a file answer in
   the operation model would let the browser cache an image by its address.
 - *Reflinks and unlinked references.* org-roam's buffer can also list
   reflinks (links to a node's =ROAM_REFS=) and unlinked references (the
@@ -351,3 +353,20 @@ via its "Verifies task" field.
 | 34 | No test for an excerpt cut in multi-byte text, a stale ordinal, links in a heading, drawer or source block, nor of the width check on a task page. | =query_reads_tests.cpp=, =documents.spec.ts= | Fixed in =0444fbd0= and =f88a971d= | Server test: a cut through =ação é= is whole UTF-8; a stored ordinal that names another link gives an empty excerpt and the link's text; drawer and source-block links are not backlinks; a heading's link excerpts as text. The width test runs on the task at 375, 1024 and 1690 px. |
 
 * Result
+
+The product owner signed off on 2026-12-01: /sign off/, accepting the
+address =/{environment}/docs/{id}#{anchor}=, with =/docs/{id}= opening the
+environment chosen last, and images as base64 JSON (/images: fine/).
+A document opens by its =:ID:= with its metadata and its org rendered in the
+browser with uniorg, stable heading anchors, =id:= links that stay inside
+compass.web, images read through the view, and three columns: the outline
+on the left, the article, and Backlinks and Forward links cards on the
+right, each backlink folded to its document and opening to org-roam's
+breadcrumb and paragraph. Three independent reviews found 29 defects,
+among them wrong anchors past level six, an image route that served a
+symlink into =.git=, custom TODO keywords and a links column thrown to the
+top. All but two were fixed, most with a test that fails on the old code;
+an inline footnote's body (uniorg-rehype's own) and the image route reading
+the working tree are recorded under Known limits. The product owner's six
+requests on spacing, the side cards and folded backlinks were built and
+measured in Chrome.
