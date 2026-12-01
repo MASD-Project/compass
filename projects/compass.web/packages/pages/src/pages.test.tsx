@@ -41,7 +41,8 @@ import { ptFlat } from './i18n/pt.js';
 import { catalogueSchema, createTranslator } from './i18n/translate.js';
 import { compassRoutes, linkTo } from './pages.js';
 import { isPlaceholder, SCREEN_KEYS } from './screens.js';
-import { facetsKey, readSearch, searchKey } from './search.js';
+import { SuggestionList } from './SearchScreen.js';
+import { byDocument, facetsKey, readSearch, searchKey } from './search.js';
 
 const inputs: CompassInputs = {
     httpBase: '/gateway/compass/',
@@ -331,12 +332,53 @@ describe("the pages' addresses", () => {
 });
 
 describe('the search screen', () => {
-    it('opens on the query box alone, with no placeholder', () => {
+    const drawSuggestions = (active: number): string =>
+        renderToStaticMarkup(
+            <QueryClientProvider client={new QueryClient()}>
+                <CompassPagesProvider inputs={inputs}>
+                    <SuggestionList
+                        query="lantern"
+                        documents={byDocument(answer.hits)}
+                        active={active}
+                        onOpen={() => undefined}
+                    />
+                </CompassPagesProvider>
+            </QueryClientProvider>,
+        );
+
+    it('opens on a combo box that suggests documents, and on the AI mode', () => {
         const html = draw('/docs/compass/search');
         expect(html).toContain('data-testid="search-home"');
         expect(html).toContain('role="search"');
+        expect(html).toContain('role="combobox"');
+        expect(html).toContain('aria-autocomplete="list"');
+        expect(html).toContain('aria-expanded="false"');
         expect(html).toContain(`aria-label="${enFlat['search.label']}"`);
+        expect(html).toContain('data-testid="ai-mode"');
+        expect(html).toContain('href="/docs/compass/agent"');
+        expect(html).toContain(enFlat['search.aiMode']);
         expect(html).not.toContain(enFlat['screen.notBuilt']);
+    });
+
+    it('suggests the closest documents under the box, one row a document', () => {
+        const html = drawSuggestions(-1);
+        expect(html).toContain('role="listbox"');
+        expect(html).toContain(`aria-label="${enFlat['search.suggestions']}"`);
+        expect(html.match(/role="option"/g)).toHaveLength(3);
+        expect(html).toContain('id="search-suggestion-query"');
+        expect(html).toContain('>lantern</span>');
+        expect(html).toContain('Lanterns');
+        expect(html).toContain('doc/knowledge/lanterns.org');
+        expect(html).toContain('Task: Polish the lantern');
+        expect(html).toContain('doc/agile/task_polish.org');
+    });
+
+    it('marks the active suggestion row, and the query row is the first', () => {
+        expect(drawSuggestions(-1).match(/aria-selected="true"/g)).toHaveLength(1);
+        expect(drawSuggestions(-1)).toMatch(
+            /id="search-suggestion-query"[^>]*aria-selected="true"/,
+        );
+        expect(drawSuggestions(1)).toMatch(/id="search-suggestion-1"[^>]*aria-selected="true"/);
     });
 
     it('draws the documents closest first, each opening at the section that matched', () => {

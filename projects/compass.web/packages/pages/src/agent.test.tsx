@@ -18,11 +18,14 @@
  *
  */
 
+// @vitest-environment jsdom
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
     answerBlocks,
     citedPassage,
@@ -32,7 +35,7 @@ import {
     statusText,
     type Turn,
 } from './agent.js';
-import { AgentPanel, TurnView } from './AgentPanel.js';
+import { AgentPanel, AgentScreen, TurnView } from './AgentPanel.js';
 import {
     createClient,
     createFrameReader,
@@ -443,6 +446,100 @@ const status: AgentStatus = {
     detail: '',
     start: 'llama-server --model qwen.gguf --host 127.0.0.1 --port 8081',
 };
+
+describe('the agent initial question', () => {
+    const asked: string[] = [];
+
+    // The status route answers ready; the agent route answers with one token
+    // and a done event, so the panel settles.
+    const answerWire =
+        `event: token\ndata: ${JSON.stringify({ text: 'The keeper' })}\n\n` +
+        `event: done\ndata: ${JSON.stringify({ ...done, cited: [], dropped: [] })}\n\n`;
+
+    const fakeFetch: typeof fetch = (input) => {
+        const url = String(input);
+        if (url.endsWith('/agent')) {
+            return Promise.resolve(new Response(JSON.stringify(status)));
+        }
+        asked.push(url);
+        return Promise.resolve(
+            new Response(answerWire, { headers: { 'Content-Type': 'text/event-stream' } }),
+        );
+    };
+
+    interface Mounted {
+        readonly root: Root;
+        readonly container: HTMLElement;
+        readonly router: ReturnType<typeof createMemoryRouter>;
+    }
+
+    async function mount(address: string): Promise<Mounted> {
+        const queries = new QueryClient();
+        const router = createMemoryRouter(
+            [{ path: '*', element: <AgentScreen environment="compass" /> }],
+            { initialEntries: [address] },
+        );
+        const container = document.createElement('div');
+        document.body.append(container);
+        const root = createRoot(container);
+        await act(async () => {
+            root.render(
+                <QueryClientProvider client={queries}>
+                    <CompassPagesProvider inputs={inputs}>
+                        <RouterProvider router={router} />
+                    </CompassPagesProvider>
+                </QueryClientProvider>,
+            );
+        });
+        await act(async () => {
+            await new Promise((resolve) => {
+                setTimeout(resolve, 50);
+            });
+        });
+        return { root, container, router };
+    }
+
+    async function unmount(mounted: Mounted): Promise<void> {
+        await act(async () => {
+            mounted.root.unmount();
+        });
+        mounted.container.remove();
+    }
+
+    beforeAll(() => {
+        (
+            globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
+        ).IS_REACT_ACT_ENVIRONMENT = true;
+        Element.prototype.scrollIntoView = () => undefined;
+    });
+
+    afterEach(() => {
+        asked.length = 0;
+        vi.unstubAllGlobals();
+    });
+
+    it('asks the question the address names, and asks it once', async () => {
+        vi.stubGlobal('fetch', fakeFetch);
+        const mounted = await mount('/?q=What+does+the+log+say%3F');
+        expect(asked).toEqual(['/v1/compass/agent?q=What+does+the+log+say%3F']);
+        expect(mounted.container.textContent).toContain('What does the log say?');
+        expect(mounted.container.textContent).toContain('The keeper');
+
+        await act(async () => {
+            await mounted.router.navigate('/?q=Another+question');
+        });
+        expect(asked).toHaveLength(1);
+        await unmount(mounted);
+    });
+
+    it('asks nothing when the address names no question', async () => {
+        vi.stubGlobal('fetch', fakeFetch);
+        const mounted = await mount('/agent');
+        expect(asked).toEqual([]);
+        expect(mounted.container.textContent).toContain(enFlat['agent.home']);
+        await unmount(mounted);
+    });
+});
 
 describe('the agent panel', () => {
     it('names the model and says it is ready', () => {

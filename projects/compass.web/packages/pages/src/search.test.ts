@@ -20,7 +20,15 @@
 
 import { describe, expect, it } from 'vitest';
 import { createClient, type SearchHit } from './client.js';
-import { byDocument, readSearch, snippetParts, withFilter, writeSearch } from './search.js';
+import {
+    byDocument,
+    readSearch,
+    snippetParts,
+    suggestionsKey,
+    SUGGESTION_LIMIT,
+    withFilter,
+    writeSearch,
+} from './search.js';
 
 describe('a search in the address', () => {
     it('reads back what it wrote: the query, every filter and the page', () => {
@@ -49,6 +57,22 @@ describe('a search in the address', () => {
         const filter = withFilter({ tags: ['a'] }, 'state', 'DONE');
         expect(filter).toEqual({ tags: ['a'], state: 'DONE' });
         expect(withFilter(filter, 'state', '')).toEqual({ tags: ['a'] });
+    });
+});
+
+describe('the suggestions under the search box', () => {
+    it('are keyed by the HTTP base, the environment and the query typed', () => {
+        expect(suggestionsKey('/gw/', 'compass', 'lantern')).toEqual([
+            'compass',
+            '/gw/',
+            'suggestions',
+            'compass',
+            'lantern',
+        ]);
+        expect(suggestionsKey('/gw/', 'compass', 'lantern')).not.toEqual(
+            suggestionsKey('/gw/', 'compass', 'lamp'),
+        );
+        expect(SUGGESTION_LIMIT).toBe(6);
     });
 });
 

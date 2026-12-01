@@ -19,6 +19,7 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { join } from 'node:path';
 
 /*
  * scripts/shell_test.sh syncs a repository holding doc/hello.org, a knowledge
@@ -27,14 +28,43 @@ import { expect, test } from '@playwright/test';
  */
 const HELLO = '5A0C1F3E-2B47-4D8E-9C61-7E3F0A9B2D14';
 
-test('a search as you type finds the page and opens it at the section that matched', async ({
+/** Where to keep screenshots for the task's evidence, when asked. */
+const screenshots = process.env['COMPASS_WEB_SCREENSHOTS'];
+
+test('typing on the landing page suggests documents without changing the address', async ({
     page,
 }) => {
     await page.goto('/');
     await expect(page.getByTestId('search-home')).toBeVisible();
-    await page.getByRole('searchbox', { name: 'Search the documents' }).fill('lighthouse keeper');
+    const environment = new URL(page.url()).pathname.split('/')[1];
+    const box = page.getByRole('combobox', { name: 'Search the documents' });
+    const before = await box.boundingBox();
 
-    await expect(page).toHaveURL(/\/search\?q=lighthouse\+keeper$/);
+    await box.fill('lighthouse keeper');
+    const after = await box.boundingBox();
+    expect(after?.x).toBe(before?.x);
+    expect(after?.y).toBe(before?.y);
+    await expect(page).toHaveURL(`/${environment}/search`);
+
+    const suggestions = page.getByRole('listbox', { name: 'Document suggestions' });
+    await expect(suggestions).toBeVisible();
+    const options = suggestions.getByRole('option');
+    await expect(options.first()).toContainText('lighthouse keeper');
+    expect(await options.count()).toBeLessThanOrEqual(7);
+    const hello = suggestions.getByRole('option', { name: /Hello/ });
+    await expect(hello).toContainText('knowledge');
+    await expect(hello).toContainText('doc/hello.org');
+    if (screenshots !== undefined) {
+        await page.screenshot({ path: join(screenshots, 'search_suggestions.png') });
+    }
+
+    await box.press('ArrowDown');
+    await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await box.press('Escape');
+    await expect(suggestions).toHaveCount(0);
+
+    await box.press('Enter');
+    await expect(page).toHaveURL(`/${environment}/search?q=lighthouse+keeper`);
     const results = page.getByTestId('result');
     await expect(results.first()).toContainText('Hello');
     await expect(results.first()).toHaveAttribute('data-kind', 'knowledge');
@@ -47,7 +77,54 @@ test('a search as you type finds the page and opens it at the section that match
     await expect(page.locator('#the-log')).toHaveAttribute('data-landed', '');
 
     await page.goBack();
-    await expect(page.getByRole('searchbox')).toHaveValue('lighthouse keeper');
+    await expect(page.getByRole('combobox', { name: 'Search the documents' })).toHaveValue(
+        'lighthouse keeper',
+    );
+});
+
+test('a suggested document opens at the section that matched', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('search-home')).toBeVisible();
+    const box = page.getByRole('combobox', { name: 'Search the documents' });
+    await box.fill('lighthouse keeper');
+    const suggestions = page.getByRole('listbox', { name: 'Document suggestions' });
+    await expect(suggestions).toBeVisible();
+
+    await suggestions.getByRole('option', { name: /Hello/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/docs/${HELLO}#the-log$`));
+    await expect(page.locator('#the-log')).toHaveAttribute('data-landed', '');
+});
+
+test('the arrow keys choose a suggestion and Enter opens it', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('search-home')).toBeVisible();
+    const box = page.getByRole('combobox', { name: 'Search the documents' });
+    await box.fill('lighthouse keeper');
+    const suggestions = page.getByRole('listbox', { name: 'Document suggestions' });
+    await expect(suggestions).toBeVisible();
+
+    await box.press('ArrowDown');
+    await expect(suggestions.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true');
+    await box.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/docs/${HELLO}#the-log$`));
+    await expect(page.locator('#the-log')).toHaveAttribute('data-landed', '');
+});
+
+test('AI mode asks the typed question in the agent screen', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('search-home')).toBeVisible();
+    const environment = new URL(page.url()).pathname.split('/')[1];
+
+    await page.getByRole('link', { name: 'AI mode' }).click();
+    await expect(page).toHaveURL(`/${environment}/agent`);
+    await expect(page.getByTestId('agent-turn')).toHaveCount(0);
+
+    await page.goBack();
+    const box = page.getByRole('combobox', { name: 'Search the documents' });
+    await box.fill('lighthouse keeper');
+    await page.getByRole('link', { name: 'AI mode' }).click();
+    await expect(page).toHaveURL(`/${environment}/agent?q=lighthouse+keeper`);
+    await expect(page.getByTestId('agent-turn').last()).toContainText('lighthouse keeper');
 });
 
 test('a search is a link, with its filters, and labels work history', async ({ page }) => {
@@ -82,7 +159,7 @@ test('typing keeps one history entry, and a filter adds one', async ({ page }) =
     await page.goto('/');
     await expect(page.getByTestId('search-home')).toBeVisible();
     const environment = new URL(page.url()).pathname.split('/')[1];
-    const box = page.getByRole('searchbox');
+    const box = page.getByRole('combobox', { name: 'Search the documents' });
 
     await page.goto(`/${environment}/search?q=lighthouse&type=task`);
     await expect(page.getByTestId('result')).toHaveCount(1);
@@ -113,7 +190,7 @@ test('the language and the theme switch, and stay switched', async ({ page }) =>
     await page.getByRole('menuitemradio', { name: 'Français' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await expect(
-        page.getByRole('searchbox', { name: 'Rechercher dans les documents' }),
+        page.getByRole('combobox', { name: 'Rechercher dans les documents' }),
     ).toBeVisible();
 
     await page.reload();
