@@ -36,9 +36,15 @@ test('a story opens its task through a link, and the task leads back through a b
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Task: Light the lamp');
 
     const linker = page
-        .getByTestId('backlinks')
-        .locator(':scope > li')
+        .getByTestId('backlink-group')
         .filter({ has: page.getByRole('link', { name: 'Story: Keep the light', exact: true }) });
+    const fold = linker.getByRole('button', { name: 'Links from Story: Keep the light' });
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await expect(linker).toContainText('1 link');
+    await expect(linker.getByTestId('crumbs')).toHaveCount(0);
+    await expect(linker.getByTestId('excerpt')).toHaveCount(0);
+    await fold.press('Enter');
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
     await expect(linker.getByTestId('crumbs').getByRole('link')).toHaveText(['Tasks']);
     await expect(linker.getByTestId('excerpt')).toContainText('Light the lamp');
     await expect(linker.getByTestId('excerpt').locator('a[href]')).toHaveText('Light the lamp');
@@ -48,12 +54,66 @@ test('a story opens its task through a link, and the task leads back through a b
     await expect(page.locator('#tasks')).toHaveAttribute('data-landed', '');
 });
 
-for (const width of [375, 1024, 1690]) {
-    test(`at ${width}px the document scrolls only down and the header clips nothing`, async ({
+test('the backlinks card opens and folds every linking document at once', async ({ page }) => {
+    await page.goto(`/docs/${TASK}`);
+    const fold = page.getByRole('button', { name: 'Links from Story: Keep the light' });
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await page.getByRole('button', { name: 'Expand all' }).click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('excerpt')).toContainText('Light the lamp');
+    await page.getByRole('button', { name: 'Collapse all' }).click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('excerpt')).toHaveCount(0);
+});
+
+for (const width of [1920, 1280]) {
+    test(`at ${width}px reading past headings leaves the links column where the reader put it`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/docs/${STORY}`);
+        await expect(page.getByTestId('unresolved-link')).toHaveCount(40);
+        const links = page.getByTestId('links');
+        await expect
+            .poll(() => links.evaluate((e) => e.scrollHeight - e.clientHeight))
+            .toBeGreaterThan(100);
+        const put = await links.evaluate((e) => {
+            e.scrollTop = e.scrollHeight;
+            return e.scrollTop;
+        });
+        const outline = page.locator('[data-testid="outline"]:visible');
+        for (const anchor of ['watches-middle-watch', 'charts']) {
+            await page.locator(`#${anchor}`).evaluate((e) => e.scrollIntoView({ block: 'start' }));
+            await expect(outline.locator('[aria-current]')).toHaveAttribute('href', `#${anchor}`);
+        }
+        expect(await links.evaluate((e) => e.scrollTop)).toBe(put);
+    });
+
+    test(`at ${width}px a heading near the foot of the page is marked when the reader opens it`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 600 });
+        await page.goto(`/docs/${STORY}`);
+        const outline = page.locator('[data-testid="outline"]:visible');
+        await outline.getByRole('link', { name: 'Stores' }).click();
+        await expect(outline.locator('[aria-current]')).toHaveText('Stores');
+        await outline.getByRole('link', { name: 'Relief' }).click();
+        await expect(outline.locator('[aria-current]')).toHaveText('Relief');
+    });
+}
+
+for (const [width, id] of [375, 1024, 1690].flatMap(
+    (w) =>
+        [
+            [w, STORY],
+            [w, TASK],
+        ] as const,
+)) {
+    test(`at ${width}px ${id === STORY ? 'a story' : 'a task'} scrolls only down and the header clips nothing`, async ({
         page,
     }) => {
         await page.setViewportSize({ width, height: 800 });
-        await page.goto(`/docs/${STORY}`);
+        await page.goto(`/docs/${id}`);
         await expect(page.getByTestId('last-sync')).toBeVisible();
         const fit = await page.evaluate(() => {
             const viewport = document.documentElement.clientWidth;

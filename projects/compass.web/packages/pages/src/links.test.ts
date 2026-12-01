@@ -51,7 +51,7 @@ describe('groupBacklinks', () => {
 });
 
 describe('groupForwardLinks', () => {
-    it('counts the links to each document, leaves out links to itself and keeps the unresolved', () => {
+    it('lists each linked document once, leaves out links to itself and keeps the unresolved', () => {
         const target = (org_id: string, anchor = '') => ({ org_id, anchor, title: org_id });
         expect(
             groupForwardLinks(
@@ -66,8 +66,8 @@ describe('groupForwardLinks', () => {
             ),
         ).toEqual({
             documents: [
-                { org_id: 'B', title: 'B', links: 2 },
-                { org_id: 'C', title: 'C', links: 1 },
+                { org_id: 'B', title: 'B' },
+                { org_id: 'C', title: 'C' },
             ],
             unresolved: ['id:GONE'],
         });

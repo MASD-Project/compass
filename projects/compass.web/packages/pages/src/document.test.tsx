@@ -24,7 +24,9 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { Backlink, CompassInputs, DocumentResponse, Environment } from './client.js';
 import { CompassPagesProvider } from './context.js';
+import { BacklinkGroup } from './DocumentScreen.js';
 import { environmentsKey } from './environments.js';
+import { groupBacklinks } from './links.js';
 import { downloadName } from './org.js';
 import { compassRoutes } from './pages.js';
 
@@ -152,6 +154,36 @@ function draw(
 
 const html = draw(`/compass/docs/${STORY}#DETAIL-ID`);
 
+/** The backlinks of TASK-1 as one row of the card, folded or open. */
+function drawGroup(open: boolean): string {
+    const router = createMemoryRouter(
+        [
+            {
+                path: '*',
+                element: (
+                    <ul>
+                        <BacklinkGroup
+                            environment="compass"
+                            target={STORY}
+                            group={groupBacklinks(backlinks)[0]!}
+                            open={open}
+                            onToggle={() => undefined}
+                        />
+                    </ul>
+                ),
+            },
+        ],
+        { initialEntries: ['/'] },
+    );
+    return renderToStaticMarkup(
+        <CompassPagesProvider inputs={inputs}>
+            <RouterProvider router={router} />
+        </CompassPagesProvider>,
+    );
+}
+
+const opened = drawGroup(true);
+
 describe('the document view', () => {
     it("heads the page with the document's metadata and the environment", () => {
         expect(html).toContain('<h1 id="document-title"');
@@ -222,23 +254,34 @@ describe('the document view', () => {
         expect(html).not.toContain('src="proj:');
     });
 
-    it('lists the outline, and each document that links here once with every link under it', () => {
+    it('lists the outline, and each document that links here once, folded to its title, type and count', () => {
         expect(html).toContain('On this page');
         expect(html).toMatch(/Backlinks<\/h2><span[^>]*>1<\/span>/);
         expect(html).toMatch(/href="\/compass\/docs\/TASK-1"[^>]*>Light the lamp<\/a>/);
         expect(html).toContain('2 links');
-        expect(html.match(/data-testid="backlink"/g)).toHaveLength(2);
+        expect(html.match(/data-testid="backlink-group"/g)).toHaveLength(1);
+        expect(html).toMatch(/aria-expanded="false"[^>]*aria-label="Links from Light the lamp"/);
+        expect(html).toContain('>Expand all<');
+        expect(html).not.toContain('data-testid="backlink"');
+        expect(html).not.toContain('data-testid="crumbs"');
+        expect(html).not.toContain('data-testid="excerpt"');
+    });
+
+    it('opens a linking document to every link under it', () => {
+        expect(opened).toMatch(/aria-expanded="true"/);
+        expect(opened.match(/data-testid="backlink"/g)).toHaveLength(2);
+        expect(opened).toMatch(/aria-controls="([^"]+)"[^]*<ol id="\1"/);
     });
 
     it('gives each backlink the headings down to it, each opening the linking document there', () => {
-        expect(html).toMatch(/href="\/compass\/docs\/TASK-1#goal"[^>]*>Goal<\/a>/);
-        expect(html).toMatch(
+        expect(opened).toMatch(/href="\/compass\/docs\/TASK-1#goal"[^>]*>Goal<\/a>/);
+        expect(opened).toMatch(
             /href="\/compass\/docs\/TASK-1#notes"[^>]*>Notes<\/a>.*›.*href="\/compass\/docs\/TASK-1#notes-later"[^>]*>Later<\/a>/s,
         );
     });
 
     it('renders the paragraph that holds a backlink, its link opening the source there and the others plain', () => {
-        const excerpts = html.split('data-testid="excerpt"').slice(1);
+        const excerpts = opened.split('data-testid="excerpt"').slice(1);
         expect(excerpts[0]).toMatch(/href="\/compass\/docs\/TASK-1#goal"[^>]*>the story<\/a>/);
         expect(excerpts[0]).toMatch(/<span class="org-unresolved"[^>]*>elsewhere<\/span>/);
         expect(excerpts[1]).toMatch(
@@ -359,7 +402,7 @@ describe('a document whose headings and links uniorg writes its own way', () => 
 
     it('finds a heading by its title without its TODO keyword, priority or tags', () => {
         expect(notesHtml).toContain('href="#archive">the archive</a>');
-        const outline = notesHtml.slice(notesHtml.indexOf('id="document-outline"'));
+        const outline = notesHtml.slice(notesHtml.indexOf('data-testid="outline"'));
         expect(outline).toMatch(/href="#archive">Archive<\/a>/);
     });
 
@@ -429,7 +472,7 @@ const keywords: DocumentResponse = {
 
 describe('a document with keywords and markup of its own', () => {
     const keywordsHtml = draw(`/compass/docs/${KEYWORDS}`, keywords, []);
-    const outline = keywordsHtml.slice(keywordsHtml.indexOf('id="document-outline"'));
+    const outline = keywordsHtml.slice(keywordsHtml.indexOf('data-testid="outline"'));
 
     it("reads the TODO keywords the document's #+todo: declares", () => {
         expect(keywordsHtml).toContain('href="#work">the work</a>');

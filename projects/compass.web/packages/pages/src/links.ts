@@ -39,11 +39,10 @@ export function groupBacklinks(backlinks: readonly Backlink[]): LinkingDocument[
 
 type DocumentLink = DocumentResponse['links'][number];
 
-/** A document the one read links to, and how many of its links go there. */
+/** A document the one read links to. */
 export interface LinkedDocument {
     readonly org_id: string;
     readonly title: string;
-    readonly links: number;
 }
 
 /** Where a document's links go: the documents the view holds, then each link it does not resolve. */
@@ -52,20 +51,19 @@ export interface ForwardLinks {
     readonly unresolved: readonly string[];
 }
 
-/** The links of a document grouped by the document each opens, leaving out links to itself. */
+/**
+ * The documents a document's links open, each once, leaving out itself. The
+ * answer lists each written link once however often the text holds it, so
+ * how many links go to a document is not known here.
+ */
 export function groupForwardLinks(links: readonly DocumentLink[], self: string): ForwardLinks {
     const documents = new Map<string, LinkedDocument>();
     const unresolved: string[] = [];
     for (const { written, target } of links) {
         if (target === null) {
             unresolved.push(written);
-        } else if (target.org_id !== self) {
-            const seen = documents.get(target.org_id);
-            documents.set(target.org_id, {
-                org_id: target.org_id,
-                title: seen?.title ?? target.title,
-                links: (seen?.links ?? 0) + 1,
-            });
+        } else if (target.org_id !== self && !documents.has(target.org_id)) {
+            documents.set(target.org_id, { org_id: target.org_id, title: target.title });
         }
     }
     return { documents: [...documents.values()], unresolved };
