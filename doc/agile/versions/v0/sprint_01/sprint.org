@@ -9,7 +9,7 @@
 #+start_date: 2026-10-27
 #+end_date:
 #+created: 2026-10-27
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+todo: STARTED | DONE
 
 * Mission
@@ -76,6 +76,7 @@ Know what we build and what we must beat: the repository shape, and measured bas
 | [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] | STARTED | 2026-11-29 | | Show every environment the blame reports still open on main, its own first, when it lists them, after it merges or rebases main and when it runs a gate, from the report types a project names in its configuration. |
 | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] | STARTED | 2026-11-29 | | Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass's C++ HTTP endpoints: search, documents, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser and ready to sit inside ores.web. |
 | [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]] | BACKLOG | | | Decide where the truth of each kind of document lives once compass serves more than one project and each project more than one environment: what every environment shares, what stays in one environment until it merges (codegen models), how projects reference each other's documents, and what each view shows by default. |
+| [[id:C43DCFFF-F949-4680-8142-04DF12AC16A0][Model products and product families]] | BACKLOG | | | Give compass the notion of a product and of a product family: a taxonomy from family through product, environment and component down to archetype, written from the thesis, and the product made first-class in documents, the database, routes, MCP and compass.web, so each product's agile is asked for by name and its documentation joins a forest. |
 
 * Release Notes
 
