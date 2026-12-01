@@ -1,0 +1,114 @@
+:PROPERTIES:
+:ID: 8CC18EA2-07EC-436B-B918-B7831F8012D1
+:END:
+#+title: Investigation: compass.web's sprint board in Chrome
+#+description: What compass.web's sprint board, backlog and work-item views did on 2026-11-30 against compass serve on this checkout: every story and task of Sprint 1 read through the new work-item route, and the views in headless Chrome at desktop and phone width, in both themes, sending only reads.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:sprint:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]] task on this repository's
+own documents, after the fixes of its first review.
+
+* Context
+
+The board reads =GET /v1/{environment}/sprint= and =/testing=, the backlog
+=GET /v1/{environment}/backlog=, and a story's or task's panel in the
+document view =GET /v1/{environment}/work_items/{id}=. The question the real
+corpus answers: do the new routes agree with the sprint route on every story
+and task, do the dates read from the parents' tables cover the DONE tasks,
+and do the views draw what the routes answer.
+
+* Methodology
+
+- A throwaway PostgreSQL 19 cluster on port 5453, =compass db init= and
+  =compass sync= of the worktree at =feature/show-the-sprint-board=
+  =8547bb48=, after the review fixes (environment =sprint-board=, 763 documents), and =compass serve
+  --listen 127.0.0.1:8481= from the build tree.
+- [[file:sprint_board_browser_check.mjs][sprint_board_browser_check.mjs]] asks the routes, then drives Google
+  Chrome 158.0.8127.88 headless with Playwright at 1280 by 860, in the light
+  theme, and at 375 by 760.
+
+#+begin_src sh
+node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/sprint_board_browser_check.mjs \
+    projects/compass.web --base http://127.0.0.1:8481 --environment sprint-board
+#+end_src
+
+* Findings
+
+#+begin_example
+ok   GET /sprint answers Sprint 1, STARTED, started 2026-10-27, ending never
+     38 stories, 192 tasks, 140 done
+ok   every DONE task has an end date read from its row in its story's table
+     140 of 140; stories with a start date: 25 of 38
+ok   GET /work_items/{id} answers every story and task of the sprint with its sprint and the same story as GET /sprint
+     230 of 230
+ok   GET /backlog answers the four buckets in order
+     inbox 6, next 0, deferred 0, discarded 0
+ok   the board of sprint-board draws Sprint 1's cards
+     first card 455 ms after navigation
+ok   the board names its environment
+ok   the board has one card per story of the route
+     38
+ok   the BACKLOG column holds the route's 9 stories
+     9
+ok   the STARTED column holds the route's 10 stories
+     10
+ok   the BLOCKED column holds the route's 0 stories
+     0
+ok   the DONE column holds the route's 16 stories
+     16
+ok   the ABANDONED column holds the route's 3 stories
+     3
+ok   the filter leaves the cards whose story or task titles match
+     1 of 38 stories
+ok   a card opens its story in the document view with a row per task
+     19 rows, 295 ms
+ok   the story view still renders the document below the panel
+ok   a task view shows its story and its branch
+     StoryBuild the compass web front endBranchfeature/show-the-sprint-boardPull request246Blocked onNoneStart2026-11-30EndNone
+ok   the panel's sprint link opens that sprint's board
+     http://127.0.0.1:8481/sprint-board/sprint?sprint=850C1BC8-FE02-4EE0-A5D6-6085DC34CE27
+ok   the backlog tab lists the inbox as the route does
+     6 items
+ok   08_board_phone fits a phone's width
+     375 of 375
+ok   09_story_phone fits a phone's width
+     375 of 375
+ok   10_backlog_phone fits a phone's width
+     375 of 375
+ok   no request left the origin
+ok   every request was a read
+#+end_example
+
+- Every one of the 230 stories and tasks of Sprint 1 answers
+  =get_work_item= with Sprint 1 and the same story, tasks and fields as
+  =get_sprint_state=.
+- All 140 DONE tasks have an end date read from their story's table; 25 of
+  the 38 stories have a start date in the sprint's Stories table. Both
+  are read only from the parent's Stories or Tasks section, and only from
+  cells that are dates; the counts are the same as at =40fc1b63=.
+- The board's five columns hold the route's stories, 38 cards in all; the
+  first card drew 455 ms after navigation.
+- No request left the origin and none was other than =GET=.
+
+* Screenshots
+
+The story and task shots are cropped to their first 1,400 pixels, which
+hold the panel; the script now takes them at the viewport's size.
+
+| Shot | What |
+|------+------|
+| [[file:sprint_board/01_board.png]] | The board of Sprint 1, dark |
+| [[file:sprint_board/02_board_filtered.png]] | The board filtered to one story |
+| [[file:sprint_board/03_story.png]] | A story with its tasks, dates and the body below |
+| [[file:sprint_board/04_task.png]] | This task: its story, branch and dates |
+| [[file:sprint_board/05_backlog.png]] | The backlog's four buckets |
+| [[file:sprint_board/06_board_light.png]] | The board, light |
+| [[file:sprint_board/07_story_light.png]] | The story, light |
+| [[file:sprint_board/08_board_phone.png]] | The board at a phone's width |
+| [[file:sprint_board/09_story_phone.png]] | The story at a phone's width |
+| [[file:sprint_board/10_backlog_phone.png]] | The backlog at a phone's width |

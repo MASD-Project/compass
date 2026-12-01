@@ -732,3 +732,23 @@ TEST_CASE("search, facets and testing answer only what the view sees", "[serve][
     CHECK(sprint.body.find("Tune the index") == std::string::npos);
     CHECK_THAT(r.get("/v1/main/sprint").body, ContainsSubstring("Tune the index"));
 }
+
+TEST_CASE("work item answers a story with its sprint only in a view that sees it, and "
+          "backlog answers its four buckets", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto pub = r.get("/v1/main/work_items/STORY-PUB", "public");
+    REQUIRE(pub.status == domain::http_status::ok);
+    CHECK_THAT(pub.body, ContainsSubstring(R"("sprint":{"org_id":"SPRINT-1")"));
+    CHECK_THAT(pub.body, ContainsSubstring(R"("story":{"story":{"org_id":"STORY-PUB")"));
+    CHECK(r.get("/v1/main/work_items/STORY-1", "public").status ==
+          domain::http_status::not_found);
+    CHECK(r.get("/v1/main/work_items/STORY-1").status == domain::http_status::ok);
+    CHECK(r.get("/v1/main/work_items/SPRINT-1").status == domain::http_status::not_found);
+    CHECK(r.get("/v1/nowhere/work_items/STORY-1").status == domain::http_status::not_found);
+
+    const auto backlog = r.get("/v1/main/backlog");
+    REQUIRE(backlog.status == domain::http_status::ok);
+    CHECK_THAT(backlog.body,
+               ContainsSubstring(R"({"buckets":[{"name":"inbox","items":[]},{"name":"next",)"));
+}

@@ -53,6 +53,8 @@ struct sprint_summary {
     std::string org_id;
     std::string title;
     std::string state;
+    std::string start_date;
+    std::string end_date;
 };
 
 /**
@@ -130,6 +132,11 @@ struct work_item {
     std::string title;
     std::string state;
     std::string path;
+    std::string branch;
+    std::string pr;
+    std::string blocked_on;
+    std::string start_date;
+    std::string end_date;
 };
 
 /**
@@ -148,6 +155,41 @@ struct story_state {
 struct sprint_state_response {
     sprint_summary sprint;
     std::vector<story_state> stories;
+    std::string synced_at;
+};
+
+struct work_item_request {
+    std::string environment;
+    std::string id;
+};
+
+struct work_item_response {
+    std::optional<sprint_summary> sprint;
+    story_state story;
+    std::string synced_at;
+};
+
+struct backlog_request {
+    std::string environment;
+};
+
+struct backlog_item {
+    std::string org_id;
+    std::string title;
+    std::string type;
+    std::string description;
+    std::string path;
+    std::string updated;
+    std::uint64_t tasks = 0;
+};
+
+struct backlog_bucket {
+    std::string name;
+    std::vector<backlog_item> items;
+};
+
+struct backlog_response {
+    std::vector<backlog_bucket> buckets;
     std::string synced_at;
 };
 

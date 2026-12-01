@@ -2,22 +2,23 @@
 :ID: F117FAAE-CA74-45EB-8FEB-6F5D82FB7550
 :END:
 #+title: compass.http.testing_queries
-#+description: Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, what needs testing in an environment, a run with its step results and a campaign's notes.
+#+description: Codegen operation model for the document service's reads of a sprint and its test campaigns: its stories and tasks with their states, one story or task with its sprint, the product backlog, what needs testing in an environment, a run with its step results and a campaign's notes.
 #+type: masd.codegen.operation
 #+component: http
 #+namespace: compass::http::messages
 #+entity_singular: testing_queries
-#+brief: The document service's reads of a sprint, its testing and its campaigns.
+#+brief: The document service's reads of a sprint, its backlog, its testing and its campaigns.
 #+filetags: :model:operation:http:
 #+created: 2026-11-23
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 
 What a sprint holds, what of it needs testing and what its test campaigns
 recorded, for an environment, over HTTP and MCP. The two sprint reads take the
 sprint by name, or the present one, the one whose state is =STARTED=, and
-answer inside the caller's view. The two campaign reads answer a run, so a
-tester can resume it, and a campaign's notes, so a developer can address
-one.
+answer inside the caller's view. A story or a task is read with the sprint
+its story names, and the product backlog by bucket. The two campaign reads
+answer a run, so a tester can resume it, and a campaign's notes, so a
+developer can address one.
 
 * Includes
 
@@ -115,6 +116,20 @@ The sprint's =:ID:=.
 :cpp_type: std::string
 :END:
 
+*** start_date
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The sprint page's =#+start_date=; empty when it has none.
+
+*** end_date
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The sprint page's =#+end_date=; empty while the sprint has none.
+
 ** work_item
 
 A story or a task, as its page states it.
@@ -143,6 +158,43 @@ The state of its =* Status= table.
 
 The page's path in the environment.
 
+*** branch
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The page's =#+branch=; empty when it has none.
+
+*** pr
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The page's =#+pr=, the pull request; empty when it has none.
+
+*** blocked_on
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The page's =#+blocked_on=; empty when it has none.
+
+*** start_date
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The Start cell of the item's row in its parent's table: a task's
+in its story's =* Tasks=, a story's in its sprint's =* Stories=. Empty
+when the row has none.
+
+*** end_date
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The End cell of the same row.
+
 ** story_state
 
 *** story
@@ -168,6 +220,161 @@ The story's tasks, in the order of its tasks table.
 :PROPERTIES:
 :cpp_type: std::vector<story_state>
 :END:
+
+*** synced_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** work_item_request
+:PROPERTIES:
+:tool:        get_work_item
+:area:        agile
+:entity:      work_item
+:writes:      false
+:summary:     Show a story or a task
+:response:    work_item_response
+:http_method: get
+:http_path:   /v1/{environment}/work_items/{id}
+:caller:      view
+:END:
+
+A story or a task with the sprint its story belongs to and its story's
+tasks, with their states, so a page that shows one work item need not know
+its sprint. A task's story is the first story its opening sentence links
+that names a sprint, else the first story it links, as the sprint board
+places it. A story that names several sprints belongs to the STARTED one,
+else to the one created last.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment to read: a worktree, branch or release name.
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The story's or task's =:ID:=.
+
+** work_item_response
+
+*** sprint
+:PROPERTIES:
+:cpp_type: std::optional<sprint_summary>
+:END:
+
+The sprint the story's page names in its opening sentence; absent when it
+names none the view holds, as for a story of the product backlog.
+
+*** story
+:PROPERTIES:
+:cpp_type: story_state
+:END:
+
+The story, or the task's story, with its tasks.
+
+*** synced_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** backlog_request
+:PROPERTIES:
+:tool:        list_backlog
+:area:        agile
+:entity:      backlog
+:writes:      false
+:summary:     Show the product backlog
+:response:    backlog_response
+:http_method: get
+:http_path:   /v1/{environment}/backlog
+:caller:      view
+:END:
+
+The product backlog of =doc/agile/product_backlog/= by bucket: each
+page of type capture directly in a bucket's directory and each
+=story.org= of type story one directory down, the last updated first.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment to read: a worktree, branch or release name.
+
+** backlog_item
+
+*** org_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** type
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+=capture= or =story=.
+
+*** description
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** path
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** updated
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** tasks
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default:  0
+:END:
+
+How many tasks name a story as theirs; 0 for a capture.
+
+** backlog_bucket
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+=inbox=, =next=, =deferred= or =discarded=.
+
+*** items
+:PROPERTIES:
+:cpp_type: std::vector<backlog_item>
+:END:
+
+Last updated first.
+
+** backlog_response
+
+*** buckets
+:PROPERTIES:
+:cpp_type: std::vector<backlog_bucket>
+:END:
+
+The four buckets in that order, each present when empty.
 
 *** synced_at
 :PROPERTIES:
@@ -571,6 +778,11 @@ Absent while the note is open.
   states one route and one tool, so the model splits it into
   =sprint_state_request= and =what_needs_testing_request=, with the same
   members. Generating them changes the two functions' parameter types.
+- =work_item_request= is answered by =query::work_item=, which returns
+  nothing when the environment holds no such story or task in the view;
+  the route answers 404 then. The service model check pins that wrap.
+- The backlog's root and its four buckets are the ones compass.docs's
+  =backlog_indexes= writes index pages for.
 - The campaign reads are new and no query function answers them yet.
   =run_finish= and =note_address= match the structs of
   =compass.db/types/campaign_export.hpp=, which the export already reads

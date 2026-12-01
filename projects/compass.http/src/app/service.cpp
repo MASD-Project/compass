@@ -334,6 +334,25 @@ void service::add_read_routes(net::router& r) {
                 });
             });
         });
+    routes::add_get_work_item(
+        r, [this](const domain::caller& c, const m::work_item_request& q) {
+            return refusing([&] {
+                auto out = pool_.read([&](connection& conn) {
+                    return db::query::work_item(conn, view_of(c), query::to_db(q));
+                });
+                if (!out)
+                    throw refusal::not_found("The environment " + q.environment +
+                                             " has no story or task " + q.id + " in this view.");
+                return query::to_message(*out);
+            });
+        });
+    routes::add_list_backlog(r, [this](const domain::caller& c, const m::backlog_request& q) {
+        return refusing([&] {
+            return pool_.read([&](connection& conn) {
+                return query::to_message(db::query::backlog(conn, view_of(c), query::to_db(q)));
+            });
+        });
+    });
     routes::add_get_run(r, [this](const domain::caller& c, const m::get_run_request& q) {
         return refusing([&] {
             const auto& view = view_of(c);

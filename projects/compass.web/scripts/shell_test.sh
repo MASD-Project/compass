@@ -21,11 +21,11 @@
 #
 # The compass must have compass.web beside it, in ../share/compass/web, as a
 # build stages it. The script makes a throwaway PostgreSQL cluster, as
-# compass.testing's scoped_cluster does, and a throwaway repository with two
-# worktrees, syncs both into the cluster and serves the first on a free port,
-# so it reads no developer's database, settings or checkout. It exits 77, which
-# ctest reads as skipped, when there is no PostgreSQL server or no browser.
-set -u
+# compass.testing's scoped_cluster does, and a throwaway repository with three
+# worktrees, the third holding this repository's documents at HEAD, syncs them
+# into the cluster and serves the first on a free port, so it reads no
+# developer's database, settings or checkout.
+set -u -o pipefail
 
 compass="$(realpath "$1")"
 workspace="$(cd "$(dirname "$0")/.." && pwd)"
@@ -50,6 +50,11 @@ else
     pg_bin="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -n 1)"
 fi
 [ -n "$pg_bin" ] && [ -x "$pg_bin/initdb" ] || skip "no PostgreSQL server programs"
+
+repository="$(cd "$workspace/../.." && pwd -P)"
+[ "$(git -c safe.directory="$repository" -C "$repository" rev-parse --show-toplevel 2>/dev/null)" = \
+    "$repository" ] ||
+    skip "$repository is not a git checkout, so its documents cannot be archived"
 
 playwright="$workspace/node_modules/.bin/playwright"
 [ -x "$playwright" ] || fail "no Playwright in $workspace/node_modules; run npm ci there"
@@ -136,6 +141,8 @@ cat >"$repo/doc/agile/task_light_the_lamp.org" <<'EOF'
 #+title: Task: Light the lamp
 #+type: task
 
+A task of [[id:05FB229B-937C-4934-9644-A21C3726D4A4][Keep the light]].
+
 * Status
 
 | Field | Value   |
@@ -154,11 +161,13 @@ cat >"$repo/doc/agile/story_keep_the_light.org" <<'EOF'
 #+title: Story: Keep the light
 #+type: story
 
+A story of [[id:479C5308-916C-427A-977E-6636A60EF141][Sprint 1]].
+
 * Tasks
 
-| Task | State |
-|------+-------|
-| [[id:8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58][Light the lamp]] | STARTED |
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58][Light the lamp]] | STARTED | 2026-11-02 | | Light it at dusk. |
 
 * Watches
 
@@ -250,9 +259,18 @@ git -C "$repo" init -q && git -C "$repo" add -A && git -C "$repo" commit -q -m f
     fail "git failed"
 git -C "$repo" worktree add -q "$root/shell-test-other" || fail "git worktree add failed"
 
+git -C "$repo" worktree add -q "$root/compass" || fail "git worktree add of compass failed"
+rm -rf "$root/compass/doc"
+git -c safe.directory="$repository" -C "$repository" archive HEAD doc | tar -x -C "$root/compass" ||
+    fail "this repository's documents could not be archived"
+git -C "$root/compass" add -A && git -C "$root/compass" commit -q -m "compass's documents" ||
+    fail "git failed in the compass worktree"
+
 conninfo="host=$cluster user=compass dbname=postgres"
 (cd "$repo" && "$compass" db init --database "$conninfo" >"$root/init.log" 2>&1) ||
     { cat "$root/init.log"; fail "compass db init failed"; }
+(cd "$root/compass" && "$compass" sync >"$root/sync-compass.log" 2>&1) ||
+    { cat "$root/sync-compass.log"; fail "compass sync of this repository's documents failed"; }
 (cd "$root/shell-test-other" && "$compass" sync >"$root/sync-other.log" 2>&1) ||
     { cat "$root/sync-other.log"; fail "compass sync of the second worktree failed"; }
 (cd "$repo" && "$compass" sync >"$root/sync.log" 2>&1) ||
@@ -269,4 +287,5 @@ for _ in $(seq 300); do
 done
 [ -n "$url" ] || { cat "$root/serve.log"; fail "compass serve did not start with compass.web"; }
 
-(cd "$workspace/packages/web" && COMPASS_WEB_URL="$url" "$playwright" test)
+(cd "$workspace/packages/web" &&
+    COMPASS_WEB_URL="$url" COMPASS_WEB_REPOSITORY=compass "$playwright" test)

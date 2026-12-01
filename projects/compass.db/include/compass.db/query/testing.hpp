@@ -20,6 +20,7 @@
 #ifndef COMPASS_DB_QUERY_TESTING_HPP
 #define COMPASS_DB_QUERY_TESTING_HPP
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include "compass.db/io/connection.hpp"
@@ -58,6 +59,27 @@ public:
  */
 [[nodiscard]] types::sprint_state_response sprint_state(io::connection& c,
     const types::view_filter& v, const types::sprint_request& r);
+
+/**
+ * @brief The story or task @p r names inside @p v, as its story with its
+ * tasks, and the sprint the story's opening sentence names; nothing when
+ * the environment holds no such story or task in the view.
+ * @throws unknown_environment when the environment does not exist.
+ * @throws io::error when a statement fails.
+ */
+[[nodiscard]]
+std::optional<types::work_item_response> work_item(io::connection& c,
+    const types::view_filter& v, const types::work_item_request& r);
+
+/**
+ * @brief The product backlog of @p r's environment inside @p v: its four
+ * buckets, inbox, next, deferred and discarded, each with the captures
+ * directly in its directory and the story.org of each directory in it.
+ * @throws unknown_environment when the environment does not exist.
+ * @throws io::error when a statement fails.
+ */
+[[nodiscard]] types::backlog_response backlog(io::connection& c,
+    const types::view_filter& v, const types::backlog_request& r);
 
 }
 
