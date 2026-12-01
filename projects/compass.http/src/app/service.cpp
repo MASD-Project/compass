@@ -372,6 +372,31 @@ void service::add_read_routes(net::router& r) {
             return std::move(*out);
         });
     });
+    routes::add_get_attachment(r, [this](const domain::caller& c,
+                                         const m::get_attachment_request& q) {
+        return refusing([&] {
+            const auto& view = view_of(c);
+            auto out = pool_.read(
+                [&](connection& conn) { return query::get_attachment(conn, view, q); });
+            if (!out)
+                throw refusal::not_found("The environment " + q.environment +
+                                         " has no attachment " + std::to_string(q.attached) +
+                                         " in this view.");
+            return std::move(*out);
+        });
+    });
+    routes::add_get_scenario(r, [this](const domain::caller& c,
+                                       const m::get_scenario_request& q) {
+        return refusing([&] {
+            const auto& view = view_of(c);
+            auto out = pool_.read(
+                [&](connection& conn) { return query::get_scenario(conn, view, q); });
+            if (!out)
+                throw refusal::not_found("The environment " + q.environment +
+                                         " has no scenario " + q.id + " in this view.");
+            return std::move(*out);
+        });
+    });
     routes::add_list_notes(r, [this](const domain::caller& c, const m::list_notes_request& q) {
         return refusing([&] {
             const auto& view = view_of(c);
@@ -380,6 +405,7 @@ void service::add_read_routes(net::router& r) {
                 throw refusal::not_found("The environment " + q.environment +
                                          " has no campaign " + std::to_string(q.campaign) +
                                          " in this view.");
+            out->kinds = settings_.note_kinds;
             return std::move(*out);
         });
     });
@@ -498,6 +524,14 @@ void service::add_write_routes(net::router& r) {
             refusing([&] {
                 pool_.write([&](db::io::connection& conn) {
                     query::record_step_result(conn, view_of(c), c, q);
+                });
+            });
+        });
+    routes::add_clear_step_result(
+        r, [this](const domain::caller& c, const m::clear_step_result_request& q) {
+            refusing([&] {
+                pool_.write([&](db::io::connection& conn) {
+                    query::clear_step_result(conn, view_of(c), c, q);
                 });
             });
         });

@@ -40,7 +40,8 @@ function Heading({ children }: { readonly children: ReactNode }): ReactNode {
 const CELL = 'py-1.5 pr-3 align-top';
 const HEAD = 'py-1 pr-3 font-semibold';
 
-function Scenarios({
+/** Test scenarios with their state and last run, each opening its own page. */
+export function Scenarios({
     environment,
     scenarios,
     tasks,
@@ -73,7 +74,11 @@ function Scenarios({
                                 <td className={CELL}>
                                     <Link
                                         className="text-accent hover:underline"
-                                        to={doc(s.org_id)}
+                                        to={inputs.linkTo({
+                                            environment,
+                                            screen: 'testing',
+                                            scenario: s.org_id,
+                                        })}
                                     >
                                         {shortTitle(s.title)}
                                     </Link>

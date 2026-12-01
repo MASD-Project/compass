@@ -116,6 +116,30 @@ using list_notes_handler = std::function<compass::http::messages::list_notes_res
  */
 void add_list_notes(net::router& r, list_notes_handler h);
 
+/**
+ * @brief What answers get_attachment: Read an attached screenshot.
+ */
+using get_attachment_handler = std::function<compass::http::messages::get_attachment_response(
+    const domain::caller&, const compass::http::messages::get_attachment_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/attachments/{attached}, the tool get_attachment, to @p r, answered by
+ * @p h.
+ */
+void add_get_attachment(net::router& r, get_attachment_handler h);
+
+/**
+ * @brief What answers get_scenario: Show a test scenario and its runs.
+ */
+using get_scenario_handler = std::function<compass::http::messages::get_scenario_response(
+    const domain::caller&, const compass::http::messages::get_scenario_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/scenarios/{id}, the tool get_scenario, to @p r, answered by
+ * @p h.
+ */
+void add_get_scenario(net::router& r, get_scenario_handler h);
+
 }
 
 #endif

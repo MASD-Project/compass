@@ -76,6 +76,24 @@ describe("compass.web's addresses", () => {
         expect(linkTo({ environment: 'compass', screen: 'sprint', sprint: 'Sprint 1' })).toBe(
             '/compass/sprint?sprint=Sprint+1',
         );
+        expect(linkTo({ environment: 'compass', screen: 'testing', sprint: 'S-1' })).toBe(
+            '/compass/testing?sprint=S-1',
+        );
+    });
+
+    it('open a scenario by its :ID:, with the view of it and the run it shows', () => {
+        expect(linkTo({ environment: 'compass', screen: 'testing', scenario: 'SC 1' })).toBe(
+            '/compass/scenarios/SC%201',
+        );
+        expect(
+            linkTo({
+                environment: 'compass',
+                screen: 'testing',
+                scenario: 'SC-1',
+                tab: 'report',
+                run: 7,
+            }),
+        ).toBe('/compass/scenarios/SC-1?tab=report&run=7');
     });
 
     it('open a document at the anchor of a heading', () => {

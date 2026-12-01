@@ -92,7 +92,7 @@ export function readSprintPlace(params: URLSearchParams): {
     };
 }
 
-function Headline({
+export function Headline({
     environment,
     sprint,
     chosen,
@@ -169,7 +169,7 @@ function Headline({
     );
 }
 
-function Tile({
+export function Tile({
     label,
     value,
     sub,

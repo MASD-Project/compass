@@ -249,4 +249,66 @@ void add_list_notes(net::router& r, list_notes_handler h) {
         .build());
 }
 
+namespace {
+
+compass::http::messages::get_attachment_request bind_get_attachment(const domain::http_request& req) {
+    net::binding b(req);
+    compass::http::messages::get_attachment_request r;
+    b.path("environment", r.environment);
+    b.path("attached", r.attached);
+    b.finish();
+    return r;
+}
+
+}
+
+void add_get_attachment(net::router& r, get_attachment_handler h) {
+    r.add_route(r.get("/v1/{environment}/attachments/{attached}")
+        .summary("Read an attached screenshot")
+        .description("A screenshot attached to a run or a note of the environment, inside the caller's view: the view must hold the run's scenario, or the note's scenario, or the story of the note's campaign.")
+        .catalogue("get_attachment", "qa", "attachment", false)
+        .caller(domain::caller_need::view)
+        .input<compass::http::messages::get_attachment_request>()
+        .response<compass::http::messages::get_attachment_response>()
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::http::messages::get_attachment_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
+            return net::ready(net::answer(req, domain::caller_need::view,
+                [&](const domain::caller& c) { return h(c, bind_get_attachment(req)); }));
+        })
+        .build());
+}
+
+namespace {
+
+compass::http::messages::get_scenario_request bind_get_scenario(const domain::http_request& req) {
+    net::binding b(req);
+    compass::http::messages::get_scenario_request r;
+    b.path("environment", r.environment);
+    b.path("id", r.id);
+    b.finish();
+    return r;
+}
+
+}
+
+void add_get_scenario(net::router& r, get_scenario_handler h) {
+    r.add_route(r.get("/v1/{environment}/scenarios/{id}")
+        .summary("Show a test scenario and its runs")
+        .description("A test scenario as an environment holds it, with its story, its task, its target, how many steps its current definition has, its state as list_scenarios_to_test gives it and every run of it in the environment, finished or not, newest first, so a tester finds an earlier run or one to resume.")
+        .catalogue("get_scenario", "qa", "scenario", false)
+        .caller(domain::caller_need::view)
+        .input<compass::http::messages::get_scenario_request>()
+        .response<compass::http::messages::get_scenario_response>()
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::http::messages::get_scenario_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
+            return net::ready(net::answer(req, domain::caller_need::view,
+                [&](const domain::caller& c) { return h(c, bind_get_scenario(req)); }));
+        })
+        .build());
+}
+
 }

@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/run-test-scenarios-in-the-browser
+#+pr: https://github.com/MASD-Project/compass/pull/248
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -29,12 +29,12 @@ later exports the campaign to git with =compass test export=.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Show the sprint board, its stories and its tasks. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Signed off by the product owner on 2026-12-01, with tasks 11 to 14, and merged in #248. |
+| Waiting on   | Nothing. |
+| Next         | Nothing in this task; moving the dev install and the shared database to migration 5 waits on the product owner (Notes). |
+| Last touched | 2026-12-01 |
 
 * Acceptance
 
@@ -45,9 +45,63 @@ later exports the campaign to git with =compass test export=.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: the signed-off sprint and testing views prototype, its
+design note (=doc/prototypes/web/sprint-and-testing.org=: the Testing,
+Scenario, Report and Steps screens, the differences T1 to T3 and R1 to R8,
+and /Missing routes/), the campaign writes and testing queries models,
+=query::get_run= and =query::attach_screenshot= of compass.http, the
+activity schema, and compass.web's sprint screen, work item panel and
+document view.
+
+** The routes
+
+The design note's missing routes for these pages, each in an operation model
+and generated:
+
+| Route | Tool | Answers |
+|-------+------+---------|
+| =GET /v1/{environment}/scenarios/{id}= | =get_scenario= | A scenario as the environment holds it: its story, task and target, the steps of its current definition, its campaign and every run of it in the environment, newest first. It is how a page finds earlier runs and an unfinished one to resume. |
+| =attachments= on =GET .../runs/{run}= | =get_run= | Each screenshot attached to the run, with its step, caption, media type and address. |
+| =GET /v1/{environment}/attachments/{attached}= | =get_attachment= | An attached screenshot's bytes as base64, as =get_document_image= answers an image, inside the caller's view. |
+| =DELETE /v1/{environment}/runs/{run}/steps/{step_ord}= | =clear_step_result= | Clears a step's mark on an unfinished run, the runner's Clear; recorded in =activity.action= as =clear_step_result=, which migration 5 adds to the operations the table allows. |
+
+A scenario's target and its step count are on the scenario's read, not on
+=scenario_status=: the signed-off queue shows neither (T3), and the scenario
+page shows both.
+
+** The pages
+
+- *Testing*, =/{environment}/testing[?sprint=]=: what needs testing in a
+  sprint, with the sprint picker, the four tiles and a table of scenarios per
+  story, as the prototype draws it. The sprint screen's headline, tiles and
+  the work item panel's scenario table are reused, not drawn again.
+- *A scenario*, =/{environment}/scenarios/{id}?tab=&run==: Steps, Report,
+  Story and Task. Story and Task are the document view with task 12's work
+  item panel. Steps is the runner: it starts a run, walks the steps with
+  Pass, Fail, Blocked, Skip and Clear (Pass and Skip move on), sends each
+  mark and note as it is made, attaches pasted or dropped screenshots to the
+  step, and finishes the run. A finished run opens read-only, with Retest.
+  Report shows a run step by step with its screenshots, and the campaign's
+  notes, with every earlier run to pick from.
+- *Writes.* The client gains =POST=, =PUT=, =DELETE= with a JSON body;
+  compass.http's =admit= takes them as the same-origin requests they are,
+  and local mode writes as the git user.
+- *Unsaved marks.* A mark or a note is unsaved from the moment it is made
+  until compass.http has acknowledged it, and a note typed on a step with
+  no mark cannot be sent (a step's note travels with its mark). While any is
+  unsaved, leaving the page asks first.
+
+** Steps
+
+1. Record this plan and the task's STARTED state.
+2. =compass.db=: migration 5, the operation's value in the action model.
+3. =compass.http=: the models, regenerated; the queries and their tests.
+4. =compass.web=: the client's reads and writes, the Testing screen, the
+   scenario page, the runner and the report, unit tests and the Playwright
+   test that runs a scenario with a screenshot and exports it.
+5. A test scenario of this task that a tester runs in compass.web.
+6. Prove it: build at =-j2=, the touched suites, =ctest -L '^compass\.web$'=,
+   and the pages in Chrome on compass serve over a throwaway database.
 
 * Measurements
 
@@ -61,9 +115,81 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| compass.db's, compass.http's and compass.web's ctest entries | 420 of 420 pass (137, 279 and 4); the shell entry runs 19 Playwright tests, 1 of them this task's | with =COMPASS_WEB_CHROME=/opt/google/chrome/chrome=, =ctest -j2 -L '^compass\.(db\|http\|web)$'= in the build tree | =90bcd8df=, the merge of =feature/draw-the-sprint-charts= =58a0d4ce= |
+| compass.http's tests of this task's routes | 4 test cases, among the =[writes]= tag's 23 (765 assertions), passing: a step cleared and a step or screenshot refused once finished, a run's screenshots and their bytes inside the view, a note's screenshot only to a view that sees its story and scenario, a scenario's runs and its state from the run that finished last; =[query]= 13 and compass.db's =[migrations]= 5 pass | =publish/bin/compass.http.tests "[writes]"=, =... "[query]"=, =publish/bin/compass.db.tests "[migrations]"= | =c02e2405= |
+| The review's three compass.http tests catch what they test | with =reads.cpp= and =writes.cpp= as they were before =cd71768c=, 4 checks fail: the scenario's state (failed, not passed), a note's screenshot to the public view (200, not 404), a screenshot on a finished run (200, not 409) and its row | the same =[writes]= run on the reverted files | =c02e2405= |
+| compass.web's unit tests | 103 in =@compass/pages= at =90bcd8df= (97 at =c02e2405=) and 6 in =@compass/web=, passing; =testing.test.tsx= holds 16 | =npm test= in =projects/compass.web= | =c02e2405= |
+| The Playwright test catches a stale run on the Report tab | with the acknowledged mark not written into the run's query, the test fails on the report's step that should read Fail; restored, 19 of 19 pass | =ctest -R compass.web.shell -V= on the mutated and the restored =Runner.tsx= | =c02e2405= |
+| The service models against compass.db's structs | every message matched or pinned new | =python3 -I .../own_the_masd_meta_model/evidence/service_model_struct_check.py .= | =c02e2405= |
+| =compass generate= on this checkout | nothing to write; the attach route's description regenerated from its model | =compass diff -C .= | =c02e2405= |
+| The pages in Chrome on compass serve at 8485 over a throwaway database | 22 checks pass: a run recorded with a refused mark retried, a pasted and a dropped screenshot, the report and back with no reload, the leave guard, a cleared step, finished and reopened read-only, a screenshot opened in a new tab, its bytes read back, only the run routes sent, the story and task tabs, 375 px with no sideways scroll | [[file:evidence/run_test_scenarios_browser_check.org][run_test_scenarios_browser_check.org]] | =c02e2405= |
+| A run exported to git | the shell test's copy of this repository gets a =test_campaign_*.org= with the run's steps, note and screenshot, the screenshot's bytes unchanged; not committed | the Playwright test, which the shell test runs with =COMPASS_WEB_COMPASS= and =COMPASS_WEB_CHECKOUT= set, then =compass test export= | =c02e2405= |
 
 * Notes
+
+** How to run it
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8485
+#+end_src
+
+Open =http://127.0.0.1:8485/<environment>/testing=. The runner writes: point
+it at a database whose runs may change. =compass test export --environment
+<environment>= then writes each campaign into its story's directory.
+
+** Decisions taken while building
+
+- *A scenario's own read, not more fields on the queue.* =get_scenario=
+  answers a scenario with its story, task, target, step count, state and
+  every run of it in the environment. The Goal's /earlier runs/ and a run to
+  resume both need the runs, which =scenario_status= does not carry; the
+  target and the step count the design note asked of =scenario_status= sit
+  here, because the signed-off queue shows neither (T3).
+- *An attachment is read by its place.* =GET .../attachments/{attached}=
+  takes the id =attach_screenshot= answers. The place names the run or the
+  note, so the route checks the environment and the view; the blob ID could
+  be attached in several places. The bytes travel as base64 in JSON, as
+  =get_document_image='s do.
+- *Clear is a route of its own*, =DELETE .../runs/{run}/steps/{step_ord}=,
+  recorded as =clear_step_result= in =activity.action=, so the action log
+  names every write by its tool. Allowing that value is migration 5. A clear
+  of a step with no outcome records nothing.
+- *A step's note travels with its mark.* =record_step_result= takes both,
+  so a note typed on a step with no outcome cannot be sent yet; the runner
+  says so under the note, and it is sent with the step's mark.
+- *Unsaved marks.* Each mark and note is sent as it is made (R3), so what is
+  unsaved is what compass.http has not acknowledged: a write in flight or
+  refused, a screenshot uploading, or a note on an unmarked step. Leaving
+  while any is unsaved asks first: a link inside compass.web through the
+  router's blocker, a reload or a closed tab through the browser's
+  =beforeunload=. Writes go one after another, so a later mark never lands
+  before an earlier one. A refused write is listed above the steps with
+  Retry, since a Pass or a Skip has already moved the runner on; an
+  acknowledged one is written into the run's query too, so the Report tab
+  and a return to Steps read what compass.http holds.
+- *The scenario has its own address*, =/{environment}/scenarios/{id}?tab=&run==,
+  on the Testing screen. Its Story and Task tabs are the document view with
+  the work item panel of [[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]], not a
+  second drawing; the work item panel's scenario table, reused by the
+  Testing screen, now opens a scenario's page rather than its document.
+- *Notes for developers* are the campaign's =add_note=, offered under each
+  step with the project's note kinds, which =list_notes= now answers.
+- *A test scenario of this task*, [[id:93E7F7AC-FAD4-43E2-9974-01E55A26C471][Run a scenario in the browser]], is the
+  scenario the Playwright test runs, on the shell test's copy of this
+  repository, before it exports the campaign with =compass test export=.
+
+** Open questions for the product owner
+
+- *Migration 5.* On merge, the dev install and the shared database move to
+  migration 5, as they moved to 4 for search; the release install already
+  refuses migration 4.
+- *Every sprint's scenarios.* The design note lists =sprint=all= on
+  =GET .../testing= as missing; the signed-off Testing screen is one sprint
+  with a picker (T1), so it is not built.
+- *Steps with no run named* shows the scenario's unfinished runs to resume
+  and a button to start one, rather than opening the latest unfinished run
+  on its own, so a tester never adds marks to another tester's run unawares.
 
 * Test Scenarios
 
@@ -74,18 +200,38 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+| [[id:93E7F7AC-FAD4-43E2-9974-01E55A26C471][Run a scenario in the browser]] | PENDING | A tester runs it in compass.web; the Playwright test runs it on its own copy of the repository and exports it. |
 
 * PRs
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/248][#248]] | [web] Run test scenarios with screenshots in the browser |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | After an acknowledged mark the run's query was neither updated nor invalidated, so the Report tab showed the step not marked, and back on Steps the runner reseeded from the stale run: 0 marked, Finish disabled, a re-mark sending no note. | =Runner.tsx=, =ScenarioScreen.tsx= | Fixed in =c02e2405= | Each acknowledged write is set into =['compass', base, 'run', env, run]= with =withMark= and the query refetched. The Playwright test goes to the report and back with no reload before any upload refreshes the run, and asserts the marks, the note and the Fail pressed; with the cache write removed it fails on the report. |
+| 2 | A refused Pass or Skip showed only on its step, after the runner had moved on: "Saving…" for ever, Finish disabled with no reason, no retry. | =Runner.tsx=, =runner.ts= | Fixed in =c02e2405= | A runner-level alert lists each refused step with its reason and Retry; the step is ringed on the progress bar and named "not saved"; the status reads "1 step is not saved." when nothing is in flight. The Playwright test and the browser check answer one =PUT= with a 503 and retry it. |
+| 3 | A screenshot linked a =data:= URL with =target="_blank"=, a top-level =data:= navigation Chrome blocks. | =Report.tsx= | Fixed in =c02e2405= | =href= and =src= are a blob URL made from the bytes and revoked on unmount. The Playwright test and the browser check click the report's screenshot and read a =blob:= page of =image/png=. |
+| 4 | =get_attachment= checked a note's screenshot with =coalesce(n.scenario_id, ca.story_id)=, looser than =lock_note=. | =reads.cpp= | Fixed in =cd71768c= | Now the campaign's story, and the scenario when the note names one, as =lock_note=. Test: a note on =SC-UNDER-TEAM= (public scenario, team story) is 404 to the public view; it was 200. |
+| 5 | =get_scenario= picked the latest run by a second-resolution string. | =reads.cpp= | Fixed in =cd71768c= | Picked in SQL with =finished_at DESC, id DESC=, as =what_needs_testing=. Test: two runs finishing in the same second, an hour ahead, the lower id last; both reads say passed; before, =get_scenario= said failed. Its first version set the second to the current one and failed about one run in ten; fixed in =6e763f41=. |
+| 6 | The tests would not catch 1 to 3. | =testing.spec.ts=, =testing.test.tsx= | Fixed in =c02e2405= | The Playwright test covers the write queue's order, a refused write on screen and its retry, the tab round trip and the blob click; unit tests cover =withMark= and =failedSteps=. |
+| 7 | The "A run exported to git" row cited =c778a911=, before the runner rework. | this page | Fixed | Remeasured at =c02e2405= by the shell test's export. |
+| 8 | Not this PR: =attach_screenshot= used =lock_run=, so a finished run took a screenshot. | =writes.cpp= | Fixed in =cd71768c= | =lock_unfinished_run=, 409 as the other run writes; the model and the route's description say "an unfinished run". Test in the finish test case; it was 200 and a row. |
 
 * Result
+
+The product owner signed off on 2026-12-01 with tasks 11 to 14: /otherwise
+all tasks look good, 11 to 14/. compass.web shows what needs testing in the
+sprint, runs a scenario one step at a time with marks, notes and pasted or
+dropped screenshots through the service's run routes, and shows earlier
+runs with their screenshots; =compass test export= takes the campaign to
+git. The review found eight findings, all fixed: a stale run after a mark,
+a refused write shown only on its step, a screenshot opened as a blocked
+=data:= URL, an attachment check looser than the note's lock, the latest
+run picked by a string to the second, and a finished run that still took a
+screenshot. The sign-off named no answer to the open questions in Notes,
+among them moving the dev install and the shared database to migration 5,
+which stay open.

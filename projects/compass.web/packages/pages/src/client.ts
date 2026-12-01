@@ -282,6 +282,135 @@ export const sprintChartsResponseSchema = z.object({
     synced_at: z.string(),
 });
 
+/** What a tester records for a step, as compass.http's run routes take it. */
+export const STEP_OUTCOMES = ['pass', 'fail', 'blocked', 'skipped'] as const;
+export const RUN_OUTCOMES = ['passed', 'failed', 'blocked'] as const;
+
+const runFinishSchema = z.object({ at: z.string(), outcome: z.enum(RUN_OUTCOMES) });
+
+const runAttachmentSchema = z.object({
+    attached: z.number().int(),
+    step_ord: z.number().int().nullable(),
+    media_type: z.string(),
+    caption: z.string().nullable(),
+    attachment: z.string(),
+    address: z.string(),
+});
+
+/** A run, finished or not, with each step of its definition and what was recorded. */
+export const runResponseSchema = z.object({
+    id: z.number().int(),
+    campaign: z.number().int(),
+    scenario_id: z.string(),
+    tester: z.string(),
+    definition: z.string(),
+    started_at: z.string(),
+    finished: runFinishSchema.nullable(),
+    steps: z.array(
+        z.object({
+            ord: z.number().int(),
+            title: z.string(),
+            body: z.string(),
+            outcome: z.enum(STEP_OUTCOMES).nullable(),
+            notes: z.string().nullable(),
+        }),
+    ),
+    attachments: z.array(runAttachmentSchema),
+});
+
+/** A scenario with its story, task, target, step count, state and every run, newest first. */
+export const scenarioResponseSchema = z.object({
+    org_id: z.string(),
+    title: z.string(),
+    path: z.string(),
+    story_id: z.string(),
+    story_title: z.string(),
+    task_id: z.string(),
+    target: z.string(),
+    steps: count,
+    state: z.enum(SCENARIO_STATES),
+    campaign: z.number().int().nullable(),
+    open_notes: count,
+    runs: z.array(
+        z.object({
+            id: z.number().int(),
+            tester: z.string(),
+            started_at: z.string(),
+            finished: runFinishSchema.nullable(),
+            current_definition: z.boolean(),
+        }),
+    ),
+    synced_at: z.string(),
+});
+
+/** An attached screenshot: its media type, caption and bytes as base64. */
+export const attachmentResponseSchema = z.object({
+    media_type: z.string().regex(/^image\//),
+    caption: z.string().nullable(),
+    bytes: z.string(),
+});
+
+/** A campaign's notes, oldest first, and the kinds a new one may take. */
+export const notesResponseSchema = z.object({
+    notes: z.array(
+        z.object({
+            id: z.number().int(),
+            scenario_id: z.string().nullable(),
+            step_ord: z.number().int().nullable(),
+            kind: z.string(),
+            text: z.string(),
+            author: z.string(),
+            created_at: z.string(),
+            addressed: z
+                .object({ by: z.string(), at: z.string(), reply: z.string().nullable() })
+                .nullable(),
+        }),
+    ),
+    kinds: z.array(z.string()),
+});
+
+export const startRunResponseSchema = z.object({
+    run: z.number().int(),
+    campaign: z.number().int(),
+    definition: z.string(),
+    scenario_hash: z.string(),
+    started_at: z.string(),
+    steps: z.array(z.object({ ord: z.number().int(), title: z.string(), body: z.string() })),
+});
+
+export const finishRunResponseSchema = runFinishSchema
+    .omit({ at: true })
+    .extend({ finished_at: z.string() });
+
+export const attachResponseSchema = z.object({
+    attached: z.number().int(),
+    attachment: z.string(),
+});
+
+export const addNoteResponseSchema = z.object({ note: z.number().int() });
+
+export type StepOutcome = (typeof STEP_OUTCOMES)[number];
+export type RunOutcome = (typeof RUN_OUTCOMES)[number];
+export type RunResponse = z.infer<typeof runResponseSchema>;
+export type RunAttachment = RunResponse['attachments'][number];
+export type ScenarioResponse = z.infer<typeof scenarioResponseSchema>;
+export type ScenarioRun = ScenarioResponse['runs'][number];
+export type AttachmentResponse = z.infer<typeof attachmentResponseSchema>;
+export type NotesResponse = z.infer<typeof notesResponseSchema>;
+export type CampaignNote = NotesResponse['notes'][number];
+export type StartRunResponse = z.infer<typeof startRunResponseSchema>;
+export type FinishRunResponse = z.infer<typeof finishRunResponseSchema>;
+
+/** A screenshot to attach to a run, at one of its steps or to the run as a whole. */
+export interface Screenshot {
+    readonly run: number;
+    readonly step_ord: number | null;
+    readonly media_type: string;
+    /** The image's bytes as base64. */
+    readonly bytes: string;
+    readonly caption: string | null;
+}
+
 export type SprintSummary = z.infer<typeof sprintSummarySchema>;
 export type SprintChartsResponse = z.infer<typeof sprintChartsResponseSchema>;
 export type Disagreement = SprintChartsResponse['disagreements'][number];
@@ -326,8 +455,10 @@ export interface SearchQuery {
 
 /**
  * Where a page is: an environment, a screen of it once one is chosen, on the
- * documents screen a document by its :ID: and the anchor of a heading, and on
- * the sprint screen a sprint other than the present one, by its :ID:.
+ * documents screen a document by its :ID: and the anchor of a heading, on
+ * the sprint and testing screens a sprint other than the present one, by its
+ * :ID:, and on the testing screen a scenario by its :ID:, with the view of it
+ * and the run it shows.
  */
 export type Place =
     | { readonly environment: string; readonly screen?: ScreenKey }
@@ -337,7 +468,22 @@ export type Place =
           readonly document: string;
           readonly anchor?: string;
       }
-    | { readonly environment: string; readonly screen: 'sprint'; readonly sprint: string };
+    | {
+          readonly environment: string;
+          readonly screen: 'sprint' | 'testing';
+          readonly sprint: string;
+      }
+    | {
+          readonly environment: string;
+          readonly screen: 'testing';
+          readonly scenario: string;
+          readonly tab?: ScenarioTab;
+          readonly run?: number;
+      };
+
+/** The views of a scenario's page: its runner, a run's report and its story's and task's pages. */
+export const SCENARIO_TABS = ['steps', 'report', 'story', 'task'] as const;
+export type ScenarioTab = (typeof SCENARIO_TABS)[number];
 
 /**
  * What the host gives the pages. On its own, compass.web is served by
@@ -413,6 +559,33 @@ export interface CompassClient {
     readonly testing: (environment: string, sprint?: string) => Promise<TestingResponse>;
     readonly workItem: (environment: string, id: string) => Promise<WorkItemResponse>;
     readonly backlog: (environment: string) => Promise<BacklogResponse>;
+    readonly scenario: (environment: string, id: string) => Promise<ScenarioResponse>;
+    readonly run: (environment: string, run: number) => Promise<RunResponse>;
+    /** The screenshot at @p address, a path of compass.http as a run's `attachments` name it. */
+    readonly attachment: (address: string) => Promise<AttachmentResponse>;
+    readonly notes: (environment: string, campaign: number) => Promise<NotesResponse>;
+    readonly startRun: (environment: string, scenario: string) => Promise<StartRunResponse>;
+    /** Records, or replaces, a step's outcome and the notes that go with it. */
+    readonly recordStep: (
+        environment: string,
+        run: number,
+        step: number,
+        outcome: StepOutcome,
+        notes: string | null,
+    ) => Promise<void>;
+    readonly clearStep: (environment: string, run: number, step: number) => Promise<void>;
+    readonly finishRun: (environment: string, run: number) => Promise<FinishRunResponse>;
+    readonly attach: (environment: string, screenshot: Screenshot) => Promise<number>;
+    readonly addNote: (
+        environment: string,
+        campaign: number,
+        note: {
+            readonly scenario_id: string;
+            readonly step_ord: number | null;
+            readonly kind: string;
+            readonly text: string;
+        },
+    ) => Promise<number>;
 }
 
 /** The query string of a filter, each member its own parameter as compass.http binds them. */
@@ -446,12 +619,10 @@ export function createClient(
     inputs: Pick<CompassInputs, 'httpBase' | 'onDenied'>,
     fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init),
 ): CompassClient {
-    async function read<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
-        const response = await fetchImpl(inputs.httpBase + path, {
-            headers: { Accept: 'application/json' },
-            ...(signal === undefined ? {} : { signal }),
-        });
-        const body: unknown = await response.json().catch(() => undefined);
+    async function ask(method: string, path: string, init: RequestInit): Promise<unknown> {
+        const response = await fetchImpl(inputs.httpBase + path, init);
+        const body: unknown =
+            response.status === 204 ? undefined : await response.json().catch(() => undefined);
         if (!response.ok) {
             if (response.status === 401 || response.status === 403) {
                 inputs.onDenied(response.status);
@@ -462,19 +633,52 @@ export function createClient(
                 : new CompassRequestError(
                       response.status,
                       'unexpected',
-                      `GET ${path} answered ${response.status}.`,
+                      `${method} ${path} answered ${response.status}.`,
                   );
         }
+        return body;
+    }
+
+    function parse<T>(method: string, path: string, schema: z.ZodType<T>, body: unknown): T {
         const parsed = schema.safeParse(body);
         if (!parsed.success) {
             throw new CompassRequestError(
-                response.status,
+                200,
                 UNREADABLE,
-                `GET ${path} answered a body that is not the shape compass.http states.`,
+                `${method} ${path} answered a body that is not the shape compass.http states.`,
             );
         }
         return parsed.data;
     }
+
+    async function read<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
+        const body = await ask('GET', path, {
+            headers: { Accept: 'application/json' },
+            ...(signal === undefined ? {} : { signal }),
+        });
+        return parse('GET', path, schema, body);
+    }
+
+    async function write<T>(
+        method: 'POST' | 'PUT' | 'DELETE',
+        path: string,
+        body: object | undefined,
+        schema: z.ZodType<T>,
+    ): Promise<T> {
+        const answer = await ask(method, path, {
+            method,
+            headers: {
+                Accept: 'application/json',
+                ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+            },
+            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        });
+        return parse(method, path, schema, answer);
+    }
+
+    const none = z.undefined();
+    const runPath = (environment: string, run: number) =>
+        `${environmentPath(environment)}/runs/${run}`;
 
     return {
         environments: async () => (await read('v1/environments', environmentsSchema)).environments,
@@ -546,5 +750,53 @@ export function createClient(
             ),
         backlog: (environment) =>
             read(`${environmentPath(environment)}/backlog`, backlogResponseSchema),
+        scenario: (environment, id) =>
+            read(
+                `${environmentPath(environment)}/scenarios/${encodeURIComponent(id)}`,
+                scenarioResponseSchema,
+            ),
+        run: (environment, run) => read(runPath(environment, run), runResponseSchema),
+        attachment: (address) => read(address.replace(/^\/+/, ''), attachmentResponseSchema),
+        notes: (environment, campaign) =>
+            read(
+                `${environmentPath(environment)}/campaigns/${campaign}/notes`,
+                notesResponseSchema,
+            ),
+        startRun: (environment, scenario) =>
+            write(
+                'POST',
+                `${environmentPath(environment)}/runs`,
+                { scenario_id: scenario },
+                startRunResponseSchema,
+            ),
+        recordStep: (environment, run, step, outcome, notes) =>
+            write('PUT', `${runPath(environment, run)}/steps/${step}`, { outcome, notes }, none),
+        clearStep: (environment, run, step) =>
+            write('DELETE', `${runPath(environment, run)}/steps/${step}`, undefined, none),
+        finishRun: (environment, run) =>
+            write(
+                'POST',
+                `${runPath(environment, run)}/finish`,
+                undefined,
+                finishRunResponseSchema,
+            ),
+        attach: async (environment, screenshot) =>
+            (
+                await write(
+                    'POST',
+                    `${environmentPath(environment)}/attachments`,
+                    screenshot,
+                    attachResponseSchema,
+                )
+            ).attached,
+        addNote: async (environment, campaign, note) =>
+            (
+                await write(
+                    'POST',
+                    `${environmentPath(environment)}/campaigns/${campaign}/notes`,
+                    note,
+                    addNoteResponseSchema,
+                )
+            ).note,
     };
 }

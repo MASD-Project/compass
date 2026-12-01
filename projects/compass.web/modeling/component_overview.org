@@ -63,12 +63,14 @@ Studio's =projects/ores.web= is, on ores.web's versions:
 | =packages/pages/src/org.ts= | =renderOrg=: a document's org parsed with uniorg, its links and images pointed where compass.http resolved them, raw HTML as text, sanitised, each heading given compass's stored anchor. |
 | =packages/pages/src/DocumentScreen.tsx=, =DocumentsScreen.tsx= | The document view, with its outline and backlinks, and the paged list of documents. |
 | =packages/pages/src/SprintCharts.tsx=, =charts.ts= | The sprint screen's Charts view: the four sprint charts of =GET /v1/{environment}/sprint/charts= as hand-written SVG, as ores.web draws its own, with a tooltip on each mark, a table of each series and the tasks the story tables and the task pages disagree on; =charts.ts= is their geometry. |
+| =packages/pages/src/TestingScreen.tsx= | The Testing screen: what needs testing in a sprint of =GET /v1/{environment}/testing=, each story's scenarios in the work item panel's table. |
+| =packages/pages/src/ScenarioScreen.tsx=, =Runner.tsx=, =runnerModel.ts=, =Report.tsx= | A scenario's page at =/{environment}/scenarios/{id}=: the runner, which writes through compass.http's run, step, attachment, note and finish routes and asks before the page is left with a mark compass.http does not hold (=runnerModel.ts= is its state); a run's report with its screenshots; and the scenario's story and task in the document view. |
 | =packages/pages/src/i18n/= | The catalogues (=en.ts=, =pt.ts=, =fr.ts=), the languages and the translation context, with the choice kept in the browser. |
 | =packages/pages/src/pages.tsx= | =compassRoutes()=, relative routes a host mounts, and the screens. |
 | =packages/pages/src/place.ts= | =usePlace()=, the environment and screen of the address, for a host's shell. |
 | =packages/web/src/main.tsx=, =app.tsx=, =Shell.tsx= | The application on its own; =styles.css= also draws a rendered document's org. |
 | =packages/web/src/LanguageMenu.tsx=, =ThemeToggle.tsx=, =theme.ts= | The top bar's language menu and theme toggle, as ores.web's; the theme starts from the system's preference and the choice is kept in the browser. |
-| =packages/web/e2e/shell.spec.ts=, =search.spec.ts=, =documents.spec.ts=, =charts.spec.ts=, =scripts/shell_test.sh= | The Playwright tests, and the script that runs them against a compass serve of its own. |
+| =packages/web/e2e/shell.spec.ts=, =search.spec.ts=, =documents.spec.ts=, =charts.spec.ts=, =testing.spec.ts=, =scripts/shell_test.sh= | The Playwright tests, and the script that runs them against a compass serve of its own; =testing.spec.ts= records a run there and exports it with =compass test export=. |
 | =CMakeLists.txt= | The npm build in CMake's, its staging and its ctest entries. |
 
 * Commands

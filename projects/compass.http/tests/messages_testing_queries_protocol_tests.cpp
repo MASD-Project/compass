@@ -1153,6 +1153,49 @@ TEST_CASE("step_result's reader and JSON Schema refuse the same members",
     }
 }
 
+static_assert(compass::db::codec::names_every_member<compass::http::messages::run_attachment>(),
+    "run_attachment has a member its wire shape does not name");
+
+TEST_CASE("run_attachment reads back the JSON it writes, which its JSON Schema "
+    "allows", "[codec][roundtrip][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::run_attachment>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::run_attachment>();
+    for (const auto which : {std::size_t(0), std::size_t(1)}) {
+        const auto v = compass::db::codec::sample<compass::http::messages::run_attachment>(which);
+        const auto text = traits::write_json(v);
+        INFO(text);
+        CHECK(traits::read_json(text) == v);
+        CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+    }
+    const compass::http::messages::run_attachment empty{};
+    const auto text = traits::write_json(empty);
+    INFO(text);
+    CHECK(traits::read_json(text) == empty);
+    CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+}
+
+TEST_CASE("run_attachment's reader and JSON Schema refuse the same members",
+    "[codec][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::run_attachment>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::run_attachment>();
+    const auto text = traits::write_json(compass::db::codec::sample<compass::http::messages::run_attachment>(0));
+    const auto added = compass::db::codec::with_unknown_member(text);
+    CHECK_THROWS_AS(traits::read_json(added), std::invalid_argument);
+    CHECK(compass::db::codec::schema_violation(schema, added).has_value());
+    for (const auto name : compass::db::codec::required_members<compass::http::messages::run_attachment>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_THROWS_AS(traits::read_json(removed), std::invalid_argument);
+        CHECK(compass::db::codec::schema_violation(schema, removed).has_value());
+    }
+    for (const auto name : compass::db::codec::absent_members<compass::http::messages::run_attachment>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_NOTHROW(traits::read_json(removed));
+        CHECK(compass::db::codec::schema_violation(schema, removed).value_or("") == "");
+    }
+}
+
 static_assert(compass::db::codec::names_every_member<compass::http::messages::get_run_response>(),
     "get_run_response has a member its wire shape does not name");
 
@@ -1361,6 +1404,221 @@ TEST_CASE("list_notes_response's reader and JSON Schema refuse the same members"
         CHECK(compass::db::codec::schema_violation(schema, removed).has_value());
     }
     for (const auto name : compass::db::codec::absent_members<compass::http::messages::list_notes_response>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_NOTHROW(traits::read_json(removed));
+        CHECK(compass::db::codec::schema_violation(schema, removed).value_or("") == "");
+    }
+}
+
+static_assert(compass::db::codec::names_every_member<compass::http::messages::get_attachment_request>(),
+    "get_attachment_request has a member its wire shape does not name");
+
+TEST_CASE("get_attachment_request reads back the JSON it writes, which its JSON Schema "
+    "allows", "[codec][roundtrip][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::get_attachment_request>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::get_attachment_request>();
+    for (const auto which : {std::size_t(0), std::size_t(1)}) {
+        const auto v = compass::db::codec::sample<compass::http::messages::get_attachment_request>(which);
+        const auto text = traits::write_json(v);
+        INFO(text);
+        CHECK(traits::read_json(text) == v);
+        CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+    }
+    const compass::http::messages::get_attachment_request empty{};
+    const auto text = traits::write_json(empty);
+    INFO(text);
+    CHECK(traits::read_json(text) == empty);
+    CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+}
+
+TEST_CASE("get_attachment_request's reader and JSON Schema refuse the same members",
+    "[codec][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::get_attachment_request>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::get_attachment_request>();
+    const auto text = traits::write_json(compass::db::codec::sample<compass::http::messages::get_attachment_request>(0));
+    const auto added = compass::db::codec::with_unknown_member(text);
+    CHECK_THROWS_AS(traits::read_json(added), std::invalid_argument);
+    CHECK(compass::db::codec::schema_violation(schema, added).has_value());
+    for (const auto name : compass::db::codec::required_members<compass::http::messages::get_attachment_request>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_THROWS_AS(traits::read_json(removed), std::invalid_argument);
+        CHECK(compass::db::codec::schema_violation(schema, removed).has_value());
+    }
+    for (const auto name : compass::db::codec::absent_members<compass::http::messages::get_attachment_request>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_NOTHROW(traits::read_json(removed));
+        CHECK(compass::db::codec::schema_violation(schema, removed).value_or("") == "");
+    }
+}
+
+static_assert(compass::db::codec::names_every_member<compass::http::messages::get_attachment_response>(),
+    "get_attachment_response has a member its wire shape does not name");
+
+TEST_CASE("get_attachment_response reads back the JSON it writes, which its JSON Schema "
+    "allows", "[codec][roundtrip][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::get_attachment_response>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::get_attachment_response>();
+    for (const auto which : {std::size_t(0), std::size_t(1)}) {
+        const auto v = compass::db::codec::sample<compass::http::messages::get_attachment_response>(which);
+        const auto text = traits::write_json(v);
+        INFO(text);
+        CHECK(traits::read_json(text) == v);
+        CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+    }
+    const compass::http::messages::get_attachment_response empty{};
+    const auto text = traits::write_json(empty);
+    INFO(text);
+    CHECK(traits::read_json(text) == empty);
+    CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+}
+
+TEST_CASE("get_attachment_response's reader and JSON Schema refuse the same members",
+    "[codec][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::get_attachment_response>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::get_attachment_response>();
+    const auto text = traits::write_json(compass::db::codec::sample<compass::http::messages::get_attachment_response>(0));
+    const auto added = compass::db::codec::with_unknown_member(text);
+    CHECK_THROWS_AS(traits::read_json(added), std::invalid_argument);
+    CHECK(compass::db::codec::schema_violation(schema, added).has_value());
+    for (const auto name : compass::db::codec::required_members<compass::http::messages::get_attachment_response>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_THROWS_AS(traits::read_json(removed), std::invalid_argument);
+        CHECK(compass::db::codec::schema_violation(schema, removed).has_value());
+    }
+    for (const auto name : compass::db::codec::absent_members<compass::http::messages::get_attachment_response>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_NOTHROW(traits::read_json(removed));
+        CHECK(compass::db::codec::schema_violation(schema, removed).value_or("") == "");
+    }
+}
+
+static_assert(compass::db::codec::names_every_member<compass::http::messages::get_scenario_request>(),
+    "get_scenario_request has a member its wire shape does not name");
+
+TEST_CASE("get_scenario_request reads back the JSON it writes, which its JSON Schema "
+    "allows", "[codec][roundtrip][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::get_scenario_request>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::get_scenario_request>();
+    for (const auto which : {std::size_t(0), std::size_t(1)}) {
+        const auto v = compass::db::codec::sample<compass::http::messages::get_scenario_request>(which);
+        const auto text = traits::write_json(v);
+        INFO(text);
+        CHECK(traits::read_json(text) == v);
+        CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+    }
+    const compass::http::messages::get_scenario_request empty{};
+    const auto text = traits::write_json(empty);
+    INFO(text);
+    CHECK(traits::read_json(text) == empty);
+    CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+}
+
+TEST_CASE("get_scenario_request's reader and JSON Schema refuse the same members",
+    "[codec][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::get_scenario_request>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::get_scenario_request>();
+    const auto text = traits::write_json(compass::db::codec::sample<compass::http::messages::get_scenario_request>(0));
+    const auto added = compass::db::codec::with_unknown_member(text);
+    CHECK_THROWS_AS(traits::read_json(added), std::invalid_argument);
+    CHECK(compass::db::codec::schema_violation(schema, added).has_value());
+    for (const auto name : compass::db::codec::required_members<compass::http::messages::get_scenario_request>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_THROWS_AS(traits::read_json(removed), std::invalid_argument);
+        CHECK(compass::db::codec::schema_violation(schema, removed).has_value());
+    }
+    for (const auto name : compass::db::codec::absent_members<compass::http::messages::get_scenario_request>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_NOTHROW(traits::read_json(removed));
+        CHECK(compass::db::codec::schema_violation(schema, removed).value_or("") == "");
+    }
+}
+
+static_assert(compass::db::codec::names_every_member<compass::http::messages::scenario_run>(),
+    "scenario_run has a member its wire shape does not name");
+
+TEST_CASE("scenario_run reads back the JSON it writes, which its JSON Schema "
+    "allows", "[codec][roundtrip][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::scenario_run>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::scenario_run>();
+    for (const auto which : {std::size_t(0), std::size_t(1)}) {
+        const auto v = compass::db::codec::sample<compass::http::messages::scenario_run>(which);
+        const auto text = traits::write_json(v);
+        INFO(text);
+        CHECK(traits::read_json(text) == v);
+        CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+    }
+    const compass::http::messages::scenario_run empty{};
+    const auto text = traits::write_json(empty);
+    INFO(text);
+    CHECK(traits::read_json(text) == empty);
+    CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+}
+
+TEST_CASE("scenario_run's reader and JSON Schema refuse the same members",
+    "[codec][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::scenario_run>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::scenario_run>();
+    const auto text = traits::write_json(compass::db::codec::sample<compass::http::messages::scenario_run>(0));
+    const auto added = compass::db::codec::with_unknown_member(text);
+    CHECK_THROWS_AS(traits::read_json(added), std::invalid_argument);
+    CHECK(compass::db::codec::schema_violation(schema, added).has_value());
+    for (const auto name : compass::db::codec::required_members<compass::http::messages::scenario_run>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_THROWS_AS(traits::read_json(removed), std::invalid_argument);
+        CHECK(compass::db::codec::schema_violation(schema, removed).has_value());
+    }
+    for (const auto name : compass::db::codec::absent_members<compass::http::messages::scenario_run>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_NOTHROW(traits::read_json(removed));
+        CHECK(compass::db::codec::schema_violation(schema, removed).value_or("") == "");
+    }
+}
+
+static_assert(compass::db::codec::names_every_member<compass::http::messages::get_scenario_response>(),
+    "get_scenario_response has a member its wire shape does not name");
+
+TEST_CASE("get_scenario_response reads back the JSON it writes, which its JSON Schema "
+    "allows", "[codec][roundtrip][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::get_scenario_response>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::get_scenario_response>();
+    for (const auto which : {std::size_t(0), std::size_t(1)}) {
+        const auto v = compass::db::codec::sample<compass::http::messages::get_scenario_response>(which);
+        const auto text = traits::write_json(v);
+        INFO(text);
+        CHECK(traits::read_json(text) == v);
+        CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+    }
+    const compass::http::messages::get_scenario_response empty{};
+    const auto text = traits::write_json(empty);
+    INFO(text);
+    CHECK(traits::read_json(text) == empty);
+    CHECK(compass::db::codec::schema_violation(schema, text).value_or("") == "");
+}
+
+TEST_CASE("get_scenario_response's reader and JSON Schema refuse the same members",
+    "[codec][schema][protocol]") {
+    using traits = compass::db::codec::wire_traits<compass::http::messages::get_scenario_response>;
+    const auto schema = compass::db::codec::json_schema<compass::http::messages::get_scenario_response>();
+    const auto text = traits::write_json(compass::db::codec::sample<compass::http::messages::get_scenario_response>(0));
+    const auto added = compass::db::codec::with_unknown_member(text);
+    CHECK_THROWS_AS(traits::read_json(added), std::invalid_argument);
+    CHECK(compass::db::codec::schema_violation(schema, added).has_value());
+    for (const auto name : compass::db::codec::required_members<compass::http::messages::get_scenario_response>()) {
+        INFO(name);
+        const auto removed = compass::db::codec::without_member(text, name);
+        CHECK_THROWS_AS(traits::read_json(removed), std::invalid_argument);
+        CHECK(compass::db::codec::schema_violation(schema, removed).has_value());
+    }
+    for (const auto name : compass::db::codec::absent_members<compass::http::messages::get_scenario_response>()) {
         INFO(name);
         const auto removed = compass::db::codec::without_member(text, name);
         CHECK_NOTHROW(traits::read_json(removed));

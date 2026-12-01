@@ -96,7 +96,8 @@ The component has four parts.
   migration 3 adds =action=, one row per campaign write naming its subject,
   its actor and what it touched; migration 4 adds =section.words=, the
   distinct words of a section, which the database computes when the row is
-  written so a search does not split each matched section again. A
+  written so a search does not split each matched section again; migration
+  5 lets =action= record =clear_step_result=, the runner's Clear. A
   document's rows are keyed by its blob ID (=bytea=) and an =ord=, and they
   cascade from =corpus.document=. Activity names documents by =:ID:= and by
   the hash of the definition it used. Nothing in =activity= references the

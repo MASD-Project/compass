@@ -692,6 +692,41 @@ function Backlinks({
     );
 }
 
+/**
+ * A piece of org that is not a document, such as a test step's body, drawn
+ * as the document view draws org. It has no headings of its own to anchor
+ * and no links the server resolved, so a link in it is shown unresolved.
+ */
+export function OrgFragment({
+    environment,
+    org,
+}: {
+    readonly environment: string;
+    readonly org: string;
+}): ReactNode {
+    const response = useMemo<DocumentResponse>(
+        () => ({
+            document: {
+                org_id: '',
+                title: '',
+                type: '',
+                description: '',
+                path: '',
+                tags: [],
+                updated: '',
+            },
+            body: org,
+            anchors: [],
+            links: [],
+            images: [],
+            synced_at: '',
+        }),
+        [org],
+    );
+    const { body } = useOrgBody({ environment, response });
+    return <div className="compass-org">{body}</div>;
+}
+
 /** The documents this one links to, each once, then the links the view does not hold. */
 function ForwardLinks({
     environment,

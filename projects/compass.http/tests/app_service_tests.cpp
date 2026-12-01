@@ -70,9 +70,9 @@ TEST_CASE("the router's start-up gates accept every read route", "[serve][app]")
                              "get_version", "get_sprint_state", "get_sprint_charts",
                              "list_scenarios_to_test",
                              "get_work_item", "list_backlog", "get_run", "list_notes",
-                             "get_catalogue"})
+                             "get_attachment", "get_scenario", "get_catalogue"})
         CHECK_THAT(catalogue, ContainsSubstring(std::string("\"tool\":\"") + tool + "\""));
-    CHECK(r.routes().size() == 16);
+    CHECK(r.routes().size() == 18);
 }
 
 TEST_CASE("a request is admitted only with a view the service serves and "

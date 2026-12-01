@@ -30,6 +30,7 @@ import {
     useEnvironments,
 } from './environments.js';
 import { useTranslation } from './i18n/Provider.js';
+import { ScenarioScreen } from './ScenarioScreen.js';
 import { FIRST_SCREEN, isScreenKey, SCREEN_PAGES, type ScreenKey } from './screens.js';
 
 /**
@@ -46,6 +47,11 @@ export function compassRoutes(): RouteObject[] {
             path: ':environment/docs/:id',
             element: <DocumentPage />,
             handle: { screen: 'documents' },
+        },
+        {
+            path: ':environment/scenarios/:id',
+            element: <ScenarioPage />,
+            handle: { screen: 'testing' },
         },
     ];
 }
@@ -122,6 +128,16 @@ function DocumentPage(): ReactNode {
     return (
         <WithEnvironments>
             {() => <DocumentScreen environment={environment} id={id} />}
+        </WithEnvironments>
+    );
+}
+
+function ScenarioPage(): ReactNode {
+    const { environment = '', id = '' } = useParams();
+    useEffect(() => rememberEnvironment(environment), [environment]);
+    return (
+        <WithEnvironments>
+            {() => <ScenarioScreen environment={environment} id={id} />}
         </WithEnvironments>
     );
 }
