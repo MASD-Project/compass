@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/agent-search-compass
-#+pr:
+#+pr: 260
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -94,7 +94,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| (this branch) | [http] Keep compass in the agent's search terms |
+| [[https://github.com/MASD-Project/compass/pull/260][#260]] | [http] Keep compass in the agent's search terms |
 
 * Review
 
