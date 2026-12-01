@@ -16,7 +16,7 @@
 # Street, Fifth Floor, Boston, MA 02110-1301, USA.
 #
 # Installs copies of the compass executable named by $2, each beside a
-# hand-written manifest and a MASD library, with the install script named by
+# hand-written manifest, a MASD library and a compass.web build, with the install script named by
 # $1, under a temporary HOME; then runs compass through the link it made.
 set -u
 
@@ -30,6 +30,7 @@ old_link="$HOME/.local/bin/compass"
 opt="$HOME/.local/opt/compass"
 installed="$opt/bin/compass"
 masd="$opt/share/compass/masd"
+web="$opt/share/compass/web"
 
 fail() {
     echo "install_compass: $*" >&2
@@ -39,11 +40,15 @@ fail() {
 
 # A bin directory holding a copy of the compass binary, last written at
 # 2026-01-02 03:04:05 UTC, and a manifest for commit $1, dirty $2, with a
-# MASD library beside it whose one template names the commit.
+# MASD library and a compass.web build beside it whose index.html, one
+# template and one asset name the commit.
 build() {
     local dir="$root/build/$1/bin"
-    mkdir -p "$dir" "$dir/../share/compass/masd/templates"
+    mkdir -p "$dir" "$dir/../share/compass/masd/templates" \
+        "$dir/../share/compass/web/assets"
     echo "$1" >"$dir/../share/compass/masd/templates/t.mustache"
+    echo "$1" >"$dir/../share/compass/web/index.html"
+    echo "$1" >"$dir/../share/compass/web/assets/index.js"
     cp "$compass" "$dir/compass"
     touch -d 2026-01-02T03:04:05Z "$dir/compass"
     cat >"$dir/compass.manifest" <<EOF
@@ -89,6 +94,9 @@ bash "$script" --from "$(build $clean false)" >"$root/out" 2>&1 ||
     fail "the binary and manifest of the old layout were left"
 [ "$(cat "$masd/templates/t.mustache")" = "$clean" ] ||
     fail "the MASD library was not installed beside the bin directory"
+[ "$(cat "$web/index.html")" = "$clean" ] &&
+    [ "$(cat "$web/assets/index.js")" = "$clean" ] ||
+    fail "compass.web was not installed beside the bin directory"
 grep -qx "installed $installed" "$root/out" ||
     fail "the installed path was not printed"
 grep -qx "commit: $clean (aaaaaaa)" "$root/out" ||
@@ -109,12 +117,21 @@ bash "$script" --from "$dirty" --allow-dirty >"$root/out" 2>&1 ||
 expect_version "dirty: yes"
 [ "$(cat "$masd/templates/t.mustache")" = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ] ||
     fail "the MASD library of the new build did not replace the old one"
+[ "$(cat "$web/index.html")" = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ] ||
+    fail "compass.web of the new build did not replace the old one"
 [ "$(ls -A "$opt")" = "$(printf 'bin\nshare')" ] ||
     fail "the install left more than bin and share: $(ls -A "$opt")"
 [ "$(ls -A "$opt/bin")" = "$(printf 'compass\ncompass.manifest')" ] ||
     fail "bin holds more than the binary and manifest: $(ls -A "$opt/bin")"
-[ "$(ls -A "$opt/share/compass")" = masd ] ||
-    fail "share/compass holds more than the library: $(ls -A "$opt/share/compass")"
+[ "$(ls -A "$opt/share/compass")" = "$(printf 'masd\nweb')" ] ||
+    fail "share/compass holds more than the library and compass.web: $(ls -A "$opt/share/compass")"
+
+no_web="$(build 9999999999999999999999999999999999999999 false)"
+rm -rf "$no_web/../share/compass/web"
+bash "$script" --from "$no_web" >"$root/out" 2>&1 ||
+    fail "a build with no compass.web did not install"
+[ ! -e "$web" ] || fail "compass.web of an older build was left beside one without it"
+grep -q "no compass.web at" "$root/out" || fail "a missing compass.web was not named"
 
 echo "the python tool" >"$old_link"
 bash "$script" --from "$(build $clean false)" >"$root/out" 2>&1 ||
@@ -141,6 +158,8 @@ expect_version "tag: v0.0.1"
 expect_version "built: 2026-01-02T03:04:05Z"
 [ "$(cat "$masd/templates/t.mustache")" = cccccccccccccccccccccccccccccccccccccccc ] ||
     fail "the MASD library of the release was not installed"
+[ "$(cat "$web/index.html")" = cccccccccccccccccccccccccccccccccccccccc ] ||
+    fail "compass.web of the release was not installed"
 
 printf 'commit: x\nrelease: v0.0.1\n' >"$root/pin"
 bash "$script" --from "$(build $clean false)" >"$root/out" 2>&1 ||

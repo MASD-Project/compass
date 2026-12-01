@@ -24,15 +24,16 @@ usage: install_compass.sh [--from <bin dir> | --release <tag> | --pin <file> |
 
 Installs a compass build as the one compass-ng every environment shares,
 laid out as the package lays it out: the binary and its compass.manifest go
-into ~/.local/opt/compass/bin/, the MASD library beside the bin directory
-into ~/.local/opt/compass/share/compass/masd/, and ~/.local/bin/compass-ng
-links to the binary. The link is not named compass,
+into ~/.local/opt/compass/bin/, the MASD library and compass.web beside the
+bin directory into ~/.local/opt/compass/share/compass/masd/ and web/, and
+~/.local/bin/compass-ng links to the binary. The link is not named compass,
 because ORE Studio's Python tool answers to that name until it is retired; an
 older link of ours at ~/.local/bin/compass is removed, anything else there is
 left alone.
 
   --from <bin dir>  where the built compass and its compass.manifest are,
-                    with the MASD library at ../share/compass/masd
+                    with the MASD library at ../share/compass/masd and
+                    compass.web, when the build has it, at ../share/compass/web
                     (default: build/output/linux-clang-release-ninja/publish/bin)
   --release <tag>   download the archive of that release for this machine
                     from GitHub, check it against its SHA-256 checksum and
@@ -177,6 +178,7 @@ fi
 
 manifest="$from/compass.manifest"
 masd="$from/../share/compass/masd"
+web="$from/../share/compass/web"
 [ -x "$from/compass" ] || fail "no compass binary in $from; build first"
 [ -f "$manifest" ] || fail "no compass.manifest in $from"
 [ -d "$masd" ] || fail "no MASD library at $masd"
@@ -197,7 +199,10 @@ esac
 # Each file is written under a temporary name and renamed over the old one,
 # so a running compass never sees a half-written file. cp -p keeps the
 # binary's mtime, which compass --version reports as the build time. The
-# library is copied whole beside the old one and then swapped in.
+# library and compass.web are each copied whole beside the old copy and then
+# swapped in. A build with no compass.web, as one on a host without npm,
+# removes the installed one, so compass serve never serves a front end of
+# another build.
 bin="$opt/bin"
 share="$opt/share/compass"
 mkdir -p "$bin" "$share" "$(dirname "$link")"
@@ -213,6 +218,15 @@ rm -rf "${share:?}/.masd.tmp.$$"
 cp -Rp "$masd" "$share/.masd.tmp.$$"
 rm -rf "${share:?}/masd"
 mv "$share/.masd.tmp.$$" "$share/masd"
+rm -rf "${share:?}/.web.tmp.$$"
+if [ -f "$web/index.html" ]; then
+    cp -Rp "$web" "$share/.web.tmp.$$"
+    rm -rf "${share:?}/web"
+    mv "$share/.web.tmp.$$" "$share/web"
+else
+    rm -rf "${share:?}/web"
+    echo "no compass.web at $web; compass serve will not serve it"
+fi
 ln -s "$bin/compass" "$link.tmp.$$"
 mv -f "$link.tmp.$$" "$link"
 rm -f "$opt/compass" "$opt/compass.manifest"
