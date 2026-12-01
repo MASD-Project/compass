@@ -1,0 +1,177 @@
+:PROPERTIES:
+:ID: DAE30EF7-0F1A-40FA-B04E-80FF09EC2AEC
+:END:
+#+title: Investigation: what compass's packages carry of compass.web, and serving it from each
+#+description: On 2026-12-01, the contents of every package kind compass builds on Linux, Windows and macOS as far as compass.web goes, and compass serve run from an unpacked TGZ, an unpacked DEB and an install_compass.sh install against a throwaway cluster.
+#+type: investigation
+#+level: s1
+#+filetags: :web:packaging:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] for the [[id:131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A][Publish the developer link]]
+task.
+
+* Linux: TGZ and DEB, built locally
+
+Built with =cmake --build --preset linux-clang-release-ninja --target package=
+(two jobs) on =feature/publish-the-developer-link=, whose C++ and install
+rules are those of =24cfead2=. CPack's Linux generators are TGZ and DEB; no
+RPM is configured.
+
+=tar -tzvf compass-0.0.13-Linux-x86_64.tar.gz=, the binary and compass.web:
+
+#+begin_example
+drwxr-xr-x marco/marco       0 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/bin/
+-rwxr-xr-x marco/marco 24794408 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/bin/compass
+-rw-r--r-- marco/marco      211 2026-12-01 05:08 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/bin/compass.manifest
+drwxr-xr-x marco/marco        0 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/share/compass/web/
+drwxr-xr-x marco/marco        0 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/share/compass/web/assets/
+-rw-r--r-- marco/marco     1574 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/share/compass/web/assets/compass_rose-CXw-LyZF.svg
+-rw-r--r-- marco/marco   833791 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/share/compass/web/assets/index-B5Z5cUdG.js
+-rw-r--r-- marco/marco  3691836 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/share/compass/web/assets/index-B5Z5cUdG.js.map
+-rw-r--r-- marco/marco    30636 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/share/compass/web/assets/index-BAPBUlZF.css
+-rw-r--r-- marco/marco    89898 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/share/compass/web/assets/sigma.esm-CT6amIgH.js
+-rw-r--r-- marco/marco   323965 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/share/compass/web/assets/sigma.esm-CT6amIgH.js.map
+-rw-r--r-- marco/marco     1586 2026-12-01 05:21 compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/share/compass/web/index.html
+#+end_example
+
+=dpkg-deb -c compass_0.0.13_amd64.deb=, the same:
+
+#+begin_example
+drwxr-xr-x root/root         0 2026-12-01 05:21 ./opt/compass/0.0.13/bin/
+-rwxr-xr-x root/root  24794408 2026-12-01 05:21 ./opt/compass/0.0.13/bin/compass
+-rw-r--r-- root/root       211 2026-12-01 05:08 ./opt/compass/0.0.13/bin/compass.manifest
+drwxr-xr-x root/root         0 2026-12-01 05:21 ./opt/compass/0.0.13/share/compass/web/
+drwxr-xr-x root/root         0 2026-12-01 05:21 ./opt/compass/0.0.13/share/compass/web/assets/
+-rw-r--r-- root/root      1574 2026-12-01 05:21 ./opt/compass/0.0.13/share/compass/web/assets/compass_rose-CXw-LyZF.svg
+-rw-r--r-- root/root    833791 2026-12-01 05:21 ./opt/compass/0.0.13/share/compass/web/assets/index-B5Z5cUdG.js
+-rw-r--r-- root/root   3691836 2026-12-01 05:21 ./opt/compass/0.0.13/share/compass/web/assets/index-B5Z5cUdG.js.map
+-rw-r--r-- root/root     30636 2026-12-01 05:21 ./opt/compass/0.0.13/share/compass/web/assets/index-BAPBUlZF.css
+-rw-r--r-- root/root     89898 2026-12-01 05:21 ./opt/compass/0.0.13/share/compass/web/assets/sigma.esm-CT6amIgH.js
+-rw-r--r-- root/root    323965 2026-12-01 05:21 ./opt/compass/0.0.13/share/compass/web/assets/sigma.esm-CT6amIgH.js.map
+-rw-r--r-- root/root      1586 2026-12-01 05:21 ./opt/compass/0.0.13/share/compass/web/index.html
+#+end_example
+
+* Linux: compass serve from each install
+
+A throwaway cluster on port 5460 (socket through a short symlink), a
+one-document git repository initialised with the packed compass's =db init=,
+and =compass serve --listen 127.0.0.1:18190= run in turn from the unpacked
+TGZ, the unpacked DEB (=dpkg-deb -x=) and =compass-ng= installed by
+=build/scripts/install_compass.sh --from= the unpacked TGZ into a scratch
+=HOME= (=--allow-dirty=, as the local build's manifest is dirty). Each
+fetch was compared byte for byte with the packaged file. Paths are relative
+to the scratch directory.
+
+#+begin_example
+== tgz: tgz/compass-0.0.13-Linux-x86_64/opt/compass/0.0.13/bin/compass
+compass: compass.web at http://127.0.0.1:18190/
+GET / 200 text/html; charset=utf-8 1586 bytes
+GET / equals the packaged index.html
+GET /assets/index-B5Z5cUdG.js 200 text/javascript; charset=utf-8 833791 bytes
+GET /assets/index-B5Z5cUdG.js equals the packaged file
+== deb: deb/opt/compass/0.0.13/bin/compass
+compass: compass.web at http://127.0.0.1:18190/
+GET / 200 text/html; charset=utf-8 1586 bytes
+GET / equals the packaged index.html
+GET /assets/index-B5Z5cUdG.js 200 text/javascript; charset=utf-8 833791 bytes
+GET /assets/index-B5Z5cUdG.js equals the packaged file
+== install_compass: home/.local/bin/compass-ng
+compass: compass.web at http://127.0.0.1:18190/
+GET / 200 text/html; charset=utf-8 1586 bytes
+GET / equals the packaged index.html
+GET /assets/index-B5Z5cUdG.js 200 text/javascript; charset=utf-8 833791 bytes
+GET /assets/index-B5Z5cUdG.js equals the packaged file
+#+end_example
+
+Headless Chrome on the =compass-ng= install drew the search screen with the
+Documents, Sprint, Testing, Graph and Agent tabs and the environment picker.
+
+* Windows: NSIS and ZIP, from CI
+
+Nightly Windows run [[https://github.com/MASD-Project/compass/actions/runs/46498853158][46498853158]] (=b6c57870=, which has compass.web),
+artifact =windows-clang-release-ninja=. =unzip -l= of the ZIP:
+
+#+begin_example
+        0  2026-11-30 20:06   compass-0.0.13-Windows-AMD64/share/compass/web/
+        0  2026-11-30 20:06   compass-0.0.13-Windows-AMD64/share/compass/web/assets/
+     1574  2026-11-30 20:06   compass-0.0.13-Windows-AMD64/share/compass/web/assets/compass_rose-CXw-LyZF.svg
+   470038  2026-11-30 20:06   compass-0.0.13-Windows-AMD64/share/compass/web/assets/index-CTO_tvvV.js
+  2418266  2026-11-30 20:06   compass-0.0.13-Windows-AMD64/share/compass/web/assets/index-CTO_tvvV.js.map
+    16650  2026-11-30 20:06   compass-0.0.13-Windows-AMD64/share/compass/web/assets/index-zR5b7F-i.css
+     1586  2026-11-30 20:06   compass-0.0.13-Windows-AMD64/share/compass/web/index.html
+#+end_example
+
+=7z l= of the NSIS installer =compass-0.0.13-Windows-AMD64.exe= lists the
+same five files under =share/compass/web/= beside =bin/compass.exe=.
+
+That commit predates the scenario runner. On this branch, Nightly Windows
+at =ec1e5992= (run 46582987855) failed in =windows-clang-release-ninja= with
+the same =Runner.ts= / =runner.ts= casing error as macOS. At =9de75f35=
+(run [[https://github.com/MASD-Project/compass/actions/runs/46583018772][46583018772]]) the clang job passed; =unzip -l= of its ZIP:
+
+#+begin_example
+ 17905152  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/bin/compass.exe
+        0  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/share/compass/web/
+        0  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/share/compass/web/assets/
+     1574  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/share/compass/web/assets/compass_rose-CXw-LyZF.svg
+   833791  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/share/compass/web/assets/index-B5Z5cUdG.js
+  3691893  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/share/compass/web/assets/index-B5Z5cUdG.js.map
+    30636  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/share/compass/web/assets/index-BAPBUlZF.css
+    89898  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/share/compass/web/assets/sigma.esm-CT6amIgH.js
+   323965  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/share/compass/web/assets/sigma.esm-CT6amIgH.js.map
+     1586  2026-12-01 06:03   compass-0.0.13-Windows-AMD64/share/compass/web/index.html
+#+end_example
+
+=7z l= of its NSIS installer lists the same seven files. The MSVC job of
+that run stopped before compass.web, at =force_atlas2.cpp(31)=:
+=warning C4068: unknown pragma 'STDC'=, an error under warnings as errors,
+so it built no package. =98230016= gives MSVC =#pragma fp_contract(off)=;
+Nightly Windows run 46589295679 checks it.
+
+* macOS: DragNDrop and TGZ
+
+The newest macOS nightly with an artifact, run 46405019824 on =main= at
+=ddd23087=, predates compass.web (=204b8125=), so Nightly macOS was
+dispatched on this branch.
+
+Nightly macOS run [[https://github.com/MASD-Project/compass/actions/runs/46579870053][46579870053]] on this branch at =a849091b= failed in both
+jobs while building compass.web:
+
+#+begin_example
+src/ScenarioScreen.tsx(35,10): error TS2724: '"./Runner.js"' has no exported member named 'Runner'. Did you mean 'runner'?
+src/ScenarioScreen.tsx(35,24): error TS1261: Already included file name '.../packages/pages/src/Runner.ts' differs from file name '.../packages/pages/src/runner.ts' only in casing.
+#+end_example
+
+APFS is case-insensitive, so =./Runner.js= resolved to =runner.ts=. After
+the rename to =ScenarioRunner.tsx= (=9de75f35=), run
+[[https://github.com/MASD-Project/compass/actions/runs/46583014971][46583014971]] passed both jobs. =tar -tzvf= of its
+=compass-0.0.13-Darwin-arm64.tar.gz=:
+
+#+begin_example
+-rwxr-xr-x runner/staff 15587656 2026-12-01 06:14 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/bin/compass
+drwxr-xr-x runner/staff        0 2026-12-01 06:14 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/share/compass/web/
+drwxr-xr-x runner/staff        0 2026-12-01 06:14 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/share/compass/web/assets/
+-rw-r--r-- runner/staff     1574 2026-12-01 06:12 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/share/compass/web/assets/compass_rose-CXw-LyZF.svg
+-rw-r--r-- runner/staff   833791 2026-12-01 06:12 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/share/compass/web/assets/index-B5Z5cUdG.js
+-rw-r--r-- runner/staff  3691893 2026-12-01 06:12 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/share/compass/web/assets/index-B5Z5cUdG.js.map
+-rw-r--r-- runner/staff    30636 2026-12-01 06:12 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/share/compass/web/assets/index-BAPBUlZF.css
+-rw-r--r-- runner/staff    89898 2026-12-01 06:12 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/share/compass/web/assets/sigma.esm-CT6amIgH.js
+-rw-r--r-- runner/staff   323965 2026-12-01 06:12 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/share/compass/web/assets/sigma.esm-CT6amIgH.js.map
+-rw-r--r-- runner/staff     1586 2026-12-01 06:12 compass-0.0.13-Darwin-arm64/opt/compass/0.0.13/share/compass/web/index.html
+#+end_example
+
+=7z l= of =compass-0.0.13-Darwin-arm64.dmg= lists the same index.html and
+six assets beside =bin/compass=. On the macOS runner =compass.web.shell=,
+=compass.web.gateway= and =compass.web.package= skip, as it has no
+PostgreSQL server programs.
+
+* The regression tests
+
+- =compass.web.package= passes on the branch and fails when the install
+  rule's destination is changed to =share/compass/not_web=:
+  =package_test: compass-0.0.13-Linux-x86_64.tar.gz holds no share/compass/web/index.html beside bin/compass=.
+- =compass.cli.install= passes with the new =install_compass.sh= and fails
+  with the script of =24cfead2=:
+  =install_compass: compass.web was not installed beside the bin directory=.
