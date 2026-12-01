@@ -1,0 +1,5318 @@
+{
+ "status": {
+  "model": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+  "server": "127.0.0.1:8421",
+  "health": "ready",
+  "detail": "",
+  "start": "llama-server --model ~/.local/share/compass/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 8421 --ctx-size 8192 --jinja --no-ui"
+ },
+ "environment": "agent-panel",
+ "answers": [
+  {
+   "question": "How do I register compass's MCP server with Claude Code?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     42140,
+     "To"
+    ],
+    [
+     42362,
+     " register"
+    ],
+    [
+     42578,
+     " compass"
+    ],
+    [
+     42780,
+     "'s"
+    ],
+    [
+     42990,
+     " MCP"
+    ],
+    [
+     43213,
+     " server"
+    ],
+    [
+     43428,
+     " with"
+    ],
+    [
+     43636,
+     " Claude"
+    ],
+    [
+     43862,
+     " Code"
+    ],
+    [
+     44073,
+     ","
+    ],
+    [
+     44284,
+     " you"
+    ],
+    [
+     44496,
+     " need"
+    ],
+    [
+     44700,
+     " to"
+    ],
+    [
+     44908,
+     " follow"
+    ],
+    [
+     45122,
+     " these"
+    ],
+    [
+     45350,
+     " steps"
+    ],
+    [
+     45552,
+     ":\n\n"
+    ],
+    [
+     45757,
+     "1"
+    ],
+    [
+     45954,
+     "."
+    ],
+    [
+     46158,
+     " Initialize"
+    ],
+    [
+     46365,
+     " and"
+    ],
+    [
+     46604,
+     " sync"
+    ],
+    [
+     46821,
+     " the"
+    ],
+    [
+     47043,
+     " database"
+    ],
+    [
+     47249,
+     " by"
+    ],
+    [
+     47460,
+     " running"
+    ],
+    [
+     47663,
+     " `"
+    ],
+    [
+     47926,
+     "compass"
+    ],
+    [
+     48126,
+     " db"
+    ],
+    [
+     48326,
+     " init"
+    ],
+    [
+     48582,
+     "`"
+    ],
+    [
+     48823,
+     " followed"
+    ],
+    [
+     49035,
+     " by"
+    ],
+    [
+     49249,
+     " `"
+    ],
+    [
+     49507,
+     "compass"
+    ],
+    [
+     49717,
+     " sync"
+    ],
+    [
+     49920,
+     " --"
+    ],
+    [
+     50111,
+     "environment"
+    ],
+    [
+     50316,
+     " main"
+    ],
+    [
+     50518,
+     "`,"
+    ],
+    [
+     50736,
+     " ensuring"
+    ],
+    [
+     50935,
+     " your"
+    ],
+    [
+     51131,
+     " database"
+    ],
+    [
+     51334,
+     " is"
+    ],
+    [
+     51542,
+     " correctly"
+    ],
+    [
+     51753,
+     " set"
+    ],
+    [
+     51952,
+     " up"
+    ],
+    [
+     52152,
+     ".\n"
+    ],
+    [
+     52345,
+     "2"
+    ],
+    [
+     52548,
+     "."
+    ],
+    [
+     52756,
+     " Serve"
+    ],
+    [
+     52955,
+     " the"
+    ],
+    [
+     53167,
+     " MCP"
+    ],
+    [
+     53368,
+     " server"
+    ],
+    [
+     53571,
+     " on"
+    ],
+    [
+     53761,
+     " port"
+    ],
+    [
+     53957,
+     " "
+    ],
+    [
+     54148,
+     "8"
+    ],
+    [
+     54329,
+     "0"
+    ],
+    [
+     54519,
+     "8"
+    ],
+    [
+     54720,
+     "0"
+    ],
+    [
+     54914,
+     " using"
+    ],
+    [
+     55111,
+     " `"
+    ],
+    [
+     55301,
+     "compass"
+    ],
+    [
+     55501,
+     " serve"
+    ],
+    [
+     55694,
+     " --"
+    ],
+    [
+     55893,
+     "listen"
+    ],
+    [
+     56096,
+     " "
+    ],
+    [
+     56300,
+     "1"
+    ],
+    [
+     56494,
+     "2"
+    ],
+    [
+     56690,
+     "7"
+    ],
+    [
+     56882,
+     "."
+    ],
+    [
+     57066,
+     "0"
+    ],
+    [
+     57266,
+     "."
+    ],
+    [
+     57473,
+     "0"
+    ],
+    [
+     57672,
+     "."
+    ],
+    [
+     57864,
+     "1"
+    ],
+    [
+     58063,
+     ":"
+    ],
+    [
+     58267,
+     "8"
+    ],
+    [
+     58477,
+     "0"
+    ],
+    [
+     58684,
+     "8"
+    ],
+    [
+     58897,
+     "0"
+    ],
+    [
+     59095,
+     "`."
+    ],
+    [
+     59299,
+     " This"
+    ],
+    [
+     59502,
+     " command"
+    ],
+    [
+     59722,
+     " should"
+    ],
+    [
+     59921,
+     " be"
+    ],
+    [
+     60129,
+     " run"
+    ],
+    [
+     60333,
+     " in"
+    ],
+    [
+     60521,
+     " a"
+    ],
+    [
+     60730,
+     " separate"
+    ],
+    [
+     60927,
+     " terminal"
+    ],
+    [
+     61135,
+     " and"
+    ],
+    [
+     61329,
+     " will"
+    ],
+    [
+     61531,
+     " print"
+    ],
+    [
+     61738,
+     " where"
+    ],
+    [
+     61940,
+     " MCP"
+    ],
+    [
+     62142,
+     " answers"
+    ],
+    [
+     62354,
+     ".\n\n"
+    ],
+    [
+     62558,
+     "These"
+    ],
+    [
+     62759,
+     " steps"
+    ],
+    [
+     62963,
+     " are"
+    ],
+    [
+     63168,
+     " detailed"
+    ],
+    [
+     63381,
+     " in"
+    ],
+    [
+     63587,
+     " passages"
+    ],
+    [
+     63803,
+     " ["
+    ],
+    [
+     64002,
+     "1"
+    ],
+    [
+     64206,
+     "]"
+    ],
+    [
+     64415,
+     " and"
+    ],
+    [
+     64624,
+     " ["
+    ],
+    [
+     64826,
+     "5"
+    ],
+    [
+     65027,
+     "]."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "register mcp server claude code"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "7D735EA4-CF09-4013-8671-FEABFC1D3121",
+      "title": "How do I register compass's MCP with Claude Code?",
+      "type": "recipe",
+      "path": "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org",
+      "heading_path": [
+       "Script"
+      ],
+      "anchor": "script",
+      "kind": "knowledge"
+     },
+     {
+      "number": 2,
+      "org_id": "DE112DEB-66AE-4A3B-BDA3-9B547C2D4B66",
+      "title": "Test Scenario: Use compass on compass",
+      "type": "test_scenario",
+      "path": "doc/agile/versions/v0/sprint_01/serve_the_documents/scenario_use_compass_on_compass.org",
+      "heading_path": [
+       "Before you start"
+      ],
+      "anchor": "before-you-start",
+      "kind": "work_history"
+     },
+     {
+      "number": 3,
+      "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+      "title": "Task: Prototype the agent panel on llama.cpp",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org",
+      "heading_path": [
+       "Goal"
+      ],
+      "anchor": "goal",
+      "kind": "work_history"
+     },
+     {
+      "number": 4,
+      "org_id": "95A33EA9-DFF9-4937-8A3F-AD82E42A68D3",
+      "title": "Compass recipes",
+      "type": "knowledge",
+      "path": "doc/recipes/compass/compass.org",
+      "heading_path": [
+       "compass-ng"
+      ],
+      "anchor": "compass-ng",
+      "kind": "knowledge"
+     },
+     {
+      "number": 5,
+      "org_id": "7D735EA4-CF09-4013-8671-FEABFC1D3121",
+      "title": "How do I register compass's MCP with Claude Code?",
+      "type": "recipe",
+      "path": "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org",
+      "heading_path": [
+       "Answer"
+      ],
+      "anchor": "answer",
+      "kind": "knowledge"
+     }
+    ],
+    "retrieval_ms": 9
+   },
+   "passages_ms": 10,
+   "done": {
+    "cited": [
+     1,
+     5
+    ],
+    "dropped": [],
+    "first_token_ms": 42139,
+    "total_ms": 65220,
+    "prompt_tokens": 1108,
+    "generated_tokens": 113,
+    "tokens_per_second": 4.852480477539536,
+    "finish_reason": "stop"
+   },
+   "answer": "To register compass's MCP server with Claude Code, you need to follow these steps:\n\n1. Initialize and sync the database by running `compass db init` followed by `compass sync --environment main`, ensuring your database is correctly set up.\n2. Serve the MCP server on port 8080 using `compass serve --listen 127.0.0.1:8080`. This command should be run in a separate terminal and will print where MCP answers.\n\nThese steps are detailed in passages [1] and [5].",
+   "first_token_seen_ms": 42140,
+   "total_seen_ms": 65221,
+   "id": "q01",
+   "expect": [
+    "doc/recipes/compass/how_do_i_register_compass_mcp_with_claude_code.org"
+   ],
+   "cites_expected": true,
+   "check": []
+  },
+  {
+   "question": "How do I build and run compass?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     17415,
+     "To"
+    ],
+    [
+     17615,
+     " build"
+    ],
+    [
+     17812,
+     " and"
+    ],
+    [
+     17999,
+     " run"
+    ],
+    [
+     18196,
+     " compass"
+    ],
+    [
+     18394,
+     ","
+    ],
+    [
+     18597,
+     " follow"
+    ],
+    [
+     18810,
+     " these"
+    ],
+    [
+     19009,
+     " steps"
+    ],
+    [
+     19207,
+     ":\n\n"
+    ],
+    [
+     19405,
+     "1"
+    ],
+    [
+     19627,
+     "."
+    ],
+    [
+     19861,
+     " Fetch"
+    ],
+    [
+     20063,
+     " v"
+    ],
+    [
+     20260,
+     "cp"
+    ],
+    [
+     20451,
+     "kg"
+    ],
+    [
+     20646,
+     " if"
+    ],
+    [
+     20844,
+     " it"
+    ],
+    [
+     21035,
+     "'s"
+    ],
+    [
+     21230,
+     " not"
+    ],
+    [
+     21449,
+     " already"
+    ],
+    [
+     21667,
+     " fetched"
+    ],
+    [
+     21882,
+     ".\n"
+    ],
+    [
+     22094,
+     "2"
+    ],
+    [
+     22310,
+     "."
+    ],
+    [
+     22513,
+     " Configure"
+    ],
+    [
+     22722,
+     " and"
+    ],
+    [
+     22975,
+     " build"
+    ],
+    [
+     23198,
+     " with"
+    ],
+    [
+     23396,
+     " the"
+    ],
+    [
+     23594,
+     " release"
+    ],
+    [
+     23788,
+     " preset"
+    ],
+    [
+     23981,
+     " using"
+    ],
+    [
+     24180,
+     " C"
+    ],
+    [
+     24386,
+     "Make"
+    ],
+    [
+     24586,
+     ".\n"
+    ],
+    [
+     24782,
+     "3"
+    ],
+    [
+     24981,
+     "."
+    ],
+    [
+     25181,
+     " Run"
+    ],
+    [
+     25378,
+     " the"
+    ],
+    [
+     25584,
+     " executable"
+    ],
+    [
+     25839,
+     ".\n\n"
+    ],
+    [
+     26034,
+     "These"
+    ],
+    [
+     26235,
+     " instructions"
+    ],
+    [
+     26439,
+     " come"
+    ],
+    [
+     26637,
+     " from"
+    ],
+    [
+     26831,
+     " ["
+    ],
+    [
+     27037,
+     "4"
+    ],
+    [
+     27240,
+     "],"
+    ],
+    [
+     27474,
+     " which"
+    ],
+    [
+     27691,
+     " provides"
+    ],
+    [
+     27906,
+     " detailed"
+    ],
+    [
+     28106,
+     " recipes"
+    ],
+    [
+     28317,
+     " for"
+    ],
+    [
+     28520,
+     " building"
+    ],
+    [
+     28708,
+     " and"
+    ],
+    [
+     28905,
+     " running"
+    ],
+    [
+     29100,
+     " compass"
+    ],
+    [
+     29291,
+     "."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "build run"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "654D4A70-E63D-4C18-B5A5-886066E36314",
+      "title": "Code Run Build",
+      "type": "skill",
+      "path": "doc/llm/skills/compass-code-run-build/SKILL.org",
+      "heading_path": [
+       "When to use this skill"
+      ],
+      "anchor": "when-to-use-this-skill",
+      "kind": "knowledge"
+     },
+     {
+      "number": 2,
+      "org_id": "654D4A70-E63D-4C18-B5A5-886066E36314",
+      "title": "Code Run Build",
+      "type": "skill",
+      "path": "doc/llm/skills/compass-code-run-build/SKILL.org",
+      "heading_path": [
+       "Recipes"
+      ],
+      "anchor": "recipes",
+      "kind": "knowledge"
+     },
+     {
+      "number": 3,
+      "org_id": "654D4A70-E63D-4C18-B5A5-886066E36314",
+      "title": "Code Run Build",
+      "type": "skill",
+      "path": "doc/llm/skills/compass-code-run-build/SKILL.org",
+      "heading_path": [
+       "Reference"
+      ],
+      "anchor": "reference",
+      "kind": "knowledge"
+     },
+     {
+      "number": 4,
+      "org_id": "B99A4028-CA7F-495E-855B-D3A8DDBBEED4",
+      "title": "How do I build and run compass?",
+      "type": "recipe",
+      "path": "doc/recipes/compass/how_do_i_build_and_run_compass.org",
+      "heading_path": [
+       "Answer"
+      ],
+      "anchor": "answer",
+      "kind": "knowledge"
+     },
+     {
+      "number": 5,
+      "org_id": "B99A4028-CA7F-495E-855B-D3A8DDBBEED4",
+      "title": "How do I build and run compass?",
+      "type": "recipe",
+      "path": "doc/recipes/compass/how_do_i_build_and_run_compass.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "knowledge"
+     }
+    ],
+    "retrieval_ms": 19
+   },
+   "passages_ms": 20,
+   "done": {
+    "cited": [
+     4
+    ],
+    "dropped": [],
+    "first_token_ms": 17414,
+    "total_ms": 29502,
+    "prompt_tokens": 447,
+    "generated_tokens": 60,
+    "tokens_per_second": 4.880694322610917,
+    "finish_reason": "stop"
+   },
+   "answer": "To build and run compass, follow these steps:\n\n1. Fetch vcpkg if it's not already fetched.\n2. Configure and build with the release preset using CMake.\n3. Run the executable.\n\nThese instructions come from [4], which provides detailed recipes for building and running compass.",
+   "first_token_seen_ms": 17415,
+   "total_seen_ms": 29503,
+   "id": "q02",
+   "expect": [
+    "doc/recipes/compass/how_do_i_build_and_run_compass.org"
+   ],
+   "cites_expected": true,
+   "check": []
+  },
+  {
+   "question": "Why are C++ builds capped at -j2?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     44598,
+     "C"
+    ],
+    [
+     44806,
+     "++"
+    ],
+    [
+     45018,
+     " builds"
+    ],
+    [
+     45224,
+     " are"
+    ],
+    [
+     45429,
+     " capped"
+    ],
+    [
+     45637,
+     " at"
+    ],
+    [
+     45844,
+     " -"
+    ],
+    [
+     46058,
+     "j"
+    ],
+    [
+     46259,
+     "2"
+    ],
+    [
+     46463,
+     " because"
+    ],
+    [
+     46673,
+     " the"
+    ],
+    [
+     46882,
+     " machine"
+    ],
+    [
+     47089,
+     " crashed"
+    ],
+    [
+     47297,
+     " when"
+    ],
+    [
+     47495,
+     " running"
+    ],
+    [
+     47703,
+     " full"
+    ],
+    [
+     47912,
+     "-tree"
+    ],
+    [
+     48114,
+     " make"
+    ],
+    [
+     48335,
+     " all"
+    ],
+    [
+     48549,
+     " with"
+    ],
+    [
+     48757,
+     " -"
+    ],
+    [
+     48974,
+     "j"
+    ],
+    [
+     49200,
+     "$("
+    ],
+    [
+     49407,
+     "n"
+    ],
+    [
+     49613,
+     "proc"
+    ],
+    [
+     49817,
+     "),"
+    ],
+    [
+     50028,
+     " and"
+    ],
+    [
+     50230,
+     " Qt"
+    ],
+    [
+     50430,
+     "/shared"
+    ],
+    [
+     50630,
+     "-library"
+    ],
+    [
+     50829,
+     " link"
+    ],
+    [
+     51039,
+     " steps"
+    ],
+    [
+     51235,
+     " are"
+    ],
+    [
+     51446,
+     " memory"
+    ],
+    [
+     51653,
+     "-heavy"
+    ],
+    [
+     51862,
+     " ["
+    ],
+    [
+     52069,
+     "1"
+    ],
+    [
+     52264,
+     "]."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "c++ builds capped j2"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "99D08493-2142-4536-B2A5-0F1B0E68313E",
+      "title": "Cap C++ compilation builds at -j2",
+      "type": "memory",
+      "path": "doc/llm/memory/cap_cpp_builds_at_j2.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "knowledge"
+     },
+     {
+      "number": 2,
+      "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+      "title": "Rule table",
+      "type": "knowledge",
+      "path": "doc/knowledge/compass/rule_table.org",
+      "heading_path": [
+       "Detail",
+       "Unenforced memories"
+      ],
+      "anchor": "detail-unenforced-memories",
+      "kind": "knowledge"
+     },
+     {
+      "number": 3,
+      "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+      "title": "Task: Prototype the agent panel on llama.cpp",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org",
+      "heading_path": [
+       "Goal"
+      ],
+      "anchor": "goal",
+      "kind": "work_history"
+     },
+     {
+      "number": 4,
+      "org_id": "080C578D-2F87-4A27-A883-7A0562BA6FEC",
+      "title": "Investigation: Ranking search by the kind of page and the section's substance",
+      "type": "investigation",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/search_ranking.org",
+      "heading_path": [
+       "Findings",
+       "Before: the text rank alone, main 92aa226c"
+      ],
+      "anchor": "findings-before-the-text-rank-alone-main-92aa226c",
+      "kind": "work_history"
+     },
+     {
+      "number": 5,
+      "org_id": "080C578D-2F87-4A27-A883-7A0562BA6FEC",
+      "title": "Investigation: Ranking search by the kind of page and the section's substance",
+      "type": "investigation",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/search_ranking.org",
+      "heading_path": [
+       "Findings",
+       "After: weighted, ae10a922"
+      ],
+      "anchor": "findings-after-weighted-ae10a922",
+      "kind": "work_history"
+     }
+    ],
+    "retrieval_ms": 17
+   },
+   "passages_ms": 18,
+   "done": {
+    "cited": [
+     1
+    ],
+    "dropped": [],
+    "first_token_ms": 44597,
+    "total_ms": 52455,
+    "prompt_tokens": 1166,
+    "generated_tokens": 39,
+    "tokens_per_second": 4.8360785715140215,
+    "finish_reason": "stop"
+   },
+   "answer": "C++ builds are capped at -j2 because the machine crashed when running full-tree make all with -j$(nproc), and Qt/shared-library link steps are memory-heavy [1].",
+   "first_token_seen_ms": 44598,
+   "total_seen_ms": 52456,
+   "id": "q03",
+   "expect": [
+    "doc/llm/memory/cap_cpp_builds_at_j2.org"
+   ],
+   "cites_expected": true,
+   "check": []
+  },
+  {
+   "question": "What is a technical space in MASD?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     16383,
+     "A"
+    ],
+    [
+     16570,
+     " technical"
+    ],
+    [
+     16749,
+     " space"
+    ],
+    [
+     16928,
+     " in"
+    ],
+    [
+     17124,
+     " MAS"
+    ],
+    [
+     17310,
+     "D"
+    ],
+    [
+     17499,
+     ","
+    ],
+    [
+     17686,
+     " as"
+    ],
+    [
+     17883,
+     " described"
+    ],
+    [
+     18075,
+     " by"
+    ],
+    [
+     18266,
+     " the"
+    ],
+    [
+     18463,
+     " knowledge"
+    ],
+    [
+     18660,
+     " passages"
+    ],
+    [
+     18862,
+     ","
+    ],
+    [
+     19048,
+     " is"
+    ],
+    [
+     19238,
+     " a"
+    ],
+    [
+     19430,
+     " segment"
+    ],
+    [
+     19625,
+     " within"
+    ],
+    [
+     19812,
+     " the"
+    ],
+    [
+     19998,
+     " physical"
+    ],
+    [
+     20196,
+     " space"
+    ],
+    [
+     20378,
+     " address"
+    ],
+    [
+     20563,
+     " —"
+    ],
+    [
+     20766,
+     " den"
+    ],
+    [
+     20963,
+     "oted"
+    ],
+    [
+     21147,
+     " as"
+    ],
+    [
+     21342,
+     " ["
+    ],
+    [
+     21538,
+     "technical"
+    ],
+    [
+     21729,
+     " space"
+    ],
+    [
+     21920,
+     "].["
+    ],
+    [
+     22096,
+     "part"
+    ],
+    [
+     22276,
+     "].["
+    ],
+    [
+     22464,
+     "facet"
+    ],
+    [
+     22651,
+     "].["
+    ],
+    [
+     22843,
+     "arch"
+    ],
+    [
+     23036,
+     "etype"
+    ],
+    [
+     23216,
+     "]."
+    ],
+    [
+     23406,
+     " The"
+    ],
+    [
+     23609,
+     " outer"
+    ],
+    [
+     23804,
+     "most"
+    ],
+    [
+     23993,
+     " segment"
+    ],
+    [
+     24182,
+     " of"
+    ],
+    [
+     24369,
+     " this"
+    ],
+    [
+     24567,
+     " address"
+    ],
+    [
+     24759,
+     " represents"
+    ],
+    [
+     24953,
+     " the"
+    ],
+    [
+     25145,
+     " technical"
+    ],
+    [
+     25341,
+     " space"
+    ],
+    [
+     25530,
+     "."
+    ],
+    [
+     25724,
+     " Examples"
+    ],
+    [
+     25923,
+     " include"
+    ],
+    [
+     26122,
+     " ="
+    ],
+    [
+     26310,
+     "mas"
+    ],
+    [
+     26505,
+     "d"
+    ],
+    [
+     26705,
+     ".cpp"
+    ],
+    [
+     26899,
+     ".row"
+    ],
+    [
+     27096,
+     "="
+    ],
+    [
+     27278,
+     " and"
+    ],
+    [
+     27471,
+     " ="
+    ],
+    [
+     27673,
+     "ores"
+    ],
+    [
+     27863,
+     ".doc"
+    ],
+    [
+     28056,
+     "=."
+    ],
+    [
+     28253,
+     " These"
+    ],
+    [
+     28443,
+     " spaces"
+    ],
+    [
+     28634,
+     " are"
+    ],
+    [
+     28826,
+     " documented"
+    ],
+    [
+     29021,
+     " to"
+    ],
+    [
+     29218,
+     " define"
+    ],
+    [
+     29409,
+     " specific"
+    ],
+    [
+     29605,
+     " facets"
+    ],
+    [
+     29799,
+     " and"
+    ],
+    [
+     29995,
+     " arch"
+    ],
+    [
+     30190,
+     "etypes"
+    ],
+    [
+     30390,
+     " that"
+    ],
+    [
+     30586,
+     " belong"
+    ],
+    [
+     30786,
+     " to"
+    ],
+    [
+     30982,
+     " them"
+    ],
+    [
+     31175,
+     "."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "technical space masd"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "EB763415-450C-4D07-8CEA-0988D19BB0B3",
+      "title": "masd.cpp.row",
+      "type": "facet",
+      "path": "share/masd/templates/masd.cpp.row.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "knowledge"
+     },
+     {
+      "number": 2,
+      "org_id": "883A9765-56E8-4CF8-9871-73066663022E",
+      "title": "masd.sql.schema",
+      "type": "facet",
+      "path": "share/masd/templates/masd.sql.schema.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "knowledge"
+     },
+     {
+      "number": 3,
+      "org_id": "E7B74138-9ADA-4B4B-A983-23B3FDB55F44",
+      "title": "Technical Space",
+      "type": "knowledge",
+      "path": "doc/knowledge/masd/technical_space.org",
+      "heading_path": [
+       "Position in the physical address"
+      ],
+      "anchor": "position-in-the-physical-address",
+      "kind": "knowledge"
+     },
+     {
+      "number": 4,
+      "org_id": "CA666722-1F34-4591-BC54-BC161BE45EB2",
+      "title": "ores.cmake",
+      "type": "technical_space",
+      "path": "share/masd/templates/ores.cmake.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "knowledge"
+     },
+     {
+      "number": 5,
+      "org_id": "1759F0CB-F7E1-4DD4-8A43-766D1107A22B",
+      "title": "ores.doc",
+      "type": "technical_space",
+      "path": "share/masd/templates/ores.doc.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "knowledge"
+     }
+    ],
+    "retrieval_ms": 6
+   },
+   "passages_ms": 7,
+   "done": {
+    "cited": [],
+    "dropped": [],
+    "first_token_ms": 16382,
+    "total_ms": 31372,
+    "prompt_tokens": 447,
+    "generated_tokens": 79,
+    "tokens_per_second": 5.203661643242962,
+    "finish_reason": "stop"
+   },
+   "answer": "A technical space in MASD, as described by the knowledge passages, is a segment within the physical space address — denoted as [technical space].[part].[facet].[archetype]. The outermost segment of this address represents the technical space. Examples include =masd.cpp.row= and =ores.doc=. These spaces are documented to define specific facets and archetypes that belong to them.",
+   "first_token_seen_ms": 16383,
+   "total_seen_ms": 31373,
+   "id": "q04",
+   "expect": [
+    "doc/knowledge/masd/technical_space.org"
+   ],
+   "cites_expected": false,
+   "check": []
+  },
+  {
+   "question": "What does the prototypes check enforce?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     43659,
+     "The"
+    ],
+    [
+     43863,
+     " prototypes"
+    ],
+    [
+     44068,
+     " check"
+    ],
+    [
+     44275,
+     " en"
+    ],
+    [
+     44484,
+     "forces"
+    ],
+    [
+     44688,
+     " that"
+    ],
+    [
+     44885,
+     " compass"
+    ],
+    [
+     45094,
+     "'s"
+    ],
+    [
+     45299,
+     " prototypes"
+    ],
+    [
+     45499,
+     " are"
+    ],
+    [
+     45695,
+     " exactly"
+    ],
+    [
+     45907,
+     " as"
+    ],
+    [
+     46117,
+     " O"
+    ],
+    [
+     46314,
+     "RE"
+    ],
+    [
+     46505,
+     " Studio"
+    ],
+    [
+     46702,
+     "'s"
+    ],
+    [
+     46905,
+     " ="
+    ],
+    [
+     47104,
+     "doc"
+    ],
+    [
+     47299,
+     "/"
+    ],
+    [
+     47498,
+     "prot"
+    ],
+    [
+     47705,
+     "otypes"
+    ],
+    [
+     47912,
+     "/index"
+    ],
+    [
+     48113,
+     ".org"
+    ],
+    [
+     48315,
+     "="
+    ],
+    [
+     48551,
+     " at"
+    ],
+    [
+     48753,
+     " ="
+    ],
+    [
+     48963,
+     "main"
+    ],
+    [
+     49163,
+     "="
+    ],
+    [
+     49355,
+     " says"
+    ],
+    [
+     49555,
+     ","
+    ],
+    [
+     49760,
+     " following"
+    ],
+    [
+     49965,
+     " decision"
+    ],
+    [
+     50166,
+     " "
+    ],
+    [
+     50371,
+     "7"
+    ],
+    [
+     50575,
+     " of"
+    ],
+    [
+     50770,
+     " Build"
+    ],
+    [
+     50971,
+     " the"
+    ],
+    [
+     51176,
+     " compass"
+    ],
+    [
+     51375,
+     " web"
+    ],
+    [
+     51576,
+     " front"
+    ],
+    [
+     51763,
+     " end"
+    ],
+    [
+     51983,
+     " ["
+    ],
+    [
+     52191,
+     "1"
+    ],
+    [
+     52394,
+     "]."
+    ],
+    [
+     52595,
+     " This"
+    ],
+    [
+     52805,
+     " includes"
+    ],
+    [
+     53016,
+     " using"
+    ],
+    [
+     53222,
+     " static"
+    ],
+    [
+     53417,
+     " files"
+    ],
+    [
+     53617,
+     ","
+    ],
+    [
+     53825,
+     " snapshot"
+    ],
+    [
+     54029,
+     " or"
+    ],
+    [
+     54230,
+     " mock"
+    ],
+    [
+     54435,
+     " data"
+    ],
+    [
+     54636,
+     ","
+    ],
+    [
+     54840,
+     " no"
+    ],
+    [
+     55044,
+     " framework"
+    ],
+    [
+     55246,
+     " and"
+    ],
+    [
+     55457,
+     " no"
+    ],
+    [
+     55663,
+     " backend"
+    ],
+    [
+     55866,
+     " for"
+    ],
+    [
+     56063,
+     " each"
+    ],
+    [
+     56268,
+     " prototype"
+    ],
+    [
+     56479,
+     " ["
+    ],
+    [
+     56684,
+     "2"
+    ],
+    [
+     56886,
+     "]."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "prototypes check enforce"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "124411E8-CCAB-4352-A4D2-E3904D4291A6",
+      "title": "Prototypes",
+      "type": "knowledge",
+      "path": "doc/prototypes/index.org",
+      "heading_path": [
+       "Summary"
+      ],
+      "anchor": "summary",
+      "kind": "knowledge"
+     },
+     {
+      "number": 2,
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Decisions",
+       "7. Prototypes as ORE Studio makes them"
+      ],
+      "anchor": "decisions-7-prototypes-as-ore-studio-makes-them",
+      "kind": "work_history"
+     },
+     {
+      "number": 3,
+      "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+      "title": "Task: Prototype the agent panel on llama.cpp",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org",
+      "heading_path": [
+       "Goal"
+      ],
+      "anchor": "goal",
+      "kind": "work_history"
+     },
+     {
+      "number": 4,
+      "org_id": "9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4",
+      "title": "Rule table",
+      "type": "knowledge",
+      "path": "doc/knowledge/compass/rule_table.org",
+      "heading_path": [
+       "Detail",
+       "Rules"
+      ],
+      "anchor": "detail-rules",
+      "kind": "knowledge"
+     },
+     {
+      "number": 5,
+      "org_id": "5C4E5883-CBA5-4018-9A65-1CFD276AF198",
+      "title": "Investigation: what compass hard-codes to ORE Studio",
+      "type": "investigation",
+      "path": "doc/agile/versions/v0/sprint_01/let_projects_define_their_checks/evidence/investigation_ore_specifics.org",
+      "heading_path": [
+       "Detail",
+       "Specifics"
+      ],
+      "anchor": "detail-specifics",
+      "kind": "work_history"
+     }
+    ],
+    "retrieval_ms": 29
+   },
+   "passages_ms": 30,
+   "done": {
+    "cited": [
+     1,
+     2
+    ],
+    "dropped": [],
+    "first_token_ms": 43658,
+    "total_ms": 57086,
+    "prompt_tokens": 1164,
+    "generated_tokens": 67,
+    "tokens_per_second": 4.914912074084703,
+    "finish_reason": "stop"
+   },
+   "answer": "The prototypes check enforces that compass's prototypes are exactly as ORE Studio's =doc/prototypes/index.org= at =main= says, following decision 7 of Build the compass web front end [1]. This includes using static files, snapshot or mock data, no framework and no backend for each prototype [2].",
+   "first_token_seen_ms": 43659,
+   "total_seen_ms": 57089,
+   "id": "q05",
+   "expect": [
+    "doc/knowledge/compass/check_inventory.org",
+    "doc/prototypes/index.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org"
+   ],
+   "cites_expected": true,
+   "check": []
+  },
+  {
+   "question": "What is the viable system model and how does compass use it?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     15735,
+     "The"
+    ],
+    [
+     15928,
+     " V"
+    ],
+    [
+     16124,
+     "iable"
+    ],
+    [
+     16325,
+     " System"
+    ],
+    [
+     16521,
+     " Model"
+    ],
+    [
+     16706,
+     " ("
+    ],
+    [
+     16896,
+     "V"
+    ],
+    [
+     17093,
+     "SM"
+    ],
+    [
+     17292,
+     ")"
+    ],
+    [
+     17482,
+     " is"
+    ],
+    [
+     17671,
+     " a"
+    ],
+    [
+     17861,
+     " framework"
+    ],
+    [
+     18062,
+     " for"
+    ],
+    [
+     18257,
+     " understanding"
+    ],
+    [
+     18452,
+     " how"
+    ],
+    [
+     18652,
+     " complex"
+    ],
+    [
+     18845,
+     " systems"
+    ],
+    [
+     19043,
+     " can"
+    ],
+    [
+     19244,
+     " be"
+    ],
+    [
+     19440,
+     " organized"
+    ],
+    [
+     19643,
+     " into"
+    ],
+    [
+     19844,
+     " subsystem"
+    ],
+    [
+     20039,
+     "s"
+    ],
+    [
+     20237,
+     " that"
+    ],
+    [
+     20446,
+     " allow"
+    ],
+    [
+     20645,
+     " them"
+    ],
+    [
+     20842,
+     " to"
+    ],
+    [
+     21035,
+     " function"
+    ],
+    [
+     21235,
+     " effectively"
+    ],
+    [
+     21447,
+     "."
+    ],
+    [
+     21652,
+     " Each"
+    ],
+    [
+     21856,
+     " S"
+    ],
+    [
+     22058,
+     "1"
+    ],
+    [
+     22259,
+     " unit"
+    ],
+    [
+     22453,
+     " within"
+    ],
+    [
+     22647,
+     " the"
+    ],
+    [
+     22852,
+     " V"
+    ],
+    [
+     23059,
+     "SM"
+    ],
+    [
+     23262,
+     ","
+    ],
+    [
+     23460,
+     " if"
+    ],
+    [
+     23656,
+     " non"
+    ],
+    [
+     23847,
+     "-tr"
+    ],
+    [
+     24036,
+     "ivial"
+    ],
+    [
+     24227,
+     ","
+    ],
+    [
+     24422,
+     " is"
+    ],
+    [
+     24616,
+     " itself"
+    ],
+    [
+     24814,
+     " a"
+    ],
+    [
+     25009,
+     " viable"
+    ],
+    [
+     25210,
+     " system"
+    ],
+    [
+     25408,
+     " with"
+    ],
+    [
+     25612,
+     " its"
+    ],
+    [
+     25813,
+     " own"
+    ],
+    [
+     26008,
+     " internal"
+    ],
+    [
+     26207,
+     " structure"
+    ],
+    [
+     26407,
+     " ["
+    ],
+    [
+     26600,
+     "1"
+    ],
+    [
+     26787,
+     "]."
+    ],
+    [
+     26975,
+     " The"
+    ],
+    [
+     27169,
+     " model"
+    ],
+    [
+     27364,
+     " applies"
+    ],
+    [
+     27566,
+     " at"
+    ],
+    [
+     27754,
+     " every"
+    ],
+    [
+     27943,
+     " scale"
+    ],
+    [
+     28133,
+     " where"
+    ],
+    [
+     28337,
+     " self"
+    ],
+    [
+     28543,
+     "-reg"
+    ],
+    [
+     28744,
+     "ulation"
+    ],
+    [
+     28930,
+     " is"
+    ],
+    [
+     29123,
+     " necessary"
+    ],
+    [
+     29313,
+     ".\n\n"
+    ],
+    [
+     29507,
+     "Com"
+    ],
+    [
+     29695,
+     "pass"
+    ],
+    [
+     29884,
+     " uses"
+    ],
+    [
+     30080,
+     " the"
+    ],
+    [
+     30274,
+     " V"
+    ],
+    [
+     30468,
+     "SM"
+    ],
+    [
+     30667,
+     " as"
+    ],
+    [
+     30859,
+     " a"
+    ],
+    [
+     31052,
+     " conceptual"
+    ],
+    [
+     31243,
+     " tool"
+    ],
+    [
+     31436,
+     " for"
+    ],
+    [
+     31640,
+     " organizing"
+    ],
+    [
+     31833,
+     " and"
+    ],
+    [
+     32027,
+     " understanding"
+    ],
+    [
+     32222,
+     " how"
+    ],
+    [
+     32414,
+     " different"
+    ],
+    [
+     32605,
+     " components"
+    ],
+    [
+     32806,
+     " of"
+    ],
+    [
+     33002,
+     " an"
+    ],
+    [
+     33192,
+     " organization"
+    ],
+    [
+     33380,
+     " interact"
+    ],
+    [
+     33568,
+     " and"
+    ],
+    [
+     33760,
+     " function"
+    ],
+    [
+     33952,
+     " independently"
+    ],
+    [
+     34145,
+     " while"
+    ],
+    [
+     34338,
+     " contributing"
+    ],
+    [
+     34531,
+     " to"
+    ],
+    [
+     34720,
+     " the"
+    ],
+    [
+     34907,
+     " overall"
+    ],
+    [
+     35102,
+     " viability"
+    ],
+    [
+     35299,
+     " of"
+    ],
+    [
+     35497,
+     " the"
+    ],
+    [
+     35696,
+     " system"
+    ],
+    [
+     35885,
+     "."
+    ],
+    [
+     36083,
+     " Specifically"
+    ],
+    [
+     36278,
+     ","
+    ],
+    [
+     36465,
+     " S"
+    ],
+    [
+     36659,
+     "2"
+    ],
+    [
+     36847,
+     " acts"
+    ],
+    [
+     37043,
+     " as"
+    ],
+    [
+     37234,
+     " an"
+    ],
+    [
+     37425,
+     " anti"
+    ],
+    [
+     37609,
+     "-"
+    ],
+    [
+     37791,
+     "osc"
+    ],
+    [
+     37980,
+     "illation"
+    ],
+    [
+     38174,
+     " mechanism"
+    ],
+    [
+     38364,
+     " that"
+    ],
+    [
+     38551,
+     " ensures"
+    ],
+    [
+     38738,
+     " coordination"
+    ],
+    [
+     38919,
+     " among"
+    ],
+    [
+     39110,
+     " S"
+    ],
+    [
+     39301,
+     "1"
+    ],
+    [
+     39490,
+     " units"
+    ],
+    [
+     39676,
+     " without"
+    ],
+    [
+     39876,
+     " directing"
+    ],
+    [
+     40061,
+     " them"
+    ],
+    [
+     40246,
+     " ["
+    ],
+    [
+     40431,
+     "2"
+    ],
+    [
+     40618,
+     "]."
+    ],
+    [
+     40811,
+     " S"
+    ],
+    [
+     40997,
+     "5"
+    ],
+    [
+     41201,
+     " carries"
+    ],
+    [
+     41402,
+     " the"
+    ],
+    [
+     41603,
+     " identity"
+    ],
+    [
+     41793,
+     " of"
+    ],
+    [
+     41977,
+     " the"
+    ],
+    [
+     42159,
+     " whole"
+    ],
+    [
+     42347,
+     " system"
+    ],
+    [
+     42531,
+     " and"
+    ],
+    [
+     42714,
+     " adjud"
+    ],
+    [
+     42900,
+     "icates"
+    ],
+    [
+     43087,
+     " conflicts"
+    ],
+    [
+     43278,
+     " between"
+    ],
+    [
+     43464,
+     " internal"
+    ],
+    [
+     43655,
+     " and"
+    ],
+    [
+     43847,
+     " external"
+    ],
+    [
+     44060,
+     " demands"
+    ],
+    [
+     44272,
+     ","
+    ],
+    [
+     44457,
+     " ensuring"
+    ],
+    [
+     44643,
+     " coherence"
+    ],
+    [
+     44830,
+     " over"
+    ],
+    [
+     45023,
+     " time"
+    ],
+    [
+     45212,
+     " ["
+    ],
+    [
+     45406,
+     "4"
+    ],
+    [
+     45602,
+     "].\n\n"
+    ],
+    [
+     45823,
+     "The"
+    ],
+    [
+     46037,
+     " V"
+    ],
+    [
+     46230,
+     "SM"
+    ],
+    [
+     46416,
+     " helps"
+    ],
+    [
+     46604,
+     " in"
+    ],
+    [
+     46798,
+     " identifying"
+    ],
+    [
+     46993,
+     " potential"
+    ],
+    [
+     47193,
+     " weaknesses"
+    ],
+    [
+     47382,
+     " such"
+    ],
+    [
+     47578,
+     " as"
+    ],
+    [
+     47765,
+     " strategic"
+    ],
+    [
+     47963,
+     " blindness"
+    ],
+    [
+     48159,
+     " ("
+    ],
+    [
+     48353,
+     "missing"
+    ],
+    [
+     48543,
+     " S"
+    ],
+    [
+     48731,
+     "4"
+    ],
+    [
+     48924,
+     "),"
+    ],
+    [
+     49120,
+     " operational"
+    ],
+    [
+     49317,
+     " drift"
+    ],
+    [
+     49507,
+     " ("
+    ],
+    [
+     49706,
+     "weak"
+    ],
+    [
+     49886,
+     " S"
+    ],
+    [
+     50070,
+     "3"
+    ],
+    [
+     50266,
+     "*"
+    ],
+    [
+     50463,
+     "),"
+    ],
+    [
+     50666,
+     " or"
+    ],
+    [
+     50866,
+     " identity"
+    ],
+    [
+     51056,
+     " confusion"
+    ],
+    [
+     51252,
+     " ("
+    ],
+    [
+     51446,
+     "weak"
+    ],
+    [
+     51641,
+     " S"
+    ],
+    [
+     51837,
+     "5"
+    ],
+    [
+     52044,
+     ")"
+    ],
+    [
+     52236,
+     " that"
+    ],
+    [
+     52440,
+     " could"
+    ],
+    [
+     52642,
+     " undermine"
+    ],
+    [
+     52849,
+     " the"
+    ],
+    [
+     53057,
+     " viability"
+    ],
+    [
+     53257,
+     " of"
+    ],
+    [
+     53450,
+     " a"
+    ],
+    [
+     53649,
+     " system"
+    ],
+    [
+     53857,
+     "."
+    ],
+    [
+     54057,
+     " By"
+    ],
+    [
+     54257,
+     " applying"
+    ],
+    [
+     54449,
+     " this"
+    ],
+    [
+     54654,
+     " model"
+    ],
+    [
+     54854,
+     ","
+    ],
+    [
+     55059,
+     " Compass"
+    ],
+    [
+     55251,
+     " can"
+    ],
+    [
+     55437,
+     " better"
+    ],
+    [
+     55627,
+     " manage"
+    ],
+    [
+     55820,
+     " and"
+    ],
+    [
+     56018,
+     " adapt"
+    ],
+    [
+     56213,
+     " to"
+    ],
+    [
+     56408,
+     " changes"
+    ],
+    [
+     56608,
+     " in"
+    ],
+    [
+     56792,
+     " its"
+    ],
+    [
+     56984,
+     " environment"
+    ],
+    [
+     57180,
+     " ["
+    ],
+    [
+     57377,
+     "5"
+    ],
+    [
+     57566,
+     "]."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "viable system model"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Detail",
+       "Recursion"
+      ],
+      "anchor": "detail-recursion",
+      "kind": "knowledge"
+     },
+     {
+      "number": 2,
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Detail",
+       "System 2 — Coordination"
+      ],
+      "anchor": "detail-system-2-—-coordination",
+      "kind": "knowledge"
+     },
+     {
+      "number": 3,
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Detail",
+       "Viability"
+      ],
+      "anchor": "detail-viability",
+      "kind": "knowledge"
+     },
+     {
+      "number": 4,
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Detail",
+       "System 5 — Policy"
+      ],
+      "anchor": "detail-system-5-—-policy",
+      "kind": "knowledge"
+     },
+     {
+      "number": 5,
+      "org_id": "B730ECAB-A0BF-4894-9275-C0F4199272E3",
+      "title": "Viable System Model",
+      "type": "knowledge",
+      "path": "doc/meta/viable_system_model.org",
+      "heading_path": [
+       "Detail",
+       "System 4 — Intelligence"
+      ],
+      "anchor": "detail-system-4-—-intelligence",
+      "kind": "knowledge"
+     }
+    ],
+    "retrieval_ms": 9
+   },
+   "passages_ms": 11,
+   "done": {
+    "cited": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "dropped": [],
+    "first_token_ms": 15735,
+    "total_ms": 57766,
+    "prompt_tokens": 423,
+    "generated_tokens": 217,
+    "tokens_per_second": 5.139005702797454,
+    "finish_reason": "stop"
+   },
+   "answer": "The Viable System Model (VSM) is a framework for understanding how complex systems can be organized into subsystems that allow them to function effectively. Each S1 unit within the VSM, if non-trivial, is itself a viable system with its own internal structure [1]. The model applies at every scale where self-regulation is necessary.\n\nCompass uses the VSM as a conceptual tool for organizing and understanding how different components of an organization interact and function independently while contributing to the overall viability of the system. Specifically, S2 acts as an anti-oscillation mechanism that ensures coordination among S1 units without directing them [2]. S5 carries the identity of the whole system and adjudicates conflicts between internal and external demands, ensuring coherence over time [4].\n\nThe VSM helps in identifying potential weaknesses such as strategic blindness (missing S4), operational drift (weak S3*), or identity confusion (weak S5) that could undermine the viability of a system. By applying this model, Compass can better manage and adapt to changes in its environment [5].",
+   "first_token_seen_ms": 15735,
+   "total_seen_ms": 57767,
+   "id": "q06",
+   "expect": [
+    "doc/meta/viable_system_model.org"
+   ],
+   "cites_expected": true,
+   "check": []
+  },
+  {
+   "question": "Which graph library draws compass.web's link graph?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     41135,
+     "The"
+    ],
+    [
+     41331,
+     " graph"
+    ],
+    [
+     41527,
+     " library"
+    ],
+    [
+     41726,
+     " used"
+    ],
+    [
+     41927,
+     " to"
+    ],
+    [
+     42137,
+     " draw"
+    ],
+    [
+     42325,
+     " compass"
+    ],
+    [
+     42522,
+     ".web"
+    ],
+    [
+     42716,
+     "'s"
+    ],
+    [
+     42916,
+     " link"
+    ],
+    [
+     43114,
+     " graph"
+    ],
+    [
+     43326,
+     " is"
+    ],
+    [
+     43531,
+     " sigma"
+    ],
+    [
+     43733,
+     ".js"
+    ],
+    [
+     43933,
+     " ["
+    ],
+    [
+     44162,
+     "4"
+    ],
+    [
+     44375,
+     "]."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "graph library draws compass.web link",
+     "library draws compass.web link",
+     "graph draws compass.web link",
+     "graph library compass.web link",
+     "graph library draws link",
+     "graph library draws compass.web"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "63DBFF18-33DB-4189-9B84-80E91F8CAA42",
+      "title": "Link graph prototype",
+      "type": "knowledge",
+      "path": "doc/prototypes/web/link-graph.org",
+      "heading_path": [
+       "Summary"
+      ],
+      "anchor": "summary",
+      "kind": "knowledge"
+     },
+     {
+      "number": 2,
+      "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+      "title": "Task: Prototype the agent panel on llama.cpp",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org",
+      "heading_path": [
+       "Goal"
+      ],
+      "anchor": "goal",
+      "kind": "work_history"
+     },
+     {
+      "number": 3,
+      "org_id": "2F0235E0-2F30-4D7C-966B-BA472B061711",
+      "title": "compass.html",
+      "type": "component",
+      "path": "projects/compass.html/modeling/component_overview.org",
+      "heading_path": [
+       "Summary"
+      ],
+      "anchor": "summary",
+      "kind": "knowledge"
+     },
+     {
+      "number": 4,
+      "org_id": "948F6046-EDB2-4ADF-8CCF-396306A817A1",
+      "title": "Task: Prototype the link graph in WebGL",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+      "heading_path": [
+       "Goal"
+      ],
+      "anchor": "goal",
+      "kind": "work_history"
+     },
+     {
+      "number": 5,
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Tasks"
+      ],
+      "anchor": "tasks",
+      "kind": "work_history"
+     }
+    ],
+    "retrieval_ms": 38
+   },
+   "passages_ms": 39,
+   "done": {
+    "cited": [
+     4
+    ],
+    "dropped": [],
+    "first_token_ms": 41134,
+    "total_ms": 44580,
+    "prompt_tokens": 1083,
+    "generated_tokens": 18,
+    "tokens_per_second": 4.932432922539043,
+    "finish_reason": "stop"
+   },
+   "answer": "The graph library used to draw compass.web's link graph is sigma.js [4].",
+   "first_token_seen_ms": 41135,
+   "total_seen_ms": 44581,
+   "id": "q07",
+   "expect": [
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_link_graph_in_webgl.org",
+    "doc/prototypes/web/link-graph.org"
+   ],
+   "cites_expected": true,
+   "check": []
+  },
+  {
+   "question": "Does compass.http serve HTML documents?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     35837,
+     "From"
+    ],
+    [
+     36026,
+     " the"
+    ],
+    [
+     36234,
+     " work"
+    ],
+    [
+     36450,
+     " history"
+    ],
+    [
+     36683,
+     ":"
+    ],
+    [
+     36889,
+     " No"
+    ],
+    [
+     37115,
+     ","
+    ],
+    [
+     37360,
+     " compass"
+    ],
+    [
+     37555,
+     ".http"
+    ],
+    [
+     37750,
+     " does"
+    ],
+    [
+     37946,
+     " not"
+    ],
+    [
+     38143,
+     " serve"
+    ],
+    [
+     38340,
+     " HTML"
+    ],
+    [
+     38543,
+     " documents"
+    ],
+    [
+     38747,
+     "."
+    ],
+    [
+     38937,
+     " It"
+    ],
+    [
+     39147,
+     " serves"
+    ],
+    [
+     39358,
+     " org"
+    ],
+    [
+     39554,
+     " files"
+    ],
+    [
+     39757,
+     ","
+    ],
+    [
+     39963,
+     " and"
+    ],
+    [
+     40167,
+     " these"
+    ],
+    [
+     40368,
+     " are"
+    ],
+    [
+     40561,
+     " rendered"
+    ],
+    [
+     40785,
+     " by"
+    ],
+    [
+     41000,
+     " compass"
+    ],
+    [
+     41197,
+     ".web"
+    ],
+    [
+     41409,
+     " in"
+    ],
+    [
+     41601,
+     " TypeScript"
+    ],
+    [
+     41803,
+     "."
+    ],
+    [
+     41989,
+     " ["
+    ],
+    [
+     42188,
+     "2"
+    ],
+    [
+     42420,
+     "]"
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "compass.http serve html documents"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "9BDBF276-1240-4001-A9C2-3987CEFFD231",
+      "title": "Task: Retire the HTML document route",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org",
+      "heading_path": [
+       "Plan"
+      ],
+      "anchor": "plan",
+      "kind": "work_history"
+     },
+     {
+      "number": 2,
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Decisions",
+       "2. compass makes no HTML; compass.web renders org in TypeScript"
+      ],
+      "anchor": "decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript",
+      "kind": "work_history"
+     },
+     {
+      "number": 3,
+      "org_id": "297D358B-46FD-4793-BAC3-6B48D84F4DCD",
+      "title": "Task: Prototype the agent panel on llama.cpp",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_prototype_the_agent_panel_on_llama_cpp.org",
+      "heading_path": [
+       "Goal"
+      ],
+      "anchor": "goal",
+      "kind": "work_history"
+     },
+     {
+      "number": 4,
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Out of scope"
+      ],
+      "anchor": "out-of-scope",
+      "kind": "work_history"
+     },
+     {
+      "number": 5,
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Acceptance"
+      ],
+      "anchor": "acceptance",
+      "kind": "work_history"
+     }
+    ],
+    "retrieval_ms": 19
+   },
+   "passages_ms": 21,
+   "done": {
+    "cited": [
+     2
+    ],
+    "dropped": [],
+    "first_token_ms": 35836,
+    "total_ms": 42610,
+    "prompt_tokens": 922,
+    "generated_tokens": 34,
+    "tokens_per_second": 4.871936714427886,
+    "finish_reason": "stop"
+   },
+   "answer": "From the work history: No, compass.http does not serve HTML documents. It serves org files, and these are rendered by compass.web in TypeScript. [2]",
+   "first_token_seen_ms": 35837,
+   "total_seen_ms": 42611,
+   "id": "q08",
+   "expect": [
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+    "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_retire_the_html_document_route.org"
+   ],
+   "cites_expected": true,
+   "check": []
+  },
+  {
+   "question": "How are compass's release notes generated?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     12109,
+     "Com"
+    ],
+    [
+     12301,
+     "pass"
+    ],
+    [
+     12494,
+     "'s"
+    ],
+    [
+     12696,
+     " release"
+    ],
+    [
+     12953,
+     " notes"
+    ],
+    [
+     13152,
+     " are"
+    ],
+    [
+     13347,
+     " generated"
+    ],
+    [
+     13549,
+     " using"
+    ],
+    [
+     13749,
+     " a"
+    ],
+    [
+     13943,
+     " script"
+    ],
+    [
+     14133,
+     " that"
+    ],
+    [
+     14313,
+     " wraps"
+    ],
+    [
+     14535,
+     " several"
+    ],
+    [
+     14768,
+     " other"
+    ],
+    [
+     14983,
+     " scripts"
+    ],
+    [
+     15177,
+     " and"
+    ],
+    [
+     15373,
+     " tools"
+    ],
+    [
+     15572,
+     " ["
+    ],
+    [
+     15757,
+     "4"
+    ],
+    [
+     15957,
+     "]."
+    ],
+    [
+     16165,
+     " The"
+    ],
+    [
+     16372,
+     " process"
+    ],
+    [
+     16576,
+     " involves"
+    ],
+    [
+     16763,
+     " collecting"
+    ],
+    [
+     16953,
+     " data"
+    ],
+    [
+     17132,
+     " from"
+    ],
+    [
+     17314,
+     " merged"
+    ],
+    [
+     17494,
+     " PR"
+    ],
+    [
+     17697,
+     "s"
+    ],
+    [
+     17881,
+     " and"
+    ],
+    [
+     18072,
+     " sprint"
+    ],
+    [
+     18261,
+     " stories"
+    ],
+    [
+     18454,
+     ","
+    ],
+    [
+     18639,
+     " then"
+    ],
+    [
+     18836,
+     " creating"
+    ],
+    [
+     19049,
+     " and"
+    ],
+    [
+     19278,
+     " exporting"
+    ],
+    [
+     19480,
+     " draft"
+    ],
+    [
+     19672,
+     " GitHub"
+    ],
+    [
+     19861,
+     " releases"
+    ],
+    [
+     20064,
+     " ["
+    ],
+    [
+     20261,
+     "3"
+    ],
+    [
+     20448,
+     "]"
+    ],
+    [
+     20635,
+     " ["
+    ],
+    [
+     20830,
+     "4"
+    ],
+    [
+     21012,
+     "]."
+    ],
+    [
+     21196,
+     " This"
+    ],
+    [
+     21384,
+     " is"
+    ],
+    [
+     21571,
+     " done"
+    ],
+    [
+     21758,
+     " at"
+    ],
+    [
+     21949,
+     " the"
+    ],
+    [
+     22138,
+     " end"
+    ],
+    [
+     22326,
+     " of"
+    ],
+    [
+     22523,
+     " each"
+    ],
+    [
+     22741,
+     " sprint"
+    ],
+    [
+     22926,
+     " closure"
+    ],
+    [
+     23132,
+     " phase"
+    ],
+    [
+     23336,
+     " ["
+    ],
+    [
+     23522,
+     "1"
+    ],
+    [
+     23710,
+     "]."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "release notes generated"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+      "title": "How do I generate release notes?",
+      "type": "recipe",
+      "path": "doc/recipes/agile/how_do_i_generate_release_notes.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "knowledge"
+     },
+     {
+      "number": 2,
+      "org_id": "9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+      "title": "How do I generate release notes?",
+      "type": "recipe",
+      "path": "doc/recipes/agile/how_do_i_generate_release_notes.org",
+      "heading_path": [
+       "Question"
+      ],
+      "anchor": "question",
+      "kind": "knowledge"
+     },
+     {
+      "number": 3,
+      "org_id": "9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+      "title": "How do I generate release notes?",
+      "type": "recipe",
+      "path": "doc/recipes/agile/how_do_i_generate_release_notes.org",
+      "heading_path": [
+       "Tested by"
+      ],
+      "anchor": "tested-by",
+      "kind": "knowledge"
+     },
+     {
+      "number": 4,
+      "org_id": "9F274EE4-3CAB-47FD-BB6E-449D8B789D8C",
+      "title": "How do I generate release notes?",
+      "type": "recipe",
+      "path": "doc/recipes/agile/how_do_i_generate_release_notes.org",
+      "heading_path": [
+       "Script"
+      ],
+      "anchor": "script",
+      "kind": "knowledge"
+     },
+     {
+      "number": 5,
+      "org_id": "FCFB1139-0388-4648-8B30-879A0FC6C82E",
+      "title": "Task: Generate release notes as ORE Studio does",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "work_history"
+     }
+    ],
+    "retrieval_ms": 12
+   },
+   "passages_ms": 15,
+   "done": {
+    "cited": [
+     4,
+     3,
+     1
+    ],
+    "dropped": [],
+    "first_token_ms": 12107,
+    "total_ms": 23889,
+    "prompt_tokens": 319,
+    "generated_tokens": 61,
+    "tokens_per_second": 5.092496715339618,
+    "finish_reason": "stop"
+   },
+   "answer": "Compass's release notes are generated using a script that wraps several other scripts and tools [4]. The process involves collecting data from merged PRs and sprint stories, then creating and exporting draft GitHub releases [3] [4]. This is done at the end of each sprint closure phase [1].",
+   "first_token_seen_ms": 12109,
+   "total_seen_ms": 23891,
+   "id": "q09",
+   "expect": [
+    "doc/knowledge/compass/release_notes_pipeline.org",
+    "doc/recipes/agile/how_do_i_generate_release_notes.org",
+    "doc/agile/versions/v0/sprint_01/publish_installable_binaries/task_generate_release_notes_as_ore_studio_does.org"
+   ],
+   "cites_expected": true,
+   "check": []
+  },
+  {
+   "question": "What is a facet in MASD?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     11534,
+     "A"
+    ],
+    [
+     11714,
+     " facet"
+    ],
+    [
+     11891,
+     " in"
+    ],
+    [
+     12075,
+     " MAS"
+    ],
+    [
+     12266,
+     "D"
+    ],
+    [
+     12454,
+     ","
+    ],
+    [
+     12639,
+     " as"
+    ],
+    [
+     12821,
+     " documented"
+    ],
+    [
+     13008,
+     " in"
+    ],
+    [
+     13188,
+     " ["
+    ],
+    [
+     13377,
+     "4"
+    ],
+    [
+     13576,
+     "]"
+    ],
+    [
+     13755,
+     " and"
+    ],
+    [
+     13960,
+     " ["
+    ],
+    [
+     14154,
+     "5"
+    ],
+    [
+     14344,
+     "],"
+    ],
+    [
+     14538,
+     " refers"
+    ],
+    [
+     14758,
+     " to"
+    ],
+    [
+     14969,
+     " specific"
+    ],
+    [
+     15188,
+     " components"
+    ],
+    [
+     15381,
+     " or"
+    ],
+    [
+     15574,
+     " aspects"
+    ],
+    [
+     15762,
+     " of"
+    ],
+    [
+     15949,
+     " the"
+    ],
+    [
+     16136,
+     " MAS"
+    ],
+    [
+     16329,
+     "D"
+    ],
+    [
+     16517,
+     " library"
+    ],
+    [
+     16708,
+     "."
+    ],
+    [
+     16899,
+     " For"
+    ],
+    [
+     17089,
+     " instance"
+    ],
+    [
+     17284,
+     ","
+    ],
+    [
+     17474,
+     " ="
+    ],
+    [
+     17660,
+     "mas"
+    ],
+    [
+     17850,
+     "d"
+    ],
+    [
+     18032,
+     ".cpp"
+    ],
+    [
+     18208,
+     ".copy"
+    ],
+    [
+     18384,
+     "="
+    ],
+    [
+     18574,
+     " and"
+    ],
+    [
+     18762,
+     " ="
+    ],
+    [
+     18949,
+     "mas"
+    ],
+    [
+     19142,
+     "d"
+    ],
+    [
+     19360,
+     ".cpp"
+    ],
+    [
+     19576,
+     ".json"
+    ],
+    [
+     19763,
+     "="
+    ],
+    [
+     19950,
+     " are"
+    ],
+    [
+     20148,
+     " identified"
+    ],
+    [
+     20366,
+     " as"
+    ],
+    [
+     20580,
+     " facets"
+    ],
+    [
+     20781,
+     " with"
+    ],
+    [
+     20978,
+     " their"
+    ],
+    [
+     21175,
+     " respective"
+    ],
+    [
+     21376,
+     " arch"
+    ],
+    [
+     21576,
+     "etypes"
+    ],
+    [
+     21774,
+     "."
+    ],
+    [
+     21974,
+     " These"
+    ],
+    [
+     22175,
+     " facets"
+    ],
+    [
+     22362,
+     " seem"
+    ],
+    [
+     22556,
+     " to"
+    ],
+    [
+     22751,
+     " represent"
+    ],
+    [
+     22951,
+     " different"
+    ],
+    [
+     23147,
+     " functionalities"
+    ],
+    [
+     23338,
+     " within"
+    ],
+    [
+     23541,
+     " the"
+    ],
+    [
+     23739,
+     " library"
+    ],
+    [
+     23938,
+     ","
+    ],
+    [
+     24135,
+     " such"
+    ],
+    [
+     24325,
+     " as"
+    ],
+    [
+     24514,
+     " copying"
+    ],
+    [
+     24710,
+     " C"
+    ],
+    [
+     24905,
+     "++"
+    ],
+    [
+     25107,
+     " code"
+    ],
+    [
+     25292,
+     " and"
+    ],
+    [
+     25486,
+     " handling"
+    ],
+    [
+     25679,
+     " JSON"
+    ],
+    [
+     25874,
+     " representations"
+    ],
+    [
+     26067,
+     "."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "facet masd"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "6B9B593B-5ADF-44A6-8F90-A2FBB1A66F7F",
+      "title": "compass.db.setting",
+      "type": "masd.codegen.entity",
+      "path": "projects/compass.db/modeling/compass.db.setting.org",
+      "heading_path": [
+       "C++"
+      ],
+      "anchor": "c",
+      "kind": "knowledge"
+     },
+     {
+      "number": 2,
+      "org_id": "B8F4A8F1-C6A0-4B18-A3B9-42804288B7A4",
+      "title": "compass.db.migration",
+      "type": "masd.codegen.entity",
+      "path": "projects/compass.db/modeling/compass.db.migration.org",
+      "heading_path": [
+       "C++"
+      ],
+      "anchor": "c",
+      "kind": "knowledge"
+     },
+     {
+      "number": 3,
+      "org_id": "F5CB5A45-6557-410B-9E4F-542957561A16",
+      "title": "Regulatory Functions",
+      "type": "knowledge",
+      "path": "doc/llm/skills/skill_regulatory_functions.org",
+      "heading_path": [
+       "Detail",
+       "The Classification Criterion",
+       "Regulatory Functions and Facets"
+      ],
+      "anchor": "detail-the-classification-criterion-regulatory-functions-and-facets",
+      "kind": "knowledge"
+     },
+     {
+      "number": 4,
+      "org_id": "FD814477-B747-4261-A54B-5647EC66E22F",
+      "title": "masd.cpp.copy",
+      "type": "facet",
+      "path": "share/masd/templates/masd.cpp.copy.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "knowledge"
+     },
+     {
+      "number": 5,
+      "org_id": "48CA6C74-8EF8-45B2-B6D6-CC6B508EE0D8",
+      "title": "masd.cpp.json",
+      "type": "facet",
+      "path": "share/masd/templates/masd.cpp.json.org",
+      "heading_path": [],
+      "anchor": "",
+      "kind": "knowledge"
+     }
+    ],
+    "retrieval_ms": 8
+   },
+   "passages_ms": 11,
+   "done": {
+    "cited": [
+     4,
+     5
+    ],
+    "dropped": [],
+    "first_token_ms": 11530,
+    "total_ms": 26263,
+    "prompt_tokens": 310,
+    "generated_tokens": 77,
+    "tokens_per_second": 5.158833351558949,
+    "finish_reason": "stop"
+   },
+   "answer": "A facet in MASD, as documented in [4] and [5], refers to specific components or aspects of the MASD library. For instance, =masd.cpp.copy= and =masd.cpp.json= are identified as facets with their respective archetypes. These facets seem to represent different functionalities within the library, such as copying C++ code and handling JSON representations.",
+   "first_token_seen_ms": 11534,
+   "total_seen_ms": 26266,
+   "id": "q10",
+   "expect": [
+    "doc/knowledge/masd/facet.org"
+   ],
+   "cites_expected": false,
+   "check": []
+  },
+  {
+   "question": "How do I bake sourdough bread?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     2878,
+     "No"
+    ],
+    [
+     3065,
+     " compass"
+    ],
+    [
+     3254,
+     " document"
+    ],
+    [
+     3454,
+     " matched"
+    ],
+    [
+     3644,
+     " your"
+    ],
+    [
+     3838,
+     " question"
+    ],
+    [
+     4026,
+     " about"
+    ],
+    [
+     4215,
+     " baking"
+    ],
+    [
+     4422,
+     " sour"
+    ],
+    [
+     4631,
+     "d"
+    ],
+    [
+     4825,
+     "ough"
+    ],
+    [
+     5027,
+     " bread"
+    ],
+    [
+     5215,
+     "."
+    ],
+    [
+     5400,
+     " You"
+    ],
+    [
+     5584,
+     " might"
+    ],
+    [
+     5768,
+     " try"
+    ],
+    [
+     5940,
+     " asking"
+    ],
+    [
+     6131,
+     " about"
+    ],
+    [
+     6302,
+     " sour"
+    ],
+    [
+     6484,
+     "d"
+    ],
+    [
+     6665,
+     "ough"
+    ],
+    [
+     6852,
+     " bread"
+    ],
+    [
+     7042,
+     "-making"
+    ],
+    [
+     7222,
+     " techniques"
+    ],
+    [
+     7404,
+     " or"
+    ],
+    [
+     7586,
+     " processes"
+    ],
+    [
+     7766,
+     " instead"
+    ],
+    [
+     7944,
+     "."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "bake sourdough bread",
+     "sourdough bread",
+     "bake bread",
+     "bake sourdough"
+    ],
+    "passages": [],
+    "retrieval_ms": 11
+   },
+   "passages_ms": 12,
+   "done": {
+    "cited": [],
+    "dropped": [],
+    "first_token_ms": 2877,
+    "total_ms": 8117,
+    "prompt_tokens": 73,
+    "generated_tokens": 29,
+    "tokens_per_second": 5.344109093116138,
+    "finish_reason": "stop"
+   },
+   "answer": "No compass document matched your question about baking sourdough bread. You might try asking about sourdough bread-making techniques or processes instead.",
+   "first_token_seen_ms": 2878,
+   "total_seen_ms": 8118,
+   "id": "nothing",
+   "expect": [],
+   "cites_expected": false,
+   "check": []
+  },
+  {
+   "question": "Why did the product owner move the screens from the side rail into a top menu?",
+   "events": [
+    "passages",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "token",
+    "done"
+   ],
+   "tokens": [
+    [
+     21864,
+     "From"
+    ],
+    [
+     22075,
+     " the"
+    ],
+    [
+     22274,
+     " work"
+    ],
+    [
+     22469,
+     " history"
+    ],
+    [
+     22660,
+     ":"
+    ],
+    [
+     22862,
+     " The"
+    ],
+    [
+     23066,
+     " product"
+    ],
+    [
+     23261,
+     " owner"
+    ],
+    [
+     23454,
+     " moved"
+    ],
+    [
+     23645,
+     " the"
+    ],
+    [
+     23839,
+     " screens"
+    ],
+    [
+     24043,
+     " from"
+    ],
+    [
+     24234,
+     " the"
+    ],
+    [
+     24430,
+     " side"
+    ],
+    [
+     24624,
+     " rail"
+    ],
+    [
+     24824,
+     " into"
+    ],
+    [
+     25021,
+     " a"
+    ],
+    [
+     25218,
+     " top"
+    ],
+    [
+     25418,
+     " menu"
+    ],
+    [
+     25606,
+     " to"
+    ],
+    [
+     25795,
+     " leave"
+    ],
+    [
+     26000,
+     " more"
+    ],
+    [
+     26202,
+     " space"
+    ],
+    [
+     26396,
+     " for"
+    ],
+    [
+     26598,
+     " elements"
+    ],
+    [
+     26794,
+     " specific"
+    ],
+    [
+     26990,
+     " to"
+    ],
+    [
+     27178,
+     " the"
+    ],
+    [
+     27367,
+     " current"
+    ],
+    [
+     27560,
+     " task"
+    ],
+    [
+     27756,
+     ","
+    ],
+    [
+     27954,
+     " as"
+    ],
+    [
+     28146,
+     " noted"
+    ],
+    [
+     28345,
+     " in"
+    ],
+    [
+     28541,
+     " the"
+    ],
+    [
+     28729,
+     " decision"
+    ],
+    [
+     28918,
+     " on"
+    ],
+    [
+     29122,
+     " "
+    ],
+    [
+     29318,
+     "2"
+    ],
+    [
+     29504,
+     "0"
+    ],
+    [
+     29692,
+     "2"
+    ],
+    [
+     29877,
+     "6"
+    ],
+    [
+     30060,
+     "-"
+    ],
+    [
+     30252,
+     "1"
+    ],
+    [
+     30439,
+     "1"
+    ],
+    [
+     30624,
+     "-"
+    ],
+    [
+     30821,
+     "3"
+    ],
+    [
+     31002,
+     "0"
+    ],
+    [
+     31186,
+     " ["
+    ],
+    [
+     31364,
+     "3"
+    ],
+    [
+     31550,
+     "]."
+    ]
+   ],
+   "content_type": "text/event-stream",
+   "passages": {
+    "queries": [
+     "did product owner move screens side rail into top menu",
+     "product owner move screens side rail into top menu",
+     "did owner move screens side rail into top menu",
+     "did product move screens side rail into top menu",
+     "did product owner screens side rail into top menu",
+     "did product owner move side rail into top menu",
+     "did product owner move screens rail into top menu",
+     "did product owner move screens side into top menu",
+     "did product owner move screens side rail top menu",
+     "did product owner move screens side rail into menu",
+     "did product owner move screens side rail into top"
+    ],
+    "passages": [
+     {
+      "number": 1,
+      "org_id": "8DFC377D-CB3D-464E-B269-F86A4FC8D2CA",
+      "title": "Task: Stand up compass.web on the ores.web stack",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_stand_up_compass_web_on_the_ores_web_stack.org",
+      "heading_path": [
+       "Notes",
+       "The top menu, 2026-11-30"
+      ],
+      "anchor": "notes-the-top-menu-2026-11-30",
+      "kind": "work_history"
+     },
+     {
+      "number": 2,
+      "org_id": "8DFC377D-CB3D-464E-B269-F86A4FC8D2CA",
+      "title": "Task: Stand up compass.web on the ores.web stack",
+      "type": "task",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/task_stand_up_compass_web_on_the_ores_web_stack.org",
+      "heading_path": [
+       "Goal"
+      ],
+      "anchor": "goal",
+      "kind": "work_history"
+     },
+     {
+      "number": 3,
+      "org_id": "D8019709-7EF9-43E0-AC64-85DB34A078BE",
+      "title": "Story: Build the compass web front end",
+      "type": "story",
+      "path": "doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/story.org",
+      "heading_path": [
+       "Decisions",
+       "The product owner's change to the shell's menu, 2026-11-30"
+      ],
+      "anchor": "decisions-the-product-owner-s-change-to-the-shell-s-menu-2026-11-30",
+      "kind": "work_history"
+     }
+    ],
+    "retrieval_ms": 26
+   },
+   "passages_ms": 27,
+   "done": {
+    "cited": [
+     3
+    ],
+    "dropped": [],
+    "first_token_ms": 21864,
+    "total_ms": 31740,
+    "prompt_tokens": 591,
+    "generated_tokens": 52,
+    "tokens_per_second": 5.163732333580754,
+    "finish_reason": "stop"
+   },
+   "answer": "From the work history: The product owner moved the screens from the side rail into a top menu to leave more space for elements specific to the current task, as noted in the decision on 2026-11-30 [3].",
+   "first_token_seen_ms": 21864,
+   "total_seen_ms": 31741,
+   "id": "history",
+   "expect": [],
+   "cites_expected": false,
+   "check": []
+  }
+ ]
+}

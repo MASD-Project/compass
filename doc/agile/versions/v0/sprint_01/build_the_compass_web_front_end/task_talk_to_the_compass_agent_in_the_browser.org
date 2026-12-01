@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/talk-to-the-compass-agent
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -28,12 +28,12 @@ opens the document at its heading. The model runs locally on llama.cpp.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Read a document in the browser; Prototype the agent panel on llama.cpp's sign-off. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Built and proved on Qwen2.5-7B; in review. |
+| Waiting on   | Nothing.                               |
+| Next         | The product owner's sign-off. |
+| Last touched | 2026-11-30                             |
 
 * Acceptance
 
@@ -48,9 +48,92 @@ opens the document at its heading. The model runs locally on llama.cpp.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: the prototype's loop (=evidence/agent_panel_run.py=),
+the live harness the product owner asked through before signing off, the
+sign-off and its rule for zero results, decision 10's ranking, and at
+ORE Studio's main (=cf4c3679933f28854a54b754fa42317610998dce=) how ores.http
+streams its change events: =http_response::body_awaitable=, an
+=awaitable_body_source= the session writes with chunked framing.
+
+** The shapes
+
+- *The operation model* =projects/compass.http/modeling/compass.http.agent.org=:
+  =agent_request= (=GET /v1/{environment}/agent?q==, tool =ask_agent=), the
+  stream's four events =agent_passages_event=, =agent_token_event=,
+  =agent_done_event= (cited and dropped numbers, times, tokens) and
+  =agent_failure_event=, and =agent_status_request= (=GET /v1/agent=) with
+  the model, the server's health and the command that starts it.
+- *A streamed route in the operation model.* A new request property,
+  =:stream: true=, makes the generated route's handler answer the
+  =domain::http_response= itself and states =no_tool()= in place of a tool
+  call: an answer that streams is not one JSON value an MCP tool returns, and
+  an agent over MCP has a model of its own and searches with
+  =search_documents=. A stream that writes or names a =:response:= is refused.
+- *The streamed body.* compass copied ORE Studio's route runtime without its
+  streamed bodies. This task copies =awaitable_body_source= and
+  =http_response::body_awaitable= from ORE Studio's main, and compass's own
+  server writes such a body as ores.http does: the headers, then each piece
+  as a chunk as the source gives it.
+- *The passages* come from =compass.db=: the search route's own query,
+  =db::query::search=, and a new read, =db::query::sections=, the sections of
+  the document at a hit's path with the text search indexes, inside the
+  caller's view. No migration.
+
+** The loop
+
+=ops/agent.hpp= ports the prototype's loop as pure functions: the clauses
+and keywords, the relaxed search (a run of keywords left out while fewer
+than three sections match), the passage (the hit's section, or the
+document's first with text when the hit's is nearly empty or a list such as
+/See also/, cut at 900 bytes), at most five, the prompt, the request body
+with the prototype's sampling, and the citations. Two changes the sign-off
+and the product owner's request ask for:
+
+- each passage is labelled =(knowledge)= or =(work history)= from the hit's
+  =kind=, and the system prompt says what each means, answers how things are
+  from knowledge first and has the model say when its answer rests only on
+  work history;
+- with no passages the model is still asked, with a system prompt that has
+  it tell the user no document matched and answer nothing itself.
+
+=agent/llama.hpp= is the I/O: =status=, llama-server's =/health= within two
+seconds, and =answer_stream=, the =awaitable_body_source= the route answers.
+It writes the =passages= event, connects to llama-server, posts the prompt
+and turns each piece llama-server streams into a =token= event, then
+=done= with the citations, or a =failure= that says llama-server is not
+running and how to start it, is loading, or failed. The retrieval runs in
+the handler, on the server's workers; the stream reads llama-server on the
+connection's thread without blocking it.
+
+** The settings
+
+=* Serve= of =.compass.org= gains =agent_server= (=127.0.0.1:8081=; the
+=--agent= flag overrides it) and =agent_model=, the GGUF file the start
+command names.
+
+** The panel
+
+=@compass/pages= gains the agent client (=fetch= reading the event stream,
+each event parsed with zod) and the agent panel: the model and its health,
+the question box, a status line with the seconds elapsed while the model
+reads, the answer as it streams with each =[n]= a chip that opens the cited
+section, a dropped number struck through, the sources with their kind, and
+the times. It is the Agent screen and, from a button in the shell's
+header, a panel beside any screen that keeps the conversation while the
+person follows a citation.
+
+** Steps
+
+1. The model, the =:stream:= property in compass.model and compass.codegen,
+   the copied streamed body, regenerated.
+2. =db::query::sections= and its test.
+3. The loop, the stream and the routes, with tests against a stub
+   llama-server in process.
+4. The panel, its unit tests and a Playwright test against a real
+   =compass serve= and a stub llama-server.
+5. Prove it: the touched suites, =ctest -L '^compass\.web$'=, the panel in
+   Chrome against Qwen2.5-7B on llama-server on CPU, the ten questions asked
+   again and the two checks the acceptance names.
 
 * Measurements
 
@@ -64,7 +147,15 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| llama-server and model | the prototype's =b12172= build (commit =5d3ed2a=, CPU only) and =Qwen2.5-7B-Instruct-Q4_K_M.gguf=, 4,683,074,240 bytes, SHA-256 =65b8fcd9…1423=, as the prototype recorded; nothing downloaded or built | =llama-server --version=; =sha256sum= | outside the repository |
+| The ten questions on Qwen2.5-7B, CPU, 4 threads, load average 24 to 37 | first token median 26.6 s, 11.5 to 44.6 s; writing median 4.9 tokens a second; retrieval 6 to 38 ms; cites an expected document 8 of 10; no dropped citation | =evidence/talk_to_the_agent_run.py http://127.0.0.1:8430 --environment agent-panel=, then =talk_to_the_agent_summary.py=; every answer in [[file:evidence/talk_to_the_agent_run.org][the run]] | this branch's worktree, synced 2026-11-30T21:06:11Z |
+| No document matches (/How do I bake sourdough bread?/) | no passages; the answer says no compass document matched and cites nothing | the same, check /nothing/ | the same |
+| Only work history matches (/Why did the product owner move the screens from the side rail into a top menu?/) | 3 passages, all work history; the answer begins /From the work history:/ | the same, check /history/ | the same |
+| The panel in Chrome against Qwen2.5-7B | 11 of 11 facts: model and health, /Reading 5 sections · 5.2 s/ while waiting, first piece 24.1 s after asking, a citation opens the document at its heading, the no-match answer cites nothing, the panel answers beside Search, every request to compass alone | =evidence/talk_to_the_agent_browser_check.mjs projects/compass.web --environment agent-panel=; output and screenshots in [[file:evidence/talk_to_the_agent_run.org][the run]] | the same |
+| An abandoned question | before: a stream the client left held llama-server until its next token, and the next question waited for it (a first token of 220.8 s); after: the server drops the stream as the client closes, and llama-server logs no task for it | =evidence/talk_to_the_agent_run.py --only nothing,history= after closed probes; =llama.log=; the test /a client that goes away ends the wait/ | the same |
+| The touched C++ suites | all pass: compass.http 319 cases (=[agent]= 14), compass.db 155, compass.model 41, compass.codegen 185, compass.cli 266 | each =publish/bin/compass.<component>.tests= | the same |
+| compass.web | typecheck, format, 149 unit tests and the Playwright suite with =agent.spec.ts= against a real =compass serve= and a stub llama-server pass | =ctest -L '^compass\.web$'= | the same |
+| =compass check= diagnostics | 70, the base's 71 less the missing document index; none in this task's files | =compass check -C .= and =--commit 8a912da1= | the same |
 
 * Notes
 
@@ -82,6 +173,46 @@ equally authoritative. The acceptance above asks for the labels and the
 prompt. Whether search should also rank the two kinds apart joins the open
 call on search ranking, where empty sections already outrank real content.
 
+** Decisions taken while building, 2026-11-30
+
+- *A streamed route in the operation model.* =:stream: true= on a request
+  makes the generated handler return the response itself and the route no
+  MCP tool. An agent over MCP has its own model and searches with
+  =search_documents=; offering it a second model's stream would not help it.
+  Open question for the product owner: should =ask_agent= also be an MCP
+  tool that answers the whole answer at once?
+- *The streamed body is ORE Studio's.* =awaitable_body_source= and
+  =http_response::body_awaitable= are copied from ORE Studio's main at
+  =cf4c3679=; compass's server writes it with chunked framing, as ores.http
+  does.
+- *A client that goes away ends the work.* llama-server answers one question
+  at a time. The first build kept a stream until its next token after the
+  browser left, so a question asked after an abandoned one waited for it
+  (220.8 s on the loaded CPU). The server now watches the connection while
+  it waits and drops the stream when it closes, which closes the connection
+  to llama-server, which cancels the task.
+- *Work history in the prompt.* The system prompt says what knowledge and
+  work history are and asks an answer resting only on work history to say
+  so first. Qwen ignored that sentence on the /history/ check, so when every
+  passage is work history the user message also asks the answer to begin
+  /From the work history:/. Search still ranks the two kinds as decision 10
+  does; the open call on ranking them further apart is unchanged.
+- *The no-match question.* /How do I build qwen?/ now matches the pages that
+  record the sign-off, so the check asks /How do I bake sourdough bread?/.
+- *The prompt cache stays on*, llama-server's default: the system prompt is
+  read once. The prototype turned it off to measure; the measurements above
+  name where a cached prompt shortened a first token.
+- *Where llama-server is.* =* Serve= gains =agent_server= (default
+  =127.0.0.1:8081=, as llama-server's own default, 8080, is compass serve's)
+  and =agent_model=; =compass serve --agent= overrides the address.
+- *Waiting.* On a CPU shared with builds, the model reads a prompt of five
+  passages for 15 to 45 s. The panel says /Searching compass/, then
+  /Reading N sections/ with the seconds counting, then streams. The panel
+  re-reads the model's health every 5 s while it is not ready.
+- *The panel beside any page.* The Agent screen and a panel opened from the
+  header beside any screen share one conversation, kept in the pages'
+  provider so ores.web gets it too; following a citation keeps it.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -91,7 +222,7 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+| [[id:02895129-EEC4-4893-9765-2E3D33A7283A][Ask the compass agent in the browser]] | PENDING | =e2e/agent.spec.ts= runs it on a stub; the browser check on Qwen2.5-7B |
 
 * PRs
 
