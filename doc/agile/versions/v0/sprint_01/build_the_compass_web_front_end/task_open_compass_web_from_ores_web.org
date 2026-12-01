@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/open-compass-web-from-ores-web
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/256
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -219,7 +219,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/256][#256]] | [web] Open compass.web from ores.web: publish the pages and mount them in an ores.web-shaped shell |
 
 * Review
 
