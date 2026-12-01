@@ -27,8 +27,13 @@
 
 // The reference computes each expression in double precision and rounds only
 // on storing to its single precision matrix; a fused multiply-add would round
-// differently.
+// differently. MSVC does not know the standard pragma, and its warning is an
+// error under warnings as errors.
+#if defined(_MSC_VER) && !defined(__clang__)
+#pragma fp_contract(off)
+#else
 #pragma STDC FP_CONTRACT OFF
+#endif
 
 namespace compass::db::ops {
 
