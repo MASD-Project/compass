@@ -81,6 +81,18 @@ using get_document_handler = std::function<compass::http::messages::get_document
 void add_get_document(net::router& r, get_document_handler h);
 
 /**
+ * @brief What answers get_document_image: Read an image of a document.
+ */
+using get_document_image_handler = std::function<compass::http::messages::get_image_response(
+    const domain::caller&, const compass::http::messages::get_image_request&)>;
+
+/**
+ * @brief Adds GET /v1/{environment}/documents/{id}/images/{link}, the tool get_document_image, to @p r, answered by
+ * @p h.
+ */
+void add_get_document_image(net::router& r, get_document_image_handler h);
+
+/**
  * @brief What answers list_backlinks: Find what links to a document.
  */
 using list_backlinks_handler = std::function<compass::http::messages::backlinks_response(

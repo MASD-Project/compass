@@ -24,13 +24,13 @@ import { Shell } from './Shell.js';
 
 /**
  * compass.web's address of a place: /{environment}/{screen}, and for a
- * document /{environment}/documents/{id}#{anchor}.
+ * document /{environment}/docs/{id}#{anchor}, by its :ID:, never its path.
  */
 export function linkTo(place: Place): string {
     const environment = `/${encodeURIComponent(place.environment)}`;
     if ('document' in place) {
         const anchor = place.anchor === undefined ? '' : `#${encodeURIComponent(place.anchor)}`;
-        return `${environment}/documents/${encodeURIComponent(place.document)}${anchor}`;
+        return `${environment}/docs/${encodeURIComponent(place.document)}${anchor}`;
     }
     return place.screen === undefined ? environment : `${environment}/${place.screen}`;
 }

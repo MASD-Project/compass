@@ -19,6 +19,7 @@
  */
 
 import type { ComponentType, ReactNode } from 'react';
+import { DocumentsScreen } from './DocumentsScreen.js';
 import { SearchScreen } from './SearchScreen.js';
 
 /**
@@ -47,6 +48,7 @@ export const SCREEN_PAGES: Readonly<
     Partial<Record<ScreenKey, ComponentType<{ readonly environment: string }>>>
 > = {
     search: SearchScreen,
+    documents: DocumentsScreen,
 };
 
 export function isPlaceholder(screen: ScreenKey): boolean {

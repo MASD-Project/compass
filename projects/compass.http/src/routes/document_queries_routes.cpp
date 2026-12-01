@@ -201,7 +201,7 @@ compass::http::messages::get_document_request bind_get_document(const domain::ht
 void add_get_document(net::router& r, get_document_handler h) {
     r.add_route(r.get("/v1/{environment}/documents/{id}")
         .summary("Read a document")
-        .description("One document of an environment: its metadata and its body, as HTML or as its org source. The HTML is compass.html's rendering, with links to documents outside the caller's view as plain text.")
+        .description("One document of an environment: its metadata and its body, as HTML or as its org source, with what only the server knows for a reader that renders the org: each heading's stored anchor, each id:, file: and proj: link resolved inside the caller's view, and the address of each image. The HTML is compass.html's rendering, with links to documents outside the caller's view as plain text.")
         .catalogue("get_document", "documents", "document", false)
         .caller(domain::caller_need::view)
         .query_param("format", "string", "", false, "The body's form: html or the org source.")
@@ -213,6 +213,38 @@ void add_get_document(net::router& r, get_document_handler h) {
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_get_document(req)); }));
+        })
+        .build());
+}
+
+namespace {
+
+compass::http::messages::get_image_request bind_get_document_image(const domain::http_request& req) {
+    net::binding b(req);
+    compass::http::messages::get_image_request r;
+    b.path("environment", r.environment);
+    b.path("id", r.id);
+    b.path("link", r.link);
+    b.finish();
+    return r;
+}
+
+}
+
+void add_get_document_image(net::router& r, get_document_image_handler h) {
+    r.add_route(r.get("/v1/{environment}/documents/{id}/images/{link}")
+        .summary("Read an image of a document")
+        .description("An image a document shows, inside the caller's view. It is addressed through the document, by the link that shows it, never by a path: the link must be a file: or proj: link to an image inside the environment's checkout.")
+        .catalogue("get_document_image", "documents", "document", false)
+        .caller(domain::caller_need::view)
+        .input<compass::http::messages::get_image_request>()
+        .response<compass::http::messages::get_image_response>()
+        .tool_call([h](const domain::caller& c, std::string_view arguments) {
+            return net::call_tool<compass::http::messages::get_image_request>(c, arguments, h);
+        })
+        .handler([h](const domain::http_request& req) {
+            return net::ready(net::answer(req, domain::caller_need::view,
+                [&](const domain::caller& c) { return h(c, bind_get_document_image(req)); }));
         })
         .build());
 }
@@ -233,7 +265,7 @@ compass::http::messages::backlinks_request bind_list_backlinks(const domain::htt
 void add_list_backlinks(net::router& r, list_backlinks_handler h) {
     r.add_route(r.get("/v1/{environment}/documents/{id}/backlinks")
         .summary("Find what links to a document")
-        .description("The documents of an environment that link to a document by its :ID:, each with the heading the link sits under, inside the caller's view.")
+        .description("The documents of an environment that link to a document by its :ID:, one entry for each link, each with the path of headings down to where the link sits and the paragraph that holds it, inside the caller's view.")
         .catalogue("list_backlinks", "documents", "document", false)
         .caller(domain::caller_need::view)
         .input<compass::http::messages::backlinks_request>()

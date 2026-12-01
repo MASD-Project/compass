@@ -157,13 +157,13 @@ std::string render_html(const query::document_source& d, const types::settings& 
                         db::io::connection& c, const db::types::view_filter& v) {
     org::types::tables tables;
     ingest::org::parse(d.source, tables);
-    std::unordered_map<std::string, bool> visible = d.visible;
+    std::unordered_map<std::string, bool> visible;
+    for (const auto& [_, h] : d.holders)
+        visible.emplace(h.org_id, h.visible);
     html::types::link_resolver links;
     links.document_of = [&](std::string_view id) -> std::optional<std::string> {
-        if (const auto it = d.document_of.find(std::string(id)); it != d.document_of.end())
-            return it->second;
-        if (id == d.summary.org_id)
-            return d.summary.org_id;
+        if (const auto it = d.holders.find(std::string(id)); it != d.holders.end())
+            return it->second.org_id;
         return std::nullopt;
     };
     links.document_at = [&](std::string_view path) -> std::optional<std::string> {
@@ -311,8 +311,24 @@ void service::add_read_routes(net::router& r) {
                 out.body = query::text_of(q.format) == "org"
                     ? d->source
                     : render_html(*d, settings_, conn, view);
+                auto refs = query::references(conn, view, q.environment, *d);
+                out.anchors = std::move(refs.anchors);
+                out.links = std::move(refs.links);
+                out.images = std::move(refs.images);
                 return out;
             });
+        });
+    });
+    routes::add_get_document_image(r, [this](const domain::caller& c,
+                                             const m::get_image_request& q) {
+        return refusing([&] {
+            auto out = pool_.read(
+                [&](connection& conn) { return query::read_image(conn, view_of(c), q); });
+            if (!out)
+                throw refusal::not_found("The environment " + q.environment + " has no image " +
+                                         std::to_string(q.link) + " of the document " + q.id +
+                                         " in this view.");
+            return std::move(*out);
         });
     });
     routes::add_list_backlinks(r, [this](const domain::caller& c,

@@ -101,13 +101,32 @@ cat >"$repo/doc/hello.org" <<'EOF'
 #+title: Hello
 #+type: knowledge
 
-A document for compass.web's shell test.
+A document for compass.web's shell test, written in [[id:479C5308-916C-427A-977E-6636A60EF141][Sprint 1]].
 
 * The log
 
 Each night the lighthouse keeper's log records the weather, the ships that
 passed, the oil burnt and the hours the lamp was lit, so the next keeper
 knows the coast.
+
+* The lamp
+
+[[file:lamp.png]]
+
+Save [[file:chart.svg][the chart]].
+
+#+begin_export html
+<script>window.rawHtmlRan = true</script>
+#+end_export
+
+* Document title
+
+A heading whose anchor is the id the page gives its own title.
+EOF
+printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==' |
+    base64 -d >"$repo/doc/lamp.png" || fail "base64 failed"
+cat >"$repo/doc/chart.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg"><script>window.chartRan = true</script></svg>
 EOF
 mkdir -p "$repo/doc/agile"
 cat >"$repo/doc/agile/task_light_the_lamp.org" <<'EOF'
@@ -127,6 +146,105 @@ cat >"$repo/doc/agile/task_light_the_lamp.org" <<'EOF'
 
 Light the lighthouse lamp at dusk and trim its wick at midnight, so the
 ships that pass the point at night see it from the open sea.
+EOF
+cat >"$repo/doc/agile/story_keep_the_light.org" <<'EOF'
+:PROPERTIES:
+:ID: 05FB229B-937C-4934-9644-A21C3726D4A4
+:END:
+#+title: Story: Keep the light
+#+type: story
+
+* Tasks
+
+| Task | State |
+|------+-------|
+| [[id:8B3E2D71-0C5A-4F96-A1D4-6E2B9C7F3A58][Light the lamp]] | STARTED |
+
+* Watches
+
+The night is kept in three watches, each handed over at the bell with the
+log signed by the one who kept it and read by the one who takes it.
+
+** First watch
+
+From eight in the evening to midnight: the glass is cleaned, the clockwork
+wound and the weather written down at each hour.
+
+** Middle watch
+
+From midnight to four: the hardest watch, kept awake with tea, the
+clockwork wound again and the ships counted as they round the point.
+
+** Morning watch
+
+From four to eight: the light is put out at sunrise, the glass covered from
+the sun and the log closed for the day.
+
+* Charts
+
+The charts the crew keeps, none of them in this repository yet:
+
+- [[file:charts/chart_01.org][Chart 1]]
+- [[file:charts/chart_02.org][Chart 2]]
+- [[file:charts/chart_03.org][Chart 3]]
+- [[file:charts/chart_04.org][Chart 4]]
+- [[file:charts/chart_05.org][Chart 5]]
+- [[file:charts/chart_06.org][Chart 6]]
+- [[file:charts/chart_07.org][Chart 7]]
+- [[file:charts/chart_08.org][Chart 8]]
+- [[file:charts/chart_09.org][Chart 9]]
+- [[file:charts/chart_10.org][Chart 10]]
+- [[file:charts/chart_11.org][Chart 11]]
+- [[file:charts/chart_12.org][Chart 12]]
+- [[file:charts/chart_13.org][Chart 13]]
+- [[file:charts/chart_14.org][Chart 14]]
+- [[file:charts/chart_15.org][Chart 15]]
+- [[file:charts/chart_16.org][Chart 16]]
+- [[file:charts/chart_17.org][Chart 17]]
+- [[file:charts/chart_18.org][Chart 18]]
+- [[file:charts/chart_19.org][Chart 19]]
+- [[file:charts/chart_20.org][Chart 20]]
+- [[file:charts/chart_21.org][Chart 21]]
+- [[file:charts/chart_22.org][Chart 22]]
+- [[file:charts/chart_23.org][Chart 23]]
+- [[file:charts/chart_24.org][Chart 24]]
+- [[file:charts/chart_25.org][Chart 25]]
+- [[file:charts/chart_26.org][Chart 26]]
+- [[file:charts/chart_27.org][Chart 27]]
+- [[file:charts/chart_28.org][Chart 28]]
+- [[file:charts/chart_29.org][Chart 29]]
+- [[file:charts/chart_30.org][Chart 30]]
+- [[file:charts/chart_31.org][Chart 31]]
+- [[file:charts/chart_32.org][Chart 32]]
+- [[file:charts/chart_33.org][Chart 33]]
+- [[file:charts/chart_34.org][Chart 34]]
+- [[file:charts/chart_35.org][Chart 35]]
+- [[file:charts/chart_36.org][Chart 36]]
+- [[file:charts/chart_37.org][Chart 37]]
+- [[file:charts/chart_38.org][Chart 38]]
+- [[file:charts/chart_39.org][Chart 39]]
+- [[file:charts/chart_40.org][Chart 40]]
+
+* Stores
+
+Oil, wicks and glass, counted each Sunday.
+
+* Relief
+
+The relief boat calls on the first of the month.
+EOF
+cat >"$repo/doc/agile/sprint_1.org" <<'EOF'
+:PROPERTIES:
+:ID: 479C5308-916C-427A-977E-6636A60EF141
+:END:
+#+title: Sprint 1
+#+type: sprint
+
+* Status
+
+| Field | Value   |
+|-------+---------|
+| State | STARTED |
 EOF
 git -C "$repo" init -q && git -C "$repo" add -A && git -C "$repo" commit -q -m first ||
     fail "git failed"

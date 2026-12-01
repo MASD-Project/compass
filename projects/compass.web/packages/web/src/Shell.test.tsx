@@ -49,7 +49,9 @@ describe('the shell', () => {
         expect(html).toContain('data-testid="logo"');
         expect(html).toContain('<option value="compass" selected="">compass</option>');
         expect(html).toContain('<option value="agent-a">agent-a</option>');
-        expect(html).toContain('synced 2026-11-30T09:00:00Z · 742 documents');
+        expect(html).toContain(
+            'title="2026-11-30T09:00:00Z">synced 2026-11-30 09:00 · 742 documents<',
+        );
     });
 
     it('links every screen of the menu in the environment the address names', () => {
@@ -60,7 +62,7 @@ describe('the shell', () => {
         expect(html).toMatch(
             /aria-current="page"[^>]*href="\/agent-a\/graph"|href="\/agent-a\/graph"[^>]*aria-current="page"/,
         );
-        expect(html).toContain('synced 2026-11-29T23:00:00Z · 1 document<');
+        expect(html).toContain('synced 2026-11-29 23:00 · 1 document<');
     });
 });
 
@@ -78,9 +80,9 @@ describe("compass.web's addresses", () => {
                 document: 'A-1',
                 anchor: 'see also',
             }),
-        ).toBe('/compass/documents/A-1#see%20also');
+        ).toBe('/compass/docs/A-1#see%20also');
         expect(linkTo({ environment: 'compass', screen: 'documents', document: 'A-1' })).toBe(
-            '/compass/documents/A-1',
+            '/compass/docs/A-1',
         );
     });
 });
