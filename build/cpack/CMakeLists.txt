@@ -30,21 +30,6 @@ if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.4")
     cmake_diagnostic(POP)
 endif()
 
-# CMake >= 4.4 enforces our warnings.uninitialized preset (see
-# CMakePresets.json) inside CMake's own bundled
-# Modules/InstallRequiredSystemLibraries.cmake, which reads
-# CMAKE_C_COMPILER_ID/CMAKE_Fortran_COMPILER_ID before anything sets them.
-# That module isn't ours to patch, so silence uninitialized warnings only
-# around this include.
-if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.4")
-    cmake_diagnostic(PUSH)
-    cmake_diagnostic(SET CMD_UNINITIALIZED IGNORE)
-endif()
-include(InstallRequiredSystemLibraries)
-if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.4")
-    cmake_diagnostic(POP)
-endif()
-
 set(CPACK_PACKAGE_NAME "${CMAKE_PROJECT_NAME}")
 set(CPACK_PACKAGE_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
 set(CPACK_PACKAGE_VERSION_MINOR ${PROJECT_VERSION_MINOR})
