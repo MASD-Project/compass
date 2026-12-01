@@ -635,8 +635,9 @@ export interface CompassInputs {
     /**
      * Called with the refusal of a 401 or a 403, from compass.http or the
      * gateway in front of it. Its code tells them apart: a gateway's
-     * `not-authenticated` means the session is over, while compass.http's own
-     * `no_view` or `no_subject` does not, and the page shows its message.
+     * `not-authenticated` or `session-expired` means the session is over, while
+     * compass.http's own `no_view` or `no_subject` does not, and the page shows
+     * its message.
      */
     readonly onDenied: (refusal: CompassRequestError) => void;
     /**
