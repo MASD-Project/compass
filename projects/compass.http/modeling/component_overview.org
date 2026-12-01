@@ -75,9 +75,11 @@ it writes and that its schema allows it.
 
 | Path | Role |
 |------+------|
-| =include/compass.http/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_write_routes=; =from_another_site=, the local-mode origin rule; =connection_pool=, whose =read= runs a read again on a new connection after the database restarts, and whose =write= drops the idle connections and runs again only a write whose =BEGIN= broke. |
+| =include/compass.http/app/service.hpp= | =service=: =admit=, =add_read_routes=, =add_agent_routes=, =add_write_routes=; =from_another_site=, the local-mode origin rule; =connection_pool=, whose =read= runs a read again on a new connection after the database restarts, and whose =write= drops the idle connections and runs again only a write whose =BEGIN= broke. |
 | =include/compass.http/openapi/document.hpp= | =document_json=, the OpenAPI 3.0.3 document of every route the router holds; =swagger_page= and =swagger_asset=, Swagger UI as compass ships it. =service::add_openapi_routes= serves them at =/openapi.json=, =/swagger= and =/swagger/{file}=. |
 | =include/compass.http/web/bundle.hpp= | =read_bundle=, compass.web's build read into memory from =bundle_directory=, =share/compass/web= beside the binary, naming what it could not read; =add_routes=, which serves it at =GET /= and =GET /{path}= after every other route: a file by its path, =index.html= for a screen's address, and a 404 for a path under another route or an asset the build did not write. Every answer forbids framing. It returns =pages=, whose =opened_by= tells the admission a browser's top-level navigation to a page, which a link on another site may make. |
+| =include/compass.http/ops/agent.hpp= | The compass agent's loop as pure functions, ported from the agent panel prototype's: the question's clauses and keywords, the search that leaves keywords out while too few sections match, the passage of a hit, at most five, the prompt with each passage labelled knowledge or work history (or, with none, the prompt that has the model say no document matched), the request body for llama-server and the citations, a number no passage had dropped. |
+| =include/compass.http/agent/llama.hpp= | =status=, llama-server's =/health= within two seconds; =answer_stream=, the =awaitable_body_source= =GET /v1/{environment}/agent= answers: the =passages= event, then each piece llama-server streams as a =token= event, then =done= or =failure=. The server drops it when the client goes away, which closes the connection to llama-server and ends the model's work. |
 | =include/compass.http/query/reads.hpp= | The reads of documents (with each heading's stored anchor, each link resolved under the view and each image's address), a document's images, backlinks, environments, a run with its screenshots, a scenario with every run of it, an attached screenshot's bytes and a campaign's notes. |
 | =include/compass.http/query/writes.hpp= | =start_run=, =record_step_result=, =clear_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =rejected_write=. Each takes the caller and records one =activity.action= row, but a clear of a step with no outcome, which records none. |
 | =tests/web_bundle_tests.cpp= | compass.web's bundle and routes over a build in a temporary directory: files by their path, a screen's address on =index.html=, no API address, missing asset or file outside the build answered with the page, a link from another site admitted and a fetch, a frame, a rebound =Host= or a navigation to the API refused, and an unreadable directory skipped. |
@@ -103,6 +105,7 @@ responses and the types they hold.
 | [[id:4152E925-E32D-40C3-AFF1-24F2AB244C5F][compass.http.document_queries]] | 25 | 8 | =documents= |
 | [[id:F117FAAE-CA74-45EB-8FEB-6F5D82FB7550][compass.http.testing_queries]] | 18 | 4 | =agile=, =qa= |
 | [[id:DDEE277B-8F90-49E1-8D17-6A43B990C79E][compass.http.campaign_writes]] | 11 | 6 | =qa= |
+| [[id:127BE790-567D-48EC-B0FC-9376C002EB88][compass.http.agent]] | 8 | 2, one a stream that is no tool | =documents= |
 | [[id:805D86C5-90CA-433F-B17C-16E3B4107CA9][compass.http.errors]] | 1 | 0 | |
 
 ** Areas
@@ -139,6 +142,7 @@ On a request message:
 | =:idempotent:= | =true= | On a write only: MCP's =idempotentHint=, repeating the call with the same arguments changes nothing more. A flag like =:destructive:=. Every =PUT= states it. |
 | =:summary:= | text | The tool's title. Its description is the message's prose, and each argument's is the field's prose. |
 | =:caller:= | =view=, =subject= | What the gateway must present: a read needs a view, a write a view and a subject. A request missing one is refused before any binding. |
+| =:stream:= | =true= | On a read only, with no =:response:=: the route answers server-sent events its handler produces. The generated handler returns the =domain::http_response=, whose =body_awaitable= the server writes a chunk at a time, and the route states =no_tool()=. =ask_agent= is the one. |
 | =:max_body_size:= | bytes | On a route that takes a body only: the most it reads, raising the server's default as ORE Studio's =route::max_body_size= does. Absent, the default applies. |
 
 On a field:
@@ -220,9 +224,10 @@ true; a write states =readOnlyHint= false and =destructiveHint= and
 =idempotentHint= from =:destructive:= and =:idempotent:=. No route is left
 out, so no property takes one out: the router refuses to start with a route
 that is neither MCP's transport nor a tool MCP can call, unless the route
-states =no_tool()= and changes nothing. Only the three OpenAPI routes do:
-they serve the API's own description, which an agent reads as
-=get_catalogue=.
+states =no_tool()= and changes nothing. The three OpenAPI routes do: they
+serve the API's own description, which an agent reads as =get_catalogue=.
+So does the agent's stream, =ask_agent=: an agent over MCP has a model of
+its own and searches with =search_documents=.
 
 A tool's call runs the same handler as its route. The generated route
 declares both: the HTTP handler binds the request from the path, the query

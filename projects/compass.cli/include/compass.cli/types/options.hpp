@@ -101,11 +101,13 @@ struct test_request {
 };
 
 /**
- * @brief The arguments of compass serve: the --listen address, host:port,
- * over the settings' when given.
+ * @brief The arguments of compass serve: the --listen address and the
+ * --agent address of llama-server, each host:port, over the settings' when
+ * given.
  */
 struct serve_request {
     std::string listen;
+    std::string agent;
 };
 
 /**

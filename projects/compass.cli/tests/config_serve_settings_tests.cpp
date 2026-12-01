@@ -150,3 +150,31 @@ TEST_CASE("serve refuses a listen address, a setting or a view it cannot use",
                    .error(),
                ContainsSubstring("'defect' twice"));
 }
+
+TEST_CASE("serve's agent asks llama-server where * Serve says, else on 127.0.0.1:8081",
+          "[config][serve]") {
+    const auto bare = config::read_serve_settings("#+title: x\n", {}, "", "ana");
+    REQUIRE(bare);
+    CHECK(bare->service.agent.host == "127.0.0.1");
+    CHECK(bare->service.agent.port == 8081);
+    CHECK_THAT(bare->service.agent.model, ContainsSubstring("Qwen2.5-7B-Instruct-Q4_K_M.gguf"));
+
+    const std::string with_agent = "* Serve\n\n| setting | value |\n|-+-|\n"
+                                   "| agent_server | [::1]:8425 |\n"
+                                   "| agent_model | /models/m.gguf |\n";
+    const auto s = config::read_serve_settings(with_agent, {}, "", "ana");
+    REQUIRE(s);
+    CHECK(s->service.agent.host == "::1");
+    CHECK(s->service.agent.port == 8425);
+    CHECK(s->service.agent.model == "/models/m.gguf");
+
+    CHECK_THAT(config::read_serve_settings(
+                   "* Serve\n\n| setting | value |\n|-+-|\n| agent_server | nowhere |\n", {},
+                   "", "ana")
+                   .error(),
+               ContainsSubstring("the agent's server 'nowhere' is not host:port"));
+    compass::http::types::agent_settings flag;
+    REQUIRE(config::parse_agent_server("127.0.0.1:8426", flag));
+    CHECK(flag.port == 8426);
+    CHECK_FALSE(config::parse_agent_server("127.0.0.1:0", flag));
+}

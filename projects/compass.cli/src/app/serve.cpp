@@ -105,6 +105,10 @@ int run_serve(const types::invocation& i, std::ostream& out,
             i.serve.listen, git_user(i.checkout));
         if (!s)
             throw std::runtime_error(s.error());
+        if (!i.serve.agent.empty())
+            if (auto ok = config::parse_agent_server(i.serve.agent,
+                    s->service.agent); !ok)
+                throw std::runtime_error(ok.error());
         if (s->database.empty())
             throw std::runtime_error("no database is configured; fix: run "
                 "compass db init --database <connection string>");
@@ -119,6 +123,7 @@ int run_serve(const types::invocation& i, std::ostream& out,
             environment_sync_of(i.checkout, *local, i.threads));
         http::net::router router;
         service.add_read_routes(router);
+        service.add_agent_routes(router);
         service.add_write_routes(router);
         service.add_mcp_routes(router);
         service.add_openapi_routes(router);
@@ -166,6 +171,8 @@ int run_serve(const types::invocation& i, std::ostream& out,
                 : ", behind the gateway")
             << "\ncompass: MCP at http://" << s->server.address << ":"
             << server.port() << "/mcp\n";
+        out << "compass: the agent asks llama-server at http://"
+            << s->service.agent.host << ":" << s->service.agent.port << "\n";
         if (web_installed)
             out << "compass: compass.web at http://" << s->server.address << ":"
                 << server.port() << "/\n";

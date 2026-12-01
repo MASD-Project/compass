@@ -160,6 +160,15 @@ public:
     void add_read_routes(net::router& r);
 
     /**
+     * @brief Adds the compass agent's two routes to @p r: GET
+     * /v1/{environment}/agent, which searches inside the caller's view,
+     * hands the passages to llama-server and streams its answer as
+     * server-sent events, and GET /v1/agent, the model and whether its server
+     * answers. Neither changes anything, and the stream is no MCP tool.
+     */
+    void add_agent_routes(net::router& r);
+
+    /**
      * @brief Serves MCP's Streamable HTTP transport at /mcp on @p r: one
      * direct tool per route @p r holds when a client asks, each calling its
      * route's handler. @p r must outlive the routes.

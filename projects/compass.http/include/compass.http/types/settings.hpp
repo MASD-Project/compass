@@ -20,6 +20,7 @@
 #ifndef COMPASS_HTTP_TYPES_SETTINGS_HPP
 #define COMPASS_HTTP_TYPES_SETTINGS_HPP
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -36,10 +37,21 @@ struct view_definition {
 };
 
 /**
+ * @brief Where the compass agent's model is served: llama-server's host and
+ * port, and the model file it is started with, which the agent names and
+ * puts in the command that starts the server.
+ */
+struct agent_settings {
+    std::string host = "127.0.0.1";
+    std::uint16_t port = 8081;
+    std::string model = "~/.local/share/compass/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf";
+};
+
+/**
  * @brief How compass serve answers: the views it serves, the kinds a
  * campaign note may have, the secret a gateway must send when one is set,
  * and the caller a request without the gateway's headers takes when serving
- * locally.
+ * locally, and where the agent's model is served.
  */
 struct settings {
     std::vector<view_definition> views;
@@ -48,6 +60,7 @@ struct settings {
     std::optional<std::string> local_view;
     std::string local_subject;
     std::string version;
+    agent_settings agent;
 };
 
 }

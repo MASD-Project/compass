@@ -20,6 +20,7 @@
 #include "compass.http/app/service.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cctype>
 #include <cstdint>
 #include <memory>
@@ -31,15 +32,18 @@
 #include "compass.db/query/graph.hpp"
 #include "compass.db/query/search.hpp"
 #include "compass.db/query/testing.hpp"
+#include "compass.http/agent/llama.hpp"
 #include "compass.http/domain/refusal.hpp"
 #include "compass.http/mcp/endpoint.hpp"
 #include "compass.http/mcp/route_tools.hpp"
 #include "compass.http/net/answer.hpp"
 #include "compass.http/openapi/document.hpp"
+#include "compass.http/ops/agent.hpp"
 #include "compass.http/ops/views.hpp"
 #include "compass.http/query/convert.hpp"
 #include "compass.http/query/reads.hpp"
 #include "compass.http/query/writes.hpp"
+#include "compass.http/routes/agent_routes.hpp"
 #include "compass.http/routes/campaign_writes_routes.hpp"
 #include "compass.http/routes/document_queries_routes.hpp"
 #include "compass.http/routes/testing_queries_routes.hpp"
@@ -87,6 +91,8 @@ auto refusing(Query&& query) {
 constexpr std::uint32_t max_limit = 100;
 
 constexpr std::int32_t max_hops = 4;
+
+constexpr std::size_t max_question = 500;
 
 /// @throws refusal invalid when @p limit is above max_limit.
 std::uint32_t within_ceiling(std::uint32_t limit) {
@@ -238,6 +244,50 @@ std::optional<domain::http_response> service::admit(domain::http_request& reques
             http_status::unauthorized, "no_view",
             "The view " + view + " is not one this service serves.");
     return std::nullopt;
+}
+
+void service::add_agent_routes(net::router& r) {
+    namespace m = messages;
+    using db::io::connection;
+    routes::add_ask_agent(r, [this](const domain::caller& c, const m::agent_request& q) {
+        if (q.q.find_first_not_of(" \t\r\n") == std::string::npos)
+            throw refusal::invalid("The question is empty.");
+        if (q.q.size() > max_question)
+            throw refusal::invalid("The question is longer than " +
+                                   std::to_string(max_question) + " characters.");
+        const auto asked = std::chrono::steady_clock::now();
+        const auto& view = view_of(c);
+        auto found = refusing([&] {
+            return pool_.read([&](connection& conn) {
+                return ops::agent_retrieve(
+                    q.q,
+                    [&](const std::string& query) {
+                        db::types::search_request s;
+                        s.environment = q.environment;
+                        s.q = query;
+                        s.limit = 10;
+                        return db::query::search(conn, view, s).hits;
+                    },
+                    [&](const db::types::search_hit& hit) {
+                        return db::query::sections(conn, view, q.environment, hit.path);
+                    });
+            });
+        });
+        const auto retrieval_ms = static_cast<std::uint32_t>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - asked)
+                .count());
+        domain::http_response out;
+        out.content_type = "text/event-stream";
+        out.headers["Cache-Control"] = "no-cache";
+        out.headers["X-Accel-Buffering"] = "no";
+        out.body_awaitable = std::make_shared<agent::answer_stream>(
+            settings_.agent, std::move(found), q.q, retrieval_ms, asked);
+        return out;
+    });
+    routes::add_get_agent(r, [this](const domain::caller&, const m::agent_status_request&) {
+        return agent::status(settings_.agent);
+    });
 }
 
 void service::add_read_routes(net::router& r) {

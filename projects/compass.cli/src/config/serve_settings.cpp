@@ -62,6 +62,20 @@ std::expected<void, std::string> parse_listen(std::string_view listen,
 
 }
 
+std::expected<void, std::string> parse_agent_server(std::string_view server,
+    http::types::agent_settings& into) {
+    http::app::server_options parsed;
+    if (auto ok = parse_listen(server, parsed); !ok)
+        return std::unexpected(std::format("the agent's server '{}' is not "
+            "host:port; fix: write it as 127.0.0.1:8081", server));
+    if (parsed.port == 0)
+        return std::unexpected(std::format("the agent's server '{}' names no "
+            "port; fix: write it as 127.0.0.1:8081", server));
+    into.host = parsed.address;
+    into.port = parsed.port;
+    return {};
+}
+
 std::expected<serve_settings, std::string> read_serve_settings(
     std::string_view repository_text, const local_settings& local,
     std::string_view listen, std::string_view local_subject) {
@@ -80,13 +94,19 @@ std::expected<serve_settings, std::string> read_serve_settings(
             const auto value = std::string(verbatim(c[1]));
             if (c[0] == "listen")
                 page_listen = value;
+            else if (c[0] == "agent_server") {
+                if (auto ok = parse_agent_server(value, out.service.agent); !ok)
+                    return std::unexpected(ok.error());
+            } else if (c[0] == "agent_model")
+                out.service.agent.model = value;
             else if (c[0] == "link_template" || c[0] == "image_template")
                 return std::unexpected(std::format("* Serve sets '{}', which "
                     "compass serve no longer reads since it stopped serving "
                     "documents as HTML; fix: delete the row", c[0]));
             else
                 return std::unexpected(std::format("* Serve sets '{}', which "
-                    "compass serve does not read; it reads listen", c[0]));
+                    "compass serve does not read; it reads listen, agent_server "
+                "and agent_model", c[0]));
         }
     if (const auto table = r.table_under("Views"); !table.is_none())
         for (const auto row : r.rows(table, "view")) {

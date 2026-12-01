@@ -120,6 +120,9 @@ constexpr std::string_view help =
     "  --listen <host:port>        serve: the address to listen on "
     "(default: #+serve_listen: of the local settings, else listen in * Serve "
     "of .compass.org, else 127.0.0.1:8080)\n"
+    "  --agent <host:port>         serve: where the agent's llama-server "
+    "listens (default: agent_server in * Serve of .compass.org, else "
+    "127.0.0.1:8081)\n"
     "  --database <conninfo>       db init: the libpq connection string to "
     "record in the repository's local settings\n"
     "  --text-search <config>      db init: the text search configuration "
@@ -226,7 +229,8 @@ bool takes_value(std::string_view flag) {
         flag == "--var" || flag == "--file" || flag == "--adds" ||
         flag == "--removes" || flag == "--scope" ||
         flag == "--environment" || flag == "--database" ||
-        flag == "--text-search" || flag == "--story" || flag == "--listen";
+        flag == "--text-search" || flag == "--story" || flag == "--listen" ||
+        flag == "--agent";
 }
 
 /**
@@ -558,10 +562,11 @@ parsed_arguments parse_arguments(std::span<const std::string_view> args,
             if (value.empty() || value.starts_with("-"))
                 return bad_value();
             o.test.story = std::string(value);
-        } else if (arg == "--listen") {
+        } else if (arg == "--listen" || arg == "--agent") {
             if (value.empty() || value.starts_with("-"))
                 return bad_value();
-            o.serve.listen = std::string(value);
+            (arg == "--listen" ? o.serve.listen : o.serve.agent) =
+                std::string(value);
         } else if (arg == "--today") {
             o.today = codec::ops::parse_date(value);
             if (!o.today)
@@ -583,6 +588,8 @@ parsed_arguments parse_arguments(std::span<const std::string_view> args,
         return usage_error{"test needs an action: export"};
     if (!o.serve.listen.empty() && *which != types::command::serve)
         return usage_error{"--listen applies to serve only"};
+    if (!o.serve.agent.empty() && *which != types::command::serve)
+        return usage_error{"--agent applies to serve only"};
     if (const auto e = env_usage(*which, has_env_action, env_flag, o))
         return *e;
     if (!gc_flag.empty() && *which != types::command::gc)
