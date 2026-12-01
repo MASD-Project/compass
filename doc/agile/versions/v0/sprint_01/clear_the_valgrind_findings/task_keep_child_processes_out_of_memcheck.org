@@ -8,7 +8,7 @@
 #+filetags: :clear_the_valgrind_findings:sprint_01:v0:
 #+owner: marco
 #+branch: feature/keep-node-out-of-memcheck
-#+pr:
+#+pr: 258
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-18
@@ -93,7 +93,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| (this branch) | Clear the valgrind findings |
+| [[https://github.com/MASD-Project/compass/pull/258][#258]] | [build] Keep the Node toolchain out of memcheck |
 
 * Review
 
