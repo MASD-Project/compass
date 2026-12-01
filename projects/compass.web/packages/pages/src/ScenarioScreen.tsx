@@ -32,7 +32,7 @@ import { useCompass } from './context.js';
 import { DocumentScreen } from './DocumentScreen.js';
 import { useTranslation } from './i18n/Provider.js';
 import { Report } from './Report.js';
-import { Runner } from './Runner.js';
+import { RunnerPanel } from './RunnerPanel.js';
 import { shortTitle } from './sprint.js';
 import { StateTag } from './SprintScreen.js';
 
@@ -239,7 +239,7 @@ function TabBody({
         return (
             <RunTab environment={environment} scenario={scenario} run={run}>
                 {(r) => (
-                    <Runner
+                    <RunnerPanel
                         key={r.id}
                         environment={environment}
                         run={r}
