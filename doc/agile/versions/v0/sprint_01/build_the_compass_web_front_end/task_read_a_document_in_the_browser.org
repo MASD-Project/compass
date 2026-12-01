@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,12 +31,12 @@ view, and compass.web renders it in TypeScript with uniorg.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Second review of #243 answered: 7 findings fixed, each with a test; 1 recorded. |
-| Waiting on   | The product owner's sign-off. |
-| Next         | Sign-off, then Retire the HTML document route. |
-| Last touched | 2026-11-30                               |
+| Now          | Signed off by the product owner on 2026-12-01, with the address and images as base64 JSON accepted, and merged in #243. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Retire the HTML document route removes the html format now that compass.web renders org. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -114,6 +114,24 @@ task and name that file in the Command column.
 | compass.http's read tests | 11 test cases, 252 assertions; each image rule fails a test when removed (the type from the link's name, since review row 13; the =.git= check; the limit doubled or made strict; the =:ID:= unencoded) | =publish/bin/compass.http.tests "[query]"= | =a6ca9bae= |
 | compass.web's unit tests | 65 in =@compass/pages= and 4 in =@compass/web=, passing; each change of review rows 14 and 16 to 19 fails a test when removed | =npm test= in =projects/compass.web= | =7acccbd4= |
 | compass.web's ctest entries | 4 of 4 pass; the shell entry runs 15 Playwright tests, 7 of them the document view's; the anchor and the scroll tests each fail with their fix reverted, and the download test fails when the image is read at render or opened in a tab | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= | =7acccbd4= |
+| Layout at 1690 px: gutters, outline, article, links | 48 and 48 px; 270, 872 and 372 px; before, 32 and 594 px with a 256 px outline beside a 768 px article | =read_a_document_browser_check.mjs=; [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]] | =3f529402= |
+| Prose measure | at most 110ch (972 px from 1920 px up, 99ch at 1690, 96ch at 1280, 72ch at 1024); before, 87ch at 1280 and up | the same | =3f529402= |
+| Outline entries truncated | 0 at every width; before, 32 of 32 on the story and 17 of 17 on the task | the same | =3f529402= |
+| Header | one 65 px row from 1024 px, nothing clipped, no sideways scroll at 375 px | the same | =3f529402= |
+| Backlinks with an excerpt that holds the link | 4,076 of 4,076, 132 cut around the link, longest 605 bytes; heading path ends at the stored anchor for 3,424 of 3,424 under a heading | =read_a_document_backlinks_measure.py= | =3f529402= |
+| Backlinks of the most-linked document | 758, answered in 27 to 36 ms (533 kB); the development build renders the 758 excerpts in 1.3 to 1.6 s | =curl=; Playwright timing | =3f529402= |
+| Checks in Chrome after the layout requests | 171 of 171 pass | =read_a_document_browser_check.mjs= | =3f529402= |
+| compass.http's ctest entries after the layout requests | 235 of 235 pass | =ctest -L compass.http= | =484b3d58= |
+| compass.web's unit tests after the layout requests | 70 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =3f529402= |
+| compass.web's ctest entries after the layout requests | 4 of 4 pass; the shell entry runs 18 Playwright tests, 3 of them the header and sideways-scroll check at 375, 1024 and 1690 px | =ctest -L compass.web= | =3f529402= |
+| Links column scroll while the article crosses the story's headings | stays at 600 px at 1920 and 1280 px; at =6537ed3a= 600, 215, 0 at 1920 | =read_a_document_browser_check.mjs=; [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]] | =f88a971d= |
+| Section marked after opening What ORE Studio does | What ORE Studio does at 1920 and 1280 px; at =6537ed3a= the section above it | the same | =f88a971d= |
+| Page Not Found's links column, folded | 758 backlinks in 201 documents, 1,636 elements, no excerpt; first document drawn 483 ms after navigation | the same | =f88a971d= |
+| Forward links card at 375 px on Page Not Found | 8,230 px below the backlinks list's top | the same | =f88a971d= |
+| Checks in Chrome after the third review | 179 of 179 pass | the same | =f88a971d= |
+| compass.http's ctest entries after the third review | 235 of 235 pass; the backlinks read test holds 35 assertions | =ctest -L compass.http= | =0444fbd0= |
+| compass.web's unit tests after the third review | 71 in =@compass/pages= and 4 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =f88a971d= |
+| compass.web's ctest entries after the third review | 4 of 4 pass; the shell entry runs 26 Playwright tests; the four scroll and foot-of-page tests fail on =6537ed3a='s view | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L compass.web= | =f88a971d= |
 
 * Notes
 
@@ -198,6 +216,38 @@ this story. To check every document, run
   drew it. ores.web mounting the pages needs those rules too; Open
   compass.web from ores.web carries that.
 
+- *The layout the product owner asked for (2026-11-30 and 12-01).* From
+  1536 px the document's structure is a sticky left column, the article
+  the middle and the link cards a sticky right column, each column scrolled
+  on its own. From 1024 px to 1536 px the outline card sits above the link
+  cards on the right, its list scrolled within 45% of the window so the
+  links stay in reach. On a phone the cards follow the article. ores.web's
+  colour tokens are kept; its spacing is not followed, as the product
+  owner said. Prose keeps 110ch; tables and source take the article's
+  width.
+- *Backlinks follow org-roam's buffer.* Read in org-roam 20250701.528's
+  =org-roam-mode.el=: =org-roam-mode-sections= defaults to the
+  Backlinks and Reflinks sections; =org-roam-backlinks-section= lists every
+  link (=:unique nil=), each under its source node's title with its
+  outline path (=Top= before the first heading), and a preview from
+  =org-roam-preview-default-function=, the text under the link's
+  headline. compass shows each linking document once, then each link with
+  its heading breadcrumb (=Top= before the first heading), each crumb
+  opening that heading, and the paragraph, list item or table row that
+  holds the link rather than the whole section, as the product owner's
+  example shows. compass has no =ROAM_REFS=, so there is no Reflinks
+  card; forward links, which org-roam's buffer lacks, are the product
+  owner's addition.
+- *The excerpt is found by parsing, not stored.* compass.http parses the
+  linking document's stored org at read time and takes the link by its
+  ordinal, checked against the stored path; sync stores no offsets. The
+  excerpt is org, rendered by the page with the body's sanitising
+  renderer; its own link opens the source at the link's heading, every
+  other link is plain text.
+- *The sync label* is =synced 2026-11-30 19:25=, the full time its
+  title, and the Environment caption hides between 1024 and 1280 px, so
+  the header is one row at 1024 px.
+
 ** Known limits
 
 - uniorg-parse takes about 2 s on the largest document, a 637 kB evidence
@@ -219,16 +269,31 @@ this story. To check every document, run
   Named footnotes and inline ones in a document with no numbered labels
   are drawn right.
 
+- A document linked from hundreds of places draws every backlink: the
+  most-linked, Page Not Found, has 758 and the development build takes
+  1.3 to 1.6 s to render their excerpts. Folding a linking document's
+  links or drawing only those in view would bound it.
+- The product owner's screenshot at about 1690 px showed the header cut at
+  the right. Headless Chrome at 1690 px did not reproduce it before the
+  change; it fits a window wider than the screen (a guess). The shorter
+  label and the one-row check stand either way.
+
 ** Open questions for the product owner
 
-- *The address.* The acceptance names =/docs/{id}#{anchor}=; compass.web
+- *The address.* Answered on 2026-12-01: accepted; see the story's
+  Decisions. The acceptance names =/docs/{id}#{anchor}=; compass.web
   names the environment in every address, so a document is
   =/{environment}/docs/{id}#{anchor}=, and =/docs/{id}#{anchor}= opens it
   in the environment chosen last, else synced last. compass.html's
   =link_template= already writes =/docs/{id}#{anchor}=, so such links land.
   An environment named =docs= would be shadowed.
-- *Images as base64 JSON.* Following =attach_screenshot=; a file answer in
+- *Images as base64 JSON.* Answered on 2026-12-01: /images: fine/; they
+  stay base64 JSON. Following =attach_screenshot=; a file answer in
   the operation model would let the browser cache an image by its address.
+- *Reflinks and unlinked references.* org-roam's buffer can also list
+  reflinks (links to a node's =ROAM_REFS=) and unlinked references (the
+  node's title written without a link). compass has no refs; unlinked
+  references would need a text search per document. Left out.
 
 * Test Scenarios
 
@@ -272,5 +337,36 @@ via its "Verifies task" field.
 | 19 | The outline drops entities and timestamps (=\alpha=, =<2026-01-01 Thu>=). | =org.ts= | Fixed in =7acccbd4= | An entity gives its UTF-8 character, a timestamp its text. Unit test fails with either removed. |
 | 20 | An inline footnote =[fn:: text]= shows footnote 1's body (=a[fn:1] b[fn:: inline one]=). | - | Recorded | uniorg-rehype's own behaviour, in Known limits. |
 | - | The image route reads the environment's working tree, not synced content. | =reads.cpp= | Recorded | In Known limits, for the product owner. |
+| 21 | The product owner, 2026-11-30: "ok so the page for the sign off of task 10 looks good but one thing, can we make the spacing a bit more sensible." | =DocumentScreen.tsx=, =Shell.tsx=, =styles.css= | Fixed in =3f529402= | The content uses the window with equal gutters, prose keeps 110ch, the outline wraps, the sync label is shorter. Measured in [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]]. |
+| 22 | The product owner, 2026-11-30: "to be fair, for spacing we don't necessarily need to follow ores.web, I think it also does not use space particularly well. just rethink the issue. we have a large screen, let's make sure we make the most of it. seems to me both the side bar and the main content could use more space. the side bar in particular is very important when roaming." | =DocumentScreen.tsx= | Fixed in =3f529402= | No narrow centred column; both side columns grow with the window (270 and 372 px at 1690, 352 and 480 px at 2560), entries read in full, the current section is marked and kept in view. |
+| 23 | The product owner, 2026-12-01: "the side bar should follow org roam sidebar and also have both incoming links as well as outgoing links. maybe instead of a single sidebar we can have "side cards" or some other visual cue, of different types." | =DocumentScreen.tsx=, =links.ts= | Fixed in =3f529402= | Outline, Backlinks and Forward links cards, each with its own edge colour, icon and count, folding open and shut. org-roam's sections in Notes. |
+| 24 | The product owner, 2026-12-01: "here is an example of how backlinks work, it provides you with breadcrumbs into the document and a paragraph: https://static0.howtogeekimages.com/wordpress/wp-content/uploads/2025/09/an-emacs-window-is-open-with-a-buffer-of-extensive-text-about-emacs-on-the-left-and-a-backlinks-buffer-on-the-right-that-displays-excerpts-from-paragraphs-containing-the-links.png?q=49&fit=crop&w=825&dpr=2" | =reads.cpp=, the operation model, =DocumentScreen.tsx= | Fixed in =484b3d58= and =3f529402= | The backlinks answer gives each link its heading path and paragraph; the card shows the breadcrumb, each crumb landing on its heading, and the paragraph with the link marked. Server test for a link three headings down, two in one paragraph, a table cell, a list item and a long paragraph cut around the link; Playwright test of the breadcrumb and paragraph. |
+| 25 | The product owner, 2026-12-01: "for the screen layout: i am thinking maybe we can have the left hand side for the document structure and the right hand side for backlinks and forward links." | =DocumentScreen.tsx= | Fixed in =3f529402= | Structure left, article centre, link cards right from 1536 px; screenshots at 2560, 1920, 1690, 1280, 1024 and 375 px in the evidence. |
+| 26 | The product owner, 2026-12-01: "can you make the backlinks collapsable so by default it does not show the detailed description." | =DocumentScreen.tsx= | Fixed in =f88a971d= | Each linking document is folded to its title, type and link count; a button with =aria-expanded= opens it to its crumbs and paragraphs, and Expand all or Collapse all does every one; the choice lasts while the page is open. An excerpt is rendered only when its document is open. Unit tests: folded by default, opened shows every link; Playwright: folded, opened from the keyboard, the crumb still lands on its heading, Expand all and Collapse all. |
+| 27 | The links column's scroll is thrown to the top when the current section changes: the hidden outline at 1536 px and up, and the folded one below when its list does not overflow, scroll the links column. | =DocumentScreen.tsx= | Fixed in =f88a971d= | Only the outline the window shows is mounted (a =matchMedia= on Tailwind's 2xl); it scrolls only its own box, the list when it shares the links column, else its own column, and only when that box overflows. Playwright at 1920 and 1280 px: scroll the links column to its foot, read across two headings, the scroll stays; each fails on =6537ed3a= (0 against 403 and 677). Chrome check on the repository in [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]]. |
+| 28 | The forward-link count counts written forms, not occurrences: a target linked 13 times shows no count. | =links.ts=, =DocumentScreen.tsx= | Fixed in =f88a971d= | The count is gone: the answer lists each written link once, so the page cannot know it, and sending counts would grow the operation model for a number org-roam does not show. Each linked document is listed once; the unit test no longer leans on two written forms. |
+| 29 | The last sections can never be marked current: opening What ORE Studio does marks the section above it. | =DocumentScreen.tsx= | Fixed in =f88a971d= | Once the reader has scrolled to the foot of the page, the heading the address names is marked when it is in view, else the last heading in view. Playwright at 1920 and 1280 px opens the last two sections of a fixture story; both fail on =6537ed3a=. Checked on the story in Chrome. |
+| 30 | The 758-backlink page renders every excerpt up front, and at 375 px the forward links sit under about 90,000 px of backlinks. | =DocumentScreen.tsx= | Fixed in =f88a971d= | Answered by row 26: folded, the page draws no excerpt (201 documents, 1,636 elements in the links column) and the forward links start 8,230 px down at 375 px. In [[file:evidence/read_a_document_browser_check.org][read_a_document_browser_check.org]]. |
+| 31 | The linking documents are deduplicated by a linear find, quadratic in the rows. | =reads.cpp= | Fixed in =0444fbd0= | An =unordered_set=. |
+| 32 | A link on a heading line excerpts as a heading, a link in a =#+caption:= as nothing, and a table row cut at 600 bytes loses its pipes. | =reads.cpp= | Fixed in =0444fbd0= | A line excerpt leaves out the heading's stars or the keyword's name; a cut row keeps its leading and trailing pipe around the ellipses. Server test for each; each fails with its rule removed. |
+| 33 | The excerpt's docstring says every other link is plain text, but a web link stays a link; =task_1690_dark_backlinks.png= is the same bytes as =task_1690_dark.png=. | =DocumentScreen.tsx=, the evidence | Fixed in =f88a971d= | The docstring names the web link. The screenshot is retaken with the backlinks opened. |
+| 34 | No test for an excerpt cut in multi-byte text, a stale ordinal, links in a heading, drawer or source block, nor of the width check on a task page. | =query_reads_tests.cpp=, =documents.spec.ts= | Fixed in =0444fbd0= and =f88a971d= | Server test: a cut through =ação é= is whole UTF-8; a stored ordinal that names another link gives an empty excerpt and the link's text; drawer and source-block links are not backlinks; a heading's link excerpts as text. The width test runs on the task at 375, 1024 and 1690 px. |
 
 * Result
+
+The product owner signed off on 2026-12-01: /sign off/, accepting the
+address =/{environment}/docs/{id}#{anchor}=, with =/docs/{id}= opening the
+environment chosen last, and images as base64 JSON (/images: fine/).
+A document opens by its =:ID:= with its metadata and its org rendered in the
+browser with uniorg, stable heading anchors, =id:= links that stay inside
+compass.web, images read through the view, and three columns: the outline
+on the left, the article, and Backlinks and Forward links cards on the
+right, each backlink folded to its document and opening to org-roam's
+breadcrumb and paragraph. Three independent reviews found 29 defects,
+among them wrong anchors past level six, an image route that served a
+symlink into =.git=, custom TODO keywords and a links column thrown to the
+top. All but two were fixed, most with a test that fails on the old code;
+an inline footnote's body (uniorg-rehype's own) and the image route reading
+the working tree are recorded under Known limits. The product owner's six
+requests on spacing, the side cards and folded backlinks were built and
+measured in Chrome.

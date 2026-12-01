@@ -548,10 +548,30 @@ struct backlinks_request {
     };
 }
 
+struct backlink_heading {
+    std::string title;
+    std::string anchor;
+
+    friend bool operator==(const backlink_heading&, const backlink_heading&) = default;
+};
+
+/**
+ * @brief The members of backlink_heading, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<backlink_heading>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"title", &backlink_heading::title},
+        ::compass::db::codec::field{"anchor", &backlink_heading::anchor},
+    };
+}
+
 struct backlink {
     document_summary document;
     std::string anchor;
     std::string text;
+    std::vector<backlink_heading> headings;
+    std::string excerpt;
 
     friend bool operator==(const backlink&, const backlink&) = default;
 };
@@ -565,6 +585,8 @@ struct backlink {
         ::compass::db::codec::field{"document", &backlink::document, true},
         ::compass::db::codec::field{"anchor", &backlink::anchor},
         ::compass::db::codec::field{"text", &backlink::text},
+        ::compass::db::codec::field{"headings", &backlink::headings, true},
+        ::compass::db::codec::field{"excerpt", &backlink::excerpt},
     };
 }
 
@@ -962,6 +984,15 @@ struct wire_traits<compass::http::messages::backlinks_request> {
     static std::string write_json(const compass::http::messages::backlinks_request& v);
 
     static compass::http::messages::backlinks_request read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::backlink_heading> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::backlink_heading& v);
+
+    static compass::http::messages::backlink_heading read_json(std::string_view text);
 };
 
 template <>
