@@ -35,7 +35,7 @@ documentation screen the inventory lists is decommissioned in ORE Studio
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | compass's side is built and proved: =@compass/pages= packed as a release tarball, mounted from it by a host shaped like ores.web behind the stand-in gateway, and every inventory row names its page. ORE Studio's menu entry is a patch in the evidence. |
+| Now          | The review's six findings and its nits are fixed and task 17 is merged at =f0eab061=: =@compass/pages= packed afresh as a release tarball, mounted from it by a host installed from its own lockfile behind the stand-in gateway, and every inventory row names its page under ctest. ORE Studio's menu entry is a patch in the evidence, clean under ORE's prettier, drawn only when compass.web's address is set. |
 | Waiting on   | The product owner's sign-off; ORE Studio's product owner for raising the menu patch and mounting the pages. |
 | Next         | The product owner's sign-off. |
 | Last touched | 2026-12-01                               |
@@ -99,6 +99,13 @@ task and name that file in the Command column.
 | Inventory addresses that are pages | 33 of 33 in 33 rows; 4 failing on a copy with 3 broken | [[file:evidence/open_compass_web_from_ores_web_inventory_check.org][open_compass_web_from_ores_web_inventory_check.org]] | =63c72f6c= |
 | compass.web's ctest entries after merging task 17 at =e82e5f54= | 5 of 5 pass; gateway 30 Playwright tests, shell 26; 186 and 3 unit tests | =ctest -L '^compass\.web$'= in the build tree | =332e8650= |
 | ORE Studio's web package with the menu patch, in a scratch copy | =tsc --build= passes; 232 test files, 2888 tests pass, against 231 and 2886 before | [[file:evidence/open_compass_web_from_ores_web_ore_patch.org][open_compass_web_from_ores_web_ore_patch.org]] | ORE cf4c3679 |
+| Names equal under case folding, before the rename | 1 source pair (=Runner.tsx=, =runner.ts=), 4 tarball pairs (=dist/Runner.js= and =dist/runner.js=, with their =.d.ts= and maps); exit 1 | =node scripts/case_fold_check.mjs projects/compass.web <the 0.0.13 tarball>= | =000f8443= |
+| Names equal under case folding, after | 0 in 55 sources and the tarball; the workspace's =dist= still holds the stale =Runner.js=, the tarball does not | =ctest -R compass.web.case_fold=; =tar -tzf= | =06efaec2= |
+| A host one patch away from compass's peers (React 19.3.1, Router 8.5.3, Query 5.103.0) | ERESOLVE with the exact peers; resolves with the carets | =npm install --package-lock-only <tarball>= in a probe directory | =06efaec2= |
+| The host installed from its lockfile and the tarball | lockfile unchanged; Tailwind 4.3.5, Vite 8.3.4, React 19.3.0; 0 symlinks in the repository | =npm ci=, =npm install --no-save <tarball>=, =git ls-files -s= | =06efaec2= |
+| The pages' place tests | the =x%2541= splat test fails on the old =place.ts= (reads =xA=); the frame test fails when the non-splat branch returns the whole path; the language test fails when a host's language keeps =setLanguage= | =npx vitest run src/pages.test.tsx= | =06efaec2= |
+| compass.web's ctest entries after merging task 17 at =f0eab061= | 7 of 7 pass: typecheck, format, tests (196 and 3), case_fold, inventory (33 of 33), shell (26 Playwright tests), gateway (45) | =ctest -L '^compass\.web$' -V= in the build tree | =06efaec2= |
+| ORE Studio's web package with the reworked patch, in a scratch copy | =prettier --check= with ORE's =.prettierrc.yaml= clean on 10 files, against 2 warnings (=fr.ts=, =pt.ts=) for the first patch; =tsc --build= passes; 233 test files, 2890 tests | [[file:evidence/open_compass_web_from_ores_web_ore_patch.org][open_compass_web_from_ores_web_ore_patch.org]] | ORE cf4c3679 |
 
 * Notes
 
@@ -124,8 +131,20 @@ the pages it wants:
 #+end_src
 
 The package keeps =private: true=, so nothing publishes it to a registry by
-mistake; =npm pack= does not mind it. Its peers are the versions ores.web
-already pins: React 19.3.0, React Router 8.4.0 and TanStack Query 5.103.1.
+mistake; =npm pack= does not mind it. Its peers take any release within the
+major from the minor compass is tested on: React =^19.3.0=, React Router
+=^8.4.0= and TanStack Query =^5.103.0=, so ores.web's 19.3.0, 8.4.0 and
+5.103.1 resolve, and so does a host one patch either side.
+
+ORE Studio then pins compass twice: =build/scripts/compass_ng.pin= names
+the release its tools install, and =@compass/pages='s address in
+=package.json= (with its integrity in =package-lock.json=) names the
+release its pages come from. The two move together: the change that bumps
+=compass_ng.pin= to =vX.Y.Z= also sets the tarball's address to
+=releases/download/vX.Y.Z/compass-pages-X.Y.Z.tgz= and runs =npm install=,
+so the pages always speak to a =compass serve= of their own release. A test
+in ORE Studio that reads both and compares their versions would keep them
+in step.
 
 ** Mounting the pages in ores.web
 
@@ -143,6 +162,13 @@ With task 17's hand-off, item 5, ores.web:
   =linkTo=, =onDenied= and =requestHeaders= ={ 'X-Ores-Request': '1' }=)
   and =language={useTranslation().language}=, and draws =EnvironmentPicker=
   and =LastSync= above the pages, as =host/src/main.tsx= does;
+- writes =onDenied= against the refusal it is given, a
+  =CompassRequestError= with its =status=, =code= and =message=: a 401
+  whose code is the gateway's =not-authenticated= or =session-expired=
+  sends the person to sign in, and any other refusal, such as compass.http's
+  =no_view=, is left to the page, which shows its message. =requestHeaders=
+  names no =Compass-*=, =Authorization= or =Cookie= header: =createClient=
+  throws on one, since the gateway names the caller;
 - turns the menu entry of the patch into =to: '/compass/'= with no
   =external=.
 
@@ -166,7 +192,8 @@ or mounts the pages under that product's segment. Nothing here implements it.
   of the package's =src=. =src= ships in the tarball, tests left out, so
   Tailwind reads the classes and the source maps resolve.
   =@compass/web='s stylesheet imports it, and its tokens moved to
-  =tokens.css=, which the gateway test copies into the host.
+  =tokens.css=, which the gateway test copies into its copy of the host,
+  as ores.web has tokens of its own.
 - *=usePlace= matches the pages' routes itself.* It read the router's
   matches, which under a data router list only the data router's own
   routes. ores.web's pages would be descendant routes under its one =*=
@@ -183,7 +210,22 @@ or mounts the pages under that product's segment. Nothing here implements it.
   in a temporary directory outside the workspace, so a file or dependency
   the tarball lacks is not found in the workspace's =node_modules= instead.
   It typechecks against the package's declarations with library checks
-  on.
+  on. It installs from its own =package-lock.json= with =npm ci=, then
+  adds the tarball without saving it, so its Tailwind, Vite and React are
+  the ones the lockfile names.
+- *A host's language hides the choice.* With a =language= from the host,
+  =useTranslation()= gives no =setLanguage=, and compass.web's language
+  menu draws nothing, so the pages never store a language the host does
+  not speak.
+- *The tarball is compiled afresh.* =pack_pages.cmake= compiles the pages
+  into an empty staging directory and packs that, removing any earlier
+  =compass-pages-*.tgz= first, so a deleted module's output in the
+  workspace's =dist=, or an older version's tarball, never reaches CI's
+  upload, which fails when no tarball was packed.
+- *No two files differ only in case.* The runner's panel is
+  =RunnerPanel.tsx=, beside its state in =runner.ts=, as =AgentPanel.tsx=
+  is beside =agent.ts=; the ctest entry =compass.web.case_fold= fails on
+  two sources or tarball entries equal under case folding.
 - *The ORE Studio menu entry is a patch*, in [[file:evidence/open_compass_web_from_ores_web_ore_patch.org][the patch's evidence page]]:
   the brief keeps ORE Studio read-only. Raising it is ORE Studio's product
   owner's call.
@@ -191,9 +233,10 @@ or mounts the pages under that product's segment. Nothing here implements it.
 ** Open questions for the product owner
 
 1. *Raise the external entry, or go straight to mounting?* The entry opens
-   =compass serve='s own address (=ORES_COMPASS_WEB_URL=, by default
-   =http://127.0.0.1:8080/=), which works for a developer with compass on
-   their machine but not for an ORE Studio deployment, where compass runs
+   =compass serve='s own address (=ORES_COMPASS_WEB_URL=, with no default:
+   unset, the entry is not drawn, since a default port could be the BFF's),
+   which works for a developer with compass on their machine but not for an
+   ORE Studio deployment, where compass runs
    behind ores.http with a secret and only the mounted pages reach it.
    ores.web's existing external entries are pages of ores.http, so the
    patch also teaches =apiReaderUrl= to keep a whole address.
@@ -225,6 +268,17 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =Runner.tsx= and =runner.ts= emit =dist/Runner.js= and =dist/runner.js=, one file on macOS and Windows | =packages/pages/src/Runner.tsx= | Fixed | Renamed to =RunnerPanel.tsx=, as =AgentPanel.tsx= sits beside =agent.ts=; =compass.web.case_fold= fails on two sources or tarball entries equal under case folding, shown failing on the old pair. No other pair in compass.web. =6fe787bf=, =f3c9ae45=. |
+| 2 | Exact peer versions give a host one patch away ERESOLVE | =packages/pages/package.json= | Fixed | =^19.3.0=, =^8.4.0=, =^5.103.0=: within the major, from the minor compass is tested on. Probe at Query 5.103.0, React 19.3.1, Router 8.5.3: ERESOLVE before, resolves after. =c53a38d1=. |
+| 3 | The ORE patch fails ORE's =format:check=; a new file's header reads =a/b/projects= | =evidence/open_compass_web_from_ores_web_ore_patch.org= | Fixed | Single quotes in =fr.ts= and =pt.ts=; the scratch copy now carries ORE's root =.prettierrc.yaml=, which it lacked, so the first check ran on prettier's defaults; all ten files clean; headers regenerated. |
+| 4 | =__COMPASS_WEB_URL__= defaults to 8080, the BFF's port | ORE patch | Fixed | No default: unset, =documentationEntry= and =documentationFolder= give nothing, so neither menu nor Home draws the entry. =documentation.test.ts= fails when an empty address draws it. |
+| 5 | =host/src/tokens.css= is the repository's only symlink | =host/src/tokens.css= | Fixed | Deleted; =gateway_test.sh= copies =packages/web/src/tokens.css= into its copy of the host. =fb7099f8=. |
+| 6 | The host's Tailwind floats with no lockfile | =host/.gitignore=, =gateway_test.sh= | Fixed | =host/package-lock.json= committed, derived offline from the workspace's lockfile; the test runs =npm ci=, then adds the tarball without saving. =fb7099f8=. |
+| 7 | Orphaned =usePlace= comment; untested non-splat branch; double decode in the splat branch | =packages/pages/src/place.ts= | Fixed | The double decode was real: =x%41= read as =xA=. The splat's segments are encoded again before matching. Tests for both branches. =1a5db105=. |
+| 8 | A host's =language= leaves =setLanguage= working | =i18n/Provider.tsx= | Fixed | =setLanguage= is absent when the host gives the language; compass.web's menu hides without it; tested. =1a5db105=. |
+| 9 | The tarball takes =dist= from the source tree; old tarballs ride CI's glob; a missing one passes | =CMakeLists.txt=, CI | Fixed | =pack_pages.cmake= compiles into an empty staging directory and deletes earlier =compass-pages-*.tgz=; CI checks one was packed before uploading. =f3c9ae45=. |
+| 10 | The inventory script is not a ctest entry | evidence | Fixed | =compass.web.inventory=; it now resolves =react-router= from the workspace, which it could not from =doc/=. =f3c9ae45=, =06efaec2=. |
+| 11 | =host/= and =scripts/= missing from the component layout; the double pin unexplained | =component_architecture.org=, Notes | Fixed | Both listed; Notes say how =compass_ng.pin= and the tarball address move together. |
+| 12 | Task 17 changed =onDenied= to take the refusal | =host/src/main.tsx=, Notes | Fixed | Merged =f0eab061= (=8b6f0053=); the host reads the refusal's code; the hand-off says which codes send to sign in. |
 
 * Result

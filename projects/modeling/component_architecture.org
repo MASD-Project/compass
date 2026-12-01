@@ -46,13 +46,18 @@ workspace laid out as ORE Studio's =projects/ores.web= is:
 projects/compass.web/
 ├── CMakeLists.txt        ← wires npm into the build; no compiled target
 ├── package.json          ← the workspace, its lockfile beside it
+├── pack_pages.cmake      ← packs a package for hosts outside the workspace
 ├── packages/<name>/      ← one npm package each, named @compass/<name>
+├── host/                 ← a host outside the workspace, with its own lockfile
+├── scripts/              ← the ctest entries' scripts
 └── modeling/
     └── component_overview.org
 #+end_example
 
 Its packages are its parts. It has no =include/= or =src/= at its root and
-no C++ facets; each package keeps its sources in =src/=. Its ctest entries
+no C++ facets; each package keeps its sources in =src/=. =host/= is not a
+part: it is not in the workspace, and it installs a package from the
+tarball a release attaches, as a consumer such as ores.web does. Its ctest entries
 are named =compass.<name>.<check>= and labelled with the component's name.
 
 * Component meta-model
