@@ -1,0 +1,139 @@
+:PROPERTIES:
+:ID: 3FA26EFE-12EB-4AB2-98AD-9ABC21F55B6E
+:END:
+#+title: Investigation: The DLLs the Windows compass.exe imports and the archive carries
+#+description: The v0.0.13 Windows archive read on 2026-11-30: compass.exe imports libpq.dll, libz.dll, pcre2-8.dll and libexpat.dll, and the archive carries only the last two, because the install rule lists the DLLs of shared imported targets and CMake's PostgreSQL and ZLIB find modules create targets of unknown type.
+#+type: investigation
+#+level: s1
+#+filetags: :windows:packaging:publish_installable_binaries:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] for
+[[id:41BBCE8B-C6E3-40E9-8AE8-FECF36DF7FC5][Ship a Windows archive that runs on its own]]: what the published
+v0.0.13 Windows archive holds, what its binary needs, and why the two differ.
+
+It is a snapshot, not a description of the system.
+
+* Context
+
+ORE Studio reported on 2026-11-30 that =compass.exe= from
+=compass-0.0.13-Windows-AMD64.zip= exits with status 127 and prints nothing
+on its Windows runners, and that its Windows nightlies had failed at the
+install step since 2026-11-22 for that reason.
+
+* Methodology
+
+The published asset, downloaded on Linux and read with binutils 2.47.50:
+
+#+begin_src sh
+gh release download v0.0.13 --pattern 'compass-0.0.13-Windows-AMD64.zip*'
+sha256sum -c compass-0.0.13-Windows-AMD64.zip.sha256
+unzip -q compass-0.0.13-Windows-AMD64.zip
+objdump -p compass-0.0.13-Windows-AMD64/bin/compass.exe | grep 'DLL Name'
+unzip -l compass-0.0.13-Windows-AMD64.zip | grep -v share/
+#+end_src
+
+The release was built from commit =8259d8b= by the Nightly Windows workflow's
+=windows-clang-release-ninja= job.
+
+* Paths taken
+
+The checksum:
+
+#+begin_example
+compass-0.0.13-Windows-AMD64.zip: OK
+#+end_example
+
+The import table of =bin/compass.exe=:
+
+#+begin_example
+	DLL Name: MSVCP140.dll
+	DLL Name: KERNEL32.dll
+	DLL Name: MSVCP140_ATOMIC_WAIT.dll
+	DLL Name: libpq.dll
+	DLL Name: bcrypt.dll
+	DLL Name: libz.dll
+	DLL Name: pcre2-8.dll
+	DLL Name: libexpat.dll
+	DLL Name: VCRUNTIME140.dll
+	DLL Name: VCRUNTIME140_1.dll
+	DLL Name: api-ms-win-crt-locale-l1-1-0.dll
+	DLL Name: api-ms-win-crt-stdio-l1-1-0.dll
+	DLL Name: api-ms-win-crt-runtime-l1-1-0.dll
+	DLL Name: api-ms-win-crt-math-l1-1-0.dll
+	DLL Name: api-ms-win-crt-environment-l1-1-0.dll
+	DLL Name: api-ms-win-crt-filesystem-l1-1-0.dll
+	DLL Name: api-ms-win-crt-heap-l1-1-0.dll
+	DLL Name: api-ms-win-crt-string-l1-1-0.dll
+	DLL Name: api-ms-win-crt-convert-l1-1-0.dll
+#+end_example
+
+The archive, without its =share/= tree:
+
+#+begin_example
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-11-22 22:39   compass-0.0.13-Windows-AMD64/bin/
+ 10376704  2026-11-22 22:39   compass-0.0.13-Windows-AMD64/bin/compass.exe
+      304  2026-11-22 22:28   compass-0.0.13-Windows-AMD64/bin/compass.manifest
+   172544  2026-11-22 22:18   compass-0.0.13-Windows-AMD64/bin/libexpat.dll
+   622080  2026-11-22 22:18   compass-0.0.13-Windows-AMD64/bin/pcre2-8.dll
+#+end_example
+
+=libpq.dll= and =libz.dll= are imported and not carried. The other imports
+are Windows itself, the Universal C runtime and the Visual C++ runtime.
+
+What carries a DLL into the archive is one rule in
+=projects/compass.cli/src/CMakeLists.txt=:
+
+#+begin_src cmake
+install(FILES $<TARGET_RUNTIME_DLLS:compass> DESTINATION bin)
+#+end_src
+
+=TARGET_RUNTIME_DLLS= lists the DLLs of the =SHARED IMPORTED= targets a
+target links. How each of the four libraries is found, in the top
+=CMakeLists.txt=, and the kind of target that gives:
+
+| Library | Found by | Target kind | In the archive |
+|---------+----------+-------------+----------------|
+| expat | =find_package(expat CONFIG)=, the package's own configuration | =SHARED IMPORTED= | yes |
+| pcre2 | =find_package(pcre2 CONFIG)=, the package's own configuration | =SHARED IMPORTED= | yes |
+| libpq | =find_package(PostgreSQL)=, CMake's =FindPostgreSQL.cmake= | =UNKNOWN IMPORTED= | no |
+| zlib | =find_package(ZLIB)=, CMake's =FindZLIB.cmake= | =UNKNOWN IMPORTED= | no |
+
+The two find modules, CMake 4.4.5:
+
+#+begin_example
+Modules/FindZLIB.cmake:254:      add_library(ZLIB::ZLIB UNKNOWN IMPORTED)
+Modules/FindPostgreSQL.cmake:386:    add_library(PostgreSQL::PostgreSQL UNKNOWN IMPORTED)
+#+end_example
+
+A find module knows the import library (=libpq.lib=) and not the DLL
+behind it, so its target has no DLL for the expression to list.
+
+The build's own tests never met the gap. vcpkg copies every DLL a built
+program needs beside it in the build tree, and the Nightly Windows log of
+run 46387849977 on =main= at =3e8b12a= shows =libpq.dll=, =libz.dll= and
+=yyjson.dll= copied into =publish/bin= that way. The preset turns the same
+copying off for the install tree (=X_VCPKG_APPLOCAL_DEPS_INSTALL=), so the
+package holds only what the install rule names.
+
+* Conclusions
+
+The archive is built from a list of DLLs that the build system can name, not
+from what the binary imports. A library found through a CMake find module is
+linked and never listed. Linux and macOS have no such list to get wrong:
+vcpkg's default triplets there are static, and the release binaries import
+only system libraries.
+
+* Recommendations
+
+Link compass's libraries statically on Windows too, so the archive is one
+binary as on the other platforms, and run the packaged binary in the nightly
+with only Windows' directories on =PATH=. The task records the outcome
+and its measurements.
+
+* See also
+
+- [[id:41BBCE8B-C6E3-40E9-8AE8-FECF36DF7FC5][Ship a Windows archive that runs on its own]]
