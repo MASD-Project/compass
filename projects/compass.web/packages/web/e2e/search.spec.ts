@@ -110,6 +110,26 @@ test('the arrow keys choose a suggestion and Enter opens it', async ({ page }) =
     await expect(page.locator('#the-log')).toHaveAttribute('data-landed', '');
 });
 
+test('Arrow Up returns to the query row, and Enter runs it while the list is open', async ({
+    page,
+}) => {
+    await page.goto('/');
+    await expect(page.getByTestId('search-home')).toBeVisible();
+    const environment = new URL(page.url()).pathname.split('/')[1];
+    const box = page.getByRole('combobox', { name: 'Search the documents' });
+    await box.fill('lighthouse keeper');
+    const suggestions = page.getByRole('listbox', { name: 'Document suggestions' });
+    await expect(suggestions).toBeVisible();
+
+    await box.press('ArrowDown');
+    await expect(suggestions.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true');
+    await box.press('ArrowUp');
+    await expect(suggestions.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+    await box.press('Enter');
+    await expect(page).toHaveURL(`/${environment}/search?q=lighthouse+keeper`);
+    await expect(page.getByTestId('result').first()).toContainText('Hello');
+});
+
 test('AI mode asks the typed question in the agent screen', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('search-home')).toBeVisible();

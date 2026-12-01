@@ -21,7 +21,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, type ReactNode } from 'react';
+import { act, StrictMode, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -484,11 +484,13 @@ describe('the agent initial question', () => {
         const root = createRoot(container);
         await act(async () => {
             root.render(
-                <QueryClientProvider client={queries}>
-                    <CompassPagesProvider inputs={inputs}>
-                        <RouterProvider router={router} />
-                    </CompassPagesProvider>
-                </QueryClientProvider>,
+                <StrictMode>
+                    <QueryClientProvider client={queries}>
+                        <CompassPagesProvider inputs={inputs}>
+                            <RouterProvider router={router} />
+                        </CompassPagesProvider>
+                    </QueryClientProvider>
+                </StrictMode>,
             );
         });
         await act(async () => {
@@ -537,6 +539,14 @@ describe('the agent initial question', () => {
         const mounted = await mount('/agent');
         expect(asked).toEqual([]);
         expect(mounted.container.textContent).toContain(enFlat['agent.home']);
+        await unmount(mounted);
+    });
+
+    it('cuts the question to the 500 characters compass.http takes', async () => {
+        vi.stubGlobal('fetch', fakeFetch);
+        const mounted = await mount(`/?q=${'a'.repeat(501)}`);
+        const question = new URL(asked[0] ?? '', 'http://test').searchParams.get('q');
+        expect(question).toBe('a'.repeat(500));
         await unmount(mounted);
     });
 });
