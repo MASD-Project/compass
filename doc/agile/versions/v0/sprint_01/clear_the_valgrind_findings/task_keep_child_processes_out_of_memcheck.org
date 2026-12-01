@@ -93,7 +93,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| [[https://github.com/MASD-Project/compass/pull/258][#258]] | [build] Keep the Node toolchain out of memcheck |
+| [[https://github.com/MASD-Project/compass/pull/258][#258]] | [build] Clear the 2026-12-01 valgrind findings |
 
 * Review
 
