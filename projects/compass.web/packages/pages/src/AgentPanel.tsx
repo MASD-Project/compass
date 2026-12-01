@@ -20,7 +20,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
     answerBlocks,
     citedPassage,
@@ -54,21 +54,36 @@ const TICK_MS = 100;
  * the health of its llama-server, the conversation so far, oldest first, and
  * a box for the next question. The Agent screen draws it at the width of the
  * screen and a host's shell beside any screen; both show the one conversation.
- * @p onClose, when given, draws a button that closes the panel, and
- * @p onFollow is called when the person follows a link to a document.
+ * @p onClose, when given, draws a button that closes the panel,
+ * @p onFollow is called when the person follows a link to a document, and
+ * @p initialQuestion, when given, is asked once as the panel mounts.
  */
 export function AgentPanel({
     environment,
+    initialQuestion,
     onClose,
     onFollow,
 }: {
     readonly environment: string;
+    readonly initialQuestion?: string;
     readonly onClose?: () => void;
     readonly onFollow?: () => void;
 }): ReactNode {
     const { t } = useTranslation();
     const { turns, ask } = useConversation();
     const [draft, setDraft] = useState('');
+    const started = useRef(false);
+
+    // The AI mode hands the panel its question in the address. Ask it once,
+    // even when a re-render gives the same question again.
+    useEffect(() => {
+        const question = initialQuestion?.trim() ?? '';
+        if (started.current || question === '') {
+            return;
+        }
+        started.current = true;
+        ask(environment, question);
+    }, [ask, environment, initialQuestion]);
 
     return (
         <section
@@ -642,11 +657,15 @@ function Given({ retrieval }: { readonly retrieval: PassagesEvent }): ReactNode 
     );
 }
 
-/** The Agent screen: the panel at the width of a reading column. */
+/**
+ * The Agent screen: the panel at the width of a reading column, asking the
+ * question the address names, as AI mode leaves it.
+ */
 export function AgentScreen({ environment }: { readonly environment: string }): ReactNode {
+    const [params] = useSearchParams();
     return (
         <div className="max-w-3xl">
-            <AgentPanel environment={environment} />
+            <AgentPanel environment={environment} initialQuestion={params.get('q') ?? ''} />
         </div>
     );
 }

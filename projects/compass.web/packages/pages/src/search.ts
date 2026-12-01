@@ -23,6 +23,9 @@ import type { SearchFilter, SearchHit } from './client.js';
 /** How many sections a page of results holds. */
 export const PAGE_SIZE = 20;
 
+/** How many documents the search box suggests while the person types. */
+export const SUGGESTION_LIMIT = 6;
+
 /** The filters of the search page, in the order it draws them, by compass.http's names. */
 export const SINGLE_FILTERS = ['type', 'state', 'sprint', 'level', 'audience'] as const;
 
@@ -90,6 +93,15 @@ export function facetsKey(
     search: SearchAddress,
 ): readonly unknown[] {
     return ['compass', httpBase, 'facets', environment, search.q, search.filter];
+}
+
+/** The query key of the documents suggested under the search box, by the query typed. */
+export function suggestionsKey(
+    httpBase: string,
+    environment: string,
+    q: string,
+): readonly unknown[] {
+    return ['compass', httpBase, 'suggestions', environment, q];
 }
 
 /** @p filter with @p name set to @p value, or cleared when it is empty. */
