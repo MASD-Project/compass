@@ -182,6 +182,7 @@ proven on compass.
 | Add and remove an environment | BACKLOG | | | Complete =compass env add [<name>]= (open decision 4): beyond the declaration of the first task, allocate the port slot, generate =.env= and =local.org=, install the hooks, warn on low disk, and print the git command that makes the checkout (open decision 7); =compass env remove <name>= marks the document retired, undoes compass's side, refuses the current environment and the last live one, prunes its corpus rows (its =activity.action= rows stay) and prints the git command that removes the checkout. Both are idempotent. Acceptance: over a fixture bare repository, add then add again changes nothing the second time; remove of the current environment and of the last live one is refused; after remove the document is marked retired, its corpus rows are gone and the printed command removes the checkout; no git process that writes refs or work trees is started by compass (a test wraps =git= and records its calls). |
 | Keep an environment current | BACKLOG | | | ORE Studio's environment activity log (one-off manual steps a checkout acknowledges, =compass env activity new/ack=) and its update-to-main recipe as compass commands and recipes: what an environment must do after pulling main (regenerate =.env=, update the submodule, reinstall hooks, outstanding activities), reported by =compass env status=, with the git steps printed for the user. Acceptance: a fixture activity above an environment's acknowledged number is listed by =env status= until =env activity ack= records it; a stale submodule or hook is reported with the command that fixes it. |
 | Show the fleet | BACKLOG | | | Every environment and what it is doing now, read from the environment documents (declared), =git worktree list= (present here), the database (last sync, head) and =gh= (pull requests): =compass env list=, an operation model generated into =GET /v1/environments= and its MCP tool, and a compass.web screen. Replaces the =compass.sh fleet= recipe copied from ORE Studio and never implemented here. Acceptance: over a fixture with a declared environment absent here, one present and undeclared, one retired and one behind main, each state is shown; the route and the MCP tool agree in a test; a Playwright test drives the screen; the product owner signs it off in a browser. |
+| Prototype the cross-environment channel | BACKLOG | | | A spike to settle open decision 25 before Attribute every write to its environment and Report blame by environment start; no other task moves. On a throwaway cluster, a fixture repository with two declared environments, each its own work tree, syncs into one database. Over one flow, prototype option (c) as an append-only log in =activity.action=: environment A raises a task (a capture), environment B claims it, A sees the claim, a second claim by A is refused; A's =compass check= blames a finding on a commit of B, the notice is recorded for B, B's next command lists it and B acknowledges it. Record, in an evidence page, how long each step takes to reach the other environment against today's merge-and-sync, what the documents say while the log says otherwise, and what the gates in CI can still check without the database. The prototype code is thrown away; the evidence and a proposed answer to open decision 25 are the outcome, for the product owner to choose. Acceptance: both flows run end to end in a script over the fixture, the evidence page states each measurement and its command, and open decision 25 carries the product owner's answer. |
 
 * ORE Studio capabilities and where each lands
 
@@ -429,6 +430,124 @@ each.
     segment of every compass.web address, so a link names where it was read;
     that task's Acceptance is aligned to =/{environment}/documents/{id}#{anchor}=
     when it starts.
+25. *How environments share documentation and agile state.* (Raised by the
+    product owner on 2026-12-01, quoted under Decisions as an unsettled
+    direction, not a decision.) The product owner wants every environment
+    to see stories and tasks at once, and a way for environments to talk to
+    each other, about agile work and about blame. It is this story's half
+    of [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]], whose
+    investigation, [[id:20400E68-85FE-46AB-A8DB-0F902E86AF79][Investigate where each kind of document lives]], asks the
+    same question for every kind of document.
+
+    *What compass does today.* Each work tree holds its own copy of every
+    org file. The hooks =post-checkout=, =post-merge= and =post-rewrite=
+    (=hook_names= in =projects/compass.cli/src/app/database.cpp=), installed
+    once in the common git directory, sync each work tree into one shared
+    database as its own =corpus.environment= row (=projects/compass.db/sql/schema.sql=).
+    A sprint is read per environment (=corpus.sprint_members(environment,
+    sprint)=). So a story's state, which lives in its document's =* Status=
+    table, reaches another environment only by a merge to =main= and a sync
+    of =main=; before that it shows only under the environment that changed
+    it, and only after one of the three hooks fires. One kind of state
+    already bypasses git: the retained =activity.*= tables (campaigns keyed by
+    environment and story, notes with an =open= or =addressed= state, and
+    the =activity.action= log), which every environment of the database
+    reads and writes at once. Blame does not reach the environment it
+    names: =ops::notices_of= (=projects/compass.cli/src/ops/blame.cpp=)
+    groups findings by culprit environment, and =write_blame=
+    (=projects/compass.cli/src/io/report.cpp=) prints them to whoever ran
+    =check=; a =blame_report= document reaches others when it merges, and
+    =compass blames= (=projects/compass.cli/src/ops/open_reports.cpp=)
+    lists the open ones.
+
+    The options:
+
+    - *(a) As today, with a channel.* Each environment keeps its own copy of
+      the org files and syncs into one database; a cross-environment channel
+      carries messages, not state: "B is on task T", "a finding of yours is
+      on main". The document stays the only record of a story's state.
+      - /Quick synchronisation:/ messages are seen at once; the state itself
+        still moves at merge speed, so the board and a message can disagree
+        until the merge.
+      - /Who changes a state:/ whoever owns the branch that edits the
+        document, as today; nothing stops two environments both setting one
+        task =STARTED= on their branches, which the second merge finds as a
+        conflict.
+      - /Pull requests:/ unchanged.
+      - /Blame:/ the channel delivers the notices of
+        Report blame by environment (Tasks) to the culprit environment, not
+        only to the terminal of whoever ran =check=.
+      - /Timeline:/ the channel's messages are one more event source of
+        [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]].
+      - /Products (pull request 253):/ fits; a message is addressed
+        =/v1/{product}/{environment}=.
+    - *(b) One documentation repository per product, one shared checkout.*
+      A repository such as "ORE Studio compass" holds every document;
+      every environment reads and writes the same checkout of it.
+      - /Quick synchronisation:/ immediate for whatever is written to the
+        working tree, but no hook fires on a file write, so the database
+        sees it only on the next sync of that checkout.
+      - /Who changes a state:/ any environment, any document, at any time,
+        with nothing recording who; ten agents writing one working tree
+        race on the same files.
+      - /Pull requests:/ the problem the product owner names. One checkout
+        has one branch: either every environment commits to it directly,
+        which is a protected-=main= workflow without review, or each
+        environment branches the documentation repository, which is option
+        (a) again in a second repository. Worse, a task's page, its evidence
+        and its code no longer land in one pull request: the =Task-ID=
+        trailer and the ratchet (open decisions 12 and 13) would check a
+        commit against a document in another repository.
+      - /Blame:/ =compass blame= reads one repository's history; a break in
+        code and the task that caused it would be in two.
+      - /Timeline:/ two histories to merge for one event list.
+      - /Products (pull request 253):/ collides with its open decision 5
+        (one repository per product, the product folder the repository
+        root), and the shared checkout belongs to no environment, so it has
+        no place in =/v1/{product}/{environment}/...=.
+    - *(c) Hybrid.* Documents stay per environment, and git stays the source
+      of truth for their content. Live agile state (a task claimed, a state
+      set, a capture raised) and blame notices are events in one append-only
+      log in the shared database, which every environment reads. A document
+      is the record; the log is the news, shown as pending until =main='s
+      document agrees.
+      - /Quick synchronisation:/ a claim or a state change is seen by every
+        environment on its next read, with no merge and no sync.
+      - /Who changes a state:/ the log can enforce one owner per task (a
+        second claim is refused) and record who set what from where, under
+        open decision 21's attribution; the document's =* Status= is still
+        changed only by the owning environment's pull request, and a check
+        can compare the two when it merges.
+      - /Pull requests:/ unchanged.
+      - /Blame:/ a notice is an event addressed to the culprit environment
+        and acknowledged by it, so Report blame by environment (Tasks)
+        delivers what it finds.
+      - /Timeline:/ the log is the timeline's own recorded source (its open
+        decision 1, recording at sync into an event table); the two should
+        be one table, not two.
+      - /Products (pull request 253):/ fits best. One database for the
+        products a team works on together (its open decision 6) is one log
+        for the family, and its open decision 10, a capture recorded
+        through the instance for another product's inbox, is this channel
+        crossing products.
+      - /Cost:/ the database holds state no checkout holds, so it is
+        retained data like =activity.*=, needs migrations, and is absent in
+        CI: every gate must still pass on git alone. An environment that
+        cannot reach the database cannot claim (one machine only, as Out of
+        scope says).
+
+    *Recommendation, pending the product owner's view:* (c), with the log
+    built as new operations on =activity.action= (claim, release, set
+    state, raise a capture, raise and acknowledge a notice), which is
+    already append-only, retained, attributed by environment and read by
+    the timeline. It keeps today's pull request flow, needs no second
+    repository and fits pull request 253's one database. (b) is not
+    recommended: the shared checkout re-creates the branch problem it was
+    meant to remove. (a) is (c) without enforcement, and the case that
+    started this, "do not start task X because environment Y is working on
+    it", needs a refusal, not a message. The task Prototype the
+    cross-environment channel tries (c) over one flow before anything is
+    built on it.
 
 * Decisions
 
@@ -520,6 +639,20 @@ What follows from it:
   scratch work trees and the release install are open decisions 8, 20 and
   22.
 
+** The product owner on sharing documentation across environments, 2026-12-01
+
+An unsettled direction, not a decision. The product owner says so: "we don't
+have a clear view just yet".
+
+#+begin_quote
+i am not quite sure how environments should work in terms of documentation. my issue is that, at least as far as agile goes, it would be nice for all environments to share the same database. this is so that we can synchronise on the stories and tasks very quickly. so I am starting to wonder if we should not just have a git repository for ORE Studio "compass" (not sure about naming) where we have all of the documentation. then we would have a single checkout for all environments. but then the issue is, we don't want all environments creating PRs etc off of the same branch. it sounds to me like we don't have a clear view just yet. I think maybe it's fine for each environment to have their own copy of all of the org mode files (e.g. stay as it is) but what we also need is for there to be a way to communicate across environments somehow, especially when it comes to agile and blaming. it is not clear all all to me how that would work yet.
+#+end_quote
+
+- Recorded as open decision 25, with three options, their trade-offs and a
+  recommendation that waits on the product owner.
+- The task Prototype the cross-environment channel is the spike that
+  settles it.
+
 * Dependencies
 
 - [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]]: the timeline consumes this story's
@@ -533,7 +666,10 @@ What follows from it:
   =compass sync=, =compass db prune= and the hooks this story extends.
 - [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]]: what a project and
   its environments share, and whether an address gains the project (open
-  decision 19).
+  decision 19); open decision 25 is its question for agile state and blame.
+- Model products and product families (pull request 253, not yet merged):
+  one database for a family, =/v1/{product}/{environment}/...= and captures
+  raised across products, each weighed in open decision 25.
 - [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: its environment picker and
   =/{environment}/...= addresses (open decision 24), which the fleet screen
   extends.
@@ -569,10 +705,11 @@ What follows from it:
 
 ** The product owner's requests, 2026-12-01
 
-The four messages are quoted verbatim under Decisions: named environments
-and the fleet, the environment file, ORE Studio's =.env= documentation, and
-environments as a foundation of compass. The fourth reframed the story on
-the day it was captured.
+The messages are quoted verbatim under Decisions: named environments and
+the fleet, the environment file, ORE Studio's =.env= documentation,
+environments as a foundation of compass, and how environments share
+documentation. The fourth reframed the story on the day it was captured; the
+fifth is an open question (open decision 25), not a decision.
 
 ** What the research found
 
