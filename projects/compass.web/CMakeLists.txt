@@ -140,6 +140,13 @@ if(UNIX)
         SKIP_RETURN_CODE 77
         TIMEOUT 600)
     list(APPEND web_tests ${name}.gateway)
+    add_test(NAME ${name}.package
+        COMMAND bash ${web_dir}/scripts/package_test.sh ${CMAKE_CPACK_COMMAND}
+            ${CMAKE_BINARY_DIR})
+    set_tests_properties(${name}.package PROPERTIES
+        SKIP_RETURN_CODE 77
+        TIMEOUT 600)
+    list(APPEND web_tests ${name}.package)
 endif()
 
 set_tests_properties(${web_tests} PROPERTIES LABELS ${name} PROCESSORS 1)
