@@ -170,10 +170,12 @@ const corpus& seeded() {
 }
 
 /*
- * A corpus of two pages in environment main: TARGET, which users see, and
+ * A corpus of three pages in environment main: TARGET, which users see;
  * LINKER, which only the team sees and links to TARGET before its first
  * heading, twice in one paragraph three headings down, in a table cell, in a
- * list item and in the middle of a paragraph too long to keep whole.
+ * table row and in a paragraph of accented words too long to keep whole, in a
+ * list item, a heading, a table's caption, a drawer and a source block;
+ * and STALE, whose stored link to TARGET names the ordinal of its other link.
  */
 const std::string& linked() {
     static std::string conninfo;
@@ -189,6 +191,9 @@ const std::string& linked() {
     std::string filler;
     while (filler.size() < 700)
         filler += "word ";
+    std::string accents;
+    while (accents.size() < 701)
+        accents += "ação é ";
     std::deque<std::string> sources;
     std::deque<compass::org::types::tables> tables;
     std::vector<db::types::corpus_document> documents;
@@ -199,8 +204,16 @@ const std::string& linked() {
                            "First [[id:TARGET][one]] then\nagain [[id:TARGET][two]] in one paragraph.\n\n"
                            "* Tables and lists\n\n| Cell | [[id:TARGET][in a cell]] |\n\n"
                            "- an item with [[id:TARGET][in a list]]\n- another item\n\n"
+                           "| Wide | " + filler + " [[id:TARGET][in a wide cell]] " + filler + " |\n\n"
+                           "** A heading with [[id:TARGET][a heading link]]\n"
+                           ":PROPERTIES:\n:SEE: [[id:TARGET][in a drawer]]\n:END:\n\n"
+                           "#+caption: About [[id:TARGET][a caption]].\n| Captioned |\n\n"
+                           "#+begin_src org\n[[id:TARGET][in a block]]\n#+end_src\n\n"
                            "* Long\n\nStart " + filler + " [[id:OTHER][elsewhere]] and " + filler +
-                           " middle [[id:TARGET][in the middle]] end " + filler + " stop.")}) {
+                           " middle [[id:TARGET][in the middle]] end " + filler + " stop.\n\n"
+                           "* Accents\n\n" + accents + " [[id:TARGET][among accents]] " + accents),
+                      page("STALE", "knowledge", "The stale linker", "",
+                           "[[id:OTHER][first]] then [[id:TARGET][second]].")}) {
         auto& src = sources.emplace_back(std::move(text));
         auto& t = tables.emplace_back();
         compass::ingest::org::parse(src, t);
@@ -208,13 +221,34 @@ const std::string& linked() {
                                              compass::org::types::view(t)));
     }
     std::vector<db::types::placement> placed{{"doc/target.org", documents[0].hash},
-                                             {"doc/linker.org", documents[1].hash}};
+                                             {"doc/linker.org", documents[1].hash},
+                                             {"doc/stale.org", documents[2].hash}};
     db::types::environment e;
     e.name = "main";
     e.root = "/work/main";
     db::io::write_environment(c, e, documents, placed);
+    c.exec("UPDATE corpus.link l SET ord = l.ord + 100 FROM corpus.placement p\n"
+           "WHERE p.hash = l.hash AND p.path = 'doc/stale.org'");
+    c.exec("UPDATE corpus.link l SET ord = 0 FROM corpus.placement p\n"
+           "WHERE p.hash = l.hash AND p.path = 'doc/stale.org' AND l.target_id = 'TARGET'");
     conninfo = made;
     return conninfo;
+}
+
+/// Whether @p s is whole UTF-8: no sequence cut short and none begun midway.
+bool valid_utf8(std::string_view s) {
+    for (std::size_t at = 0; at < s.size();) {
+        const auto lead = static_cast<unsigned char>(s[at]);
+        const std::size_t length = lead < 0x80 ? 1 : lead >> 5 == 0x6 ? 2 : lead >> 4 == 0xE ? 3
+            : lead >> 3 == 0x1E ? 4 : 0;
+        if (length == 0 || at + length > s.size())
+            return false;
+        for (std::size_t n = 1; n < length; ++n)
+            if ((static_cast<unsigned char>(s[at + n]) & 0xC0) != 0x80)
+                return false;
+        at += length;
+    }
+    return true;
 }
 
 /// A router answering the read routes from the seeded database.
@@ -543,9 +577,9 @@ TEST_CASE("backlinks gives each link its heading path and the paragraph that hol
             ++n;
         return n;
     };
-    CHECK(count("\"document\":") == 6);
+    CHECK(count("\"document\":") == 11);
     CHECK(count("\"excerpt\":\"Before any heading, [[id:TARGET][the top]].\"") == 1);
-    CHECK(count("\"headings\":[]") == 1);
+    CHECK(count("\"headings\":[]") == 2);
     CHECK(count("\"headings\":[{\"title\":\"Outer\",\"anchor\":\"outer\"},"
                 "{\"title\":\"Inner\",\"anchor\":\"outer-inner\"},"
                 "{\"title\":\"Deep\",\"anchor\":\"outer-inner-deep\"}]") == 2);
@@ -553,12 +587,15 @@ TEST_CASE("backlinks gives each link its heading path and the paragraph that hol
                 "in one paragraph.\"") == 2);
     CHECK(count("\"excerpt\":\"| Cell | [[id:TARGET][in a cell]] |\"") == 1);
     CHECK(count("\"excerpt\":\"an item with [[id:TARGET][in a list]]\"") == 1);
-    CHECK(count("\"headings\":[{\"title\":\"Tables and lists\",\"anchor\":\"tables-and-lists\"}]") == 2);
+    CHECK(count("\"headings\":[{\"title\":\"Tables and lists\",\"anchor\":\"tables-and-lists\"}]") == 3);
 
-    const auto at = team.body.find("[[id:TARGET][in the middle]]");
-    REQUIRE(at != std::string::npos);
-    const auto begin = team.body.rfind("\"excerpt\":\"", at) + 11;
-    const auto excerpt = team.body.substr(begin, team.body.find('"', at) - begin);
+    const auto excerpt_holding = [&](const std::string& link) {
+        const auto at = team.body.find(link);
+        REQUIRE(at != std::string::npos);
+        const auto begin = team.body.rfind("\"excerpt\":\"", at) + 11;
+        return team.body.substr(begin, team.body.find('"', at) - begin);
+    };
+    const auto excerpt = excerpt_holding("[[id:TARGET][in the middle]]");
     INFO(excerpt);
     CHECK(excerpt.starts_with("… "));
     CHECK(excerpt.ends_with(" …"));
@@ -566,6 +603,23 @@ TEST_CASE("backlinks gives each link its heading path and the paragraph that hol
     CHECK(excerpt.size() <= 620);
     CHECK(excerpt.find("[[id:OTHER]") == std::string::npos);
     CHECK(excerpt.find("Start") == std::string::npos);
+
+    CHECK(count("\"excerpt\":\"A heading with [[id:TARGET][a heading link]]\"") == 1);
+    CHECK(count("\"excerpt\":\"About [[id:TARGET][a caption]].\"") == 1);
+    CHECK(count("in a drawer") == 0);
+    CHECK(count("in a block") == 0);
+
+    const auto wide = excerpt_holding("[[id:TARGET][in a wide cell]]");
+    CHECK(wide.starts_with("| … "));
+    CHECK(wide.ends_with(" … |"));
+
+    const auto accented = excerpt_holding("[[id:TARGET][among accents]]");
+    INFO(accented);
+    CHECK(accented.starts_with("… "));
+    CHECK(accented.ends_with(" …"));
+    CHECK(valid_utf8(accented));
+
+    CHECK(count("\"text\":\"second\",\"headings\":[],\"excerpt\":\"\"") == 1);
 
     const auto pub = r.get("/v1/main/documents/TARGET/backlinks", "public");
     REQUIRE(pub.status == domain::http_status::ok);

@@ -299,6 +299,28 @@ std::size_t end_before(std::string_view s, std::size_t at, std::size_t limit) {
 }
 
 /**
+ * @brief Where the text of the line at @p lo starts once a heading's stars or
+ * a keyword's name are left out, so the excerpt is drawn as plain text; never
+ * past @p link, where the link starts.
+ */
+std::size_t line_text(std::string_view s, std::size_t lo, std::size_t link) {
+    auto at = lo;
+    if (s.substr(lo, 2) == "#+") {
+        const auto colon = s.find(':', lo);
+        if (colon != std::string_view::npos && colon < link)
+            at = colon + 1;
+    } else {
+        while (at < link && s[at] == '*')
+            ++at;
+        if (at == lo || at == link || !blank(s[at]))
+            return lo;
+    }
+    while (at < link && blank(s[at]))
+        ++at;
+    return at;
+}
+
+/**
  * @brief The org of the paragraph or table row that holds the link at
  * @p link, else of its line, cut to about excerpt_bytes around the link.
  */
@@ -312,10 +334,11 @@ std::string excerpt_of(std::string_view source, const ot::tables_view& t, ot::so
         if (link.begin < r.end)
             holder = id;
     }
+    const auto kind = holder ? std::optional(t.elements.kinds[*holder]) : std::nullopt;
+    const bool row = kind == ot::element_kind::table_row;
     std::size_t lo = 0;
     std::size_t hi = 0;
-    if (holder && (t.elements.kinds[*holder] == ot::element_kind::paragraph ||
-                   t.elements.kinds[*holder] == ot::element_kind::table_row)) {
+    if (row || kind == ot::element_kind::paragraph) {
         lo = t.elements.ranges[*holder].begin;
         hi = t.elements.ranges[*holder].end;
     } else {
@@ -327,17 +350,19 @@ std::string excerpt_of(std::string_view source, const ot::tables_view& t, ot::so
         --hi;
     while (lo < hi && blank(source[lo]))
         ++lo;
+    if (!row && kind != ot::element_kind::paragraph)
+        lo = line_text(source, lo, link.begin);
     std::string before;
     std::string after;
     if (hi - lo > excerpt_bytes) {
         const std::size_t room = (excerpt_bytes - std::min<std::size_t>(link.size(), excerpt_bytes)) / 2;
         if (link.begin > lo + room) {
             lo = start_after(source, link.begin - room, link.begin);
-            before = "… ";
+            before = row ? "| … " : "… ";
         }
         if (link.end + room < hi) {
             hi = end_before(source, link.end + room, link.end);
-            after = " …";
+            after = row ? " … |" : " …";
         }
     }
     return before + std::string(source.substr(lo, hi - lo)) + after;
@@ -585,12 +610,9 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
     const auto rows = c.exec(s.sql, s.parameters);
 
     statement holders;
-    std::vector<std::string> hashes;
-    for (std::size_t row = 0; row < rows.rows(); ++row) {
-        const std::string hash(rows.value(row, 9));
-        if (std::ranges::find(hashes, hash) == hashes.end())
-            hashes.push_back(hash);
-    }
+    std::unordered_set<std::string> hashes;
+    for (std::size_t row = 0; row < rows.rows(); ++row)
+        hashes.emplace(rows.value(row, 9));
     std::string in;
     for (const auto& hash : hashes)
         in += (in.empty() ? "decode(" : ", decode(") + holders.bind(hash) + ", 'hex')";
