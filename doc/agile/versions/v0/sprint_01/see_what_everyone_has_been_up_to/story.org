@@ -47,7 +47,7 @@ sprint-20 agile timeline (see Notes) without its stored snapshots.
 | State         | BACKLOG                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
 | Now           | Captured with its research; the product owner accepted the tasks. The two attribution gates he asked for first moved on 2026-12-01 to [[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]], which owns attribution now. Not yet started. |
-| Waiting on    | That story's attribution: its two gates, its attributed writes and the resolver of its open decision 23; and the product owner's answers to open decisions 1 to 7. |
+| Waiting on    | That story's attribution: its two gates, its attributed writes, the resolver of its open decision 23 and the message bus log its events are recorded into; and the product owner's answers to open decisions 1 to 7. |
 | Next          | Settle the event model and its sources. |
 | Last touched  | 2026-12-01                               |
 
@@ -106,9 +106,9 @@ sprint-20 agile timeline (see Notes) without its stored snapshots.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| Settle the event model and its sources | BACKLOG | | | Name one event shape (time, environment, kind, subject, story, task, sprint, agent, person, refs) and, for each kind, the source that yields it and how it is attributed; measure on ORE Studio and compass how many events a week holds and how many are attributable; answer the open decisions with the product owner. |
+| Settle the event model and its sources | BACKLOG | | | Name one event shape (time, environment, kind, subject, story, task, sprint, agent, person, refs) and, for each kind, the source that yields it and how it is attributed; measure on ORE Studio and compass how many events a week holds and how many are attributable; answer the open decisions with the product owner. An event is a message in the environment message bus's append-only log ([[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]], its open decisions 25 and 26): the event shape is that message envelope, the timeline's own kinds are announcements addressed to the product, and the bus's queries, work requests, accepts and blames are events the timeline shows as they are. Settle the shape with that story's task Model the message and its log, before it builds the log. |
 | Prototype the timeline screen | BACKLOG | | | A static compass.web page on ores.web's design tokens, built from a real week of ORE Studio's events: the range picker, the chart, the list grouped by environment and story, and the digest, for the product owner to sign off the look and the latency budget. |
-| Record state changes and git activity at sync | BACKLOG | | | Have each sync compare a document's state with what the environment held before and record the transition, and record the commits and pull requests of the environment's branch since its last sync, keyed so a repeated sync records nothing new; a migration adds the event table. |
+| Record state changes and git activity at sync | BACKLOG | | | Have each sync compare a document's state with what the environment held before and record the transition, and record the commits and pull requests of the environment's branch since its last sync, keyed so a repeated sync records nothing new; each event is written as an announcement into the bus's log, whose table the task Model the message and its log of [[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]] adds, with no event table of its own. |
 | Serve the timeline over HTTP and MCP | BACKLOG | | | An operation model for the timeline read over a range across environments under the caller's view, generated into a route and an MCP tool, with the digest, the gaps and paging, and a test that the two agree. |
 | Show the timeline in compass.web | BACKLOG | | | Build the signed-off screen over the route: the picker in the address, the chart, the grouped list, the digest and links into compass.web's documents and GitHub. |
 | Ask compass what everyone has been up to | BACKLOG | | | An agent run that asks the MCP tool about a recorded week and is checked against the events, and a =compass timeline= command over the same query for a terminal, as ORE Studio's had. |
@@ -121,7 +121,10 @@ sprint-20 agile timeline (see Notes) without its stored snapshots.
    both, recording at sync and backfilling earlier history from git once.
    *Recommendation:* (c). A sync already reads the checkout and git, a range
    query then needs no git or GitHub call, and a backfill from git history
-   gives the timeline the months before the story.
+   gives the timeline the months before the story. The table it records
+   into is the environment message bus's log ([[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]], open decision 25,
+   settled 2026-12-01), not a table of its own: the timeline and the bus
+   read and write one log.
 2. *Who did it.* The git author cannot say: all 277 commits on compass's
    main since 2026-11-24 have one author, none names its environment, and two
    of 218 agile documents carry an =#+environment:= stamp (evidence,
@@ -208,6 +211,8 @@ read an environment through one resolver.
   environments the timeline groups by, the two attribution gates, the
   attributed writes and the attribution resolver it shares with
   =compass blame=; the timeline's recording at sync waits for them.
+  The timeline reads that story's message bus log, and records its events
+  at sync into it (its task Model the message and its log).
 - [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]: the environments, the sync and =activity.action=,
   which this story reads and extends.
 - [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: the shell, the environment picker
