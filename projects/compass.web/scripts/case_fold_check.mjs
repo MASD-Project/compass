@@ -31,7 +31,6 @@ import { gunzipSync } from 'node:zlib';
 
 const [workspace, tarball] = process.argv.slice(2);
 
-/** Groups of @p names that are one name under case folding. */
 function collisions(names, emitted = (name) => name) {
     const byFolded = new Map();
     for (const name of names) {
@@ -50,7 +49,6 @@ const sources = readdirSync(join(workspace, 'packages'), { withFileTypes: true }
     );
 const moduleName = (path) => path.replace(/\.(d\.ts|tsx?|jsx?|mjs|cjs)$/, '.js');
 
-/** The paths of a gzipped ustar archive's entries. */
 function tarEntries(path) {
     const tar = gunzipSync(readFileSync(path));
     const field = (offset, length) =>
@@ -59,7 +57,7 @@ function tarEntries(path) {
             .toString('utf8')
             .replace(/\0.*$/s, '');
     const entries = [];
-    for (let at = 0; at + 512 <= tar.length && tar[at] !== 0; ) {
+    for (let at = 0; at + 512 <= tar.length && tar[at] !== 0;) {
         const prefix = field(at + 345, 155);
         const name = field(at, 100);
         entries.push(prefix === '' ? name : `${prefix}/${name}`);

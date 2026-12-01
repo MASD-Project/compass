@@ -15,11 +15,6 @@
 # this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
 # Street, Fifth Floor, Boston, MA 02110-1301, USA.
 #
-# Packs @compass/pages at VERSION into DESTINATION, compiled afresh into an
-# empty STAGING directory, so the tarball holds only what the sources write
-# today and not what the workspace's dist kept of a deleted module. A tarball
-# of an earlier version left in DESTINATION goes first, so CI never uploads two.
-#
 #   cmake -DNPM=... -DWORKSPACE=... -DSTAGING=... -DDESTINATION=... -DVERSION=...
 #         -P pack_pages.cmake
 set(pages ${WORKSPACE}/packages/pages)

@@ -107,13 +107,9 @@ add_test(NAME ${name}.tests
     COMMAND ${COMPASS_NPM_EXECUTABLE} run test
     WORKING_DIRECTORY ${web_dir})
 
-# Two names equal under case folding are one file on macOS and Windows, where
-# a host installing the tarball, or this workspace building, would lose one.
 add_test(NAME ${name}.case_fold
     COMMAND node ${web_dir}/scripts/case_fold_check.mjs ${web_dir} ${pages_tarball})
 
-# Every compass.web page the inventory of ORE Studio's documentation screens
-# names is one the pages' build routes to.
 set(inventory_tasks
     ${PROJECT_SOURCE_DIR}/doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end)
 add_test(NAME ${name}.inventory

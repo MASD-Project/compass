@@ -29,16 +29,11 @@ export interface CurrentPlace {
 
 const PAGES = compassRoutes();
 
-/**
- * The part of the address below where the host mounts the pages, as the
- * address writes it: the splat of a splat route, which the router has decoded
- * and matchRoutes would decode again, or what follows the mounting route's own
- * path.
- */
 function usePagesPath(): string {
     const { pathname } = useLocation();
     const mount = useResolvedPath('.').pathname;
     const splat = useParams()['*'];
+    // useParams has decoded the splat and matchRoutes decodes its path again.
     if (splat !== undefined) return `/${splat.split('/').map(encodeURIComponent).join('/')}`;
     return mount === '/' ? pathname : pathname.slice(mount.replace(/\/$/, '').length) || '/';
 }

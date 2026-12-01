@@ -20,14 +20,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-    createMemoryRouter,
-    Outlet,
-    Route,
-    RouterProvider,
-    Routes,
-    useRoutes,
-} from 'react-router';
+import { createMemoryRouter, Outlet, Route, RouterProvider, Routes, useRoutes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import {
     CompassRequestError,

@@ -300,8 +300,7 @@ serve "$root/serve-gateway.log"
 behind="http://127.0.0.1:$serve_port"
 
 # The host is installed outside the workspace, so nothing the tarball lacks is
-# found in the workspace's node_modules instead. It takes compass.web's tokens
-# as ores.web has its own.
+# found in the workspace's node_modules instead.
 host="$root/host"
 host_dist="$root/host-dist"
 cp -R "$workspace/host" "$host"
