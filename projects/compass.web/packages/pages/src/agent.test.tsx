@@ -1,0 +1,457 @@
+/** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import {
+    answerBlocks,
+    citedPassage,
+    conversationReducer,
+    sources,
+    statusText,
+    type Turn,
+} from './agent.js';
+import { AgentPanel, TurnView } from './AgentPanel.js';
+import {
+    createClient,
+    createFrameReader,
+    type AgentEvent,
+    type AgentStatus,
+    type CompassInputs,
+    type DoneEvent,
+    type Passage,
+} from './client.js';
+import { CompassPagesProvider } from './context.js';
+import { agentStatusKey } from './conversation.js';
+import { enFlat } from './i18n/en.js';
+import { createTranslator } from './i18n/translate.js';
+
+const english = createTranslator('en', enFlat, enFlat);
+
+const hello: Passage = {
+    number: 1,
+    org_id: 'HELLO-1',
+    title: 'Hello',
+    type: 'knowledge',
+    path: 'doc/hello.org',
+    heading_path: ['The log'],
+    anchor: 'the-log',
+    kind: 'knowledge',
+};
+
+const lamp: Passage = {
+    number: 2,
+    org_id: 'TASK-1',
+    title: 'Task: Light the lamp',
+    type: 'task',
+    path: 'doc/agile/task_light_the_lamp.org',
+    heading_path: ['Goal'],
+    anchor: 'goal',
+    kind: 'work_history',
+};
+
+const done: DoneEvent = {
+    cited: [1],
+    dropped: [7],
+    first_token_ms: 14000,
+    total_ms: 20000,
+    prompt_tokens: 600,
+    generated_tokens: 40,
+    tokens_per_second: 4.9,
+    finish_reason: 'stop',
+};
+
+const asked: Turn = {
+    id: 1,
+    environment: 'compass',
+    question: "What does the keeper's log record?",
+    asked: 0,
+    retrieval: null,
+    text: '',
+    end: null,
+};
+
+function play(...events: AgentEvent[]): Turn {
+    return events.reduce<readonly Turn[]>(
+        (turns, event) => conversationReducer(turns, { type: 'event', id: 1, event }),
+        [asked],
+    )[0] as Turn;
+}
+
+const passages = (...given: Passage[]): AgentEvent => ({
+    event: 'passages',
+    data: { queries: ['keeper log'], passages: given, retrieval_ms: 12 },
+});
+const token = (text: string): AgentEvent => ({ event: 'token', data: { text } });
+
+describe('the frame reader', () => {
+    it('reads a frame split across reads, at any byte', () => {
+        const read = createFrameReader();
+        const wire = 'event: token\ndata: {"text":"The keeper"}\n\nevent: done\ndata: {}\n\n';
+        const frames = [...wire].flatMap((char) => read(char));
+        expect(frames).toEqual([
+            { event: 'token', data: '{"text":"The keeper"}' },
+            { event: 'done', data: '{}' },
+        ]);
+    });
+
+    it('reads frames whose lines end in \\r\\n, even when a read ends between \\r and \\n', () => {
+        const read = createFrameReader();
+        expect(read('event: token\r\ndata: {"text":"a"}\r')).toEqual([]);
+        expect(read('\n\r')).toEqual([]);
+        expect(read('\nevent: token\r\ndata: {"text":"b"}\r\n\r\n')).toEqual([
+            { event: 'token', data: '{"text":"a"}' },
+            { event: 'token', data: '{"text":"b"}' },
+        ]);
+    });
+
+    it('holds a frame until its blank line, and skips comments', () => {
+        const read = createFrameReader();
+        expect(read(': keep-alive\n\nevent: token\ndata: {"text":"x"}\n')).toEqual([]);
+        expect(read('\n')).toEqual([{ event: 'token', data: '{"text":"x"}' }]);
+    });
+});
+
+function streaming(
+    status: number,
+    pieces: readonly string[],
+    contentType = 'text/event-stream',
+): typeof fetch {
+    return () => {
+        const bytes = new TextEncoder();
+        const body = new ReadableStream<Uint8Array>({
+            start(controller) {
+                for (const piece of pieces) {
+                    controller.enqueue(bytes.encode(piece));
+                }
+                controller.close();
+            },
+        });
+        return Promise.resolve(
+            new Response(body, { status, headers: { 'Content-Type': contentType } }),
+        );
+    };
+}
+
+async function collect(fetchImpl: typeof fetch): Promise<AgentEvent[]> {
+    const client = createClient({ httpBase: '/', onDenied: () => undefined }, fetchImpl);
+    const events: AgentEvent[] = [];
+    for await (const event of client.askAgent('compass', 'q', new AbortController().signal)) {
+        events.push(event);
+    }
+    return events;
+}
+
+describe("the client's agent stream", () => {
+    it('parses each event the route sends, in order, and skips one it does not know', async () => {
+        const events = await collect(
+            streaming(200, [
+                `event: passages\ndata: ${JSON.stringify(passages(hello).data)}\n\n`,
+                'event: token\ndata: {"text":"The keeper"}\n\nevent: heartbeat\ndata: {}\n\n',
+                `event: done\ndata: ${JSON.stringify(done).slice(0, 20)}`,
+                `${JSON.stringify(done).slice(20)}\n\n`,
+            ]),
+        );
+        expect(events.map((e) => e.event)).toEqual(['passages', 'token', 'done']);
+        expect(events[2]).toEqual({ event: 'done', data: done });
+    });
+
+    it('parses a failure', async () => {
+        const failure = {
+            code: 'not_running',
+            message: 'llama-server is not running at 127.0.0.1:8081.',
+        };
+        expect(
+            await collect(streaming(200, [`event: failure\ndata: ${JSON.stringify(failure)}\n\n`])),
+        ).toEqual([{ event: 'failure', data: failure }]);
+    });
+
+    it('refuses an event that is not the shape compass.http states', async () => {
+        await expect(
+            collect(streaming(200, ['event: done\ndata: {"cited":"all"}\n\n'])),
+        ).rejects.toMatchObject({ code: 'unreadable' });
+        await expect(
+            collect(streaming(200, ['event: token\ndata: {not json\n\n'])),
+        ).rejects.toMatchObject({
+            code: 'unreadable',
+        });
+    });
+
+    it("throws compass.http's refusal", async () => {
+        await expect(
+            collect(
+                streaming(
+                    400,
+                    ['{"code":"invalid","message":"A question is 1 to 500 characters."}'],
+                    'application/json',
+                ),
+            ),
+        ).rejects.toMatchObject({
+            status: 400,
+            code: 'invalid',
+            message: 'A question is 1 to 500 characters.',
+        });
+    });
+
+    it('asks the environment its question in the address', async () => {
+        const seen: string[] = [];
+        const client = createClient(
+            { httpBase: '/gateway/', onDenied: () => undefined },
+            (input) => {
+                seen.push(String(input));
+                return streaming(200, [])(input);
+            },
+        );
+        for await (const event of client.askAgent(
+            'a b',
+            'how & why?',
+            new AbortController().signal,
+        )) {
+            expect(event).toBeUndefined();
+        }
+        expect(seen).toEqual(['/gateway/v1/a%20b/agent?q=how+%26+why%3F']);
+    });
+});
+
+describe('a turn of the conversation', () => {
+    it('streams the answer token by token', () => {
+        const turn = play(passages(hello), token('The keeper'), token("'s log"));
+        expect(turn.text).toBe("The keeper's log");
+        expect(turn.end).toBeNull();
+    });
+
+    it('ignores events after it ended, as a superseded answer sends', () => {
+        const turns = conversationReducer([asked], {
+            type: 'end',
+            id: 1,
+            end: { kind: 'stopped' },
+        });
+        const after = conversationReducer(turns, { type: 'event', id: 1, event: token('late') });
+        expect(after[0]?.text).toBe('');
+    });
+
+    it('lists as sources only the passages the answer cites', () => {
+        const turn = play(passages(hello, lamp), token('[1]'), { event: 'done', data: done });
+        expect(sources(turn)).toEqual([hello]);
+    });
+});
+
+describe('a citation', () => {
+    it('while streaming, names any passage given, and no number past them', () => {
+        const turn = play(passages(hello, lamp));
+        expect(citedPassage(turn, 2)).toEqual(lamp);
+        expect(citedPassage(turn, 3)).toBeUndefined();
+        expect(citedPassage(turn, 0)).toBeUndefined();
+    });
+
+    it('once done, is dropped when the agent dropped it', () => {
+        const turn = play(passages(hello), { event: 'done', data: { ...done, dropped: [1, 7] } });
+        expect(citedPassage(turn, 1)).toBeUndefined();
+        expect(citedPassage(turn, 7)).toBeUndefined();
+    });
+
+    it('splits a group into one chip a number', () => {
+        expect(answerBlocks('The log [1, 7] and **oil** `x`.')).toEqual([
+            {
+                kind: 'paragraph',
+                lines: [
+                    [
+                        { kind: 'text', text: 'The log ' },
+                        { kind: 'cite', number: 1 },
+                        { kind: 'cite', number: 7 },
+                        { kind: 'text', text: ' and ' },
+                        { kind: 'strong', text: 'oil' },
+                        { kind: 'text', text: ' ' },
+                        { kind: 'code', text: 'x' },
+                        { kind: 'text', text: '.' },
+                    ],
+                ],
+            },
+        ]);
+    });
+
+    it('leaves a citation still arriving as text', () => {
+        expect(answerBlocks('The log [1')).toEqual([
+            { kind: 'paragraph', lines: [[{ kind: 'text', text: 'The log [1' }]] },
+        ]);
+    });
+
+    it('reads lists and paragraphs', () => {
+        const blocks = answerBlocks(
+            'It records:\n- the weather [1]\n- the ships\n\n1. one\n2. two',
+        );
+        expect(blocks.map((b) => b.kind)).toEqual(['paragraph', 'list', 'list']);
+        expect(blocks[1]).toMatchObject({ ordered: false });
+        expect(blocks[2]).toMatchObject({ ordered: true });
+    });
+});
+
+describe('the status line', () => {
+    it('says it searches compass, with the seconds, until the passages arrive', () => {
+        expect(statusText(asked, 1234, english)).toBe('Searching compass · 1.2 s');
+        expect(statusText(asked, 14_600, english)).toBe('Searching compass · 15 s');
+    });
+
+    it('then says how many sections it reads', () => {
+        expect(statusText(play(passages(hello, lamp)), 3000, english)).toBe(
+            'Reading 2 sections · 3.0 s',
+        );
+        expect(statusText(play(passages(hello)), 3000, english)).toBe('Reading 1 section · 3.0 s');
+    });
+
+    it('says no document matched when the agent gave the model none', () => {
+        expect(statusText(play(passages()), 2000, english)).toBe(
+            'No document matched; asking the model anyway · 2.0 s',
+        );
+    });
+
+    it('says it writes from the first token, then how long the answer took', () => {
+        expect(statusText(play(passages(hello), token('The')), 30_000, english)).toBe('Writing');
+        expect(
+            statusText(
+                play(passages(hello), token('The'), { event: 'done', data: done }),
+                0,
+                english,
+            ),
+        ).toBe('Answered in 20 s');
+    });
+
+    it('is gone once the answer failed, which says why instead', () => {
+        const failed = play(passages(hello), {
+            event: 'failure',
+            data: { code: 'not_running', message: 'not running' },
+        });
+        expect(statusText(failed, 0, english)).toBeNull();
+    });
+
+    it("writes the seconds in the person's language", () => {
+        const french = createTranslator('fr', enFlat, enFlat);
+        expect(statusText(asked, 1234, french)).toBe('Searching compass · 1,2 s');
+    });
+});
+
+const inputs: CompassInputs = {
+    httpBase: '/',
+    linkTo: (place) =>
+        'document' in place
+            ? `/${place.environment}/docs/${place.document}#${place.anchor ?? ''}`
+            : `/${place.environment}/${place.screen ?? ''}`,
+    onDenied: () => undefined,
+};
+
+function draw(element: ReactNode, status?: AgentStatus): string {
+    const queries = new QueryClient();
+    if (status !== undefined) {
+        queries.setQueryData(agentStatusKey(inputs.httpBase), status);
+    }
+    const router = createMemoryRouter([{ path: '*', element }]);
+    return renderToStaticMarkup(
+        <QueryClientProvider client={queries}>
+            <CompassPagesProvider inputs={inputs}>
+                <RouterProvider router={router} />
+            </CompassPagesProvider>
+        </QueryClientProvider>,
+    );
+}
+
+function drawPanel(status: AgentStatus): string {
+    return draw(<AgentPanel environment="compass" />, status);
+}
+
+function chips(turn: Turn): string[] {
+    const html = draw(<TurnView turn={turn} />);
+    return [...html.matchAll(/<(a|s|span)[^>]*data-testid="cite"[^>]*>(\d+)</g)].map(
+        ([tag, name, n]) => {
+            const state = /data-state="(\w+)"/.exec(tag)?.[1];
+            const href = /href="([^"]*)"/.exec(tag)?.[1];
+            return `${name} ${state} ${n}${href === undefined ? '' : ` ${href}`}`;
+        },
+    );
+}
+
+describe('the chips of an answer', () => {
+    it('while streaming, link a number given to its section, and strike one past the passages', () => {
+        expect(chips(play(passages(hello), token('The log [1] and the lamp [7]')))).toEqual([
+            'a given 1 /compass/docs/HELLO-1#the-log',
+            's dropped 7',
+        ]);
+    });
+
+    it('once done, strike the numbers the agent dropped, here and in no source', () => {
+        const turn = play(passages(hello), token('The log [1, 7].'), {
+            event: 'done',
+            data: done,
+        });
+        const html = draw(<TurnView turn={turn} />);
+        expect(chips(turn)).toEqual([
+            'a given 1 /compass/docs/HELLO-1#the-log',
+            's dropped 7',
+            'a given 1 /compass/docs/HELLO-1#the-log',
+        ]);
+        expect(html).toContain(enFlat['agent.dropped'].replace('{number}', '7'));
+        expect(html.match(/data-testid="agent-source"/g)).toHaveLength(1);
+        expect(html).toContain('first token after 14 s');
+    });
+
+    it('say the answer cites nothing when it cites nothing', () => {
+        const turn = play(passages(), token('No compass document matched.'), {
+            event: 'done',
+            data: { ...done, cited: [], dropped: [] },
+        });
+        const html = draw(<TurnView turn={turn} />);
+        expect(chips(turn)).toEqual([]);
+        expect(html).toContain(enFlat['agent.noSources']);
+    });
+});
+
+const status: AgentStatus = {
+    model: 'Qwen2.5-7B-Instruct-Q4_K_M.gguf',
+    server: '127.0.0.1:8081',
+    health: 'ready',
+    detail: '',
+    start: 'llama-server --model qwen.gguf --host 127.0.0.1 --port 8081',
+};
+
+describe('the agent panel', () => {
+    it('names the model and says it is ready', () => {
+        const html = drawPanel(status);
+        expect(html).toContain('Qwen2.5-7B-Instruct-Q4_K_M.gguf');
+        expect(html).toContain('data-health="ready"');
+        expect(html).toContain(enFlat['agent.question']);
+    });
+
+    it('says llama-server is not running and shows how to start it', () => {
+        const html = drawPanel({ ...status, health: 'not_running' });
+        expect(html).toContain('llama-server is not running at 127.0.0.1:8081. Start it with:');
+        expect(html).toContain('llama-server --model qwen.gguf --host 127.0.0.1 --port 8081');
+    });
+
+    it('says the model is loading, and shows why llama-server fails', () => {
+        expect(drawPanel({ ...status, health: 'loading' })).toContain(
+            'llama-server at 127.0.0.1:8081 is loading the model.',
+        );
+        expect(drawPanel({ ...status, health: 'failing', detail: 'out of memory' })).toContain(
+            'llama-server at 127.0.0.1:8081 is failing: out of memory',
+        );
+    });
+});
