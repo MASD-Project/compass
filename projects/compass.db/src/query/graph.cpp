@@ -22,6 +22,8 @@
 #include <algorithm>
 #include <charconv>
 #include <cstddef>
+#include <numeric>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -72,10 +74,11 @@ std::vector<types::graph_node> read_nodes(io::connection& c,
     const types::view_filter& v, const std::string& environment) {
     const auto r = c.exec(nodes_of_environment(v) + R"sql(,
 held AS (
-    SELECT org_id FROM placed WHERE org_id IS NOT NULL
+    SELECT org_id FROM placed WHERE org_id IS NOT NULL AND seen
     UNION
     SELECT h.org_id FROM corpus.heading h
-    WHERE h.org_id IS NOT NULL AND h.hash IN (SELECT hash FROM placed)
+    WHERE h.org_id IS NOT NULL
+      AND h.hash IN (SELECT hash FROM placed WHERE seen)
 ),
 broken AS (
     SELECT n.org_id, count(*) AS links
@@ -138,25 +141,35 @@ GROUP BY n.org_id, t.node
         index.emplace(nodes[n].id, n);
     std::vector<types::graph_edge> out;
     out.reserve(r.rows());
-    for (std::size_t row = 0; row < r.rows(); ++row) {
-        // A sync between the nodes' statement and this one can leave an
-        // edge whose end the nodes do not hold.
-        const auto source = index.find(r.value(row, 0));
-        const auto target = index.find(r.value(row, 1));
-        if (source == index.end() || target == index.end())
-            continue;
-        out.push_back({source->second, target->second,
+    for (std::size_t row = 0; row < r.rows(); ++row)
+        out.push_back({index.at(r.value(row, 0)), index.at(r.value(row, 1)),
             number<std::int64_t>(r.value(row, 2))});
-    }
     std::ranges::sort(out, {}, [](const types::graph_edge& e) {
         return std::pair(e.source, e.target);
     });
     return out;
 }
 
+void keep(types::graph_response& g, const std::vector<bool>& kept) {
+    const std::size_t absent = g.nodes.size();
+    std::vector<std::size_t> renumbered(g.nodes.size(), absent);
+    std::vector<types::graph_node> nodes;
+    for (std::size_t n = 0; n < g.nodes.size(); ++n)
+        if (kept[n]) {
+            renumbered[n] = nodes.size();
+            nodes.push_back(std::move(g.nodes[n]));
+        }
+    std::vector<types::graph_edge> edges;
+    for (const auto& e : g.edges)
+        if (kept[e.source] && kept[e.target])
+            edges.push_back({renumbered[e.source], renumbered[e.target],
+                e.links});
+    g.nodes = std::move(nodes);
+    g.edges = std::move(edges);
+}
+
 void keep_neighbourhood(types::graph_response& g, std::size_t centre,
     std::int32_t hops) {
-    const std::size_t absent = g.nodes.size();
     std::vector<std::vector<std::size_t>> beside(g.nodes.size());
     for (const auto& e : g.edges) {
         beside[e.source].push_back(e.target);
@@ -175,21 +188,27 @@ void keep_neighbourhood(types::graph_response& g, std::size_t centre,
                 }
         rim = std::move(next);
     }
+    keep(g, kept);
+}
 
-    std::vector<std::size_t> renumbered(g.nodes.size(), absent);
-    std::vector<types::graph_node> nodes;
-    for (std::size_t n = 0; n < g.nodes.size(); ++n)
-        if (kept[n]) {
-            renumbered[n] = nodes.size();
-            nodes.push_back(std::move(g.nodes[n]));
-        }
-    std::vector<types::graph_edge> edges;
-    for (const auto& e : g.edges)
-        if (kept[e.source] && kept[e.target])
-            edges.push_back({renumbered[e.source], renumbered[e.target],
-                e.links});
-    g.nodes = std::move(nodes);
-    g.edges = std::move(edges);
+void keep_best_linked(types::graph_response& g, std::size_t limit,
+    const std::optional<std::string>& first) {
+    std::vector<std::size_t> edges(g.nodes.size());
+    for (const auto& e : g.edges) {
+        ++edges[e.source];
+        ++edges[e.target];
+    }
+    std::vector<std::size_t> order(g.nodes.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::ranges::stable_sort(order, [&](std::size_t a, std::size_t b) {
+        const bool a_first = first && g.nodes[a].id == *first;
+        const bool b_first = first && g.nodes[b].id == *first;
+        return a_first != b_first ? a_first : edges[a] > edges[b];
+    });
+    std::vector<bool> kept(g.nodes.size());
+    for (std::size_t n = 0; n < limit; ++n)
+        kept[order[n]] = true;
+    keep(g, kept);
 }
 
 }
@@ -223,6 +242,10 @@ FROM corpus.layout WHERE environment = $1::bigint
         keep_neighbourhood(out, static_cast<std::size_t>(
             centre - out.nodes.begin()), r.hops);
     }
+    out.total = out.nodes.size();
+    out.truncated = out.total > r.limit;
+    if (out.truncated)
+        keep_best_linked(out, r.limit, r.around);
     return out;
 }
 

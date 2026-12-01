@@ -30,6 +30,8 @@ interface Graph {
         readonly y: number | null;
     }[];
     readonly edges: readonly unknown[];
+    readonly total: number;
+    readonly truncated: boolean;
 }
 
 interface Hook {
@@ -66,9 +68,11 @@ test('the graph opens a document by a click on its node and the link of its card
     await expect(page.getByTestId('search-home')).toBeVisible();
     const environment = new URL(page.url()).pathname.split('/')[1] ?? '';
 
-    const answer = await page.request.get(`/v1/${environment}/graph`);
+    const answer = await page.request.get(`/v1/${environment}/graph?limit=20000`);
     expect(answer.ok()).toBe(true);
     const graph = (await answer.json()) as Graph;
+    expect(graph.truncated).toBe(false);
+    expect(graph.total).toBe(graph.nodes.length);
     expect(graph.nodes.map((n) => n.id)).toContain(STORY);
     expect(graph.nodes.every((n) => typeof n.x === 'number' && typeof n.y === 'number')).toBe(true);
 
@@ -99,6 +103,7 @@ test("the document view draws the open document's local graph, whose nodes open 
     expect(around.ok()).toBe(true);
     const local = (await around.json()) as Graph;
     expect(local.nodes.map((n) => n.id)).toContain(TASK);
+    expect(local.nodes.every((n) => typeof n.x === 'number' && typeof n.y === 'number')).toBe(true);
 
     await page.goto(`/${environment}/docs/${STORY}`);
     const picture = page.getByTestId('local-graph');
@@ -106,4 +111,17 @@ test("the document view draws the open document's local graph, whose nodes open 
     await picture.locator(`[data-node="${TASK}"]`).click();
     await expect(page).toHaveURL(new RegExp(`/${environment}/docs/${TASK}$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Task: Light the lamp');
+});
+
+test('the graph opens a document by a double-click on its node', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('search-home')).toBeVisible();
+    const environment = new URL(page.url()).pathname.split('/')[1] ?? '';
+
+    await page.goto(`/${environment}/graph`);
+    const point = await nodePoint(page, STORY);
+    await page.mouse.dblclick(point.x, point.y);
+    await expect(page).toHaveURL(new RegExp(`/${environment}/docs/${STORY}$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Story: Keep the light');
+    expect(await page.evaluate(() => window.compassGraph)).toBeUndefined();
 });

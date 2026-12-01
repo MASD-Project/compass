@@ -86,6 +86,31 @@ TEST_CASE("a compound question is searched a clause at a time", "[agent][ops]") 
     CHECK(ops::agent_clauses("What is the viable system model and how does compass use it?") ==
           strings{"What is the viable system model", "how does compass use it?"});
     CHECK(ops::agent_clauses("Is salt and pepper good?") == strings{"Is salt and pepper good?"});
+    CHECK(ops::agent_clauses("What is a and what is b and what is c and what is d?") ==
+          strings{"What is a", "what is b", "what is c and what is d?"});
+}
+
+TEST_CASE("a question costs at most twelve searches, however many words and clauses it has",
+          "[agent][ops]") {
+    std::size_t searches = 0;
+    const auto nothing = [&](const std::string&) {
+        ++searches;
+        return std::vector<search_hit>{};
+    };
+    const auto no_sections = [](const search_hit&) { return std::vector<document_section>{}; };
+    std::string many_words;
+    for (int i = 0; many_words.size() < 440; ++i)
+        many_words += "w" + std::to_string(i) + " ";
+    std::string many_clauses;
+    for (int i = 0; many_clauses.size() < 440; ++i)
+        many_clauses += "what is p" + std::to_string(i) + " q" + std::to_string(i) + " r" +
+                        std::to_string(i) + " and ";
+    for (const auto& question : {many_words, many_clauses + "what is z?"}) {
+        searches = 0;
+        const auto found = ops::agent_retrieve(question, nothing, no_sections);
+        CHECK(searches == 12);
+        CHECK(found.queries.size() == 12);
+    }
 }
 
 TEST_CASE("a passage is the hit's section, or the document's first with text when "
@@ -101,6 +126,13 @@ TEST_CASE("a passage is the hit's section, or the document's first with text whe
     CHECK(ops::agent_section(doc, hit("D", {"Missing"}, 1))->anchor == "a-Answer");
     CHECK_FALSE(ops::agent_section(std::vector{section({"Goal"}, "Short.")},
                                    hit("D", {"Goal"}, 1)));
+
+    const std::vector<document_section> twice{
+        document_section{{"Notes"}, "notes", long_text + " first"},
+        document_section{{"Notes"}, "notes-2", long_text + " second"}};
+    search_hit second = hit("D", {"Notes"}, 1);
+    second.anchor = "notes-2";
+    CHECK(ops::agent_section(twice, second)->text.ends_with("second"));
 
     std::string words;
     while (words.size() < 2000)

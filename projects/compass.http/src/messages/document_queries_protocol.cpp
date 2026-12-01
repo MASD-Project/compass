@@ -189,6 +189,14 @@ compass::http::messages::backlinks_request wire_traits<compass::http::messages::
     return object::read_json<compass::http::messages::backlinks_request>(text);
 }
 
+std::string wire_traits<compass::http::messages::backlink_heading>::write_json(const compass::http::messages::backlink_heading& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::backlink_heading wire_traits<compass::http::messages::backlink_heading>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::backlink_heading>(text);
+}
+
 std::string wire_traits<compass::http::messages::backlink>::write_json(const compass::http::messages::backlink& v) {
     return object::write_json(v);
 }

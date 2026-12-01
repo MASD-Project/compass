@@ -20,7 +20,7 @@
 
 import Graph from 'graphology';
 import type { EdgeDisplayData, NodeDisplayData } from 'sigma/types';
-import type { GraphResponse } from './client.js';
+import type { GraphQuery, GraphResponse } from './client.js';
 
 export const OVERLAYS = ['none', 'orphans', 'deadends', 'broken'] as const;
 export type Overlay = (typeof OVERLAYS)[number];
@@ -30,15 +30,24 @@ export type SizeBy = (typeof SIZES)[number];
 
 export const MAX_HOPS = 4;
 
-/** The query key of an environment's graph, or of the part of it @p around one document. */
+/** The most documents the Graph screen asks for: every document of any environment compass holds. */
+export const WHOLE_GRAPH_LIMIT = 20000;
+
+/** The query key of an environment's graph as @p query asks it. */
 export function graphKey(
     httpBase: string,
     environment: string,
-    around?: { readonly id: string; readonly hops: number },
+    query: GraphQuery = {},
 ): readonly unknown[] {
-    return around === undefined
-        ? ['compass', httpBase, 'graph', environment]
-        : ['compass', httpBase, 'graph', environment, around.id, around.hops];
+    return [
+        'compass',
+        httpBase,
+        'graph',
+        environment,
+        query.around?.id ?? null,
+        query.around?.hops ?? null,
+        query.limit ?? null,
+    ];
 }
 
 /** The Graph screen's state, each member a parameter of its address. */
@@ -169,7 +178,13 @@ export interface GraphModel {
     readonly overlays: Readonly<Record<Exclude<Overlay, 'none'>, ReadonlySet<string>>>;
     /** Every type, commonest first; those past the palette share OTHER. */
     readonly legend: readonly LegendEntry[];
-    readonly layout: NonNullable<GraphResponse['layout']>;
+    /** How compass laid the graph out, answered only to a view that sees every document. */
+    readonly layout?: NonNullable<GraphResponse['layout']>;
+    /** The answered documents without a position yet, which the graph leaves out. */
+    readonly waiting: number;
+    /** The documents the environment holds, of which the answer is the best-linked when truncated. */
+    readonly total: number;
+    readonly truncated: boolean;
 }
 
 /** What an answer lets the screen draw. */
@@ -194,17 +209,18 @@ export function typeColours(types: readonly string[]): {
 }
 
 /**
- * The graph of @p response, with each document's inbound and outbound links
- * and the overlays' members, or why there is nothing to draw: no documents,
- * or none laid out. A type left blank is @p untyped.
+ * The graph of @p response's laid-out documents and the links between them,
+ * with each document's inbound and outbound links within the answer and the
+ * overlays' members, or why there is nothing to draw: no documents, or none
+ * laid out. A type left blank is @p untyped.
  */
 export function buildModel(response: GraphResponse, untyped: string): Drawable {
     if (response.nodes.length === 0) return { kind: 'empty' };
-    const layout = response.layout;
-    if (layout == null || response.nodes.some((n) => n.x == null || n.y == null)) {
-        return { kind: 'unplaced', documents: response.nodes.length };
-    }
-    const kinds = response.nodes.map((n) => (n.type === '' ? untyped : n.type));
+    const placed = response.nodes.flatMap((n, i) =>
+        n.x == null || n.y == null ? [] : [{ n, i, x: n.x, y: n.y }],
+    );
+    if (placed.length === 0) return { kind: 'unplaced', documents: response.nodes.length };
+    const kinds = placed.map(({ n }) => (n.type === '' ? untyped : n.type));
     const { colour, legend } = typeColours(kinds);
     const graph: LinkGraph = new Graph({ type: 'directed', multi: false, allowSelfLoops: false });
     const inbound = new Array<number>(response.nodes.length).fill(0);
@@ -218,8 +234,8 @@ export function buildModel(response: GraphResponse, untyped: string): Drawable {
         deadends: new Set<string>(),
         broken: new Set<string>(),
     };
-    response.nodes.forEach((n, i) => {
-        const kind = kinds[i] ?? untyped;
+    placed.forEach(({ n, i, x, y }, at) => {
+        const kind = kinds[at] ?? untyped;
         const label = n.title === '' ? n.path : n.title;
         const into = inbound[i] ?? 0;
         const out = outbound[i] ?? 0;
@@ -234,8 +250,8 @@ export function buildModel(response: GraphResponse, untyped: string): Drawable {
             inbound: into,
             outbound: out,
             haystack: `${label}\n${n.path}\n${n.id}\n${n.tags.join(' ')}`.toLowerCase(),
-            x: n.x ?? 0,
-            y: n.y ?? 0,
+            x,
+            y,
         });
         if (into === 0 && out === 0) overlays.orphans.add(n.id);
         else if (out === 0) overlays.deadends.add(n.id);
@@ -244,9 +260,20 @@ export function buildModel(response: GraphResponse, untyped: string): Drawable {
     for (const e of response.edges) {
         const from = response.nodes[e.source]?.id ?? '';
         const to = response.nodes[e.target]?.id ?? '';
-        graph.addEdge(from, to, { links: e.links, from, to });
+        if (graph.hasNode(from) && graph.hasNode(to)) {
+            graph.addEdge(from, to, { links: e.links, from, to });
+        }
     }
-    return { kind: 'ready', model: { graph, overlays, legend, layout } };
+    const model: GraphModel = {
+        graph,
+        overlays,
+        legend,
+        waiting: response.nodes.length - placed.length,
+        total: response.total,
+        truncated: response.truncated,
+        ...(response.layout == null ? {} : { layout: response.layout }),
+    };
+    return { kind: 'ready', model };
 }
 
 /** The documents whose title, path, :ID: or tags hold @p q, or null for no search. */

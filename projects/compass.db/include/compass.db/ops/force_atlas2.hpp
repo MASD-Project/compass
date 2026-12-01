@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 #include "compass.db/types/layout.hpp"
@@ -81,6 +82,12 @@ private:
 };
 
 /**
+ * @brief Every setting a layout's positions depend on, as text: positions
+ * computed under other settings are not this layout's.
+ */
+[[nodiscard]] std::string layout_settings();
+
+/**
  * @brief The positions a layout of @p count nodes starts from when none is
  * stored: the prototype's mulberry32 sequence from seed 1, x then y for each
  * node in turn.
@@ -94,8 +101,10 @@ private:
  * it. A node with none starts at the mean of its neighbours that have one,
  * or anywhere in the box around the stored positions when no neighbour has;
  * its :ID: decides the small offset or the place, so the same graph starts
- * the same way on every run. With no stored position at all, the answer is
- * seed_positions.
+ * the same way on every run. The box is at least 10 units a side for each
+ * node's square root, so new nodes start apart even when one position, or
+ * one line of them, is all that is stored. With no stored position at all,
+ * the answer is seed_positions.
  *
  * @param stored a stored position per node, or none.
  * @param ids the :ID: of each node.

@@ -40,6 +40,7 @@
 #include <boost/asio/post.hpp>
 #include <boost/asio/redirect_error.hpp>
 #include <boost/asio/steady_timer.hpp>
+#include <boost/asio/strand.hpp>
 #include <boost/asio/thread_pool.hpp>
 #include <boost/asio/this_coro.hpp>
 #include <boost/asio/use_awaitable.hpp>
@@ -199,6 +200,22 @@ asio::awaitable<void> closed_by_client(beast::tcp_stream& stream) {
     co_await forever.async_wait(asio::as_tuple(asio::use_awaitable));
 }
 
+asio::awaitable<void> server_stopping(const http_server::state& s) {
+    asio::steady_timer tick(co_await asio::this_coro::executor);
+    while (!s.stopping) {
+        tick.expires_after(std::chrono::milliseconds(200));
+        auto [cancelled] = co_await tick.async_wait(asio::as_tuple(asio::use_awaitable));
+        if (cancelled)
+            co_return;
+    }
+}
+
+/**
+ * @brief Writes @p r's body as its source produces it: chunked, or to a
+ * client of HTTP/1.0, which knows no chunks, as it comes, the connection's
+ * close ending it. False when the stream ended early and the connection
+ * must close.
+ */
 asio::awaitable<bool> write_streamed(http_server::state& s, beast::tcp_stream& stream,
                                      const domain::http_response& r, unsigned version,
                                      bool keep_alive, std::string_view tool) {
@@ -208,7 +225,7 @@ asio::awaitable<bool> write_streamed(http_server::state& s, beast::tcp_stream& s
     for (const auto& [name, value] : r.headers)
         head.set(name, value);
     head.keep_alive(keep_alive);
-    head.chunked(true);
+    head.chunked(version >= 11);
     http::response_serializer<http::buffer_body> serializer{head};
     stream.expires_after(std::chrono::seconds(30));
     auto [wrote_head, head_bytes] = co_await http::async_write_header(
@@ -221,8 +238,8 @@ asio::awaitable<bool> write_streamed(http_server::state& s, beast::tcp_stream& s
         try {
             stream.expires_never();
             auto next = co_await (r.body_awaitable->read(std::span(piece)) ||
-                                  closed_by_client(stream));
-            if (next.index() == 1)
+                                  closed_by_client(stream) || server_stopping(s));
+            if (next.index() != 0)
                 co_return false;
             taken = std::get<0>(next);
         } catch (const std::exception& e) {
@@ -344,7 +361,8 @@ asio::awaitable<void> session(http_server::state& s, tcp::socket socket) {
             }
         }
 
-        const bool keep_alive = head.keep_alive() && body_read && !s.stopping;
+        const bool unframed = response.body_awaitable && head.version() < 11;
+        const bool keep_alive = head.keep_alive() && body_read && !s.stopping && !unframed;
         beast::error_code wrote;
         if (response.body_awaitable) {
             if (!co_await write_streamed(s, stream, response, head.version(), keep_alive, tool))
@@ -376,11 +394,15 @@ asio::awaitable<void> listen(http_server::state& s) {
     asio::steady_timer pause(s.io);
     bool failing = false;
     for (;;) {
+        // A session's read, its watch for the client's close and its timers
+        // cancel each other, so they share a strand: io runs on several threads.
+        const asio::any_io_executor strand = asio::make_strand(s.io);
         // Not as_tuple: gcc 16 at -O3 reports the tuple holding the accepted
         // socket as maybe used uninitialized when the coroutine frame
         // destroys it.
         beast::error_code ec;
-        auto socket = co_await s.acceptor.async_accept(asio::redirect_error(asio::use_awaitable, ec));
+        auto socket = co_await s.acceptor.async_accept(
+            strand, asio::redirect_error(asio::use_awaitable, ec));
         if (s.stopping || ec == asio::error::operation_aborted)
             co_return;
         if (ec) {
@@ -399,7 +421,7 @@ asio::awaitable<void> listen(http_server::state& s) {
             socket.close(ignored);
             continue;
         }
-        asio::co_spawn(s.io, session(s, std::move(socket)), asio::detached);
+        asio::co_spawn(strand, session(s, std::move(socket)), asio::detached);
     }
 }
 

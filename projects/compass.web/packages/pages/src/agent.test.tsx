@@ -26,6 +26,7 @@ import { describe, expect, it } from 'vitest';
 import {
     answerBlocks,
     citedPassage,
+    clipQuestion,
     conversationReducer,
     sources,
     statusText,
@@ -256,6 +257,17 @@ describe('a turn of the conversation', () => {
     });
 });
 
+describe('a question', () => {
+    it('is cut at 500 characters, counted as compass.http counts them', () => {
+        expect(clipQuestion('short')).toBe('short');
+        expect(clipQuestion('é'.repeat(501))).toBe('é'.repeat(500));
+        const astral = '𝒳'.repeat(500);
+        expect(astral.length).toBe(1000);
+        expect(clipQuestion(astral)).toBe(astral);
+        expect(clipQuestion(`${astral}a`)).toBe(astral);
+    });
+});
+
 describe('a citation', () => {
     it('while streaming, names any passage given, and no number past them', () => {
         const turn = play(passages(hello, lamp));
@@ -444,6 +456,21 @@ describe('the agent panel', () => {
         const html = drawPanel({ ...status, health: 'not_running' });
         expect(html).toContain('llama-server is not running at 127.0.0.1:8081. Start it with:');
         expect(html).toContain('llama-server --model qwen.gguf --host 127.0.0.1 --port 8081');
+    });
+
+    it('names no server and no command to a caller compass.http tells neither', () => {
+        const untold = { ...status, server: '', detail: '', start: '' };
+        const down = drawPanel({ ...untold, health: 'not_running' });
+        expect(down).toContain(enFlat['agent.notRunningUnnamed']);
+        expect(down).not.toContain('data-testid="agent-start"');
+        expect(down).not.toContain('llama-server');
+        expect(drawPanel({ ...untold, health: 'loading' })).toContain(
+            enFlat['agent.loadingUnnamed'],
+        );
+        expect(drawPanel({ ...untold, health: 'failing' })).toContain(
+            enFlat['agent.failingUnnamed'],
+        );
+        expect(drawPanel({ ...untold, health: 'ready' })).not.toContain('agent-health-detail');
     });
 
     it('says the model is loading, and shows why llama-server fails', () => {

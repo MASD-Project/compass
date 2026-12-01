@@ -20,6 +20,7 @@
 #include "compass.http/app/service.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cctype>
 #include <cstdint>
@@ -30,6 +31,7 @@
 #include <boost/asio/ip/address.hpp>
 #include "compass.db/codec/json_document.hpp"
 #include "compass.db/query/graph.hpp"
+#include "compass.db/query/scope.hpp"
 #include "compass.db/query/search.hpp"
 #include "compass.db/query/testing.hpp"
 #include "compass.http/agent/llama.hpp"
@@ -92,7 +94,32 @@ constexpr std::uint32_t max_limit = 100;
 
 constexpr std::int32_t max_hops = 4;
 
+constexpr std::uint32_t max_graph_limit = 20000;
+
 constexpr std::size_t max_question = 500;
+
+constexpr unsigned max_agent_streams = 4;
+
+/// @throws db::query::unknown_environment when the database holds no @p name.
+void require_environment(db::io::connection& c, const std::string& name) {
+    static_cast<void>(db::query::find_environment(c, name));
+}
+
+std::size_t code_points(std::string_view text) {
+    return static_cast<std::size_t>(std::ranges::count_if(
+        text, [](unsigned char c) { return (c & 0xC0) != 0x80; }));
+}
+
+/// @throws refusal busy when max_agent_streams are open.
+agent::stream_slot take_stream_slot(const std::shared_ptr<std::atomic<unsigned>>& open) {
+    if (open->fetch_add(1) >= max_agent_streams) {
+        --*open;
+        throw refusal(http_status::service_unavailable, "busy",
+                      "The agent is answering " + std::to_string(max_agent_streams) +
+                          " questions, as many as it takes at once; ask again in a moment.");
+    }
+    return {nullptr, [open](void*) { --*open; }};
+}
 
 /// @throws refusal invalid when @p limit is above max_limit.
 std::uint32_t within_ceiling(std::uint32_t limit) {
@@ -249,16 +276,22 @@ std::optional<domain::http_response> service::admit(domain::http_request& reques
 void service::add_agent_routes(net::router& r) {
     namespace m = messages;
     using db::io::connection;
-    routes::add_get_agent_answer(r, [this](const domain::caller& c, const m::agent_request& q) {
+    const auto open = std::make_shared<std::atomic<unsigned>>(0);
+    routes::add_get_agent_answer(r, [this, open](const domain::caller& c,
+                                                 const m::agent_request& q) {
         if (q.q.find_first_not_of(" \t\r\n") == std::string::npos)
             throw refusal::invalid("The question is empty.");
-        if (q.q.size() > max_question)
+        if (code_points(q.q) > max_question)
             throw refusal::invalid("The question is longer than " +
                                    std::to_string(max_question) + " characters.");
+        agent::answer_options options;
+        options.names_server = runs_the_service(c);
+        options.slot = take_stream_slot(open);
         const auto asked = std::chrono::steady_clock::now();
         const auto& view = view_of(c);
         auto found = refusing([&] {
             return pool_.read([&](connection& conn) {
+                require_environment(conn, q.environment);
                 return ops::agent_retrieve(
                     q.q,
                     [&](const std::string& query) {
@@ -282,12 +315,24 @@ void service::add_agent_routes(net::router& r) {
         out.headers["Cache-Control"] = "no-cache";
         out.headers["X-Accel-Buffering"] = "no";
         out.body_awaitable = std::make_shared<agent::answer_stream>(
-            settings_.agent, std::move(found), q.q, retrieval_ms, asked);
+            settings_.agent, std::move(found), q.q, retrieval_ms, asked, std::move(options));
         return out;
     });
-    routes::add_get_agent(r, [this](const domain::caller&, const m::agent_status_request&) {
-        return agent::status(settings_.agent);
-    });
+    const auto status = std::make_shared<agent::shared_status>(settings_.agent);
+    routes::add_get_agent(
+        r, [this, status](const domain::caller& c, const m::agent_status_request&) {
+            auto out = status->get();
+            if (!runs_the_service(c)) {
+                out.server.clear();
+                out.detail.clear();
+                out.start.clear();
+            }
+            return out;
+        });
+}
+
+bool service::runs_the_service(const domain::caller& c) const {
+    return c.view == settings_.local_view || ops::sees_every_document(view_of(c));
 }
 
 void service::add_read_routes(net::router& r) {
@@ -391,15 +436,23 @@ void service::add_read_routes(net::router& r) {
         if (q.hops < 1 || q.hops > max_hops)
             throw refusal::invalid("hops is " + std::to_string(q.hops) + "; it is 1 to " +
                                    std::to_string(max_hops) + ".");
+        if (q.limit < 1 || q.limit > max_graph_limit)
+            throw refusal::invalid("limit is " + std::to_string(q.limit) + "; it is 1 to " +
+                                   std::to_string(max_graph_limit) + ".");
         return refusing([&] {
-            auto out = pool_.read([&](connection& conn) {
-                return db::query::graph(conn, view_of(c), query::to_db(q));
+            const auto& view = view_of(c);
+            const auto out = pool_.read([&](connection& conn) {
+                db::io::transaction snapshot(conn, db::io::transaction::snapshot);
+                return db::query::graph(conn, view, query::to_db(q));
             });
             if (!out)
                 throw refusal::not_found("The environment " + q.environment +
                                          " has no document " + q.around.value_or("") +
                                          " in this view.");
-            return query::to_message(*out);
+            auto answer = query::to_message(*out);
+            if (!ops::sees_every_document(view))
+                answer.layout.reset();
+            return answer;
         });
     });
     routes::add_list_scenarios_to_test(
