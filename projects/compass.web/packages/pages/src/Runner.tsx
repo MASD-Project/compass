@@ -45,7 +45,7 @@ import {
     writeFor,
     type Mark,
     type RunnerEvent,
-} from './runner.js';
+} from './runnerModel.js';
 import { StateTag } from './SprintScreen.js';
 
 /** The image types compass.http's attach route takes. */
@@ -188,7 +188,7 @@ function NoteForm({
  * mark and note is sent to compass.http as it is made, one write after the
  * other. A finished run is shown read-only, with @p retest to start another.
  */
-export function RunnerPanel({
+export function Runner({
     environment,
     run,
     retest,

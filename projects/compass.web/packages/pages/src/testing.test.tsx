@@ -44,7 +44,7 @@ import {
     withMark,
     writeFor,
     type RunnerState,
-} from './runner.js';
+} from './runnerModel.js';
 import { readScenarioPlace, scenarioTabs } from './ScenarioScreen.js';
 import { testingTotals } from './TestingScreen.js';
 
