@@ -199,7 +199,7 @@ void keep_best_linked(types::graph_response& g, std::size_t limit,
         ++edges[e.target];
     }
     std::vector<std::size_t> order(g.nodes.size());
-    std::ranges::iota(order, std::size_t{0});
+    std::iota(order.begin(), order.end(), std::size_t{0});
     std::ranges::stable_sort(order, [&](std::size_t a, std::size_t b) {
         const bool a_first = first && g.nodes[a].id == *first;
         const bool b_first = first && g.nodes[b].id == *first;

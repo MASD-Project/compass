@@ -624,9 +624,7 @@ TEST_CASE("the link graph answers the view's documents, the links among them and
     CHECK(occurrences(pub.body, R"({"id":")") == 4);
     CHECK_THAT(pub.body, ContainsSubstring(R"({"nodes":[{"id":"STORY-PUB","title":"Publish the guide","type":"story",)"));
     CHECK_THAT(pub.body, ContainsSubstring(R"({"id":"SPRINT-1","title":"Sprint 1","type":"sprint","state":"STARTED",)"));
-    // The guide links to STORY-PUB by its :ID: and by its heading's, and to the hidden
-    // STORY-1, which is no edge here and is broken, as a link to no document is.
-    CHECK_THAT(pub.body, ContainsSubstring(R"("tags":["howto"],"path":"doc/p15.org","broken_links":1,"x":)"));
+    CHECK_THAT(pub.body, ContainsSubstring(R"("tags":["howto"],"path":"doc/p15.org",)"));
     CHECK(pub.body.find("STORY-1") == std::string::npos);
     CHECK(pub.body.find("SC-HID") == std::string::npos);
     CHECK_THAT(pub.body,
@@ -641,7 +639,6 @@ TEST_CASE("the link graph answers the view's documents, the links among them and
 
     const auto team = r.get("/v1/main/graph");
     REQUIRE(team.status == domain::http_status::ok);
-    CHECK_THAT(team.body, ContainsSubstring(R"("path":"doc/p15.org","broken_links":0,"x":)"));
     CHECK_THAT(team.body, ContainsSubstring(R"(],"total":7,"truncated":false,"layout":{"iterations":)"));
     CHECK_THAT(team.body, ContainsSubstring(R"("settled":true,"laid_out_at":"20)"));
     CHECK(occurrences(team.body, R"({"id":")") == 7);
@@ -658,6 +655,20 @@ TEST_CASE("the link graph answers the view's documents, the links among them and
     const auto nowhere = r.get("/v1/nowhere/graph");
     CHECK(nowhere.status == domain::http_status::not_found);
     CHECK_THAT(nowhere.body, ContainsSubstring("unknown_environment"));
+}
+
+TEST_CASE("the guide's link to a story the view hides is a broken link in that view, and none "
+          "in a view that sees the story",
+          "[serve][query][graph]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto guide = [&](const std::string& view) {
+        const auto answer = r.get("/v1/main/graph", view);
+        REQUIRE(answer.status == domain::http_status::ok);
+        return member_after(answer.body, R"("path":"doc/p15.org","broken_links":)");
+    };
+    CHECK(guide("public").starts_with("1,"));
+    CHECK(guide("team").starts_with("0,"));
 }
 
 TEST_CASE("a local graph answers the documents within the hops asked for, and refuses a "

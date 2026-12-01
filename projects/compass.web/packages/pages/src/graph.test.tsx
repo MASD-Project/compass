@@ -101,7 +101,6 @@ const answer: GraphResponse = {
     layout: LAYOUT,
 };
 
-/** @p response with the documents at @p indices not laid out yet. */
 function unplace(response: GraphResponse, ...indices: number[]): GraphResponse {
     return {
         ...response,
@@ -569,7 +568,6 @@ describe('the renderer the browser gives WebGL', () => {
 
 const UNMASKED_RENDERER_WEBGL = 0x9246;
 
-/** A stand-in for sigma that records what the screen asks of it. */
 class FakeSigma {
     static renderer = '';
     static made: FakeSigma[] = [];

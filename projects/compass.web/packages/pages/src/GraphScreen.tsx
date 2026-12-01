@@ -517,9 +517,9 @@ function Explorer({
     useEffect(() => {
         const within = container.current;
         if (within === null) return;
-        // A refetched model holds other nodes: the scene's search, overlay and local graph follow it.
-        sceneRef.current = deriveScene(model, sceneRef.current.state, sceneRef.current.theme);
-        setScene(sceneRef.current);
+        const sceneOfThisModel = deriveScene(model, sceneRef.current.state, sceneRef.current.theme);
+        sceneRef.current = sceneOfThisModel;
+        setScene(sceneOfThisModel);
         return openStage({
             load: loadSigma,
             container: within,

@@ -54,6 +54,15 @@ constexpr double offset_of_diagonal = 0.01;
 
 constexpr std::int32_t none = -1;
 
+std::uint64_t avalanched_fnv1a(std::string_view text) {
+    std::uint64_t hash = 14695981039346656037ull;
+    for (const char c : text)
+        hash = (hash ^ static_cast<unsigned char>(c)) * 1099511628211ull;
+    hash = (hash ^ (hash >> 33)) * 0xff51afd7ed558ccdull;
+    hash = (hash ^ (hash >> 33)) * 0xc4ceb9fe1a85ec53ull;
+    return hash ^ (hash >> 33);
+}
+
 }
 
 struct force_atlas2::region final {
@@ -449,16 +458,15 @@ std::vector<types::point> start_positions(
         add(l.target, l.source);
     }
 
-    // Nodes at one point never part: nothing repels at no distance. So the
-    // box new nodes are spread over has room for them, even around a single
-    // stored position.
-    const double least = scaling_ratio * std::sqrt(static_cast<double>(count));
-    const auto widen = [least](double& low, double& high) {
-        if (high - low >= least)
+    const double side_that_parts_nodes =
+        scaling_ratio * std::sqrt(static_cast<double>(count));
+    const auto widen = [side = side_that_parts_nodes](double& low,
+        double& high) {
+        if (high - low >= side)
             return;
         const double middle = (low + high) / 2;
-        low = middle - least / 2;
-        high = middle + least / 2;
+        low = middle - side / 2;
+        high = middle + side / 2;
     };
     widen(x0, x1);
     widen(y0, y1);
@@ -470,14 +478,7 @@ std::vector<types::point> start_positions(
             r[n] = *stored[n];
             continue;
         }
-        std::uint64_t hash = 14695981039346656037ull;
-        for (const char c : ids[n])
-            hash = (hash ^ static_cast<unsigned char>(c)) * 1099511628211ull;
-        // FNV-1a alone leaves two :ID:s that differ in their last character
-        // a few millionths of the box apart; these rounds spread them.
-        hash = (hash ^ (hash >> 33)) * 0xff51afd7ed558ccdull;
-        hash = (hash ^ (hash >> 33)) * 0xc4ceb9fe1a85ec53ull;
-        hash ^= hash >> 33;
+        const std::uint64_t hash = avalanched_fnv1a(ids[n]);
         const double u = static_cast<double>(hash >> 32) / 4294967296.0;
         const double v =
             static_cast<double>(hash & 0xffffffffull) / 4294967296.0;

@@ -43,8 +43,7 @@ namespace {
 // tolerance leaves room for another libm's logarithm.
 constexpr double tolerance = 1e-3;
 
-// FNV-1a 64 over each node's x then y, as little-endian float32 bits.
-std::uint64_t digest(const std::vector<point>& positions) {
+std::uint64_t fnv1a_of_float32_bits(const std::vector<point>& positions) {
     std::uint64_t hash = 14695981039346656037ull;
     for (const auto& p : positions)
         for (const float v : {p.x, p.y}) {
@@ -63,7 +62,7 @@ constexpr bool reference_libm = false;
 
 void check_bits(const std::vector<point>& got, std::uint64_t expected) {
     if (reference_libm)
-        CHECK(digest(got) == expected);
+        CHECK(fnv1a_of_float32_bits(got) == expected);
 }
 
 void check_at(const std::vector<point>& got, std::size_t node, double x,
@@ -135,11 +134,9 @@ TEST_CASE("a layout stops when its nodes come to rest, as the prototype's",
     REQUIRE(r.positions.size() == 7);
     if (reference_libm) {
         CHECK(r.iterations == 290);
-        CHECK(digest(r.positions) == 0x45ab4696127cc933ull);
+        CHECK(fnv1a_of_float32_bits(r.positions) == 0x45ab4696127cc933ull);
         return;
     }
-    // Another libm's logarithm can move the check the layout comes to rest
-    // at, and with it the last few thousandths of the diagonal.
     CHECK(r.iterations % 10 == 0);
     CHECK(r.iterations >= 200);
     CHECK(r.iterations <= 400);
