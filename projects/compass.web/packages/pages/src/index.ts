@@ -17,7 +17,10 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+export { AgentPanel, AgentScreen } from './AgentPanel.js';
 export {
+    agentEventSchema,
+    agentStatusSchema,
     CompassRequestError,
     createClient,
     environmentSchema,
@@ -28,6 +31,8 @@ export {
     searchResponseSchema,
     retryable,
     UNREADABLE,
+    type AgentEvent,
+    type AgentStatus,
     type CompassClient,
     type CompassInputs,
     type Environment,

@@ -19,6 +19,7 @@
  */
 
 import type { ComponentType, ReactNode } from 'react';
+import { AgentScreen } from './AgentPanel.js';
 import { DocumentsScreen } from './DocumentsScreen.js';
 import { GraphScreen } from './GraphScreen.js';
 import { SearchScreen } from './SearchScreen.js';
@@ -55,6 +56,7 @@ export const SCREEN_PAGES: Readonly<
     sprint: SprintScreen,
     testing: TestingScreen,
     graph: GraphScreen,
+    agent: AgentScreen,
 };
 
 export function isPlaceholder(screen: ScreenKey): boolean {

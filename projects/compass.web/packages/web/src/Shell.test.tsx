@@ -64,6 +64,17 @@ describe('the shell', () => {
         );
         expect(html).toContain('synced 2026-11-29 23:00 · 1 document<');
     });
+
+    it('offers the agent beside every screen but its own, which draws the panel', () => {
+        const search = draw('/compass/search');
+        expect(search).toContain('data-testid="agent-toggle"');
+        expect(search).not.toContain('data-testid="agent-panel"');
+
+        const agent = draw('/compass/agent');
+        expect(agent).not.toContain('data-testid="agent-toggle"');
+        expect(agent).toContain('data-testid="agent-panel"');
+        expect(agent).not.toContain('Not built yet');
+    });
 });
 
 describe("compass.web's addresses", () => {

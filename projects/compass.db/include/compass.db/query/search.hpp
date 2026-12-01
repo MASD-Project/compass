@@ -22,6 +22,7 @@
 
 #include <stdexcept>
 #include <string>
+#include <vector>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/types/search.hpp"
 
@@ -46,6 +47,17 @@ public:
 [[nodiscard]] types::search_response search(io::connection& c,
     const types::view_filter& v, const types::search_request& r,
     const types::ranking& how = {});
+
+/**
+ * @brief The sections of the document placed at @p path in the environment
+ * @p environment, in document order; none when @p v does not see a
+ * document there.
+ * @throws unknown_environment when the environment does not exist.
+ * @throws io::error when a statement fails.
+ */
+[[nodiscard]] std::vector<types::document_section> sections(io::connection& c,
+    const types::view_filter& v, const std::string& environment,
+    const std::string& path);
 
 /**
  * @brief The values of each filter over the documents @p r matches.

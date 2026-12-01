@@ -10,7 +10,7 @@
 #+facet_group: masd.cpp
 #+filetags: :codegen:physical-space:cpp:http:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 
 This page is the node for the =masd.cpp.http-service= facet of the MASD
 library. Each of its archetypes is one file of the runtime the routes of
@@ -32,8 +32,9 @@ decided, and adds the runtime its generated routes bind with and the MCP
 transport at =/mcp= that lists them as tools. It leaves out what
 compass.http does not use: the =endpoint_registry=, because nothing
 serves an OpenAPI document, and the streamed bodies and rate policies,
-because its server reads and writes every body as a string and the gateway
-limits. The files are verbatim code with five parameters, not generated from
+because its server reads every body as a string and the gateway limits,
+but for the body a response writes as it is produced, which the compass
+agent's stream needs. The files are verbatim code with five parameters, not generated from
 a model; the facet renders them into a component, in its namespace, so the
 component's builds own their Boost and yyjson.
 
@@ -68,7 +69,7 @@ the copy differs. In brief:
 | Generated route placement | =area_of_component=, =entity_route_catalogue=, =operation_route_catalogue= and the builder calls over them | Left out: every compass route states its place | Unused |
 | Logging | =ores.logging= in the router | Left out: compass has no logger | Parameter |
 | Rate limits | =rate_limit()= and =route::rate_policy= | Left out: the gateway limits | Unused: not copied |
-| Streamed bodies | =body_sink=, =body_source=, =awaitable_body_source=; =route_builder::sink()=, =route::sink=, =http_request::sink=, =http_response::body_stream= and =body_awaitable=; the router's body rules accept a stream | Left out: compass.http's server reads every body into a string, bounded by the route's =max_body_size=, and writes every response from a string. The body rules accept a declared body, =body<T>()= or =json_body()=, or =no_body()= only | Unused: not copied |
+| Streamed bodies | =body_sink=, =body_source=, =awaitable_body_source=; =route_builder::sink()=, =route::sink=, =http_request::sink=, =http_response::body_stream= and =body_awaitable=; the router's body rules accept a stream | =awaitable_body_source= and =http_response::body_awaitable=, copied at =cf4c3679933f28854a54b754fa42317610998dce= for the compass agent's server-sent events; the rest left out: compass.http's server reads every body into a string, bounded by the route's =max_body_size=, and writes every other response from a string. The body rules accept a declared body, =body<T>()= or =json_body()=, or =no_body()= only | Partly copied |
 | OpenAPI | =openapi/endpoint_registry= writes the OpenAPI document of the routes | Not copied: nothing serves an OpenAPI document. A caller learns the routes from =GET /v1/catalogue= | Unused: not copied |
 | Export macros | =ORES_HTTP_API_EXPORT= | None: static libraries | Parameter |
 | The server | =http_server=, =http_session= with bearer, agent key, rate limiter, CORS | Not copied: compass.http has a small Beast server of its own | Separate code |

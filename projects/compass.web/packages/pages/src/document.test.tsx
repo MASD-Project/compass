@@ -174,10 +174,13 @@ function drawGroup(open: boolean): string {
         ],
         { initialEntries: ['/'] },
     );
+    const queries = new QueryClient();
     return renderToStaticMarkup(
-        <CompassPagesProvider inputs={inputs}>
-            <RouterProvider router={router} />
-        </CompassPagesProvider>,
+        <QueryClientProvider client={queries}>
+            <CompassPagesProvider inputs={inputs}>
+                <RouterProvider router={router} />
+            </CompassPagesProvider>
+        </QueryClientProvider>,
     );
 }
 

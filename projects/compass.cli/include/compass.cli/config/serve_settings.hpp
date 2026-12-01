@@ -40,11 +40,20 @@ struct serve_settings {
 };
 
 /**
+ * @brief Sets @p into's host and port from @p server, written host:port.
+ * @return why it is not an address, when it is not.
+ */
+[[nodiscard]] std::expected<void, std::string> parse_agent_server(
+    std::string_view server, http::types::agent_settings& into);
+
+/**
  * @brief The settings of compass serve, from the configuration page
  * @p repository_text and this machine's @p local settings, with
  * @p listen, the --listen flag, over both.
  *
- * The page's =* Serve= table, | setting | value |, may set listen, its
+ * The page's =* Serve= table, | setting | value |, may set listen,
+ * agent_server, the host:port of the agent's llama-server, and agent_model,
+ * the model file it is started with; its
  * =* Views= table, | view | documents |, the views, else the default views,
  * and its =* Note kinds= table, | kind | meaning |, the kinds a note may
  * have. The local settings give the database, the gateway's secret, and a

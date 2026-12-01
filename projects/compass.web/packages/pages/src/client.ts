@@ -324,6 +324,117 @@ export const graphResponseSchema = z
         message: 'the total and truncated disagree with the documents answered',
     });
 
+export const AGENT_HEALTHS = ['ready', 'loading', 'not_running', 'failing'] as const;
+
+/**
+ * `GET /v1/agent`: the model and its health, and, for whoever runs the
+ * service, the llama-server it runs on, what it said and how to start it;
+ * for anyone else those three are empty.
+ */
+export const agentStatusSchema = z.object({
+    model: z.string(),
+    server: z.string(),
+    health: z.enum(AGENT_HEALTHS),
+    detail: z.string(),
+    start: z.string(),
+});
+
+export const passageSchema = z.object({
+    number: z.number().int().positive(),
+    org_id: z.string(),
+    title: z.string(),
+    type: z.string(),
+    path: z.string(),
+    heading_path: z.array(z.string()),
+    anchor: z.string(),
+    kind: z.enum(HIT_KINDS),
+});
+
+export const passagesEventSchema = z.object({
+    queries: z.array(z.string()),
+    passages: z.array(passageSchema),
+    retrieval_ms: count,
+});
+
+export const tokenEventSchema = z.object({ text: z.string() });
+
+export const doneEventSchema = z.object({
+    cited: z.array(z.number().int()),
+    dropped: z.array(z.number().int()),
+    first_token_ms: count,
+    total_ms: count,
+    prompt_tokens: count,
+    generated_tokens: count,
+    tokens_per_second: z.number().nonnegative(),
+    finish_reason: z.string(),
+});
+
+export const failureEventSchema = z.object({
+    code: z.string(),
+    message: z.string(),
+});
+
+/** An event of an answer, by the name its server-sent frame gives it. */
+export const agentEventSchema = z.discriminatedUnion('event', [
+    z.object({ event: z.literal('passages'), data: passagesEventSchema }),
+    z.object({ event: z.literal('token'), data: tokenEventSchema }),
+    z.object({ event: z.literal('done'), data: doneEventSchema }),
+    z.object({ event: z.literal('failure'), data: failureEventSchema }),
+]);
+
+export const AGENT_EVENTS: readonly string[] = agentEventSchema.options.map(
+    (option) => option.shape.event.value,
+);
+
+export type AgentHealth = (typeof AGENT_HEALTHS)[number];
+export type AgentStatus = z.infer<typeof agentStatusSchema>;
+export type Passage = z.infer<typeof passageSchema>;
+export type PassagesEvent = z.infer<typeof passagesEventSchema>;
+export type DoneEvent = z.infer<typeof doneEventSchema>;
+export type FailureEvent = z.infer<typeof failureEventSchema>;
+export type AgentEvent = z.infer<typeof agentEventSchema>;
+
+export interface SseFrame {
+    readonly event: string;
+    readonly data: string;
+}
+
+function frameOf(block: string): SseFrame | undefined {
+    let event = 'message';
+    const data: string[] = [];
+    for (const line of block.split('\n')) {
+        if (line === '' || line.startsWith(':')) {
+            continue;
+        }
+        const colon = line.indexOf(':');
+        const field = colon < 0 ? line : line.slice(0, colon);
+        const value = colon < 0 ? '' : line.slice(colon + 1).replace(/^ /, '');
+        if (field === 'event') {
+            event = value;
+        } else if (field === 'data') {
+            data.push(value);
+        }
+    }
+    return data.length === 0 ? undefined : { event, data: data.join('\n') };
+}
+
+/**
+ * Splits text read in arbitrary pieces into server-sent frames. A frame ends
+ * at a blank line; lines end in `\n`, `\r\n` or `\r`, so a `\r` that ends a
+ * piece waits for the next one in case a `\n` follows it.
+ */
+export function createFrameReader(): (piece: string) => SseFrame[] {
+    let pending = '';
+    return (piece) => {
+        let text = pending + piece;
+        const held = text.endsWith('\r') ? '\r' : '';
+        text = text.slice(0, text.length - held.length).replace(/\r\n?/g, '\n');
+        const blocks = text.split('\n\n');
+        pending = (blocks.pop() ?? '') + held;
+        return blocks.map(frameOf).filter((frame) => frame !== undefined);
+    };
+}
+
 /** What a tester records for a step, as compass.http's run routes take it. */
 export const STEP_OUTCOMES = ['pass', 'fail', 'blocked', 'skipped'] as const;
 export const RUN_OUTCOMES = ['passed', 'failed', 'blocked'] as const;
@@ -580,6 +691,19 @@ export class CompassRequestError extends Error {
 }
 
 export interface CompassClient {
+    /** The compass agent's model, its llama-server's health and how to start it. */
+    readonly agent: () => Promise<AgentStatus>;
+    /**
+     * Asks the compass agent @p question about @p environment's documents: the
+     * events of its answer as they arrive, until it is done or failed or
+     * @p signal abandons it. A refusal or an event not the shape compass.http
+     * states throws.
+     */
+    readonly askAgent: (
+        environment: string,
+        question: string,
+        signal: AbortSignal,
+    ) => AsyncIterable<AgentEvent>;
     readonly environments: () => Promise<Environment[]>;
     /** A search; @p signal abandons it, as when a newer keystroke supersedes it. */
     readonly search: (query: SearchQuery, signal?: AbortSignal) => Promise<SearchResponse>;
@@ -675,36 +799,95 @@ export function createClient(
     inputs: Pick<CompassInputs, 'httpBase' | 'onDenied'>,
     fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init),
 ): CompassClient {
+    function refused(method: string, path: string, status: number, body: unknown): Error {
+        if (status === 401 || status === 403) {
+            inputs.onDenied(status);
+        }
+        const refusal = refusalSchema.safeParse(body);
+        return refusal.success
+            ? new CompassRequestError(status, refusal.data.code, refusal.data.message)
+            : new CompassRequestError(
+                  status,
+                  'unexpected',
+                  `${method} ${path} answered ${status}.`,
+              );
+    }
+
     async function ask(method: string, path: string, init: RequestInit): Promise<unknown> {
         const response = await fetchImpl(inputs.httpBase + path, init);
         const body: unknown =
             response.status === 204 ? undefined : await response.json().catch(() => undefined);
         if (!response.ok) {
-            if (response.status === 401 || response.status === 403) {
-                inputs.onDenied(response.status);
-            }
-            const refusal = refusalSchema.safeParse(body);
-            throw refusal.success
-                ? new CompassRequestError(response.status, refusal.data.code, refusal.data.message)
-                : new CompassRequestError(
-                      response.status,
-                      'unexpected',
-                      `${method} ${path} answered ${response.status}.`,
-                  );
+            throw refused(method, path, response.status, body);
         }
         return body;
+    }
+
+    function unreadable(method: string, path: string): CompassRequestError {
+        return new CompassRequestError(
+            200,
+            UNREADABLE,
+            `${method} ${path} answered a body that is not the shape compass.http states.`,
+        );
     }
 
     function parse<T>(method: string, path: string, schema: z.ZodType<T>, body: unknown): T {
         const parsed = schema.safeParse(body);
         if (!parsed.success) {
-            throw new CompassRequestError(
-                200,
-                UNREADABLE,
-                `${method} ${path} answered a body that is not the shape compass.http states.`,
-            );
+            throw unreadable(method, path);
         }
         return parsed.data;
+    }
+
+    async function* askAgent(
+        environment: string,
+        question: string,
+        signal: AbortSignal,
+    ): AsyncGenerator<AgentEvent> {
+        const path = `${environmentPath(environment)}/agent?${new URLSearchParams({ q: question })}`;
+        const response = await fetchImpl(inputs.httpBase + path, {
+            headers: { Accept: 'text/event-stream' },
+            signal,
+        });
+        if (!response.ok) {
+            throw refused(
+                'GET',
+                path,
+                response.status,
+                await response.json().catch(() => undefined),
+            );
+        }
+        if (response.body === null) {
+            throw unreadable('GET', path);
+        }
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        const frames = createFrameReader();
+        try {
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) {
+                    return;
+                }
+                for (const frame of frames(value)) {
+                    if (!AGENT_EVENTS.includes(frame.event)) {
+                        continue;
+                    }
+                    let data: unknown;
+                    try {
+                        data = JSON.parse(frame.data);
+                    } catch {
+                        throw unreadable('GET', path);
+                    }
+                    const event = agentEventSchema.safeParse({ event: frame.event, data });
+                    if (!event.success) {
+                        throw unreadable('GET', path);
+                    }
+                    yield event.data;
+                }
+            }
+        } finally {
+            reader.releaseLock();
+        }
     }
 
     async function read<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
@@ -737,6 +920,8 @@ export function createClient(
         `${environmentPath(environment)}/runs/${run}`;
 
     return {
+        agent: () => read('v1/agent', agentStatusSchema),
+        askAgent,
         environments: async () => (await read('v1/environments', environmentsSchema)).environments,
         search: (query, signal) => {
             const params = filterParameters(query.filter);

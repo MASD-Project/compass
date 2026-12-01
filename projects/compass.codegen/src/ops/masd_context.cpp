@@ -665,8 +665,10 @@ void add_route(builder& b, value_id item, const mtypes::masd_operation& op,
     b.set(item, "builder",
         msg.http_method == "delete" ? "delete_" : msg.http_method);
     b.set(item, "caller", r.caller);
+    b.set(item, "stream", r.stream);
     b.set(item, "has_response", !msg.response.empty());
-    b.set(item, "response", msg.response.empty() ? std::string("void")
+    b.set(item, "response", r.stream ? std::string("domain::http_response")
+        : msg.response.empty() ? std::string("void")
         : op.ns + "::" + msg.response);
     b.set(item, "max_body_size", r.max_body_size);
     b.set(item, "has_max_body_size", !r.max_body_size.empty());

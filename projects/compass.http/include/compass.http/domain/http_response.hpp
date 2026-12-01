@@ -25,8 +25,10 @@
 #ifndef COMPASS_HTTP_DOMAIN_HTTP_RESPONSE_HPP
 #define COMPASS_HTTP_DOMAIN_HTTP_RESPONSE_HPP
 
+#include "compass.http/domain/awaitable_body_source.hpp"
 #include "compass.http/domain/http_status.hpp"
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <unordered_map>
 
@@ -48,8 +50,19 @@ struct http_response final {
 
     /**
      * @brief Response body.
+     *
+     * Empty on a response that names a =body_awaitable=, because that body is read
+     * as it is written.
      */
     std::string body;
+
+    /**
+     * @brief The body read as it is written by a source that may have to wait.
+     *
+     * A shared pointer because the response outlives the handler that made it, and
+     * because a source may be shared with whatever produced it.
+     */
+    std::shared_ptr<awaitable_body_source> body_awaitable;
 
     /**
      * @brief Content type header value.

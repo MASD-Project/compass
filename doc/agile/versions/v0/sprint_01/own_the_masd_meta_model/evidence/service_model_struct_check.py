@@ -50,6 +50,10 @@ NEW = {
     # get_catalogue's tool reads its arguments as this message; compass.db
     # has no catalogue.
     "catalogue_request",
+    # The agent's messages; compass.db has no agent.
+    "agent_request", "agent_status_request", "agent_status_response",
+    "agent_passage", "agent_passages_event", "agent_token_event",
+    "agent_done_event", "agent_failure_event",
 }
 
 UNMODELLED = {
@@ -57,6 +61,7 @@ UNMODELLED = {
     "exported_screenshot", "exported_step", "exported_run",
     "exported_scenario", "exported_note", "exported_image", "page_ref",
     "campaign_rows", "exported_file", "corpus_document", "campaign_snapshot",
+    "document_section",
 }
 
 # A message of the name of a struct that holds an enumerated member as the

@@ -69,9 +69,11 @@ fi
 root="$(mktemp -d)"
 cluster="$(mktemp -d)"
 serve_pid=""
+stub_pid=""
 as_postgres=()
 cleanup() {
     [ -n "$serve_pid" ] && kill "$serve_pid" 2>/dev/null && wait "$serve_pid" 2>/dev/null
+    [ -n "$stub_pid" ] && kill "$stub_pid" 2>/dev/null && wait "$stub_pid" 2>/dev/null
     ${as_postgres[@]+"${as_postgres[@]}"} "$pg_bin/pg_ctl" -D "$cluster/data" -m immediate -w -s stop \
         >/dev/null 2>&1
     rm -rf "$root" "$cluster"
@@ -277,7 +279,19 @@ conninfo="host=$cluster user=compass dbname=postgres"
 (cd "$repo" && "$compass" sync >"$root/sync.log" 2>&1) ||
     { cat "$root/sync.log"; fail "compass sync failed"; }
 
-(cd "$repo" && exec "$compass" serve --listen 127.0.0.1:0 >"$root/serve.log" 2>&1) &
+node "$workspace/packages/web/e2e/llama_stub.mjs" >"$root/llama.log" 2>&1 &
+stub_pid=$!
+stub_port=""
+for _ in $(seq 100); do
+    stub_port="$(sed -n 's|^llama stub on \([0-9]*\)$|\1|p' "$root/llama.log")"
+    [ -n "$stub_port" ] && break
+    kill -0 "$stub_pid" 2>/dev/null || break
+    sleep 0.1
+done
+[ -n "$stub_port" ] || { cat "$root/llama.log"; fail "the llama-server stub did not start"; }
+
+(cd "$repo" && exec "$compass" serve --listen 127.0.0.1:0 --agent "127.0.0.1:$stub_port" \
+    >"$root/serve.log" 2>&1) &
 serve_pid=$!
 url=""
 for _ in $(seq 300); do
@@ -290,4 +304,5 @@ done
 
 (cd "$workspace/packages/web" &&
     COMPASS_WEB_URL="$url" COMPASS_WEB_REPOSITORY=compass COMPASS_WEB_COMPASS="$compass" \
-        COMPASS_WEB_CHECKOUT="$root/compass" "$playwright" test)
+        COMPASS_WEB_CHECKOUT="$root/compass" COMPASS_AGENT_STUB="http://127.0.0.1:$stub_port" \
+        "$playwright" test)

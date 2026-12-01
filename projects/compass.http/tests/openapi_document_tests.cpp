@@ -64,6 +64,7 @@ struct served {
     net::router router;
     served() {
         service.add_read_routes(router);
+        service.add_agent_routes(router);
         service.add_write_routes(router);
         service.add_mcp_routes(router);
         service.add_openapi_routes(router);
@@ -364,6 +365,22 @@ TEST_CASE("the OpenAPI document validates against the OpenAPI 3.0 schema",
     }
 }
 
+TEST_CASE("the OpenAPI document says the agent answers server-sent events and names each "
+          "event's message",
+          "[serve][openapi]") {
+    served s;
+    const auto doc = parsed(openapi::document_json(s.router, {"compass", "test", "0"}));
+    const std::string described(doc.root()
+                                    .member("paths")
+                                    .member("/v1/{environment}/agent")
+                                    .member("get")
+                                    .member("description")
+                                    .text_or());
+    for (const auto* named : {"text/event-stream", "agent_passages_event", "agent_token_event",
+                              "agent_done_event", "agent_failure_event", "503"})
+        CHECK_THAT(described, Catch::Matchers::ContainsSubstring(named));
+}
+
 TEST_CASE("the validator refuses a document the OpenAPI 3.0 schema refuses",
           "[serve][openapi]") {
     const auto schema = openapi_schema();
@@ -451,6 +468,7 @@ TEST_CASE("the OpenAPI routes pass the start-up gates and are no MCP tool",
     net::router bare;
     app::service service(local_settings(), unreachable_pool());
     service.add_read_routes(bare);
+    service.add_agent_routes(bare);
     service.add_write_routes(bare);
     service.add_mcp_routes(bare);
 

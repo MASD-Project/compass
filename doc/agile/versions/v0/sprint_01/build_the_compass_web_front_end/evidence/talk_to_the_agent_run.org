@@ -1,0 +1,156 @@
+:PROPERTIES:
+:ID: 69F23702-579F-4D11-95B4-07DD8C1CE14F
+:END:
+#+title: Investigation: the compass agent on Qwen2.5-7B, asked through compass.http
+#+description: The prototype's ten questions and the two acceptance checks asked again on 2026-11-30 through compass.http's agent route, which runs the loop and streams llama-server's answer: the server, the model and its checksum, every answer's times and citations, and how the panel behaves while the model reads on a loaded CPU.
+#+type: investigation
+#+level: s1
+#+filetags: :agent:llm:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] for the
+[[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]] task. It was written
+on 2026-11-30, before the pull request was reviewed.
+
+* Context
+
+The prototype replayed a recorded run. This run asks the same ten questions
+of the built agent: compass.http searches, reads the passages, asks
+=llama-server= and streams the answer; the script only reads the stream, as
+the browser does. It is the one real-model proof the task records. Every
+test in CI uses a stub of =llama-server= instead.
+
+* Methodology
+
+** The machine
+
+The i7-9700K of the prototype's run (8 cores, 62 GB), CPU only: the RTX 2080
+Ti's driver is still not loaded. Other sessions were building on it, and the
+load average was 24 to 37 during the run (=uptime= before and after, in the
+script's log). =llama-server= ran with four threads, half the prototype's,
+so as not to starve them. The times below are therefore slower than the
+prototype's and are not comparable with them.
+
+** The server and the model
+
+The prototype's build and file, found where its
+[[id:09A05131-A064-4476-9CBA-4A8191113ACF][run]] left them; nothing was downloaded or built:
+
+- =~/.local/opt/llama.cpp/b12172/build/bin/llama-server=, version 0.9.0-dev,
+  commit =5d3ed2a=, CPU only.
+- =~/.local/share/compass/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf=,
+  4,683,074,240 bytes, SHA-256
+  =65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423=, the
+  checksum the prototype recorded.
+
+#+begin_src sh
+llama-server --model ~/.local/share/compass/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf \
+  --host 127.0.0.1 --port 8421 --ctx-size 8192 --parallel 1 \
+  --threads 4 --threads-batch 4 --n-gpu-layers 0 --jinja --no-ui
+#+end_src
+
+It was restarted before the run, so no prompt of an earlier question was in
+its cache. The agent leaves llama-server's prompt cache on, as llama-server
+does by default: the system prompt, the same for every question, is read
+once, and /Prompt tokens/ counts only what each question added.
+
+** compass
+
+=compass serve -C . --listen 127.0.0.1:8430 --agent 127.0.0.1:8421= on this
+branch's worktree, against a throwaway PostgreSQL cluster synced from the
+worktree (environment =agent-panel=, 770 documents).
+
+#+begin_src sh
+python3 talk_to_the_agent_run.py http://127.0.0.1:8430 --environment agent-panel
+python3 talk_to_the_agent_summary.py
+#+end_src
+
+The questions are the prototype's, =agent_panel/questions.json=, with the
+documents a good answer cites. The two checks:
+
+- /nothing/, /How do I bake sourdough bread?/, which matches no document:
+  passes when there are no passages, the answer says no document matched and
+  cites nothing. (/How do I build qwen?/, the product owner's question at
+  sign-off, now matches the pages that record that sign-off.)
+- /history/, /Why did the product owner move the screens from the side rail
+  into a top menu?/, whose only matches are under =doc/agile/=: passes when
+  every passage is work history and the answer says it comes from the work
+  history.
+
+* Findings
+
+Every answer, its passages and each token with its arrival time are in
+=talk_to_the_agent/run.json=.
+
+| Question | First token | Tokens/s | Total | Prompt tokens | Cites | Dropped | Cites an expected document | Answer begins |
+|-|-|-|-|-|-|-|-|-|
+| q01: How do I register compass's MCP server with Claude Code? | 42.1 s | 4.9 | 65.2 s | 1108 | how_do_i_register_compass_mcp_with_claude_code#script, how_do_i_register_compass_mcp_with_claude_code#answer | none | yes | To register compass's MCP server with Claude Code, you need to follow these steps: 1. Initialize and sync the database by running `compass db init` followed by  … |
+| q02: How do I build and run compass? | 17.4 s | 4.9 | 29.5 s | 447 | how_do_i_build_and_run_compass#answer | none | yes | To build and run compass, follow these steps: 1. Fetch vcpkg if it's not already fetched. 2. Configure and build with the release preset using CMake. 3. Run the … |
+| q03: Why are C++ builds capped at -j2? | 44.6 s | 4.8 | 52.5 s | 1166 | cap_cpp_builds_at_j2 | none | yes | C++ builds are capped at -j2 because the machine crashed when running full-tree make all with -j$(nproc), and Qt/shared-library link steps are memory-heavy [1]. … |
+| q04: What is a technical space in MASD? | 16.4 s | 5.2 | 31.4 s | 447 | nothing | none | no | A technical space in MASD, as described by the knowledge passages, is a segment within the physical space address — denoted as [technical space].[part].[facet]. … |
+| q05: What does the prototypes check enforce? | 43.7 s | 4.9 | 57.1 s | 1164 | index#summary, story#decisions-7-prototypes-as-ore-studio-makes-them | none | yes | The prototypes check enforces that compass's prototypes are exactly as ORE Studio's =doc/prototypes/index.org= at =main= says, following decision 7 of Build the … |
+| q06: What is the viable system model and how does compass use it? | 15.7 s | 5.1 | 57.8 s | 423 | viable_system_model#detail-recursion, viable_system_model#detail-system-2-—-coordination, viable_system_model#detail-system-5-—-policy, viable_system_model#detail-system-4-—-intelligence | none | yes | The Viable System Model (VSM) is a framework for understanding how complex systems can be organized into subsystems that allow them to function effectively. Eac … |
+| q07: Which graph library draws compass.web's link graph? | 41.1 s | 4.9 | 44.6 s | 1083 | task_prototype_the_link_graph_in_webgl#goal | none | yes | The graph library used to draw compass.web's link graph is sigma.js [4]. … |
+| q08: Does compass.http serve HTML documents? | 35.8 s | 4.9 | 42.6 s | 922 | story#decisions-2-compass-makes-no-html-compass-web-renders-org-in-typescript | none | yes | From the work history: No, compass.http does not serve HTML documents. It serves org files, and these are rendered by compass.web in TypeScript. [2] … |
+| q09: How are compass's release notes generated? | 12.1 s | 5.1 | 23.9 s | 319 | how_do_i_generate_release_notes, how_do_i_generate_release_notes#tested-by, how_do_i_generate_release_notes#script | none | yes | Compass's release notes are generated using a script that wraps several other scripts and tools [4]. The process involves collecting data from merged PRs and sp … |
+| q10: What is a facet in MASD? | 11.5 s | 5.2 | 26.3 s | 310 | masd.cpp.copy, masd.cpp.json | none | no | A facet in MASD, as documented in [4] and [5], refers to specific components or aspects of the MASD library. For instance, =masd.cpp.copy= and =masd.cpp.json= a … |
+| nothing: How do I bake sourdough bread? | 2.9 s | 5.3 | 8.1 s | 73 | nothing | none | n/a | No compass document matched your question about baking sourdough bread. You might try asking about sourdough bread-making techniques or processes instead. … |
+| history: Why did the product owner move the screens from the side rail into a top menu? | 21.9 s | 5.2 | 31.7 s | 591 | story#decisions-the-product-owner-s-change-to-the-shell-s-menu-2026-11-30 | none | n/a | From the work history: The product owner moved the screens from the side rail into a top menu to leave more space for elements specific to the current task, as  … |
+
+Ten questions: first token median 26.6 s, 11.5 to 44.6 s; writing median 4.9 tokens a second; cites an expected document 8 of 10.
+Check nothing: passed.
+Check history: passed.
+
+- *Waiting is most of the time.* On this loaded CPU the model read the
+  prompt at about 25 tokens a second, so a question of five passages (about
+  1,100 tokens) waited 35 to 45 s for its first token and one of three
+  short passages 12 to 17 s; writing then ran at 4.8 to 5.3 tokens a second.
+  Retrieval took 6 to 38 ms. The panel shows /Searching compass/
+  for those milliseconds, then /Reading N sections/ with the seconds ticking
+  until the first token, then the answer as it streams.
+- *Two answers cite no expected document.* q04 was given
+  =technical_space.org= as passage 3 and answered from it, but cited no
+  number at all, so it has no sources. q10's search found no section of
+  =facet.org= among the five, and its answer is wrong, as the prototype's
+  Qwen answer was: retrieval decides.
+- *The labels.* q08's passages mixed both kinds and the model began
+  /From the work history/ though its one citation is a story decision; the
+  answer is right. The /history/ check began so because every passage was
+  work history, which the prompt then asks for in words.
+- *No dropped citation* in this run; the stub's tests prove the drop.
+
+** The panel in Chrome
+
+=talk_to_the_agent_browser_check.mjs= drove the built panel in Chrome
+against the same serve and llama-server, at 23:51 with the load average
+rising from 13 to 67 while it ran. Its screenshots are in
+=talk_to_the_agent/=: =01_waiting.png= (/Reading 5 sections · 5.2 s/),
+=02_streaming.png=, =03_answered.png=, =04_citation_opened.png=,
+=05_no_match.png= and =06_beside_search.png=.
+
+#+begin_example
+ 23:51:40 up 6 days, 11:32,  3 users,  load average: 12.81, 10.00, 8.82
+ok   the model is named: Qwen2.5-7B-Instruct-Q4_K_M.gguf
+ok   llama-server is ready
+ok   while the model reads, the status says: Reading 5 sections · 5.2 s
+ok   the first piece showed 24.1 s after asking
+ok   the answer: To build and run compass, follow these steps:Fetch vcpkg if it's not already fetched.Configure and build with the release preset using CMake.Run the executable.These instructions come from 4, which pr
+ok   the times: first token after 24 s1.7 tokens a second447 prompt tokens60 answer tokens
+ok   the answer cites 2 passages
+ok   a citation opens /agent-panel/docs/B99A4028-CA7F-495E-855B-D3A8DDBBEED4#answer
+ok   no match: No compass document matched your question about baking sourdough bread. You might try rephrasing your query to better match existing documents or ask directly for steps or techniques related to baking sourdough bread.
+ok   the panel answers beside the search screen
+ok   every request went to compass (127.0.0.1:8430)
+exit 0
+ 23:53:10 up 6 days, 11:34,  3 users,  load average: 67.20, 29.05, 15.69
+#+end_example
+
+The answer beside the search screen took 0.4 s to its first token and read
+one prompt token: the run had asked the same question, so llama-server's
+prompt cache held the whole prompt.
+
+* See also
+
+- [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]].
+- [[id:09A05131-A064-4476-9CBA-4A8191113ACF][Investigation: the agent panel's recorded run on llama.cpp]].

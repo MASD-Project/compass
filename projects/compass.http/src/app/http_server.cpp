@@ -25,19 +25,24 @@
 #include <cctype>
 #include <chrono>
 #include <format>
+#include <span>
 #include <stdexcept>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 #include <boost/asio/as_tuple.hpp>
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
+#include <boost/asio/experimental/awaitable_operators.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/post.hpp>
 #include <boost/asio/redirect_error.hpp>
 #include <boost/asio/steady_timer.hpp>
+#include <boost/asio/strand.hpp>
 #include <boost/asio/thread_pool.hpp>
+#include <boost/asio/this_coro.hpp>
 #include <boost/asio/use_awaitable.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
@@ -49,6 +54,7 @@ namespace asio = boost::asio;
 namespace beast = boost::beast;
 namespace http = beast::http;
 using tcp = asio::ip::tcp;
+using namespace asio::experimental::awaitable_operators;
 
 struct http_server::state {
     const net::router& router;
@@ -168,6 +174,93 @@ asio::awaitable<domain::http_response> handle(http_server::state& s, const domai
                       "The service could not answer.");
 }
 
+asio::awaitable<void> closed_by_client(beast::tcp_stream& stream) {
+    auto& socket = stream.socket();
+    for (;;) {
+        auto [failed] = co_await socket.async_wait(tcp::socket::wait_read,
+                                                   asio::as_tuple(asio::use_awaitable));
+        if (failed)
+            co_return;
+        // Readiness alone can be spurious; a peek that reads nothing is the close.
+        char next = 0;
+        beast::error_code ec;
+        beast::error_code mode;
+        socket.non_blocking(true, mode);
+        const auto peeked =
+            socket.receive(asio::buffer(&next, 1), tcp::socket::message_peek, ec);
+        socket.non_blocking(false, mode);
+        if (ec == asio::error::would_block || ec == asio::error::try_again)
+            continue;
+        if (ec || peeked == 0)
+            co_return;
+        break;
+    }
+    asio::steady_timer forever(co_await asio::this_coro::executor,
+                               asio::steady_timer::time_point::max());
+    co_await forever.async_wait(asio::as_tuple(asio::use_awaitable));
+}
+
+asio::awaitable<void> server_stopping(const http_server::state& s) {
+    asio::steady_timer tick(co_await asio::this_coro::executor);
+    while (!s.stopping) {
+        tick.expires_after(std::chrono::milliseconds(200));
+        auto [cancelled] = co_await tick.async_wait(asio::as_tuple(asio::use_awaitable));
+        if (cancelled)
+            co_return;
+    }
+}
+
+/**
+ * @brief Writes @p r's body as its source produces it: chunked, or to a
+ * client of HTTP/1.0, which knows no chunks, as it comes, the connection's
+ * close ending it. False when the stream ended early and the connection
+ * must close.
+ */
+asio::awaitable<bool> write_streamed(http_server::state& s, beast::tcp_stream& stream,
+                                     const domain::http_response& r, unsigned version,
+                                     bool keep_alive, std::string_view tool) {
+    http::response<http::buffer_body> head{static_cast<http::status>(r.status), version};
+    head.set(http::field::server, "compass serve");
+    head.set(http::field::content_type, r.content_type);
+    for (const auto& [name, value] : r.headers)
+        head.set(name, value);
+    head.keep_alive(keep_alive);
+    head.chunked(version >= 11);
+    http::response_serializer<http::buffer_body> serializer{head};
+    stream.expires_after(std::chrono::seconds(30));
+    auto [wrote_head, head_bytes] = co_await http::async_write_header(
+        stream, serializer, asio::as_tuple(asio::use_awaitable));
+    if (wrote_head)
+        co_return false;
+    std::vector<char> piece(16384);
+    for (;;) {
+        std::size_t taken = 0;
+        try {
+            stream.expires_never();
+            auto next = co_await (r.body_awaitable->read(std::span(piece)) ||
+                                  closed_by_client(stream) || server_stopping(s));
+            if (next.index() != 0)
+                co_return false;
+            taken = std::get<0>(next);
+        } catch (const std::exception& e) {
+            s.log(std::format("compass serve: {} stream failed: {}", tool, e.what()));
+            co_return false;
+        }
+        auto& body = head.body();
+        body.data = piece.data();
+        body.size = taken;
+        body.more = taken != 0;
+        stream.expires_after(std::chrono::seconds(30));
+        auto [wrote, written] =
+            co_await http::async_write(stream, serializer, asio::as_tuple(asio::use_awaitable));
+        // A buffer body that has given all it holds reports need_buffer, not a failure.
+        if (wrote && wrote != http::error::need_buffer)
+            co_return false;
+        if (taken == 0)
+            co_return true;
+    }
+}
+
 /**
  * @brief Reads and drops what the client still sends, for a second at most,
  * so closing with a body unread does not reset the connection before the
@@ -268,10 +361,18 @@ asio::awaitable<void> session(http_server::state& s, tcp::socket socket) {
             }
         }
 
-        const bool keep_alive = head.keep_alive() && body_read && !s.stopping;
-        const auto out = to_beast(response, head.version(), keep_alive);
-        auto [wrote, written] =
-            co_await http::async_write(stream, out, asio::as_tuple(asio::use_awaitable));
+        const bool unframed = response.body_awaitable && head.version() < 11;
+        const bool keep_alive = head.keep_alive() && body_read && !s.stopping && !unframed;
+        beast::error_code wrote;
+        if (response.body_awaitable) {
+            if (!co_await write_streamed(s, stream, response, head.version(), keep_alive, tool))
+                wrote = asio::error::broken_pipe;
+        } else {
+            const auto out = to_beast(response, head.version(), keep_alive);
+            auto [failed, written] =
+                co_await http::async_write(stream, out, asio::as_tuple(asio::use_awaitable));
+            wrote = failed;
+        }
         const auto status = static_cast<unsigned>(response.status);
         if (s.options.log_requests || status >= 500)
             s.log(std::format(
@@ -293,11 +394,15 @@ asio::awaitable<void> listen(http_server::state& s) {
     asio::steady_timer pause(s.io);
     bool failing = false;
     for (;;) {
+        // A session's read, its watch for the client's close and its timers
+        // cancel each other, so they share a strand: io runs on several threads.
+        const asio::any_io_executor strand = asio::make_strand(s.io);
         // Not as_tuple: gcc 16 at -O3 reports the tuple holding the accepted
         // socket as maybe used uninitialized when the coroutine frame
         // destroys it.
         beast::error_code ec;
-        auto socket = co_await s.acceptor.async_accept(asio::redirect_error(asio::use_awaitable, ec));
+        auto socket = co_await s.acceptor.async_accept(
+            strand, asio::redirect_error(asio::use_awaitable, ec));
         if (s.stopping || ec == asio::error::operation_aborted)
             co_return;
         if (ec) {
@@ -316,7 +421,7 @@ asio::awaitable<void> listen(http_server::state& s) {
             socket.close(ignored);
             continue;
         }
-        asio::co_spawn(s.io, session(s, std::move(socket)), asio::detached);
+        asio::co_spawn(strand, session(s, std::move(socket)), asio::detached);
     }
 }
 

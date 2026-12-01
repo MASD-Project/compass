@@ -66,11 +66,17 @@ check keeps their inventory and group pages in step with the tree.
 What =compass serve= reads besides its database and the gateway's secret,
 which the local settings give as =#+database:= and =#+serve_secret:=. The
 listen address is the =--listen= flag, else =#+serve_listen:= of the local
-settings, else this table's.
+settings, else this table's. =agent_server= is where the compass agent's
+=llama-server= listens, which the =--agent= flag overrides, and
+=agent_model= the model file the agent tells the developer to start it
+with: Qwen2.5-7B-Instruct at Q4_K_M, as the product owner signed off on
+2026-11-30.
 
-| setting | value          |
-|---------+----------------|
-| listen  | 127.0.0.1:8080 |
+| setting      | value                                                         |
+|--------------+---------------------------------------------------------------|
+| listen       | 127.0.0.1:8080                                                |
+| agent_server | 127.0.0.1:8081                                                |
+| agent_model  | ~/.local/share/compass/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf |
 
 * Views
 
