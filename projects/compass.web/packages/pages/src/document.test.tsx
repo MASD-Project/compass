@@ -111,11 +111,18 @@ const backlinks: Backlink[] = [
         document: { ...story.document, org_id: 'TASK-1', title: 'Light the lamp' },
         anchor: 'goal',
         text: 'the story',
+        headings: [{ title: 'Goal', anchor: 'goal' }],
+        excerpt: 'Read [[id:STORY-1][the story]] and [[id:ELSEWHERE][elsewhere]] first.',
     },
     {
         document: { ...story.document, org_id: 'TASK-1', title: 'Light the lamp' },
-        anchor: 'notes',
+        anchor: 'notes-later',
         text: 'again',
+        headings: [
+            { title: 'Notes', anchor: 'notes' },
+            { title: 'Later', anchor: 'notes-later' },
+        ],
+        excerpt: '| Again | [[id:STORY-1][again]] |',
     },
 ];
 
@@ -215,13 +222,34 @@ describe('the document view', () => {
         expect(html).not.toContain('src="proj:');
     });
 
-    it('lists the outline from the anchors and each document that links here once', () => {
+    it('lists the outline, and each document that links here once with every link under it', () => {
         expect(html).toContain('On this page');
-        expect(html).toContain('Linked from (1)');
+        expect(html).toMatch(/Backlinks<\/h2><span[^>]*>1<\/span>/);
+        expect(html).toMatch(/href="\/compass\/docs\/TASK-1"[^>]*>Light the lamp<\/a>/);
+        expect(html).toContain('2 links');
+        expect(html.match(/data-testid="backlink"/g)).toHaveLength(2);
+    });
+
+    it('gives each backlink the headings down to it, each opening the linking document there', () => {
+        expect(html).toMatch(/href="\/compass\/docs\/TASK-1#goal"[^>]*>Goal<\/a>/);
         expect(html).toMatch(
-            /title="the story" href="\/compass\/docs\/TASK-1#goal"[^>]*>Light the lamp<\/a>/,
+            /href="\/compass\/docs\/TASK-1#notes"[^>]*>Notes<\/a>.*›.*href="\/compass\/docs\/TASK-1#notes-later"[^>]*>Later<\/a>/s,
         );
-        expect(html).not.toContain('title="again"');
+    });
+
+    it('renders the paragraph that holds a backlink, its link opening the source there and the others plain', () => {
+        const excerpts = html.split('data-testid="excerpt"').slice(1);
+        expect(excerpts[0]).toMatch(/href="\/compass\/docs\/TASK-1#goal"[^>]*>the story<\/a>/);
+        expect(excerpts[0]).toMatch(/<span class="org-unresolved"[^>]*>elsewhere<\/span>/);
+        expect(excerpts[1]).toMatch(
+            /<td>[^]*href="\/compass\/docs\/TASK-1#notes-later"[^>]*>again<\/a>/,
+        );
+    });
+
+    it('lists the documents this one links to once each, and marks the links the view does not hold', () => {
+        const forward = html.slice(html.indexOf('id="document-forward-links"'));
+        expect(forward).toMatch(/Forward links<\/h2><span[^>]*>\d+<\/span>/);
+        expect(forward).not.toContain('>Story<');
     });
 });
 
@@ -299,16 +327,22 @@ const loose: Backlink[] = [
         document: { ...story.document, org_id: '', title: 'Loose A', path: 'a.org' },
         anchor: '',
         text: 'a',
+        headings: [],
+        excerpt: '',
     },
     {
         document: { ...story.document, org_id: '', title: 'Loose B', path: 'b.org' },
         anchor: '',
         text: 'b',
+        headings: [],
+        excerpt: '',
     },
     {
         document: { ...story.document, org_id: '', title: 'Loose B', path: 'b.org' },
         anchor: '',
         text: 'c',
+        headings: [],
+        excerpt: '',
     },
 ];
 
@@ -343,8 +377,8 @@ describe('a document whose headings and links uniorg writes its own way', () => 
     });
 
     it('indents a heading deeper than the page draws as deep as the page draws it', () => {
-        expect(notesHtml).toContain(
-            '<li style="padding-left:3rem"><a class="block truncate text-ink-muted hover:text-ink" href="#archive-deep-seven">Deep seven</a>',
+        expect(notesHtml).toMatch(
+            /<li[^>]* style="margin-left:3.5rem"><a [^>]*href="#archive-deep-seven">Deep seven<\/a>/,
         );
     });
 
@@ -365,9 +399,9 @@ describe('a document whose headings and links uniorg writes its own way', () => 
     });
 
     it('lists a linker with no :ID: as text, once for each path', () => {
-        expect(notesHtml).toContain('Linked from (2)');
-        expect(notesHtml).toMatch(/<span[^>]*title="a">Loose A<\/span>/);
-        expect(notesHtml).toMatch(/<span[^>]*title="b">Loose B<\/span>/);
+        expect(notesHtml).toMatch(/Backlinks<\/h2><span[^>]*>2<\/span>/);
+        expect(notesHtml).toMatch(/<span[^>]*>Loose A<\/span>/);
+        expect(notesHtml).toMatch(/<span[^>]*>Loose B<\/span>/);
         expect(notesHtml).not.toContain('href="/compass/docs/"');
     });
 });

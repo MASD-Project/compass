@@ -35,12 +35,50 @@ test('a story opens its task through a link, and the task leads back through a b
     await expect(page).toHaveURL(new RegExp(`/docs/${TASK}$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Task: Light the lamp');
 
-    const back = page.getByTestId('backlinks').getByRole('link', { name: 'Story: Keep the light' });
-    await back.click();
+    const linker = page
+        .getByTestId('backlinks')
+        .locator(':scope > li')
+        .filter({ has: page.getByRole('link', { name: 'Story: Keep the light', exact: true }) });
+    await expect(linker.getByTestId('crumbs').getByRole('link')).toHaveText(['Tasks']);
+    await expect(linker.getByTestId('excerpt')).toContainText('Light the lamp');
+    await expect(linker.getByTestId('excerpt').locator('a[href]')).toHaveText('Light the lamp');
+    await linker.getByTestId('crumbs').getByRole('link', { name: 'Tasks' }).click();
     await expect(page).toHaveURL(new RegExp(`/docs/${STORY}#tasks$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Story: Keep the light');
     await expect(page.locator('#tasks')).toHaveAttribute('data-landed', '');
 });
+
+for (const width of [375, 1024, 1690]) {
+    test(`at ${width}px the document scrolls only down and the header clips nothing`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/docs/${STORY}`);
+        await expect(page.getByTestId('last-sync')).toBeVisible();
+        const fit = await page.evaluate(() => {
+            const viewport = document.documentElement.clientWidth;
+            const header = document.querySelector('body header')!;
+            const scrolls = (e: Element): boolean =>
+                ['auto', 'scroll'].includes(getComputedStyle(e).overflowX);
+            const clipped = [...header.querySelectorAll('*')].filter((e) => {
+                for (let up: Element | null = e; up !== header; up = up!.parentElement) {
+                    if (scrolls(up!)) return false;
+                }
+                const r = e.getBoundingClientRect();
+                return (
+                    r.width > 0 && (r.right > viewport + 0.5 || e.scrollWidth > e.clientWidth + 1)
+                );
+            });
+            return {
+                viewport,
+                scrollWidth: document.documentElement.scrollWidth,
+                clipped: clipped.map((e) => e.outerHTML.slice(0, 80)),
+            };
+        });
+        expect(fit.scrollWidth).toBeLessThanOrEqual(fit.viewport);
+        expect(fit.clipped).toEqual([]);
+    });
+}
 
 test('a document read through the knowledge view shows a link to a sprint as plain text', async ({
     page,

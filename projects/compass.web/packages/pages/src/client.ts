@@ -126,7 +126,13 @@ export const listDocumentsResponseSchema = z.object({
 
 export const backlinksResponseSchema = z.object({
     backlinks: z.array(
-        z.object({ document: documentSummarySchema, anchor: z.string(), text: z.string() }),
+        z.object({
+            document: documentSummarySchema,
+            anchor: z.string(),
+            text: z.string(),
+            headings: z.array(z.object({ title: z.string(), anchor: z.string() })),
+            excerpt: z.string(),
+        }),
     ),
     synced_at: z.string(),
 });
