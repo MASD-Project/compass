@@ -265,7 +265,7 @@ compass::http::messages::backlinks_request bind_list_backlinks(const domain::htt
 void add_list_backlinks(net::router& r, list_backlinks_handler h) {
     r.add_route(r.get("/v1/{environment}/documents/{id}/backlinks")
         .summary("Find what links to a document")
-        .description("The documents of an environment that link to a document by its :ID:, each with the heading the link sits under, inside the caller's view.")
+        .description("The documents of an environment that link to a document by its :ID:, one entry for each link, each with the path of headings down to where the link sits and the paragraph that holds it, inside the caller's view.")
         .catalogue("list_backlinks", "documents", "document", false)
         .caller(domain::caller_need::view)
         .input<compass::http::messages::backlinks_request>()

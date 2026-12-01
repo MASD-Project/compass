@@ -791,8 +791,9 @@ The file's bytes, as base64, as =attach_screenshot= takes them.
 :caller:      view
 :END:
 
-The documents of an environment that link to a document by its =:ID:=, each
-with the heading the link sits under, inside the caller's view.
+The documents of an environment that link to a document by its =:ID:=, one
+entry for each link, each with the path of headings down to where the link
+sits and the paragraph that holds it, inside the caller's view.
 
 *** environment
 :PROPERTIES:
@@ -833,6 +834,39 @@ heading.
 :END:
 
 The link's description, or its path when it has none.
+
+*** headings
+:PROPERTIES:
+:cpp_type: std::vector<backlink_heading>
+:END:
+
+The headings from the document's top down to the one the link sits under,
+outermost first; empty before the first heading.
+
+*** excerpt
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The org of the paragraph, list item or table row that holds the link, as
+written, cut to about 600 bytes around the link with an ellipsis where it
+was cut; empty when the link cannot be found in the document's org.
+
+** backlink_heading
+
+A heading on the path to a backlink, as the document's outline names it.
+
+*** title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** anchor
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The heading's stored anchor in the document that holds the link.
 
 ** backlinks_response
 
@@ -1043,7 +1077,7 @@ is inside it; such a caller sees only how many there were, in unreadable.
   generated ones live, apart from those.
   The others are new: =document_summary=, =list_documents_*=,
   =get_document_*=, =link_target=, =document_link=, =document_image=,
-  =get_image_*=, =backlink=, =backlinks_*=, =list_environments_*=,
+  =get_image_*=, =backlink=, =backlink_heading=, =backlinks_*=, =list_environments_*=,
   =version_*= and =sync_*=.
 - =view_filter= and =ranking= of =types/search.hpp= are not messages: the
   view comes from the gateway's =Compass-View= header, and the ranking is

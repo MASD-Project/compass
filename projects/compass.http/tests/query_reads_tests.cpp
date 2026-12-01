@@ -169,11 +169,63 @@ const corpus& seeded() {
     return *made;
 }
 
+/*
+ * A corpus of two pages in environment main: TARGET, which users see, and
+ * LINKER, which only the team sees and links to TARGET before its first
+ * heading, twice in one paragraph three headings down, in a table cell, in a
+ * list item and in the middle of a paragraph too long to keep whole.
+ */
+const std::string& linked() {
+    static std::string conninfo;
+    if (!conninfo.empty())
+        return conninfo;
+    std::string why;
+    auto* cluster = compass::testing::database::shared_cluster("compass.http.tests", why);
+    if (cluster == nullptr)
+        SKIP(why);
+    const auto made = cluster->create_database();
+    db::io::connection c(made);
+    db::io::init(c, "english");
+    std::string filler;
+    while (filler.size() < 700)
+        filler += "word ";
+    std::deque<std::string> sources;
+    std::deque<compass::org::types::tables> tables;
+    std::vector<db::types::corpus_document> documents;
+    for (auto text : {page("TARGET", "story", "The target", "user", "Linked to."),
+                      page("LINKER", "knowledge", "The linker", "",
+                           "Before any heading, [[id:TARGET][the top]].\n\n"
+                           "* Outer\n\n** Inner\n\n*** Deep\n\n"
+                           "First [[id:TARGET][one]] then\nagain [[id:TARGET][two]] in one paragraph.\n\n"
+                           "* Tables and lists\n\n| Cell | [[id:TARGET][in a cell]] |\n\n"
+                           "- an item with [[id:TARGET][in a list]]\n- another item\n\n"
+                           "* Long\n\nStart " + filler + " [[id:OTHER][elsewhere]] and " + filler +
+                           " middle [[id:TARGET][in the middle]] end " + filler + " stop.")}) {
+        auto& src = sources.emplace_back(std::move(text));
+        auto& t = tables.emplace_back();
+        compass::ingest::org::parse(src, t);
+        documents.push_back(db::ops::extract(compass::store::ops::blob_id_of(src), src,
+                                             compass::org::types::view(t)));
+    }
+    std::vector<db::types::placement> placed{{"doc/target.org", documents[0].hash},
+                                             {"doc/linker.org", documents[1].hash}};
+    db::types::environment e;
+    e.name = "main";
+    e.root = "/work/main";
+    db::io::write_environment(c, e, documents, placed);
+    conninfo = made;
+    return conninfo;
+}
+
 /// A router answering the read routes from the seeded database.
 struct reads final {
     explicit reads(const corpus& data,
                    std::vector<types::view_definition> views = ops::default_views())
-        : pool(data.conninfo)
+        : reads(data.conninfo, std::move(views)) {}
+
+    explicit reads(const std::string& conninfo,
+                   std::vector<types::view_definition> views = ops::default_views())
+        : pool(conninfo)
         , s(settings(std::move(views)), pool) {
         s.add_read_routes(router);
     }
@@ -476,6 +528,49 @@ TEST_CASE("backlinks lists the pages that link to a document, as the view sees t
     CHECK(pub.body.find("SC-HID") == std::string::npos);
     CHECK_THAT(r.get("/v1/main/documents/STORY-PUB/backlinks").body,
                ContainsSubstring("SC-HID"));
+}
+
+TEST_CASE("backlinks gives each link its heading path and the paragraph that holds it",
+          "[serve][query]") {
+    reads r(linked());
+    const auto team = r.get("/v1/main/documents/TARGET/backlinks");
+    REQUIRE(team.status == domain::http_status::ok);
+    INFO(team.body);
+    const auto count = [&](const std::string& needle) {
+        std::size_t n = 0;
+        for (auto at = team.body.find(needle); at != std::string::npos;
+             at = team.body.find(needle, at + 1))
+            ++n;
+        return n;
+    };
+    CHECK(count("\"document\":") == 6);
+    CHECK(count("\"excerpt\":\"Before any heading, [[id:TARGET][the top]].\"") == 1);
+    CHECK(count("\"headings\":[]") == 1);
+    CHECK(count("\"headings\":[{\"title\":\"Outer\",\"anchor\":\"outer\"},"
+                "{\"title\":\"Inner\",\"anchor\":\"outer-inner\"},"
+                "{\"title\":\"Deep\",\"anchor\":\"outer-inner-deep\"}]") == 2);
+    CHECK(count("\"excerpt\":\"First [[id:TARGET][one]] then\\nagain [[id:TARGET][two]] "
+                "in one paragraph.\"") == 2);
+    CHECK(count("\"excerpt\":\"| Cell | [[id:TARGET][in a cell]] |\"") == 1);
+    CHECK(count("\"excerpt\":\"an item with [[id:TARGET][in a list]]\"") == 1);
+    CHECK(count("\"headings\":[{\"title\":\"Tables and lists\",\"anchor\":\"tables-and-lists\"}]") == 2);
+
+    const auto at = team.body.find("[[id:TARGET][in the middle]]");
+    REQUIRE(at != std::string::npos);
+    const auto begin = team.body.rfind("\"excerpt\":\"", at) + 11;
+    const auto excerpt = team.body.substr(begin, team.body.find('"', at) - begin);
+    INFO(excerpt);
+    CHECK(excerpt.starts_with("… "));
+    CHECK(excerpt.ends_with(" …"));
+    CHECK(excerpt.size() > 500);
+    CHECK(excerpt.size() <= 620);
+    CHECK(excerpt.find("[[id:OTHER]") == std::string::npos);
+    CHECK(excerpt.find("Start") == std::string::npos);
+
+    const auto pub = r.get("/v1/main/documents/TARGET/backlinks", "public");
+    REQUIRE(pub.status == domain::http_status::ok);
+    CHECK(pub.body.find("The linker") == std::string::npos);
+    CHECK(pub.body.find("excerpt\":\"First") == std::string::npos);
 }
 
 TEST_CASE("environments lists the environments the view sees a page of, counting "
