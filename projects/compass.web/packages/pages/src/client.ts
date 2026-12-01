@@ -656,8 +656,21 @@ export interface CompassInputs {
     readonly httpBase: string;
     /** The address in the host of a place, for links and navigation. */
     readonly linkTo: (place: Place) => string;
-    /** Called when compass.http, or the gateway in front of it, refuses the caller. */
-    readonly onDenied: (status: 401 | 403) => void;
+    /**
+     * Called with the refusal of a 401 or a 403, from compass.http or the
+     * gateway in front of it. Its code tells them apart: a gateway's
+     * `not-authenticated` or `session-expired` means the session is over, while
+     * compass.http's own `no_view` or `no_subject` does not, and the page shows
+     * its message.
+     */
+    readonly onDenied: (refusal: CompassRequestError) => void;
+    /**
+     * Headers the host's gateway asks of every request, such as ores.http's
+     * X-Ores-Request, which it requires of a write on its session cookie. A
+     * caller header (`Compass-*`, `Authorization`, `Cookie`) is the gateway's
+     * to set, and `createClient` throws on one.
+     */
+    readonly requestHeaders?: Readonly<Record<string, string>>;
 }
 
 /** The code of a failure whose answer was not the shape compass.http states. */
@@ -791,30 +804,49 @@ function environmentPath(environment: string): string {
     return `v1/${encodeURIComponent(environment)}`;
 }
 
+const CALLER_HEADER = /^(compass-|authorization$|cookie$)/i;
+
 /**
  * The client of compass.http for @p inputs. A 401 or a 403 calls `onDenied`
- * before it is thrown, so the host can send the person to sign in.
+ * with the refusal before it is thrown, so the host can send the person to
+ * sign in when the refusal says the session is over.
  */
 export function createClient(
-    inputs: Pick<CompassInputs, 'httpBase' | 'onDenied'>,
+    inputs: Pick<CompassInputs, 'httpBase' | 'onDenied' | 'requestHeaders'>,
     fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init),
 ): CompassClient {
+    const hostHeaders = inputs.requestHeaders ?? {};
+    const callerHeaders = Object.keys(hostHeaders).filter((name) => CALLER_HEADER.test(name));
+    if (callerHeaders.length > 0) {
+        throw new Error(
+            `A host may not set ${callerHeaders.join(', ')}: the gateway names the caller.`,
+        );
+    }
+
     function refused(method: string, path: string, status: number, body: unknown): Error {
-        if (status === 401 || status === 403) {
-            inputs.onDenied(status);
-        }
-        const refusal = refusalSchema.safeParse(body);
-        return refusal.success
-            ? new CompassRequestError(status, refusal.data.code, refusal.data.message)
+        const parsed = refusalSchema.safeParse(body);
+        const refusal = parsed.success
+            ? new CompassRequestError(status, parsed.data.code, parsed.data.message)
             : new CompassRequestError(
                   status,
                   'unexpected',
                   `${method} ${path} answered ${status}.`,
               );
+        if (status === 401 || status === 403) {
+            inputs.onDenied(refusal);
+        }
+        return refusal;
     }
 
-    async function ask(method: string, path: string, init: RequestInit): Promise<unknown> {
-        const response = await fetchImpl(inputs.httpBase + path, init);
+    async function ask(
+        method: string,
+        path: string,
+        init: RequestInit & { readonly headers: Record<string, string> },
+    ): Promise<unknown> {
+        const response = await fetchImpl(inputs.httpBase + path, {
+            ...init,
+            headers: { ...hostHeaders, ...init.headers },
+        });
         const body: unknown =
             response.status === 204 ? undefined : await response.json().catch(() => undefined);
         if (!response.ok) {
@@ -846,7 +878,7 @@ export function createClient(
     ): AsyncGenerator<AgentEvent> {
         const path = `${environmentPath(environment)}/agent?${new URLSearchParams({ q: question })}`;
         const response = await fetchImpl(inputs.httpBase + path, {
-            headers: { Accept: 'text/event-stream' },
+            headers: { ...hostHeaders, Accept: 'text/event-stream' },
             signal,
         });
         if (!response.ok) {

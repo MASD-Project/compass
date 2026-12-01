@@ -110,6 +110,14 @@ if(UNIX)
         RESOURCE_LOCK compass_web_dist
         TIMEOUT 300)
     list(APPEND web_tests ${name}.shell)
+    add_test(NAME ${name}.gateway
+        COMMAND bash ${web_dir}/scripts/gateway_test.sh $<TARGET_FILE:compass.cli.exe>
+        WORKING_DIRECTORY ${web_dir})
+    set_tests_properties(${name}.gateway PROPERTIES
+        SKIP_RETURN_CODE 77
+        RESOURCE_LOCK compass_web_dist
+        TIMEOUT 300)
+    list(APPEND web_tests ${name}.gateway)
 endif()
 
 set_tests_properties(${web_tests} PROPERTIES LABELS ${name} PROCESSORS 1)

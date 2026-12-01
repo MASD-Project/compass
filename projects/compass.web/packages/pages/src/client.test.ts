@@ -20,7 +20,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
-import { CompassRequestError, createClient, retryable, UNREADABLE } from './client.js';
+import {
+    CompassRequestError,
+    createClient,
+    retryable,
+    UNREADABLE,
+    type CompassClient,
+} from './client.js';
 import { environmentsQuery } from './environments.js';
 
 /** GET /v1/environments as compass serve answered it on 2026-11-30. */
@@ -46,7 +52,7 @@ function answering(status: number, body: unknown, asked: string[] = []): typeof 
 describe('the client', () => {
     it('reads the environments from the HTTP base it is given', async () => {
         const asked: string[] = [];
-        const denied: number[] = [];
+        const denied: CompassRequestError[] = [];
         const client = createClient(
             { httpBase: '/gateway/compass/', onDenied: (s) => denied.push(s) },
             answering(200, answered, asked),
@@ -92,20 +98,57 @@ describe('the client', () => {
     it.each([401, 403] as const)(
         'tells the host of a %i, then fails with compass.http reason',
         async (status) => {
-            const denied: number[] = [];
+            const denied: CompassRequestError[] = [];
             const client = createClient(
                 { httpBase: '/', onDenied: (s) => denied.push(s) },
                 answering(status, { code: 'forbidden', message: 'No secret.' }),
             );
             const failure = await client.environments().catch((e: unknown) => e);
-            expect(denied).toEqual([status]);
+            expect(denied).toEqual([failure]);
             expect(failure).toBeInstanceOf(CompassRequestError);
             expect(failure).toMatchObject({ status, code: 'forbidden', message: 'No secret.' });
         },
     );
 
+    it.each([
+        ['not-authenticated', 'A bearer token or a session cookie is required'],
+        ['no_view', 'The view archive is not one this service serves.'],
+        ['no_subject', 'The request names no subject in Compass-Subject.'],
+    ])(
+        'tells the host the code of a 401, %s, so only the session ending signs out',
+        async (code, message) => {
+            const denied: CompassRequestError[] = [];
+            const client = createClient(
+                { httpBase: '/', onDenied: (r) => denied.push(r) },
+                answering(401, { code, message }),
+            );
+            await expect(client.environments()).rejects.toMatchObject({
+                status: 401,
+                code,
+                message,
+            });
+            expect(denied.map((r) => [r.status, r.code])).toEqual([[401, code]]);
+        },
+    );
+
+    it.each(['Compass-View', 'compass-secret', 'Authorization', 'COOKIE'])(
+        'refuses a host that sets the caller header %s',
+        (name) => {
+            expect(() =>
+                createClient(
+                    {
+                        httpBase: '/',
+                        onDenied: () => undefined,
+                        requestHeaders: { 'X-Ores-Request': '1', [name]: 'team' },
+                    },
+                    () => Promise.reject(new Error('asked')),
+                ),
+            ).toThrow(name);
+        },
+    );
+
     it('does not tell the host of a refusal that is not about the caller', async () => {
-        const denied: number[] = [];
+        const denied: CompassRequestError[] = [];
         const client = createClient(
             { httpBase: '/', onDenied: (s) => denied.push(s) },
             answering(500, { code: 'internal', message: 'The service could not answer.' }),
@@ -119,7 +162,7 @@ describe('the environments query', () => {
     /** Runs the query against @p status and @p body, and counts what it asked. */
     async function run(status: number, body: unknown) {
         const asked: string[] = [];
-        const denied: number[] = [];
+        const denied: CompassRequestError[] = [];
         const client = createClient(
             { httpBase: '/', onDenied: (s) => denied.push(s) },
             answering(status, body, asked),
@@ -163,4 +206,88 @@ describe('a failure', () => {
         expect([0, 1, 2].map((n) => retryable(n, down))).toEqual([true, true, false]);
         expect([0, 1, 2].map((n) => retryable(n, offline))).toEqual([true, true, false]);
     });
+});
+
+describe('every request of the client', () => {
+    const oneCallPerMember: {
+        readonly [K in keyof CompassClient]: (c: CompassClient) => Promise<unknown>;
+    } = {
+        agent: (c) => c.agent(),
+        askAgent: async (c) => {
+            for await (const event of c.askAgent('compass', 'how?', new AbortController().signal))
+                void event;
+        },
+        environments: (c) => c.environments(),
+        search: (c) =>
+            c.search({
+                environment: 'compass',
+                q: 'lamp',
+                filter: { tags: [] },
+                limit: 20,
+                offset: 0,
+            }),
+        facets: (c) => c.facets({ environment: 'compass', q: 'lamp', filter: { tags: [] } }),
+        documents: (c) => c.documents({ environment: 'compass', limit: 20, offset: 0 }),
+        document: (c) => c.document('compass', 'A-1'),
+        backlinks: (c) => c.backlinks('compass', 'A-1'),
+        image: (c) => c.image('/v1/compass/documents/A-1/images/3'),
+        sprint: (c) => c.sprint('compass'),
+        charts: (c) => c.charts('compass'),
+        testing: (c) => c.testing('compass'),
+        workItem: (c) => c.workItem('compass', 'A-1'),
+        backlog: (c) => c.backlog('compass'),
+        graph: (c) => c.graph('compass', { id: 'A-1', hops: 2 }),
+        scenario: (c) => c.scenario('compass', 'A-1'),
+        run: (c) => c.run('compass', 1),
+        attachment: (c) => c.attachment('/v1/compass/attachments/ab'),
+        notes: (c) => c.notes('compass', 1),
+        startRun: (c) => c.startRun('compass', 'A-1'),
+        recordStep: (c) => c.recordStep('compass', 1, 1, 'pass', null),
+        clearStep: (c) => c.clearStep('compass', 1, 1),
+        finishRun: (c) => c.finishRun('compass', 1),
+        attach: (c) =>
+            c.attach('compass', {
+                run: 1,
+                step_ord: null,
+                media_type: 'image/png',
+                bytes: 'iVBORw0KGgo=',
+                caption: null,
+            }),
+        addNote: (c) =>
+            c.addNote('compass', 1, { scenario_id: 'A-1', step_ord: null, kind: 'bug', text: 'x' }),
+    };
+
+    it.each(Object.keys(oneCallPerMember) as (keyof CompassClient)[])(
+        '%s asks under the HTTP base, with no credentials and no caller header of its own',
+        async (member) => {
+            const asked: { url: string; init: RequestInit | undefined }[] = [];
+            const client = createClient(
+                {
+                    httpBase: '/api/compass/',
+                    onDenied: () => undefined,
+                    requestHeaders: { 'X-Ores-Request': '1' },
+                },
+                (input, init) => {
+                    asked.push({ url: String(input), init });
+                    return Promise.resolve(
+                        new Response(
+                            JSON.stringify({ code: 'not-authenticated', message: 'No.' }),
+                            {
+                                status: 401,
+                            },
+                        ),
+                    );
+                },
+            );
+            await oneCallPerMember[member](client).catch(() => undefined);
+            expect(asked).toHaveLength(1);
+            const [{ url, init }] = asked as [(typeof asked)[number]];
+            expect(url.startsWith('/api/compass/v1/')).toBe(true);
+            expect(init?.credentials).toBeUndefined();
+            const headers = new Headers(init?.headers);
+            const names = [...headers.keys()];
+            expect(names.filter((n) => /^(compass-|authorization$|cookie$)/.test(n))).toEqual([]);
+            expect(headers.get('x-ores-request')).toBe('1');
+        },
+    );
 });
