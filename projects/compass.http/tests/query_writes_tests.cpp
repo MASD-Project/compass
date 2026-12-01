@@ -488,6 +488,8 @@ TEST_CASE("a run finishes once, and only when its outcome is known", "[serve][wr
     CHECK(w.ok<messages::finish_run_response>(w.finish(run.run)).outcome ==
           messages::run_outcome::passed);
     CHECK(refusal_of(w.finish(run.run)) == "409 conflict");
+    CHECK(refusal_of(w.attach({.run = run.run, .step_ord = 0})) == "409 conflict");
+    CHECK(w.scalar("SELECT count(*) FROM activity.attached") == "0");
     CHECK(refusal_of(w.finish(run.run + 100)) == "404 not_found");
     CHECK(w.scalar("SELECT count(*) FROM activity.action WHERE operation = 'finish_run'") ==
           "1");
@@ -900,6 +902,23 @@ TEST_CASE("a run lists its screenshots with the address that reads each back, in
           "404 unknown_environment");
 }
 
+TEST_CASE("a note's screenshot is read only by a view that sees the note's campaign story and "
+          "its scenario", "[serve][writes][reads]") {
+    campaign w;
+    const auto run = w.start("SC-UNDER-TEAM");
+    const auto note = w.ok<messages::add_note_response>(
+        w.note(run.campaign, {.scenario_id = "SC-UNDER-TEAM"}));
+    const auto shot = w.ok<messages::attach_response>(w.attach({.note = note.note}));
+    const auto bytes = [&](const who& by) {
+        return w.call(http_method::get, "/v1/main/attachments/" + std::to_string(shot.attached),
+                      "", by);
+    };
+    CHECK(w.ok<messages::get_attachment_response>(bytes(ana)).bytes.bytes == png);
+    const who reader{"public", "ana", std::nullopt};
+    CHECK(refusal_of(w.address(note.note, {}, reader)) == "404 not_found");
+    CHECK(refusal_of(bytes(reader)) == "404 not_found");
+}
+
 TEST_CASE("a scenario answers its story, steps and every run, the newest first, with its "
           "state from the latest finished", "[serve][writes][reads]") {
     campaign w;
@@ -940,6 +959,23 @@ TEST_CASE("a scenario answers its story, steps and every run, the newest first, 
     const auto changed = w.ok<messages::get_scenario_response>(read("SC-1"));
     CHECK(changed.state == messages::scenario_state::changed);
     CHECK_FALSE(changed.runs[1].current_definition);
+
+    const auto later = w.start("SC-1");
+    const auto earlier = w.start("SC-1");
+    for (std::int32_t ord = 0; ord < 3; ++ord) {
+        REQUIRE(w.step(later.run, ord, "pass").status == http_status::no_content);
+        REQUIRE(w.step(earlier.run, ord, "fail").status == http_status::no_content);
+    }
+    REQUIRE(w.finish(later.run).status == http_status::ok);
+    REQUIRE(w.finish(earlier.run).status == http_status::ok);
+    w.c.exec("UPDATE activity.run SET finished_at = date_trunc('second', now()) + "
+             "interval '1 hour' + CASE WHEN id = $1::bigint THEN interval '0.7 second' "
+             "ELSE interval '0.2 second' END "
+             "WHERE id IN ($1::bigint, $2::bigint)",
+             {std::to_string(later.run), std::to_string(earlier.run)});
+    CHECK(w.ok<messages::get_scenario_response>(read("SC-1")).state ==
+          messages::scenario_state::passed);
+    CHECK(w.state("SC-1") == db::types::scenario_state::passed);
 
     const who reader{"public", "ana", std::nullopt};
     CHECK(refusal_of(read("SC-1", reader)) == "404 not_found");

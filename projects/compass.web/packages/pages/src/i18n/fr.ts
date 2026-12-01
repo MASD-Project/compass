@@ -167,11 +167,15 @@ const fr: Catalogue = {
         burnup: 'Burn-up',
         burnupNote:
             'Tâches terminées, cumulées par le jour où chacune a fini dans le tableau de son histoire, face à toutes les tâches du sprint.',
+        burnupTruncated:
+            'Tâches terminées, cumulées par le jour où chacune a fini dans le tableau de son histoire, face à toutes les tâches du sprint. Le sprint dure plus de {days} jours ; la courbe commence le {from}, au total terminé avant cette date.',
         burnupTip: '{date} : {done} tâches terminées sur {scope}',
         perDay: 'Tâches terminées par jour',
         perDayNote:
             "Tâches finies chaque jour du sprint. Les jours après aujourd'hui sont dessinés en contour.",
         noStart: "Ce sprint n'a pas de date de début.",
+        perDayTruncated:
+            'Le sprint dure plus de {days} jours ; seuls {days} sont dessinés, du {from} au {to}.',
         dayTip: 'Jour {day}, {date} : {done} terminées',
         dayTipFuture: "Jour {day}, {date} : {done} terminées (après aujourd'hui)",
         byState: 'Tâches par état',
@@ -202,6 +206,8 @@ const fr: Catalogue = {
             document_without_row: 'Une page de tâche sans ligne ({count}) :',
             done_without_end_date:
                 "Terminée sans date de fin dans le tableau * Tasks de l'histoire ({count}) :",
+            done_before_start:
+                'Terminée avant le début du sprint, le burn-up la laisse de côté ({count}) :',
             row_state_differs: "L'état de la ligne n'est pas celui de la page ({count}) :",
         },
         inStory: 'dans {story}',
@@ -321,6 +327,16 @@ const fr: Catalogue = {
         noteNeedsMark:
             'Une note est enregistrée avec la marque de l’étape : marquez l’étape pour l’enregistrer.',
         saveFailed: 'compass.http n’a pas enregistré cette étape : {reason}',
+        notSaved: {
+            one: '{count} étape n’est pas enregistrée.',
+            other: '{count} étapes ne sont pas enregistrées.',
+        },
+        failedSteps: {
+            one: 'compass.http a refusé la marque de {count} étape. L’exécution ne se termine qu’une fois celle-ci enregistrée.',
+            other: 'compass.http a refusé les marques de {count} étapes. L’exécution ne se termine qu’une fois celles-ci enregistrées.',
+        },
+        retry: 'Réessayer',
+        goToFailed: 'Étape {step} : {title}, non enregistrée',
         dropHint:
             'Collez une capture d’écran ici, déposez-en une ou choisissez un fichier pour la joindre à cette étape. PNG, JPEG, GIF ou WebP.',
         chooseFile: 'Choisir un fichier',

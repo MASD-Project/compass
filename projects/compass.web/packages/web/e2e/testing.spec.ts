@@ -71,7 +71,29 @@ test('a tester runs a scenario with a screenshot, finishes it, reads its report 
     await expect(where).toHaveText(/^Step 1 of 6, 0 marked$/);
 
     await mark(page, 'Pass');
-    await mark(page, 'Pass');
+    let refuse = true;
+    await page.route(`**/v1/${ENVIRONMENT}/runs/${run}/steps/1`, async (route) => {
+        if (!refuse) return route.continue();
+        refuse = false;
+        return route.fulfill({
+            status: 503,
+            contentType: 'application/json',
+            body: JSON.stringify({ code: 'unavailable', message: 'The database is restarting.' }),
+        });
+    });
+    await page
+        .getByRole('group', { name: 'Outcome' })
+        .getByRole('button', { name: 'Pass', exact: true })
+        .click();
+    const failed = page.getByTestId('runner-failed');
+    await expect(failed).toContainText('The database is restarting.');
+    await expect(failed.getByRole('button', { name: /^Step 2: / })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Step 2: .*, not saved$/ })).toBeVisible();
+    await expect(page.getByTestId('runner-saving')).toHaveText('1 step is not saved.');
+    await expect(where).toHaveText('Step 3 of 6, 1 marked');
+    await failed.getByRole('button', { name: 'Retry' }).click();
+    await expect(failed).toHaveCount(0);
+    await expect(page.getByTestId('runner-saving')).toHaveText('Every mark is saved.');
     await expect(where).toHaveText('Step 3 of 6, 2 marked');
     await mark(page, 'Skip');
 
@@ -82,13 +104,28 @@ test('a tester runs a scenario with a screenshot, finishes it, reads its report 
     await note.blur();
     await expect(page.getByTestId('runner-saving')).toHaveText('Every mark is saved.');
 
+    await page.getByRole('link', { name: 'Report' }).click();
+    const steps = page.getByTestId('run-report').getByTestId('report-step');
+    await expect(steps.nth(1)).toContainText('Pass');
+    await expect(steps.nth(3)).toContainText('Fail');
+    await expect(steps.nth(3)).toContainText('The wick smokes.');
+    await expect(steps.nth(4)).toContainText('Not marked');
+    await page.getByRole('link', { name: 'Steps', exact: true }).click();
+    await expect(where).toHaveText('Step 5 of 6, 4 marked');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(note).toHaveValue('The wick smokes.');
+    await expect(
+        page.getByRole('group', { name: 'Outcome' }).getByRole('button', { name: 'Fail' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Finish the run', exact: true })).toBeDisabled();
+
     await page
         .getByTestId('drop-zone')
         .locator('input[type=file]')
         .setInputFiles({ name: 'smoke.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG });
     const shot = page.getByTestId('runner-step').getByTestId('screenshot');
     await expect(shot).toHaveCount(1);
-    await expect(shot.locator('img')).toHaveAttribute('src', /^data:image\/png;base64,/);
+    await expect(shot.locator('img')).toHaveAttribute('src', /^blob:/);
 
     await page.getByRole('button', { name: 'Next' }).click();
     await note.fill('Typed before marking.');
@@ -126,11 +163,20 @@ test('a tester runs a scenario with a screenshot, finishes it, reads its report 
     await expect(report).toContainText('The wick smokes.');
     await expect(report.getByTestId('screenshot').locator('img')).toHaveCount(1);
     await expect(report.getByTestId('report-step')).toHaveCount(6);
+    const [opened] = await Promise.all([
+        page.context().waitForEvent('page'),
+        report.getByTestId('screenshot').locator('a').click(),
+    ]);
+    await opened.waitForLoadState();
+    expect(opened.url()).toMatch(/^blob:/);
+    expect(await opened.evaluate(() => document.contentType)).toBe('image/png');
+    await opened.close();
 
     const r = `/v1/${ENVIRONMENT}/runs/${run}`;
     expect(sent).toEqual([
         `POST /v1/${ENVIRONMENT}/runs`,
         `PUT ${r}/steps/0`,
+        `PUT ${r}/steps/1`,
         `PUT ${r}/steps/1`,
         `PUT ${r}/steps/2`,
         `PUT ${r}/steps/3`,

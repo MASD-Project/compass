@@ -244,6 +244,7 @@ export const DISAGREEMENT_KINDS = [
     'row_without_document',
     'document_without_row',
     'done_without_end_date',
+    'done_before_start',
     'row_state_differs',
 ] as const;
 
@@ -259,6 +260,7 @@ export const sprintChartsResponseSchema = z.object({
     burnup: z.array(z.object({ date: z.string(), done: count })),
     scope: count,
     per_day: z.array(z.object({ date: z.string(), day: count, done: count, future: z.boolean() })),
+    per_day_truncated: z.boolean(),
     by_state: z.array(z.object({ state: z.string(), count })),
     disagreements: z.array(
         z.object({

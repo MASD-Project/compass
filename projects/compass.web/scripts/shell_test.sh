@@ -121,6 +121,8 @@ knows the coast.
 
 [[file:lamp.png]]
 
+Save [[file:chart.svg][the chart]].
+
 #+begin_export html
 <script>window.rawHtmlRan = true</script>
 #+end_export
@@ -131,6 +133,9 @@ A heading whose anchor is the id the page gives its own title.
 EOF
 printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==' |
     base64 -d >"$repo/doc/lamp.png" || fail "base64 failed"
+cat >"$repo/doc/chart.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg"><script>window.chartRan = true</script></svg>
+EOF
 mkdir -p "$repo/doc/agile"
 cat >"$repo/doc/agile/task_light_the_lamp.org" <<'EOF'
 :PROPERTIES:

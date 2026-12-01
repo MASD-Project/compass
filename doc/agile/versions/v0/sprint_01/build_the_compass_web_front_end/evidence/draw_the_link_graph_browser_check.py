@@ -23,8 +23,9 @@ from the page. For each environment given it checks:
   graph and its hops;
 - G09 the card's link opens the document in the document view, whose local
   graph draws the route's around answer (at most 150 documents);
-- G10 in SwiftShader the screen warns that it draws without the GPU.
-- G11 the page raised no error along the way.
+- G10 in SwiftShader the screen warns that it draws without the GPU;
+- G11 the page raised no error along the way;
+- G12 the panel holds the longest match titles without widening.
 
 Screenshots go to the directory given.
 
@@ -168,8 +169,17 @@ def run(p, base, shots, environment, database, q):
     lit = page.evaluate("() => window.compassGraph.graph.filterNodes((k, a) => a.haystack.includes(%r)).length" % q)
     check("G04", text.replace(",", "").startswith(f"{want} ") and lit == want,
           f"{environment}: '{q}' lights {want} documents: {text}")
+    fit = page.evaluate("""() => {
+        const panel = document.querySelector('[data-testid=graph-panel]');
+        const box = document.querySelector('#graph-search').getBoundingClientRect();
+        return { scroll: panel.scrollWidth, client: panel.clientWidth,
+                 over: box.right - panel.getBoundingClientRect().right };
+    }""")
+    check("G12", fit["scroll"] <= fit["client"] and fit["over"] <= 0.5,
+          f"{environment}: the panel holds the matches' titles: {fit}")
     page.screenshot(path=f"{shots}/{environment}_02_search.png")
     page.locator("input[type=search]").fill("")
+    page.wait_for_timeout(500)
 
     inbound, overlay = counts(graph)
     for name, n in overlay.items():

@@ -283,9 +283,9 @@ The environment the run is in.
 :max_body_size: 16777216
 :END:
 
-Attaches a screenshot to a run, at one of its steps or to the run as a whole,
-or to a note, storing its bytes once. Attaching the same bytes to the same
-place again changes only the caption.
+Attaches a screenshot to an unfinished run, at one of its steps or to the run
+as a whole, or to a note, storing its bytes once. Attaching the same bytes to
+the same place again changes only the caption.
 
 *** environment
 :PROPERTIES:
@@ -483,7 +483,8 @@ The environment the note is in.
   =attach_screenshot= and =address_note= converge: a repeat replaces the
   step's result, finds it already cleared, finds the attachment it made, or
   answers =conflict=. =finish_run= answers
-  =conflict= once the run has finished. =start_run= and =add_note= do not:
+  =conflict= once the run has finished, as =attach_screenshot= does for a
+  screenshot of a finished run. =start_run= and =add_note= do not:
   each call makes a new run or note. A caller whose =start_run= or
   =add_note= failed with 500, or lost its connection, reads the campaign
   (=get_run=, =list_notes=) before it repeats the call, since the commit

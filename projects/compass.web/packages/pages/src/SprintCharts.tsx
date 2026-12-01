@@ -32,6 +32,8 @@ import {
     CHART,
     burnupOf,
     columnsOf,
+    dayLabelEvery,
+    ellipsized,
     monthDay,
     ticks,
     type ColumnPoint,
@@ -44,9 +46,10 @@ interface Tip {
     readonly text: string;
     readonly x: number;
     readonly y: number;
+    readonly fractionAcross: number;
 }
 
-type ShowTip = (text: string, target: SVGElement) => void;
+type ShowTip = (mark: SVGElement) => void;
 
 function Axis({ max }: { readonly max: number }): ReactNode {
     return (
@@ -93,15 +96,17 @@ function ColumnChart({
     labelEvery = 1,
     values = true,
     showTip,
+    labelledBy,
 }: {
     readonly points: readonly ColumnPoint[];
     readonly labelEvery?: number;
     readonly values?: boolean;
     readonly showTip: ShowTip;
+    readonly labelledBy: string;
 }): ReactNode {
     const { max, columns } = columnsOf(points);
     return (
-        <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img">
+        <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img" aria-labelledby={labelledBy}>
             <Axis max={max} />
             {columns.map((c, i) => (
                 <g key={`${c.label}-${i}`} className="group" data-value={c.value}>
@@ -111,10 +116,9 @@ function ColumnChart({
                         y={CHART.top}
                         width={c.slotWidth}
                         height={BASELINE - CHART.top}
-                        onPointerEnter={(event) => showTip(c.tip, event.currentTarget)}
-                    >
-                        <title>{c.tip}</title>
-                    </rect>
+                        data-tip={c.tip}
+                        onPointerEnter={(event) => showTip(event.currentTarget)}
+                    />
                     {c.future ? (
                         <rect
                             className="pointer-events-none fill-none stroke-accent [stroke-dasharray:2_2]"
@@ -129,14 +133,14 @@ function ColumnChart({
                             d={columnPath(c.x, c.y, c.width, c.height)}
                         />
                     ) : null}
-                    {c.label !== '' && (i % labelEvery === 0 || i === columns.length - 1) ? (
+                    {c.label !== '' && i % labelEvery === 0 ? (
                         <text
                             className="fill-ink-faint"
                             x={c.x + c.width / 2}
                             y={CHART.height - 8}
                             textAnchor="middle"
                         >
-                            {c.label}
+                            {ellipsized(c.label, c.slotWidth * labelEvery)}
                         </text>
                     ) : null}
                     {values && c.value > 0 ? (
@@ -158,9 +162,11 @@ function ColumnChart({
 function BurnupChart({
     charts,
     showTip,
+    labelledBy,
 }: {
     readonly charts: SprintChartsResponse;
     readonly showTip: ShowTip;
+    readonly labelledBy: string;
 }): ReactNode {
     const { t } = useTranslation();
     const burnup = burnupOf(charts);
@@ -169,7 +175,7 @@ function BurnupChart({
     const end = burnup.steps[burnup.steps.length - 1];
     const endX = end === undefined ? CHART.left : end.x + end.width;
     return (
-        <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img">
+        <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img" aria-labelledby={labelledBy}>
             <Axis max={burnup.max} />
             <line
                 className="stroke-ink-faint [stroke-dasharray:5_4] [stroke-width:1.5]"
@@ -215,26 +221,22 @@ function BurnupChart({
             >
                 {monthDay(burnup.last)}
             </text>
-            {burnup.steps.map((s) => {
-                const tip = t('charts.burnupTip', {
-                    date: s.date,
-                    done: s.done,
-                    scope: charts.scope,
-                });
-                return (
-                    <rect
-                        key={s.date}
-                        className="cursor-crosshair fill-transparent"
-                        x={s.x}
-                        y={CHART.top}
-                        width={s.width}
-                        height={BASELINE - CHART.top}
-                        onPointerEnter={(event) => showTip(tip, event.currentTarget)}
-                    >
-                        <title>{tip}</title>
-                    </rect>
-                );
-            })}
+            {burnup.steps.map((s) => (
+                <rect
+                    key={s.date}
+                    className="cursor-crosshair fill-transparent"
+                    x={s.x}
+                    y={CHART.top}
+                    width={s.width}
+                    height={BASELINE - CHART.top}
+                    data-tip={t('charts.burnupTip', {
+                        date: s.date,
+                        done: s.done,
+                        scope: charts.scope,
+                    })}
+                    onPointerEnter={(event) => showTip(event.currentTarget)}
+                />
+            ))}
         </svg>
     );
 }
@@ -254,30 +256,36 @@ function ChartCard({
     readonly legend?: ReactNode;
     readonly head: readonly string[];
     readonly rows: readonly (readonly (string | number)[])[];
-    readonly children: (showTip: ShowTip) => ReactNode;
+    readonly children: (showTip: ShowTip, labelledBy: string) => ReactNode;
 }): ReactNode {
     const { t } = useTranslation();
     const [table, setTable] = useState(false);
     const [tip, setTip] = useState<Tip | undefined>(undefined);
-    const showTip: ShowTip = (text, target) => {
-        const card = target.closest('section')?.getBoundingClientRect();
-        const mark = target.getBoundingClientRect();
-        if (card === undefined) return;
-        setTip({ text, x: mark.left + mark.width / 2 - card.left, y: mark.top - card.top });
+    const showTip: ShowTip = (mark) => {
+        const card = mark.closest('section')?.getBoundingClientRect();
+        const at = mark.getBoundingClientRect();
+        if (card === undefined || card.width === 0) return;
+        const x = at.left + at.width / 2 - card.left;
+        setTip({
+            text: mark.dataset['tip'] ?? '',
+            x,
+            y: at.top - card.top,
+            fractionAcross: Math.min(1, Math.max(0, x / card.width)),
+        });
     };
+    const titleId = `chart-${id}`;
     return (
         <section
-            aria-labelledby={`chart-${id}`}
+            aria-labelledby={titleId}
             className="relative grid min-w-0 content-start gap-1.5 rounded-card border border-line bg-surface-raised px-4 pt-3.5 pb-3"
             data-chart={id}
             onPointerLeave={() => setTip(undefined)}
         >
-            <h3 id={`chart-${id}`} className="flex items-baseline gap-2 text-sm font-semibold">
-                {title}
+            <h3 className="flex items-baseline gap-2 text-sm font-semibold">
+                <span id={titleId}>{title}</span>
                 <button
                     type="button"
                     className="ml-auto text-xs font-normal text-ink-muted hover:text-ink"
-                    aria-pressed={table}
                     onClick={() => setTable(!table)}
                 >
                     {table ? t('charts.chart') : t('charts.table')}
@@ -317,15 +325,19 @@ function ChartCard({
                 </div>
             ) : (
                 <div className="text-[11px] max-md:text-[17px] [&_svg]:block [&_svg]:h-auto [&_svg]:w-full [&_svg]:overflow-visible">
-                    {children(showTip)}
+                    {children(showTip, titleId)}
                 </div>
             )}
             <p className="text-xs leading-normal text-ink-faint">{note}</p>
             {tip === undefined || table ? null : (
                 <div
                     role="tooltip"
-                    className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-chip border border-line bg-surface-overlay px-2 py-1 text-xs text-ink shadow"
-                    style={{ left: tip.x, top: tip.y - 6 }}
+                    className="pointer-events-none absolute z-10 w-max max-w-full rounded-chip border border-line bg-surface-overlay px-2 py-1 text-xs text-ink shadow"
+                    style={{
+                        left: tip.x,
+                        top: tip.y - 6,
+                        transform: `translate(${-100 * tip.fractionAcross}%, -100%)`,
+                    }}
                 >
                     {tip.text}
                 </div>
@@ -422,9 +434,10 @@ export function SprintCharts({
                     head={[t('charts.sprint'), t('charts.storiesDone')]}
                     rows={c.velocity.map((v) => [v.title, v.done])}
                 >
-                    {(showTip) => (
+                    {(showTip, labelledBy) => (
                         <ColumnChart
                             showTip={showTip}
+                            labelledBy={labelledBy}
                             points={c.velocity.map((v) => ({
                                 label: v.title,
                                 value: v.done,
@@ -436,7 +449,14 @@ export function SprintCharts({
                 <ChartCard
                     id="burnup"
                     title={t('charts.burnup')}
-                    note={t('charts.burnupNote')}
+                    note={
+                        c.per_day_truncated
+                            ? t('charts.burnupTruncated', {
+                                  days: c.per_day.length,
+                                  from: c.per_day[0]?.date ?? '',
+                              })
+                            : t('charts.burnupNote')
+                    }
                     legend={
                         <div className="flex gap-4 text-xs text-ink-muted">
                             <span className="flex items-center gap-1.5">
@@ -452,12 +472,24 @@ export function SprintCharts({
                     head={[t('charts.date'), t('charts.tasksDone')]}
                     rows={[...c.burnup.map((p) => [p.date, p.done]), [t('charts.scope'), c.scope]]}
                 >
-                    {(showTip) => <BurnupChart charts={c} showTip={showTip} />}
+                    {(showTip, labelledBy) => (
+                        <BurnupChart charts={c} showTip={showTip} labelledBy={labelledBy} />
+                    )}
                 </ChartCard>
                 <ChartCard
                     id="per-day"
                     title={t('charts.perDay')}
-                    note={c.per_day.length === 0 ? t('charts.noStart') : t('charts.perDayNote')}
+                    note={
+                        c.per_day.length === 0
+                            ? t('charts.noStart')
+                            : c.per_day_truncated
+                              ? t('charts.perDayTruncated', {
+                                    days: c.per_day.length,
+                                    from: c.per_day[0]?.date ?? '',
+                                    to: c.per_day[c.per_day.length - 1]?.date ?? '',
+                                })
+                              : t('charts.perDayNote')
+                    }
                     head={[t('charts.day'), t('charts.date'), t('charts.done')]}
                     rows={c.per_day.map((p) => [
                         p.day,
@@ -465,14 +497,15 @@ export function SprintCharts({
                         p.future ? t('charts.future', { done: p.done }) : p.done,
                     ])}
                 >
-                    {(showTip) =>
+                    {(showTip, labelledBy) =>
                         c.per_day.length === 0 ? null : (
                             <ColumnChart
                                 showTip={showTip}
-                                labelEvery={7}
+                                labelledBy={labelledBy}
+                                labelEvery={dayLabelEvery(c.per_day.length)}
                                 values={false}
                                 points={c.per_day.map((p) => ({
-                                    label: p.day % 7 === 1 ? monthDay(p.date) : '',
+                                    label: monthDay(p.date),
                                     value: p.done,
                                     future: p.future,
                                     tip: t(p.future ? 'charts.dayTipFuture' : 'charts.dayTip', {
@@ -492,9 +525,10 @@ export function SprintCharts({
                     head={[t('charts.state'), t('charts.tasks')]}
                     rows={c.by_state.map((s) => [capitalised(s.state), s.count])}
                 >
-                    {(showTip) => (
+                    {(showTip, labelledBy) => (
                         <ColumnChart
                             showTip={showTip}
+                            labelledBy={labelledBy}
                             points={c.by_state.map((s) => ({
                                 label: capitalised(s.state),
                                 value: s.count,

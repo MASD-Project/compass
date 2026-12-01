@@ -531,10 +531,10 @@ function Explorer({
                     ) : null}
                 </div>
                 <aside
-                    className="grid content-start gap-5 text-xs lg:h-[calc(100vh-13rem)] lg:overflow-auto"
+                    className="grid content-start grid-cols-[minmax(0,1fr)] gap-5 text-xs lg:h-[calc(100vh-13rem)] lg:overflow-auto"
                     data-testid="graph-panel"
                 >
-                    <section className="grid gap-1.5">
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                         <label htmlFor="graph-search">
                             <Heading>{t('graph.search')}</Heading>
                         </label>
@@ -568,7 +568,10 @@ function Explorer({
                                 {plural('graph.matches', matches.size)}
                             </p>
                         )}
-                        <ol className="grid gap-0.5" data-testid="graph-matches">
+                        <ol
+                            className="grid grid-cols-[minmax(0,1fr)] gap-0.5"
+                            data-testid="graph-matches"
+                        >
                             {shown.map((key) => (
                                 <li key={key}>
                                     <button
@@ -583,7 +586,7 @@ function Explorer({
                             ))}
                         </ol>
                     </section>
-                    <section className="grid gap-1.5">
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                         <Heading>{t('graph.local')}</Heading>
                         <p className="text-ink-faint" data-testid="graph-centre">
                             {focused === null
@@ -631,7 +634,7 @@ function Explorer({
                             }}
                         />
                     </section>
-                    <section className="grid gap-1.5">
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                         <Heading>{t('graph.overlay')}</Heading>
                         <Segments
                             label={t('graph.overlay')}
@@ -649,7 +652,7 @@ function Explorer({
                             })}
                         </p>
                     </section>
-                    <section className="grid gap-1.5">
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                         <Heading>{t('graph.size')}</Heading>
                         <Segments
                             label={t('graph.size')}
@@ -663,7 +666,7 @@ function Explorer({
                     {focused === null ? null : (
                         <DocumentCard environment={environment} model={model} id={focused} />
                     )}
-                    <section className="grid gap-1.5">
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                         <Heading>{t('graph.colour')}</Heading>
                         <Legend model={model} />
                     </section>
@@ -714,7 +717,7 @@ function DocumentCard({
     const a = model.graph.getNodeAttributes(id);
     const chip = 'rounded-chip border border-line px-1.5';
     return (
-        <section className="grid gap-1.5" data-testid="graph-card">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-1.5" data-testid="graph-card">
             <Heading>{t('graph.document')}</Heading>
             <div className="grid gap-1.5 rounded-card border border-line bg-surface-raised p-3">
                 <div className="flex flex-wrap gap-1 text-ink-faint">

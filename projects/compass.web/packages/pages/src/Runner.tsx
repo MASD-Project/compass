@@ -36,11 +36,14 @@ import { useTranslation } from './i18n/Provider.js';
 import { OutcomeTag, Shot } from './Report.js';
 import {
     canFinish,
+    failedSteps,
     markAfter,
     runner,
     startRunner,
     unsavedSteps,
+    withMark,
     writeFor,
+    type Mark,
     type RunnerEvent,
 } from './runner.js';
 import { StateTag } from './SprintScreen.js';
@@ -194,7 +197,7 @@ export function Runner({
     readonly run: RunResponse;
     readonly retest: ReactNode;
 }): ReactNode {
-    const { t } = useTranslation();
+    const { t, plural } = useTranslation();
     const { inputs, client } = useCompass();
     const queries = useQueryClient();
     const [store] = useState(() => ({ current: startRunner(run) }));
@@ -211,6 +214,13 @@ export function Runner({
     const readOnly = run.finished !== null;
 
     const refresh = () => queries.invalidateQueries({ queryKey: ['compass', inputs.httpBase] });
+    const runKey = ['compass', inputs.httpBase, 'run', environment, run.id];
+
+    const saved = (ord: number, mark: Mark) => {
+        act({ type: 'saved', ord, mark });
+        queries.setQueryData<RunResponse>(runKey, (old) => old && withMark(old, ord, mark));
+        void queries.invalidateQueries({ queryKey: runKey });
+    };
 
     const send = (ord: number) => {
         setSending((n) => n + 1);
@@ -223,7 +233,8 @@ export function Runner({
                 } else if (write?.kind === 'clear') {
                     await client.clearStep(environment, run.id, ord);
                 }
-                if (write !== undefined) act({ type: 'saved', ord, mark: markAfter(write) });
+                if (write !== undefined) saved(ord, markAfter(write));
+                else if (step !== undefined) act({ type: 'saved', ord, mark: step.saved });
             } catch (error) {
                 act({ type: 'failed', ord, error: reasonOf(error) });
             } finally {
@@ -261,7 +272,9 @@ export function Runner({
     };
 
     const unsaved = unsavedSteps(state);
-    const busy = unsaved.length > 0 || sending > 0 || uploading > 0;
+    const failed = failedSteps(state);
+    const inFlight = sending > 0 || uploading > 0;
+    const busy = unsaved.length > 0 || inFlight;
     const blocker = useLeaveGuard(!readOnly && busy);
     const step = state.steps[state.at];
     const marked = state.steps.filter((s) => s.saved.outcome !== null).length;
@@ -315,7 +328,10 @@ export function Runner({
                         <button
                             key={s.ord}
                             type="button"
-                            aria-label={t('run.goTo', { step: i + 1, title: s.title })}
+                            aria-label={t(s.error === null ? 'run.goTo' : 'run.goToFailed', {
+                                step: i + 1,
+                                title: s.title,
+                            })}
                             className={`h-1.5 flex-1 rounded-full ${
                                 s.saved.outcome === null
                                     ? 'bg-surface-overlay'
@@ -324,7 +340,9 @@ export function Runner({
                                       : s.saved.outcome === 'blocked'
                                         ? 'bg-warn'
                                         : 'bg-up'
-                            } ${i === state.at ? 'outline-2 outline-accent' : ''}`}
+                            } ${i === state.at ? 'outline-2 outline-accent' : ''} ${
+                                s.error === null ? '' : 'ring-2 ring-down ring-offset-1'
+                            }`}
                             onClick={() => act({ type: 'go', to: i })}
                         />
                     ))}
@@ -365,13 +383,55 @@ export function Runner({
                             {t('run.finish')}
                         </button>
                         <span className="text-xs text-ink-faint" data-testid="runner-saving">
-                            {busy ? t('run.saving') : t('run.allSaved')}
+                            {inFlight
+                                ? t('run.saving')
+                                : unsaved.length > 0
+                                  ? plural('run.notSaved', unsaved.length)
+                                  : t('run.allSaved')}
                         </span>
                         {finish.isError ? (
                             <span role="alert" className="text-xs">
                                 {t('run.finishFailed', { reason: finish.error.message })}
                             </span>
                         ) : null}
+                    </div>
+                )}
+                {failed.length === 0 ? null : (
+                    <div
+                        role="alert"
+                        data-testid="runner-failed"
+                        className="grid gap-2 rounded-card border border-down p-3 text-sm"
+                    >
+                        <p>{plural('run.failedSteps', failed.length)}</p>
+                        <ul className="grid gap-1 text-xs">
+                            {failed.map((s) => {
+                                const i = state.steps.indexOf(s);
+                                return (
+                                    <li key={s.ord}>
+                                        <button
+                                            type="button"
+                                            className="text-accent hover:underline"
+                                            onClick={() => act({ type: 'go', to: i })}
+                                        >
+                                            {t('run.goTo', { step: i + 1, title: s.title })}
+                                        </button>{' '}
+                                        {s.error}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                        <div>
+                            <button
+                                type="button"
+                                className="rounded-chip border border-line px-3 py-1 disabled:opacity-50"
+                                disabled={sending > 0}
+                                onClick={() => {
+                                    for (const s of failed) send(s.ord);
+                                }}
+                            >
+                                {t('run.retry')}
+                            </button>
+                        </div>
                     </div>
                 )}
             </section>

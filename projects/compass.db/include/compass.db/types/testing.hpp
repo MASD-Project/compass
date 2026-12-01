@@ -235,12 +235,15 @@ struct state_count {
  * - document_without_row: a task page of the story has no row.
  * - done_without_end_date: a DONE row has no End date, so the burn-up
  *   cannot place it.
+ * - done_before_start: a DONE row's End date is before the sprint's
+ *   start, so the burn-up leaves it out.
  * - row_state_differs: the row's State is not the page's.
  */
 enum class disagreement_kind {
     row_without_document,
     document_without_row,
     done_without_end_date,
+    done_before_start,
     row_state_differs
 };
 
@@ -266,7 +269,9 @@ struct disagreement {
  * stored when asked, as ORE Studio's agile-charts.ts defines them: the
  * burn-up and the days read the End dates of the DONE rows of each
  * story's * Tasks table, on or after the sprint's start; the scope and
- * the states read the task pages. today is the day in UTC.
+ * the states read the task pages. today is the day in UTC. per_day holds
+ * at most 366 days, the most recent up to today or the sprint's end;
+ * per_day_truncated says the sprint runs longer than them.
  */
 struct sprint_charts_response {
     sprint_summary sprint;
@@ -275,6 +280,7 @@ struct sprint_charts_response {
     std::vector<burnup_point> burnup;
     std::uint64_t scope = 0;
     std::vector<day_point> per_day;
+    bool per_day_truncated = false;
     std::vector<state_count> by_state;
     std::vector<disagreement> disagreements;
     std::string synced_at;
