@@ -29,9 +29,9 @@ failed under memcheck on the nightly pass.
 |--------------+----------------------------------------|
 | State        | STARTED |
 | Parent story | [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] |
-| Now          | Reopened on 2026-12-01: the gcc debug nightly reports 20 leaks in the agent's status and stream tests, all in Boost.Asio's resolver results. |
-| Waiting on   | Nothing. |
-| Next         | Connect to IP literals without the resolver and let a status timeout finish its coroutine, then rerun the nightly. |
+| Now          | Verified on the 2026-12-01 nightly at =9d7a2f77=: the 11 agent analyses report 0 defects on both gcc and clang, and the 20 gcc leaks are gone. |
+| Waiting on   | The product owner's sign-off. |
+| Next         | The product owner's sign-off. |
 | Last touched | 2026-12-01 |
 
 * Acceptance
@@ -63,6 +63,8 @@ task and name that file in the Command column.
 |------+-------+---------+--------|
 | Valgrind defects, linux-gcc-debug nightly | 20 | CDash dynamic analysis, build 4676861 | b89d99d |
 | Valgrind defects, linux-clang-debug nightly | 0 | CDash dynamic analysis, build 4676882 | b89d99d |
+| Valgrind defects, linux-gcc-debug nightly | 0 | CDash dynamic analysis, build 4678038 | 9d7a2f7 |
+| Valgrind defects, linux-clang-debug nightly | 0 | CDash dynamic analysis, build 4678018 | 9d7a2f7 |
 
 * Notes
 
@@ -115,5 +117,5 @@ A third finding on 2026-12-01: the agent tests leaked Boost.Asio's
 resolver results, 20 rows on the gcc debug build and none on clang. The
 agent host is an IP literal, so =connect= now parses it and connects
 without a resolver, and a status timeout cancels and drains its
-coroutine. The agent tests pass natively; the nightly confirms the
-memcheck result.
+coroutine. Verified at =9d7a2f77=: the 11 agent analyses report 0 defects
+on gcc and clang.

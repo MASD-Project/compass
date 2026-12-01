@@ -30,9 +30,9 @@ whatever is left that is compass's own.
 |---------------+----------------------------------------|
 | State         | STARTED |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Reopened on 2026-12-01: the Node child's 2,264 and 2,295 defects are gone; the gcc debug build still reports 20 leaks in the agent's status and stream tests, in Boost.Asio's resolver results. |
-| Waiting on    | Nothing. |
-| Next          | Rerun the nightly after the Node skip and the agent leak fix, then sign off. |
+| Now           | The debug nightly of 2026-12-01 at =9d7a2f77= reports 0 defects on CDash for =linux-gcc-debug= (build 4678038) and =linux-clang-debug= (build 4678018). The nightly run itself still fails on two main-side issues: GCC 16 =-Werror=maybe-uninitialized= in llama.cpp's connect and ask, and test 957's 300 ms assertion under valgrind. |
+| Waiting on    | The product owner's sign-off; the two main-side failures are a separate follow-up. |
+| Next          | The product owner's sign-off. |
 | Last touched  | 2026-12-01 |
 
 * Acceptance

@@ -30,9 +30,9 @@ binary.
 |--------------+----------------------------------------|
 | State        | STARTED |
 | Parent story | [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] |
-| Now          | Reopened on 2026-12-01: the MCP conformance test's Node child is traced, and the debug nightly reports 2,264 defects for =linux-gcc-debug= and 2,295 for =linux-clang-debug=, all in Node. |
-| Waiting on   | Nothing. |
-| Next         | Extend the skip list to the Node toolchain, rerun the nightly, and sign off. |
+| Now          | Verified on the 2026-12-01 nightly at =9d7a2f77=: the MCP conformance analysis reports 0 defects on =linux-gcc-debug= (build 4678038) and =linux-clang-debug= (build 4678018), down from 2,264 and 2,295. |
+| Waiting on   | The product owner's sign-off. |
+| Next         | The product owner's sign-off. |
 | Last touched | 2026-12-01 |
 
 * Acceptance
@@ -66,6 +66,8 @@ task and name that file in the Command column.
 | Stacks from dash, formatter tests | 219 | =build/scripts/run_memcheck.sh build/output/linux-clang-debug-ninja= | d5e140f |
 | Valgrind defects, linux-gcc-debug nightly | 2,264 | CDash dynamic analysis, build 4670099 | a7154f |
 | Valgrind defects, linux-clang-debug nightly | 2,295 | CDash dynamic analysis, build 4672114 | eb03a2 |
+| Valgrind defects, linux-gcc-debug nightly | 0 | CDash dynamic analysis, build 4678038 | 9d7a2f7 |
+| Valgrind defects, linux-clang-debug nightly | 0 | CDash dynamic analysis, build 4678018 | 9d7a2f7 |
 
 * Notes
 
@@ -117,4 +119,5 @@ still checked.
 
 The MCP conformance test's =npx= and Node likewise run outside =/usr= and
 =/bin=, so the skip list also names =*/bin/node=, =*/bin/nodejs= and
-=*/bin/npx=.
+=*/bin/npx=. Verified at =9d7a2f77=: both debug analyses report 0 defects,
+the MCP conformance included.
