@@ -867,7 +867,6 @@ as =not_found=.
 :cpp_type: std::int32_t
 :http_in:  query
 :default:  1
-:required: false
 :END:
 
 How many links from =around= a document may be, 1 to 4; another number is
