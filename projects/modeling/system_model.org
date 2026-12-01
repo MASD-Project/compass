@@ -204,7 +204,8 @@ of work is a document with a lifecycle state, read through the same tables.
 
 =compass.http= is in the application layer because it is an entry point,
 not a library the domain calls: it depends on =compass.db= for the queries
-and the stored anchors, and =compass.cli='s =compass serve= hosts it. The HTTP server's libraries stay in it, so =compass.db= never
+and the stored anchors, and on =compass.ingest= to parse a linking document
+for each backlink's heading path and paragraph; =compass.cli='s =compass serve= hosts it. The HTTP server's libraries stay in it, so =compass.db= never
 depends on them.
 
 =compass.web= is in the application layer because it is an entry point too,
