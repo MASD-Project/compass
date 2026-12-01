@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,12 +28,12 @@ the backlog, and opens a story or a task to see its goal, status, tasks and scen
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | The first review's eight findings are fixed and remeasured; the pull request waits on its next review. |
-| Waiting on   | The product owner's sign-off. |
-| Next         | Sign-off, then Draw the sprint charts. |
-| Last touched | 2026-11-30 |
+| Now          | Signed off by the product owner on 2026-12-01, with tasks 11 to 14, and merged in #246. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Draw the sprint charts draws the sprint's charts beside the board. |
+| Last touched | 2026-12-01 |
 
 * Acceptance
 
@@ -209,3 +209,14 @@ via its "Verifies task" field.
 | 8 | Measurements cite =40fc1b63= for the ctest row though =shell_test.sh= changed after. | this page | Fixed | Every row remeasured at =8547bb48=, the code's final head. |
 
 * Result
+
+The product owner signed off on 2026-12-01 with tasks 11 to 14: /otherwise
+all tasks look good, 11 to 14/. compass.web shows the kanban board of an
+environment's present or any earlier sprint, the backlog, and the story and
+task views, read-only, over a new =get_work_item= route and MCP tool and
+the document view. The review found eight findings, all fixed, most with a
+test that fails on the old code: a work item's dates read from the wrong
+table, a task's story and a story's sprint picked by the first link, a
+browser test tied to this repository's present sprint, and a panel that
+said "no test scenarios" while loading. The sign-off named no answer to the
+open questions in Notes, which stand as built.
