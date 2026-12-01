@@ -206,7 +206,7 @@ describe('the pages', () => {
     it('tell a frame that mounts them in a route table of its own where the address is', () => {
         const search = drawInADescendantTable('/docs/compass/search');
         expect(search).toContain('<option value="compass" selected="">compass</option>');
-        expect(search).toContain('synced 2026-11-30T09:00:00Z · 742 documents');
+        expect(search).toContain('synced 2026-11-30 09:00 · 742 documents');
         expect(drawInADescendantTable('/docs/compass/docs/KNOW-1')).toContain(
             'data-testid="last-sync"',
         );
@@ -221,7 +221,7 @@ describe('the pages', () => {
     it('tell a frame that mounts them as its children where the address is', () => {
         const search = drawInAFrame('/docs/compass/search');
         expect(search).toContain('<option value="compass" selected="">compass</option>');
-        expect(search).toContain('synced 2026-11-30T09:00:00Z · 742 documents');
+        expect(search).toContain('synced 2026-11-30 09:00 · 742 documents');
         expect(drawInAFrame('/docs/x%2541/search')).toContain(
             '<option value="x%41" selected="">x%41</option>',
         );
