@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :docs:service:architecture:sprint_01:v0:
 #+created: 2026-11-30
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 #+environment:
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -133,6 +133,15 @@ possible.
 - [[id:4F499B47-4AB8-4049-A72F-495351A6E2C7][Port ORE Studio codegen]] and [[id:DAB2F48A-E47A-4895-9026-056AF21E6CCC][Let projects define their own checks]]: codegen models and check documents are project
   data that a branch edits, the case the product owner calls the odd one
   out.
+
+** Related: products, 2026-12-01
+
+[[id:C43DCFFF-F949-4680-8142-04DF12AC16A0][Model products and product families]] proposes what this story calls a project: a product, declared by its
+repository, a row in the database and the first segment of an address
+before the environment. It takes cross-project links and the default
+project of a view, and leaves this story which environment's copy of a
+shared kind everyone sees and how codegen models stay isolated. The
+investigation here reads that story's open decisions 6 to 9 first.
 
 ** Questions the investigation answers
 
