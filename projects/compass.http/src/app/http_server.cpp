@@ -175,11 +175,25 @@ asio::awaitable<domain::http_response> handle(http_server::state& s, const domai
 
 asio::awaitable<void> closed_by_client(beast::tcp_stream& stream) {
     auto& socket = stream.socket();
-    auto [failed] = co_await socket.async_wait(tcp::socket::wait_read,
-                                               asio::as_tuple(asio::use_awaitable));
-    beast::error_code ec;
-    if (failed || socket.available(ec) == 0 || ec)
-        co_return;
+    for (;;) {
+        auto [failed] = co_await socket.async_wait(tcp::socket::wait_read,
+                                                   asio::as_tuple(asio::use_awaitable));
+        if (failed)
+            co_return;
+        // Readiness alone can be spurious; a peek that reads nothing is the close.
+        char next = 0;
+        beast::error_code ec;
+        beast::error_code mode;
+        socket.non_blocking(true, mode);
+        const auto peeked =
+            socket.receive(asio::buffer(&next, 1), tcp::socket::message_peek, ec);
+        socket.non_blocking(false, mode);
+        if (ec == asio::error::would_block || ec == asio::error::try_again)
+            continue;
+        if (ec || peeked == 0)
+            co_return;
+        break;
+    }
     asio::steady_timer forever(co_await asio::this_coro::executor,
                                asio::steady_timer::time_point::max());
     co_await forever.async_wait(asio::as_tuple(asio::use_awaitable));
