@@ -1,0 +1,237 @@
+:PROPERTIES:
+:ID: FF769461-5EE0-405C-AB15-29B4CE1DF56B
+:END:
+#+title: Story: See what everyone has been up to
+#+description: Give the product owner and agents a quick answer to what every environment has been up to over a time range, from what compass already holds: work items started and finished, commits and pull requests, documents changed, test runs and notes, and syncs, on a compass.web screen, an HTTP route and an MCP tool, reviving the agile timeline ORE Studio built in sprint 20 and dropped when its board moved to ores.web.
+#+type: story
+#+level: s2
+#+filetags: :agile:timeline:service:ui:sprint_01:v0:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Many environments work on one project at once: a work tree per agent, each
+synced into compass as its own environment. Today nobody can ask compass
+what they all did yesterday, this week or in this sprint. The answer is
+spread over git history, GitHub, each environment's documents and compass's
+own test records, and each must be read separately.
+
+This story gives one answer to one question: /what has everyone been up to
+between these two times?/ Pick a range (today, the last 24 hours, this
+week, a sprint, or any two instants) and see, for every environment:
+
+- *what*: work items created, started, finished or abandoned; commits and
+  pull requests opened and merged; documents added or changed; test runs
+  and their outcomes; notes raised and addressed; syncs;
+- *where*: the environment, and the story, task and sprint each event
+  belongs to;
+- *who*: the environment first, with the agent and the person when compass
+  knows them;
+- *when*: each event's time, and a chart of how many events fell in each
+  hour or day of the range.
+
+The same answer is a compass.web screen, an HTTP route and an MCP tool, so
+an agent asked /what has everyone been up to this week?/ answers from
+compass rather than by reading git. It revives the idea of ORE Studio's
+sprint-20 agile timeline (see Notes) without its stored snapshots.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
+| Now           | Captured with its research. Not yet started. |
+| Waiting on    | The product owner's answers to the open decisions. |
+| Next          | Settle the event model and its sources. |
+| Last touched  | 2026-12-01                               |
+
+* Acceptance
+
+- *One question, one request.* Given a range, one request answers every
+  event in it across every environment the caller's view allows, oldest or
+  newest first, paged with offset, limit and the server's total. Each event
+  carries its time, environment, kind, the documents, commit or pull request
+  it concerns and, where known, its story, task, sprint, agent and person.
+  A test over a fixture repository with two environments asserts the exact
+  events of a fixed range.
+- *Every kind of activity.* The event kinds are at least: a work item
+  created; a work item's state changed, with its from and to states; a
+  document added or changed; a commit; a pull request opened and merged; a
+  test run started and finished with its outcome; a note added and
+  addressed; an environment synced. A test produces each kind once and finds
+  it in the answer.
+- *Nothing is dropped silently.* An event compass cannot attribute to an
+  environment, story or task is listed as unattributed and counted, and a
+  source compass could not read is stated on the answer as a gap, as ORE
+  Studio's subject timeline does. A test removes a source and sees the gap.
+- *The range picker.* Presets for today, the last 24 hours, this week, the
+  current sprint and any earlier sprint, and a custom range; the range is
+  in the address, so a link reopens the same answer.
+- *A digest.* Beside the event list, a summary per environment: the stories
+  and tasks it touched, finished and created, pull requests merged, test
+  runs and their outcomes. For a week of ORE Studio's activity the digest of
+  every environment fits one screen without scrolling the summary.
+- *Three surfaces, one answer.* The route, the MCP tool and the compass.web
+  screen give the same events for the same range and view; a test compares
+  the route and the MCP tool. The MCP answer follows
+  [[id:6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D][Design output for LLMs]]: short, grouped by environment, with links.
+- *The screen.* compass.web shows the picker, a chart of events per hour or
+  day coloured by kind, and the list grouped by environment and then story,
+  each item opening its document, commit or pull request. The product owner
+  validates it in a browser against a real =compass serve=; a Playwright
+  test drives it.
+- *Views.* A document outside the caller's view never appears, nor do the
+  events that name only such documents. A test asks under a narrower view
+  and sees them gone.
+- *Repeatable.* Syncing the same environment at the same head twice records
+  no new event, and the answer for a closed range does not change when asked
+  again.
+- *Fast.* A week of ORE Studio's activity answers within the budget the
+  prototype sign-off sets, measured on ORE Studio's real history.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| Settle the event model and its sources | BACKLOG | | | Name one event shape (time, environment, kind, subject, story, task, sprint, agent, person, refs) and, for each kind, the source that yields it and how it is attributed; measure on ORE Studio and compass how many events a week holds and how many are attributable; answer the open decisions with the product owner. |
+| Prototype the timeline screen | BACKLOG | | | A static compass.web page on ores.web's design tokens, built from a real week of ORE Studio's events: the range picker, the chart, the list grouped by environment and story, and the digest, for the product owner to sign off the look and the latency budget. |
+| Record state changes and git activity at sync | BACKLOG | | | Have each sync compare a document's state with what the environment held before and record the transition, and record the commits and pull requests of the environment's branch since its last sync, keyed so a repeated sync records nothing new; a migration adds the event table. |
+| Serve the timeline over HTTP and MCP | BACKLOG | | | An operation model for the timeline read over a range across environments under the caller's view, generated into a route and an MCP tool, with the digest, the gaps and paging, and a test that the two agree. |
+| Show the timeline in compass.web | BACKLOG | | | Build the signed-off screen over the route: the picker in the address, the chart, the grouped list, the digest and links into compass.web's documents and GitHub. |
+| Ask compass what everyone has been up to | BACKLOG | | | An agent run that asks the MCP tool about a recorded week and is checked against the events, and a =compass timeline= command over the same query for a terminal, as ORE Studio's had. |
+
+* Open decisions
+
+1. *Where events come from.* (a) Derive them on every read from git
+   history and GitHub, as ORE Studio's =compass timeline generate= did; (b)
+   record them at sync into an event table and read only the database; (c)
+   both, recording at sync and backfilling earlier history from git once.
+   *Recommendation:* (c). A sync already reads the checkout and git, a range
+   query then needs no git or GitHub call, and a backfill from git history
+   gives the timeline the months before the story.
+2. *Who did it.* The git author cannot say: all 277 commits on compass's
+   main since 2026-11-24 have one author, none names its environment, and two
+   of 218 agile documents carry an =#+environment:= stamp (evidence,
+   Measurements). *Recommendation:* the environment is the subject of the
+   timeline, found from the work tree that synced the change and the pull
+   request's head branch; the agent comes from =Co-Authored-By= and the
+   person from =activity.action='s subject. compass keeps no users and no
+   roles (the web story's Views and roles), so it never ranks people.
+3. *Across environments.* Every read today is under =/v1/{environment}/=.
+   The timeline is about all of them. *Recommendation:* a route outside any
+   one environment, =GET /v1/timeline=, filtered by environment as a
+   parameter, answering every environment the view allows by default; align
+   it with what [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]] decides
+   a project and its default scope are.
+4. *Stored narrative.* ORE Studio's timeline stored an LLM-written snapshot
+   file per 20 minutes; it stopped after two sprints. *Recommendation:*
+   store no narrative and write no files. The digest is computed; prose is
+   the agent's answer to a question over the MCP tool, or the compass agent
+   panel's, asked when someone wants it.
+5. *Problems and suspicious decisions.* ORE Studio's snapshots flagged
+   bookkeeping drift (a task done with no pull request, a pull request
+   merged with no task, a state going back from DONE). *Recommendation:*
+   flag those three as computed marks on the events in a later task, once
+   the timeline is in use; leave judgement of LLM decisions to the agent.
+6. *Views.* Commits and pull requests are not documents, so a view cannot
+   filter them by document. *Recommendation:* show the timeline under the
+   =team= view only at first, and under narrower views list only events that
+   name documents inside the view, dropping git events.
+7. *ORE Studio's own timeline.* Its =compass timeline= command, its skill
+   and its recipe are still on its main, unused. *Recommendation:* hand ORE
+   Studio a note, through the gateway task of the web story, that compass's
+   timeline replaces them; ORE Studio decides when to delete them, and
+   whether its =standardize_timeline_bucket_writer= capture is discarded.
+
+* Decisions
+
+None yet. The product owner's answers to the open decisions land here.
+
+* Dependencies
+
+- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]: the environments, the sync and =activity.action=,
+  which this story reads and extends.
+- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: the shell, the environment picker
+  and links into documents; its task Draw the sprint charts computes series
+  over time from the database, and the two should share that code.
+- [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]]: the route and
+  the MCP tool come from an operation model, never by hand.
+- [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]]: what a project and
+  its environments are, and what a view shows by default (open decision 3).
+- [[id:41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9][Trace a break to its cause]]: the commit trailers that name story, task
+  and environment, and the =gh= reads of pull requests.
+- [[id:42F4ECEE-2049-4226-9716-123BE0C1B9E4][Query the documents]]: the now-views for one environment (=where=,
+  =status=, =bearings=), the other half of ORE Studio's temporal grid.
+- [[id:6AB4BCDE-C8A2-4F63-B4B0-FF21DD1D792D][Design output for LLMs]]: the shape of the MCP tool's answer.
+
+* Out of scope
+
+- What an environment is doing now, uncommitted and unsynced: the
+  environment picker and Query the documents cover the present; the
+  timeline is the past, from recorded facts.
+- Live push of new events to an open screen; the screen refreshes when
+  asked, as the web story defers live updates.
+- Alerts and notifications.
+- Ranking or measuring people. compass knows environments and agents, not
+  users.
+- Stored narrative snapshots, and a timeline folder in the sprint.
+- Deleting ORE Studio's =compass timeline=; that is ORE Studio's call.
+
+* Notes
+
+** The product owner's request, 2026-12-01
+
+#+begin_quote
+add a story which I think we missed. we used to have a "timeline" in
+ores.web, not sure if it was decomissioned. the idea is to try to
+understand what the different environments have been up to. in fact I
+think it predates ores.web. we need to read up on the original timeline
+implementation and rethink what it could bring to the table. what one
+really needs is a quick way of knowing what everyone has been up to over
+some time range. capture a story for this.
+#+end_quote
+
+** What the research found
+
+The full record, with commands and citations, is
+[[id:8ABDFB6A-ADFD-4FF3-8E66-2F152FDF5CC5][The agile timeline ORE Studio built, and what compass holds for one]]. In
+short, read at ORE Studio's main and compass's =68065270=:
+
+- *The original predates ores.web.* ORE Studio's sprint-20 story /Agile
+  timeline: bucketed summaries of recent activity/ (2026-06-07 to 06-10,
+  =doc/agile/versions/v0/sprint_20/agile_timeline/story.org=) built a
+  =compass timeline= command over origin/main's git history and GitHub's
+  pull requests (=9f36c31189=, #1175), environment stamps on documents
+  (#1165), LLM-written snapshot files per 20-minute window in the sprint's
+  =timeline/= folder (=6ecf783ca7=, #1227) and a clickable chart of events
+  per bucket in the =ores.org-js= agile board (=3787fa25f4=, #1178). Its
+  investigation placed it as the /everyone × past/ quadrant of a grid whose
+  other quadrants are =journal= and =fleet=, and ruled that a past-view
+  reads only consistent, merged data.
+- *ores.web never had it, and its board was decommissioned.* The move of
+  the agile board to ores.web (sprint 27,
+  =doc/agile/versions/v0/sprint_27/browse_the_agile_tree_in_ores_web/story.org=)
+  did not port the timeline chart, an accepted gap /because its HTML
+  snapshots exist only for two sprints/; =e72dda5a73= (2026-10-11) deleted
+  =ores.org-js= and its chart. Sprint 27's health review recorded the
+  snapshot convention as retired. The command, its skill and its recipe are
+  still on ORE Studio's main. ores.web's present /timeline/ is one record's
+  or one subject's history (=e5146c04ab=, =GET /api/timeline=), a different
+  thing.
+- *The web story did not miss an ores.web screen; the requirement fell
+  through earlier.* Its inventory of ORE Studio's documentation screens
+  correctly lists none, because ores.web had none. No compass story carried
+  the timeline, and the product backlog holds no capture of it.
+- *compass holds half the data.* =activity.action= records every write and
+  sync with its time, environment, subject and actor; test runs and notes
+  have times and authors. compass keeps no document state history, no
+  commits or pull requests, and only each environment's last synced head.
+- *Attribution is by environment.* Every commit on compass's main has one
+  git author, none carries an =Environment:= trailer, and two agile
+  documents in 218 carry an environment stamp.

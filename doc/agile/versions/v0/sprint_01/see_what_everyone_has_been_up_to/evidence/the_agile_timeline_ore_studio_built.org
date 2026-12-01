@@ -1,0 +1,227 @@
+:PROPERTIES:
+:ID: 8ABDFB6A-ADFD-4FF3-8E66-2F152FDF5CC5
+:END:
+#+title: Investigation: The agile timeline ORE Studio built, and what compass holds for one
+#+description: What ORE Studio's agile timeline was, what it read and showed, how it was used and why it stopped, read at ORE Studio's main on 2026-12-01; and what compass already stores that a timeline of every environment could read.
+#+type: investigation
+#+level: s1
+#+filetags: :agile:timeline:see_what_everyone_has_been_up_to:sprint_01:v0:evidence:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into ORE Studio's agile timeline and the data compass holds for one, behind [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]].
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+The product owner remembered a timeline in ores.web, possibly decommissioned
+and possibly older than ores.web, whose purpose was to see what the
+environments had been up to. This record finds it, says what became of it,
+and lists what compass stores today that a timeline could read.
+
+* Methodology
+
+- ORE Studio was read only, at =origin/main= of the work tree
+  =~/Development/OreStudio/ores_dev_brave_hopper=, one plain command at a
+  time: =git log --oneline --all -i --grep=timeline=, =git show --stat= on
+  the commits it found, =git show origin/main:<path>= on the documents, and
+  =git grep -n -i timeline origin/main -- <dir>=. Nothing there was fetched,
+  checked out or changed.
+- compass was read at =origin/main= =68065270=:
+  =projects/compass.db/sql/schema.sql=, the operation models under
+  =projects/compass.http/modeling/=, =projects/compass.cli/=, the web story
+  and its inventory task, the sprint table and the product backlog inbox.
+- Attribution in compass's history was counted with
+  =git log --since=2026-11-24 origin/main= (see Measurements).
+
+* Paths taken
+
+** The original: the agile timeline of sprint 20 (June 2026)
+
+The first timeline is ORE Studio's story /Agile timeline: bucketed
+summaries of recent activity/, started on 2026-06-07 (=8a43efcc9f=) and
+DONE on 2026-06-10, at
+=doc/agile/versions/v0/sprint_20/agile_timeline/story.org=. It predates
+ores.web's agile screens by four months. Its goal, verbatim: /With several
+environments and LLM sessions working in parallel, it is hard to keep up
+with what happened and to catch problems as they arise./
+
+It had four parts:
+
+| Part | What it did | Commit | PR |
+|------+-------------+--------+----|
+| =compass timeline generate= / =now= | Listed the stories, tasks and captures changed in a window (=now= is the last 20 minutes): created, state =from → to=, updated, coalesced with a count; joined with pull requests opened and merged from =gh=. Read only origin/main's git history over =doc/agile/= and GitHub, never a work tree's journal, so any checkout produced the same output. | =9f36c31189= (=projects/ores.compass/src/compass_timeline.py=, 397 lines) | #1175 |
+| Environment stamps | =#+environment:= written on a document by =compass task start= / =done=, the only way to attribute an event to an environment. | the task =task_timeline_environment_stamp.org= | #1165 |
+| Snapshot skill and storage | =compass timeline snapshot= wrote a scaffold per window to the sprint's =timeline/= folder as =<from>-<to>.org=, capped at 20 events; an LLM skill (=compass-agile-add-timeline-snapshot=) filled /Problems and suspicious decisions/ and fixed the audit drift, then committed it. | =6ecf783ca7= | #1227 |
+| Board view | A third view in the =ores.org-js= agile board: a stacked bar chart of event counts per bucket coloured by category, a warning flag on buckets with problems, click a bar to read its snapshot; later paged by ten buckets. | =3787fa25f4=, =ac3a4cc573= | #1178 |
+
+Follow-ups: skip empty windows (=a76c8c55df=, #1253) after 54 empty buckets
+made the chart unreadable, and a =sprint_timeline.org= catalogue
+(=b9a8053379=, #1252) indexing 129 snapshots of sprint 20.
+
+A snapshot holds a Summary (event count), Stories and Tasks tables
+(=| Story | Event | Notes |= with the environment, e.g. =[local1]=), Captures,
+Pull requests (=| PR | Event | Title |=), Problems and suspicious decisions,
+and an Audit. Example:
+=doc/agile/versions/v0/sprint_20/timeline/20260611T0628-20260611T1428.org=,
+84 events over 8 hours across =local1= to =local4=.
+
+The design came from the investigation /Temporal command coherence/
+(=doc/agile/versions/v0/sprint_20/agile_timeline/investigation_temporal_command_coherence.org=,
+=1ffb7457b2=). It put every temporal command on a two-by-two grid, subject
+(me or everyone) by time (now or past): =journal where= (me, now),
+=journal log= (me, past), =fleet= (everyone, now), and the timeline as the
+missing /everyone × past/ quadrant. Its rule: now-views read the live
+substrate (work-tree journals, branch and PR state), past-views read only the
+consistent one (origin/main's documents and git history, and the GitHub PR
+record), and every snapshot reports the bookkeeping drift in its window.
+The story's decisions also made the bucket size an experiment, not a
+constant.
+
+** What became of it
+
+- *The snapshots stopped after two sprints.* Only sprints 20 and 21 carry a
+  =timeline/= folder. Sprint 27's health review recorded the convention as
+  retired: /Only sprints 20 and 21 carry a =timeline/= directory; sprints 22
+  through 26 do not, so the convention is retired, and generating buckets
+  from 2026-10-05 to now would add roughly 580 files/
+  (=doc/agile/versions/v0/sprint_27/sprint_health_review/task_health_review_1.org=,
+  /Deferred: the sprint timeline/). The writer was never automated: the
+  capture =doc/agile/product_backlog/next/standardize_timeline_bucket_writer.org=
+  says buckets were hand- or LLM-authored and asks for a standard writer.
+  Inferred cause: a timeline that needs an agent to run a skill and commit
+  files per 20 minutes is not kept up when nobody is asked to.
+- *ores.web never had it.* /Browse the agile tree in ores.web/ (sprint 27,
+  DONE 2026-10-11,
+  =doc/agile/versions/v0/sprint_27/browse_the_agile_tree_in_ores_web/story.org=)
+  brought the board, backlog, charts and the work-tree strip to ores.web and
+  stated in its Decisions: /The stacked timeline chart of =ores.org-js= is
+  not ported. It reads HTML snapshots that exist only for sprints 20 and
+  21./ It lists this as an accepted gap in parity, and leaves the bucket
+  writer capture undecided.
+- *The board that showed it was decommissioned.* =e72dda5a73= (2026-10-11,
+  /[agile] Retire ores.dsh_kanban and ores.org-js/) deleted
+  =projects/ores.org-js/agile/= with its =charts.js= timeline.
+- *The command is still there.* =projects/ores.compass/src/compass_timeline.py=
+  is on main (last touched =822a433087=, 2026-09-26) and =compass.py=
+  registers =timeline= (/Timeline: everyone × past/, lines 8240 and 8467),
+  as is the skill =doc/llm/skills/compass-agile-add-timeline-snapshot/SKILL.org=
+  and the recipe =doc/recipes/compass/how_do_i_create_a_timeline_snapshot.org=.
+  compass's own copy, =projects/compass.legacy=, did not take it:
+  =./compass.sh --help= lists no =timeline= (nor =fleet=).
+
+** The other "timeline" in ores.web
+
+ores.web has a /shared timeline/ of a different kind: one record's history
+(=projects/ores.web/packages/web/src/timeline/Timeline.tsx=; the person and party timelines of sprint 27),
+and since =e5146c04ab= (2026-11-19) ores.http's =GET /api/timeline=, /one
+person's, one party's or one request's whole story in one stream/. It is
+about one subject's history, not about what the environments did. It is
+relevant here for two things it settled that a compass timeline should
+copy: a stream /states what it cannot show/ rather than silently omitting
+a source, and it draws a chart of events by hour or day beside the list.
+The web story already points at it for document history (Possibly missed,
+/History and diffs of a document/).
+
+** compass today
+
+What compass stores, at =68065270=, that a timeline could read:
+
+| Source | Where | Has a time | Names an environment | Names who | Notes |
+|--------+-------+------------+----------------------+-----------+-------|
+| Writes of the service | =activity.action= (=at=, =operation=, =subject=, =actor=, =environment=, run, note, step, attachment) | yes | yes | =subject= and =actor= (the agent acting for a person) | Operations: =start_run=, =record_step_result=, =attach_screenshot=, =add_note=, =address_note=, =finish_run=, =sync_environment=. The only record of who made a write (=compass.db.action.org=). |
+| Test runs | =activity.run= (=tester=, =started_at=, =finished_at=, =outcome=), =activity.step_result=, =activity.campaign= (=environment=, =story_id=, =sprint_id=, =opened_at=, =exported_at=) | yes | through the campaign | =tester= | |
+| Notes | =activity.note= (=author=, =created_at=, =state=, =addressed_by=, =addressed_at=) | yes | through the campaign | yes | |
+| Environments | =corpus.environment= (=name=, =kind= worktree / branch / release, =head=, =synced_at=) | last sync only | itself | no | =head= is the last synced commit; earlier heads are not kept. |
+| Documents | =corpus.document= (content-addressed by hash; =state= generated from the Status table, =created=, =updated=), =corpus.placement= (environment, path, hash) | =created= / =updated= are dates from the frontmatter | through placement | =#+environment:= stamp, rarely filled | Only the current version per environment. No state history: a transition is visible only by comparing two syncs or reading git history. |
+| Commits and pull requests | not stored. =compass.cli= reads them on demand: =io/history.hpp= (=branch_commits=, =find_pull_request= through =gh=), =types/provenance.hpp= (=Story-ID=, =Task-ID=, =Environment= trailers) for =compass blame= | in git | through trailers | git author, =Co-Authored-By= | |
+
+Routes and MCP tools (=projects/compass.http/modeling/=, one tool per
+route): =search_documents=, =list_facets=, =list_documents=,
+=get_document=, =list_backlinks=, =list_environments=, =get_version=,
+=get_sprint_state=, =list_scenarios_to_test=, =get_run=, =list_notes= (reads,
+caller =view=); =sync_environment=, =start_run=, =record_step_result=,
+=finish_run=, =attach_screenshot=, =add_note=, =address_note= (writes,
+caller =subject=). Every read but =list_environments= and =get_version= is
+under =/v1/{environment}/=: none answers across environments, and none
+takes a time range.
+
+** The web story and the backlog
+
+- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] has no timeline. Its inventory
+  ([[id:64F93DEB-1250-4B80-A277-05EB3B7BB4AB][Inventory ORE Studio's documentation screens]], 33 rows read at ORE
+  Studio =9211336f=) is right that ores.web had none: it was dropped before,
+  at the move from =ores.org-js= to ores.web. So the inventory did not miss a
+  screen of ores.web; the requirement fell through one migration earlier and
+  no story carried it. The nearest rows are the work-tree strip (rows 5 and
+  18: /nothing says which story an environment is on/, now-view only) and
+  the sprint charts (rows 7 and 17, counts per day, no environment).
+- The product backlog inbox (six captures) holds nothing on the subject.
+- Overlapping stories in sprint 1: [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]]
+  (one picture across environments), [[id:42F4ECEE-2049-4226-9716-123BE0C1B9E4][Query the documents]] (=where=,
+  =status=, =bearings=: now-views for one environment),
+  [[id:41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9][Trace a break to its cause]] (commit trailers naming story, task and
+  environment), and the web story's task Draw the sprint charts (series by
+  day).
+- The recipe =doc/recipes/compass/how_do_i_see_what_every_worktree_is_doing.org=
+  documents =compass.sh fleet=, which compass.legacy no longer has.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Commits on compass main since 2026-11-24 | 277 | =git log --since=2026-11-24 --format=%H origin/main=, counted | =68065270= |
+| Their authors | 277 =Marco Craveiro= | =git log --since=2026-11-24 --format=%an origin/main | sort | uniq -c= | =68065270= |
+| Their =Co-Authored-By= lines | 219 =Claude Opus 5.5= | =grep "^Co-Authored-By:"= over =--format=%B= | =68065270= |
+| Their =Story-ID= / =Task-ID= / =Environment= trailers | 5 / 5 / 0 | =grep -c "^<key>:"= over =--format=%B= | =68065270= |
+| Merge commits (pull requests merged) | 71 | =git log --since=2026-11-24 --merges= | =68065270= |
+| Agile documents with an =#+environment:= line / with it filled | 218 / 2 | =grep -rl "^#+environment:" doc/agile= and =grep -rl "^#+environment: *[^ ]"= | =68065270= |
+| ORE Studio commits naming their environment | 98 of the last 200 | quoted from [[id:41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9][Trace a break to its cause]] | as recorded there |
+| Snapshots of sprint 20 | 129 | =sprint_timeline.org= catalogue | ORE Studio =b9a8053379= |
+
+* Conclusions
+
+- The original timeline is ORE Studio's sprint-20 /Agile timeline/: a
+  =compass timeline= command over git history and GitHub, LLM-written
+  snapshot files per 20-minute window, and a chart in the =ores.org-js=
+  board. It predates ores.web's agile screens by four months.
+- ores.web never had it: the move to ores.web listed it as an accepted gap,
+  and the board that drew it was deleted on 2026-10-11 (=e72dda5a73=). The
+  snapshot convention had already lapsed after sprint 21 and was recorded
+  as retired on 2026-10-13. The command still exists in ORE Studio, unused.
+- Its idea held up; its storage did not. Committing an LLM-written file per
+  window made the timeline depend on someone running a skill, and buried the
+  tree in files (129 for one sprint; 580 projected for sprint 27).
+- Who did it cannot come from the git author in compass: every commit has
+  the same author, no commit names its environment, and two of 218 agile
+  documents name one. The unit of /who/ is the environment (work tree or
+  branch), which the PR's head branch, the sync of each work tree and
+  =activity.action= already name, with the agent from =Co-Authored-By= and
+  the person from the subject.
+- compass holds half of what a timeline needs: every write of the service
+  with its time, environment and subject, and test runs and notes. It lacks
+  history: a document's state transitions, the commits and pull requests per
+  environment, and earlier syncs' heads.
+
+* Recommendations
+
+- Compute the timeline when asked, from events compass records, and store no
+  narrative. The summary an LLM writes is the agent's answer to a question
+  over the timeline's MCP tool, not a committed file.
+- Record events at sync: the sync already reads the checkout and git, so it
+  can write each document's state transition and each new commit and pull
+  request of the environment's branch, keyed so a repeated sync writes
+  nothing new. A range query is then a database scan with no git or GitHub
+  call on the read path.
+- Attribute by environment first, with the agent and the person as detail,
+  and state what cannot be attributed rather than drop it.
+- Keep the two-substrate rule: a timeline is a past-view over committed and
+  recorded facts. What a work tree is doing now is the environment picker's
+  and Query the documents' job.
+
+* See also
+
+- [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]], the story this record serves.
+- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] and its inventory task.
+- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]: environments, sync and =activity.action=.
