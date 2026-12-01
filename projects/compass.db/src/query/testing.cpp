@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <charconv>
 #include <cstdint>
 #include <format>
@@ -129,14 +130,61 @@ story AS (
 enum class row_column { start = 4, end = 5 };
 
 /**
- * @brief The lines under the top-level heading @p heading of @p source up
- * to the next heading of any level, carriage returns dropped. The heading
- * may carry a TODO keyword and tags, in any case.
+ * @brief Which lines of a top-level section hold its rows, as ORE Studio's
+ * readers at 9211336f take them.
  */
-std::string section_body(std::string_view source, std::string_view heading) {
-    return std::format(R"sql((regexp_match(replace({0}, E'\r', '') || E'\n',
-        '(?:^|\n)\*[ \t]+(?:(?:TODO|DISCOVERED|BACKLOG|STARTED|BLOCKED|DONE|ABANDONED)[ \t]+)?{1}(?:[ \t]+:[[:alnum:]_@#%:]+:)?[ \t]*\n((?:(?:[^*\n][^\n]*|\*+(?:[^* \t\n][^\n]*)?)?\n)*)',
-        'i'))[1])sql", source, heading);
+enum class section_reach {
+    /**
+     * Up to the next heading of any level: agile-charts.ts reads a story's
+     * Tasks through findSection, whose body ends there.
+     */
+    own_body,
+    /**
+     * Its own body and the bodies of its ** groups: parseSprint in
+     * agile-model.ts reads a sprint's Stories from the tables of its
+     * sectionChildren.
+     */
+    through_groups
+};
+
+constexpr std::string_view text_line =
+    R"((?:[^*\n][^\n]*|\*+(?:[^* \t\n][^\n]*)?)?\n)";
+
+std::string any_case(std::string_view word) {
+    std::string out;
+    for (const char ch : word)
+        out += std::format("[{}{}]", static_cast<char>(std::toupper(ch)),
+            static_cast<char>(std::tolower(ch)));
+    return out;
+}
+
+/**
+ * @brief The lines of the top-level section @p heading of @p source that
+ * @p reach takes, carriage returns dropped. The heading's title matches in
+ * any case; it may carry tags, and a TODO keyword the document's #+todo:
+ * lines declare, or TODO or DONE when it has none.
+ */
+std::string section_body(std::string_view source, std::string_view heading,
+    section_reach reach) {
+    const bool groups = reach == section_reach::through_groups;
+    const auto kept = groups
+        ? std::format(R"((?:{}|\*\*+[ \t][^\n]*\n))", text_line)
+        : std::string(text_line);
+    const auto body = std::format(R"sql((regexp_match(s.text,
+        '(?:^|\n)\*[ \t]+(?:(?:' || s.keywords || ')[ \t]+)?{0}(?:[ \t]+:[[:alnum:]_@#%:]+:)?[ \t]*\n((?:{1})*)'))[1])sql",
+        any_case(heading), kept);
+    const auto reached = groups
+        ? std::format(R"sql(regexp_replace({0},
+        '(^|\n)\*{{3,}}[ \t][^\n]*\n(?:{1})*', '\1', 'g'))sql", body, text_line)
+        : body;
+    return std::format(R"sql((SELECT {0} FROM (SELECT t.text, coalesce((
+        SELECT string_agg(regexp_replace(w, '(\W)', '\\\1', 'g'), '|')
+        FROM regexp_matches(t.text, '(?:^|\n)#\+todo:([^\n]*)', 'gi') k(m),
+             regexp_split_to_table(
+                 regexp_replace((k.m)[1], '\([^)]*\)', '', 'g'), '[ \t|]+') w
+        WHERE w <> ''), 'TODO|DONE') AS keywords
+        FROM (SELECT replace({1}, E'\r', '') || E'\n' AS text) t) s))sql",
+        reached, source);
 }
 
 std::string first_row_linking(std::string_view text, std::string_view id) {
@@ -167,52 +215,57 @@ std::string calendar_day_or_empty(std::string_view text) {
         FROM (SELECT btrim({0}) AS x) c), ''))sql", text, day_of("c.x"));
 }
 
-std::string row_cell(std::string_view source, std::string_view section,
-    std::string_view id, row_column column) {
+std::string row_cell(std::string_view rows, std::string_view id,
+    row_column column) {
     return calendar_day_or_empty(std::format("split_part({0}, '|', {1})",
-        first_row_linking(section_body(source, section), id),
-        std::to_underlying(column)));
+        first_row_linking(rows, id), std::to_underlying(column)));
 }
 
-std::string item_columns(std::string_view parent_source,
-    std::string_view section) {
+std::string item_columns(std::string_view parent_rows) {
     return std::format(R"sql(d.org_id, coalesce(d.title, '') AS title,
            coalesce(d.state, '') AS state, p.path,
            coalesce(d.keywords->'branch'->>0, '') AS branch,
            coalesce(d.keywords->'pr'->>0, '') AS pr,
            coalesce(d.keywords->'blocked_on'->>0, '') AS blocked_on,
            {0} AS start_date, {1} AS end_date)sql",
-        row_cell(parent_source, section, "d.org_id", row_column::start),
-        row_cell(parent_source, section, "d.org_id", row_column::end));
+        row_cell(parent_rows, "d.org_id", row_column::start),
+        row_cell(parent_rows, "d.org_id", row_column::end));
 }
 
 constexpr std::size_t item_width = 9;
 
-std::string stories_and_tasks(const types::view_filter& v,
+std::string story_and_task_ctes(const types::view_filter& v,
     std::string_view which) {
     const std::string sprint_source = R"sql((SELECT sd.source
         FROM corpus.document sd JOIN corpus.placement sp ON sp.hash = sd.hash
         WHERE sp.environment = $1::bigint AND sd.org_id = $2
           AND sd.type = 'sprint' ORDER BY sp.path LIMIT 1))sql";
     return std::format(R"sql(
+sprint_rows AS (
+    SELECT {0} AS rows
+),
 story AS (
-    SELECT DISTINCT ON (d.org_id) {0}, d.source
+    SELECT DISTINCT ON (d.org_id) {1}, {2} AS tasks_rows
     FROM corpus.document d
     JOIN corpus.placement p ON p.hash = d.hash AND p.environment = $1::bigint
-    WHERE d.type = 'story' AND d.org_id IS NOT NULL AND ({1}) AND ({2})
+    CROSS JOIN sprint_rows sr
+    WHERE d.type = 'story' AND d.org_id IS NOT NULL AND ({3}) AND ({4})
     ORDER BY d.org_id, p.path
 ),
 task AS (
-    SELECT DISTINCT ON (d.org_id) {3}, st.org_id AS story_id
+    SELECT DISTINCT ON (d.org_id) {5}, st.org_id AS story_id
     FROM corpus.link l
     JOIN story st ON st.org_id = l.target_id
     JOIN corpus.document d ON d.hash = l.hash
     JOIN corpus.placement p ON p.hash = d.hash AND p.environment = $1::bigint
     WHERE l.heading_ord IS NULL AND d.type = 'task' AND d.org_id IS NOT NULL
-      AND ({1})
+      AND ({3})
     ORDER BY d.org_id, p.path, l.ord
-))sql", item_columns(sprint_source, "Stories"), v.condition, which,
-        item_columns("st.source", "Tasks"));
+))sql",
+        section_body(sprint_source, "Stories", section_reach::through_groups),
+        item_columns("sr.rows"),
+        section_body("d.source", "Tasks", section_reach::own_body),
+        v.condition, which, item_columns("st.tasks_rows"));
 }
 
 std::vector<types::story_state> read_stories(const io::result& rows) {
@@ -367,7 +420,7 @@ ORDER BY st.path, st.org_id, sc.path, sc.org_id
 types::sprint_state_response sprint_state(io::connection& c,
     const types::view_filter& v, const types::sprint_request& r) {
     const auto scope = find_sprint(c, v, r);
-    const auto rows = c.exec("WITH" + stories_and_tasks(v,
+    const auto rows = c.exec("WITH" + story_and_task_ctes(v,
         "d.hash IN (SELECT corpus.sprint_members($1::bigint, $2))") +
         std::string(select_stories_and_tasks),
         {scope.environment_id, scope.sprint.org_id});
@@ -427,7 +480,7 @@ LIMIT 1
         sprint_id = out.sprint->org_id;
     }
 
-    auto stories = read_stories(c.exec("WITH" + stories_and_tasks(v,
+    auto stories = read_stories(c.exec("WITH" + story_and_task_ctes(v,
         "d.org_id = $3") + std::string(select_stories_and_tasks),
         {e.id, sprint_id, story_id}));
     if (stories.empty())
@@ -523,7 +576,7 @@ namespace compass::db::query {
 namespace {
 
 std::string chart_sources(const types::view_filter& v) {
-    return "WITH" + stories_and_tasks(v,
+    return "WITH" + story_and_task_ctes(v,
         "d.hash IN (SELECT corpus.sprint_members($1::bigint, $2))") +
         R"sql(,
 table_line AS (
@@ -532,8 +585,7 @@ table_line AS (
            l.n - row_number() OVER (PARTITION BY st.org_id ORDER BY l.n)
                AS table_of
     FROM story st,
-         regexp_split_to_table()sql" + section_body("st.source", "Tasks") +
-        R"sql(, '\n') WITH ORDINALITY l(line, n)
+         regexp_split_to_table(st.tasks_rows, '\n') WITH ORDINALITY l(line, n)
     WHERE l.line ~ '^[ \t]*\|'
 ),
 table_cell AS (
@@ -588,17 +640,23 @@ types::sprint_charts_response sprint_charts(io::connection& c,
     const std::vector<io::parameter> sprint_of_scope{
         scope.environment_id, scope.sprint.org_id};
 
+    const auto last_day = std::to_string(max_chart_days - 1);
     const auto days = c.exec(chart_sources(v) + R"sql(,
 bounds AS (
     SELECT )sql" + day_of("$3::text") + R"sql( AS first,
            )sql" + day_of("$4::text") + R"sql( AS last,
            (now() AT TIME ZONE 'UTC')::date AS today
 ),
-window_of AS (
-    SELECT b.*, coalesce(b.last, b.today) AS wanted,
-           least(coalesce(b.last, b.today), b.first + )sql" +
-        std::to_string(max_chart_days - 1) + R"sql() AS until
+wanted AS (
+    SELECT b.*, coalesce(b.last, b.today) AS wanted_until,
+           least(coalesce(b.last, b.today),
+                 greatest(b.today, b.first + )sql" + last_day + R"sql()) AS until
     FROM bounds b
+),
+window_of AS (
+    SELECT w.*, CASE WHEN w.first IS NOT NULL
+           THEN greatest(w.first, w.until - )sql" + last_day + R"sql() END AS since
+    FROM wanted w
 ),
 done AS (
     SELECT r.end_day AS day, count(*) AS n
@@ -614,11 +672,12 @@ UNION ALL
 SELECT 'day', to_char(g.day, 'YYYY-MM-DD'), coalesce(d.n, 0),
        (g.day - b.first + 1)::bigint, g.day > b.today
 FROM window_of b
-CROSS JOIN LATERAL (SELECT generate_series(b.first, b.until,
+CROSS JOIN LATERAL (SELECT generate_series(b.since, b.until,
     interval '1 day')::date AS day) g
 LEFT JOIN done d ON d.day = g.day
 UNION ALL
-SELECT 'today', to_char(b.today, 'YYYY-MM-DD'), 0, 0, b.wanted > b.until
+SELECT 'today', to_char(b.today, 'YYYY-MM-DD'), 0, 0,
+       b.since > b.first OR b.wanted_until > b.until
 FROM window_of b
 ORDER BY 1, 2
 )sql", {scope.environment_id, scope.sprint.org_id, scope.sprint.start_date,
@@ -658,19 +717,20 @@ ORDER BY array_position(ARRAY[)sql" + known + R"sql(, 'UNKNOWN'], s.state)
     const auto disagree = c.exec(chart_sources(v) + R"sql(,
 named AS (
     SELECT r.*, t.org_id AS page_id, t.title AS page_title,
-           t.state AS page_state
+           t.state AS page_state, t.story_id AS page_story
     FROM task_row r
     LEFT JOIN task t ON upper(t.org_id) = upper(r.task_id)
 )
 SELECT 0, n.story_id, n.story, coalesce(n.task_id, ''), n.task, n.state, '',
        n.story_path, lpad(n.n::text, 8, '0')
-FROM named n WHERE n.page_id IS NULL
+FROM named n WHERE n.page_id IS NULL OR n.page_story <> n.story_id
 UNION ALL
 SELECT 1, t.story_id, st.title, t.org_id, t.title, '', t.state, st.path,
        t.path
 FROM task t JOIN story st ON st.org_id = t.story_id
 WHERE NOT EXISTS (SELECT 1 FROM task_row r
-                  WHERE upper(r.task_id) = upper(t.org_id))
+                  WHERE upper(r.task_id) = upper(t.org_id)
+                    AND r.story_id = t.story_id)
 UNION ALL
 SELECT 2, n.story_id, n.story, coalesce(n.task_id, ''),
        coalesce(n.page_title, n.task), n.state, coalesce(n.page_state, ''),

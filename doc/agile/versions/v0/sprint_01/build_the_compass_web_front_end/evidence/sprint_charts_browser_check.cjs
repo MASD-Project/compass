@@ -8,18 +8,18 @@ const CHARTS = { velocity: 'Velocity', burnup: 'Burn-up', 'per-day': 'Tasks done
     const browser = await chromium.launch({ executablePath: '/opt/google/chrome/chrome' });
     const results = [];
     const elsewhere = [];
-    const shot = async (name, opts, url, act) => {
+    const shot = async (name, opts, url, act, ready = '[data-chart="by-state"] svg') => {
         const ctx = await browser.newContext(opts);
         const page = await ctx.newPage();
         page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) elsewhere.push(r.url()); });
         const errors = [];
         page.on('pageerror', (e) => errors.push(String(e)));
         await page.goto(base + url);
-        await page.locator('[data-chart="by-state"] svg').waitFor();
+        await page.locator(ready).first().waitFor();
         if (act) await act(page);
         await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
         const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-        results.push(`${name}: charts ${await page.locator('[data-chart]').count()}, page errors ${errors.length}, sideways scroll ${sideways}`);
+        results.push(`${name}: charts ${await page.locator('[data-chart]').count()}, story cards ${await page.locator('[data-testid="story-card"]').count()}, page errors ${errors.length}, sideways scroll ${sideways}`);
         await ctx.close();
     };
     const url = `/${environment}/sprint?view=charts`;
@@ -76,8 +76,18 @@ const CHARTS = { velocity: 'Velocity', burnup: 'Burn-up', 'per-day': 'Tasks done
         await shot('08_typo_start', { viewport: { width: 1440, height: 1100 }, colorScheme: 'dark' }, `/${environment}/sprint?sprint=${typo}&view=charts`, async (p) => {
             await p.locator('[data-chart="per-day"] svg').waitFor();
             results.push(`per-day note: ${await p.locator('[data-chart="per-day"] p').last().textContent()}`);
+            results.push(`burn-up note: ${await p.locator('[data-chart="burnup"] p').last().textContent()}`);
+            const labels = await p.locator('[data-chart="per-day"] svg text.fill-ink-faint').allTextContents();
+            const days = labels.filter((l) => /^\d\d-\d\d$/.test(l));
+            const cut = labels.filter((l) => l.includes('…'));
+            results.push(`per-day labels: ${days.length} whole, ${cut.length} cut, first ${days[0]}, last ${days.at(-1)}`);
         });
     }
+    const sprint = await (await fetch(`${base}/v1/${environment}/sprint`)).json();
+    const dated = sprint.stories.filter((s) => s.story.start_date !== '');
+    const doneDated = sprint.stories.filter((s) => s.story.state === 'DONE' && s.story.start_date !== '' && s.story.end_date !== '');
+    results.push(`GET /sprint: ${sprint.stories.length} stories, ${dated.length} with a start date, ${doneDated.length} DONE with both dates`);
+    await shot('09_board', { viewport: { width: 1440, height: 1100 }, colorScheme: 'dark' }, `/${environment}/sprint`, null, '[data-testid="story-card"]');
     results.push(`requests off origin: ${elsewhere.length}`);
     console.log(results.join('\n'));
     await browser.close();

@@ -161,13 +161,15 @@ const pt: Catalogue = {
         burnup: 'Burn-up',
         burnupNote:
             'Tarefas concluídas, somadas pelo dia em que cada uma terminou na tabela da sua história, face a todas as tarefas do sprint.',
+        burnupTruncated:
+            'Tarefas concluídas, somadas pelo dia em que cada uma terminou na tabela da sua história, face a todas as tarefas do sprint. O sprint dura mais de {days} dias; a linha começa em {from}, no total concluído antes dessa data.',
         burnupTip: '{date}: {done} de {scope} tarefas concluídas',
         perDay: 'Tarefas concluídas por dia',
         perDayNote:
             'Tarefas terminadas em cada dia do sprint. Os dias depois de hoje são desenhados em contorno.',
         noStart: 'Este sprint não tem data de início.',
         perDayTruncated:
-            'O sprint continua além dos seus primeiros {days} dias, só esses são desenhados. A data de início está certa?',
+            'O sprint dura mais de {days} dias; só {days} são desenhados, de {from} a {to}.',
         dayTip: 'Dia {day}, {date}: {done} concluídas',
         dayTipFuture: 'Dia {day}, {date}: {done} concluídas (depois de hoje)',
         byState: 'Tarefas por estado',

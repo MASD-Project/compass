@@ -32,6 +32,7 @@ import {
     CHART,
     burnupOf,
     columnsOf,
+    dayLabelEvery,
     ellipsized,
     monthDay,
     ticks,
@@ -132,7 +133,7 @@ function ColumnChart({
                             d={columnPath(c.x, c.y, c.width, c.height)}
                         />
                     ) : null}
-                    {c.label !== '' && (i % labelEvery === 0 || i === columns.length - 1) ? (
+                    {c.label !== '' && i % labelEvery === 0 ? (
                         <text
                             className="fill-ink-faint"
                             x={c.x + c.width / 2}
@@ -448,7 +449,14 @@ export function SprintCharts({
                 <ChartCard
                     id="burnup"
                     title={t('charts.burnup')}
-                    note={t('charts.burnupNote')}
+                    note={
+                        c.per_day_truncated
+                            ? t('charts.burnupTruncated', {
+                                  days: c.per_day.length,
+                                  from: c.per_day[0]?.date ?? '',
+                              })
+                            : t('charts.burnupNote')
+                    }
                     legend={
                         <div className="flex gap-4 text-xs text-ink-muted">
                             <span className="flex items-center gap-1.5">
@@ -475,7 +483,11 @@ export function SprintCharts({
                         c.per_day.length === 0
                             ? t('charts.noStart')
                             : c.per_day_truncated
-                              ? t('charts.perDayTruncated', { days: c.per_day.length })
+                              ? t('charts.perDayTruncated', {
+                                    days: c.per_day.length,
+                                    from: c.per_day[0]?.date ?? '',
+                                    to: c.per_day[c.per_day.length - 1]?.date ?? '',
+                                })
                               : t('charts.perDayNote')
                     }
                     head={[t('charts.day'), t('charts.date'), t('charts.done')]}
@@ -490,10 +502,10 @@ export function SprintCharts({
                             <ColumnChart
                                 showTip={showTip}
                                 labelledBy={labelledBy}
-                                labelEvery={7}
+                                labelEvery={dayLabelEvery(c.per_day.length)}
                                 values={false}
                                 points={c.per_day.map((p) => ({
-                                    label: p.day % 7 === 1 ? monthDay(p.date) : '',
+                                    label: monthDay(p.date),
                                     value: p.done,
                                     future: p.future,
                                     tip: t(p.future ? 'charts.dayTipFuture' : 'charts.dayTip', {
