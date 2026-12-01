@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :ui:web:documents:build_the_compass_web_front_end:sprint_01:v0:evidence:
 #+created: 2026-11-30
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 
 A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
 [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] task on this repository's own documents,
@@ -135,6 +135,107 @@ render ms: median 7.6, p95 38.2, max 1838.2 (doc/agile/versions/v0/sprint_01/cat
   [[file:search_the_documents_browser_check.org][search_the_documents_browser_check.org]]
   (=home_dark.png=) carries the image's bytes and Chrome saves it as
   =home_dark.png=.
+
+** After the product owner's layout requests, 2026-11-30 and 12-01
+
+The product owner asked for more sensible spacing, then for the large
+screen to be used, a wider sidebar, org-roam's backlinks with breadcrumbs
+and a paragraph, forward links, and the document structure on the left
+with the links on the right (the Review rows of
+[[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] quote each message).
+
+*** Method
+
+- Before: the check's layout section run against the demo build of
+  =dd4c2b51= on port 8463, read-only.
+- After: a throwaway PostgreSQL cluster on a Unix socket, a =git clone= of
+  the worktree at =dd4c2b51= synced into it (environment =clone=, 762
+  documents), =compass serve= of the working tree on 127.0.0.1:8471, and
+  compass.web's Vite development server on 127.0.0.1:5491 proxying to it.
+- [[file:read_a_document_browser_check.mjs][read_a_document_browser_check.mjs]] now opens this story and the task at
+  2560, 1920, 1690, 1280, 1024 and 375 px wide, dark and light, measures
+  each and saves a screenshot under =read_a_document/layout/=; then checks
+  the outline's current entry, a backlink's breadcrumb and paragraph, a
+  crumb landing on its heading, and the forward links card.
+- [[file:read_a_document_backlinks_measure.py][read_a_document_backlinks_measure.py]] asks the backlinks of every
+  =:ID:= a link names (693 ids, 668 answered) from the same server.
+
+#+begin_src sh
+node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/read_a_document_browser_check.mjs \
+    projects/compass.web --base http://127.0.0.1:5491
+python3 -I doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/read_a_document_backlinks_measure.py \
+    http://127.0.0.1:8471 clone ids.txt
+#+end_src
+
+*** Layout, this story, dark (light measures the same)
+
+| Width | Before: gutters left, right | Before: prose | Before: outline, entries cut | After: gutters | After: outline, article, links | After: prose |
+|-------+-----------------------------+---------------+------------------------------+----------------+--------------------------------+--------------|
+| 2560 | not measured | | | 48, 48 | 352, 1552, 480 px | 972 px, 110ch |
+| 1920 | not measured | | | 48, 48 | 307, 1014, 422 px | 972 px, 110ch |
+| 1690 | 32, 594 px | 768 px, 87ch | 256 px, 32 of 32 | 48, 48 | 270, 872, 372 px | 872 px, 99ch |
+| 1280 | 32, 184 px | 768 px, 87ch | 256 px, 32 of 32 | 32, 32 | outline above the links in a 333 px column; article 851 px | 851 px, 96ch |
+| 1024 | 32, 32 px | 664 px, 75ch | 256 px, 32 of 32 | 32, 32 | the same, 288 px column; article 640 px | 640 px, 72ch |
+| 375 | 20, 20 px | 335 px | 335 px, 32 of 32 | 20, 20 | one column, article first, then the cards | 335 px |
+
+- No outline entry is cut at any width: entries wrap. Before, every entry
+  was truncated with an ellipsis, 32 of 32 on the story, 17 of 17 on the
+  task.
+- The header is one 65 px row from 1024 px up and clips nothing at any
+  width, scrollWidth equals the window at every width. Before, headless
+  Chrome at 1690 px did not clip the header either; the product owner's
+  screenshot shows no theme or language buttons, which fits a window
+  wider than the screen (a guess). The sync label is now
+  =synced 2026-11-30 19:25= with the full time as its title, and the
+  Environment caption hides between 1024 and 1280 px, so the header stays
+  one row at 1024.
+- Prose keeps at most 110ch; tables and source blocks take the article's
+  full width and none runs past it.
+
+*** Backlinks
+
+#+begin_example
+{"targets": 668, "occurrences": 4076, "underHeading": 3424, "pathEndsAtAnchor": 3424, "excerpts": 4076, "excerptHoldsLink": 4076, "cut": 132, "longest": 605}
+#+end_example
+
+- Every one of 4,076 backlinks has an excerpt, and every excerpt holds
+  the link (=id:= and the target). 132 paragraphs were longer than 600
+  bytes and are cut around the link; the longest excerpt is 605 bytes.
+- 3,424 backlinks sit under a heading; for each the heading path ends at
+  the stored anchor the link sits under.
+- The most-linked document, Page Not Found, has 758 backlinks: compass.http
+  answers them in 27 to 36 ms (533 kB), and the development build of the
+  page renders all 758 excerpts in 1.3 to 1.6 s.
+
+*** In Chrome
+
+The check passes 171 of 171 at the last run; the new lines:
+
+#+begin_example
+ok   the outline marks the section the reader is in, and keeps it in view
+     Notes
+ok   a backlink shows the headings down to it and the paragraph that holds it, its own link marked
+     See also: Read a document in the browser: the task this proves.
+ok   a crumb opens the linking document at that heading
+     http://127.0.0.1:5491/clone/docs/C704F0C1-FE92-4AB4-BF79-290B214965C7#see-also
+ok   the forward links card lists the documents this one links to
+     4 documents
+#+end_example
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:read_a_document/layout/before_story_1690_dark.png][before_story_1690_dark.png]] | Before, at 1690 px: content pinned left, 594 px empty on the right, outline cut |
+| [[file:read_a_document/layout/before_story_1280_dark.png][before_story_1280_dark.png]] | Before, at 1280 px |
+| [[file:read_a_document/layout/story_2560_dark.png][story_2560_dark.png]], [[file:read_a_document/layout/task_2560_light.png][task_2560_light.png]] | 2560 px: structure left, article, backlinks right |
+| [[file:read_a_document/layout/story_1920_dark.png][story_1920_dark.png]], [[file:read_a_document/layout/task_1920_light.png][task_1920_light.png]] | 1920 px |
+| [[file:read_a_document/layout/story_1690_dark.png][story_1690_dark.png]], [[file:read_a_document/layout/task_1690_light.png][task_1690_light.png]] | 1690 px, the product owner's width |
+| [[file:read_a_document/layout/story_1280_dark.png][story_1280_dark.png]], [[file:read_a_document/layout/task_1280_light.png][task_1280_light.png]] | 1280 px: two columns, the outline card above the link cards |
+| [[file:read_a_document/layout/story_1024_dark.png][story_1024_dark.png]], [[file:read_a_document/layout/task_1024_light.png][task_1024_light.png]] | 1024 px |
+| [[file:read_a_document/layout/story_375_dark.png][story_375_dark.png]], [[file:read_a_document/layout/task_375_light.png][task_375_light.png]] | 375 px: the article first, no sideways scroll |
+| [[file:read_a_document/layout/story_1690_dark_at_notes.png][story_1690_dark_at_notes.png]] | The story opened at Notes: the outline marks Notes |
+| [[file:read_a_document/layout/task_1690_dark_backlinks.png][task_1690_dark_backlinks.png]] | The task's backlinks: breadcrumbs and paragraphs |
+
+The other light and dark pairs are in the same folder.
 
 * See also
 
