@@ -256,13 +256,16 @@ serve "$root/serve-gateway.log"
 behind="http://127.0.0.1:$serve_port"
 
 # The host is installed outside the workspace, so nothing the tarball lacks is
-# found in the workspace's node_modules instead.
+# found in the workspace's node_modules instead. It takes compass.web's tokens
+# as ores.web has its own.
 host="$root/host"
 host_dist="$root/host-dist"
-cp -RL "$workspace/host" "$host"
-rm -rf "$host/node_modules" "$host/dist" "$host/package-lock.json"
-(cd "$host" && npm install --no-audit --no-fund --prefer-offline --cache "$npm_cache" \
-    "$pages_tarball" >"$root/host-install.log" 2>&1) ||
+cp -R "$workspace/host" "$host"
+rm -rf "$host/node_modules" "$host/dist"
+cp "$web/src/tokens.css" "$host/src/tokens.css"
+(cd "$host" && npm ci --no-audit --no-fund --prefer-offline --cache "$npm_cache" &&
+    npm install --no-save --no-audit --no-fund --prefer-offline --cache "$npm_cache" \
+        "$pages_tarball") >"$root/host-install.log" 2>&1 ||
     { cat "$root/host-install.log"; fail "the host did not install the pages' tarball"; }
 (cd "$host" && npx tsc --noEmit >"$root/host-typecheck.log" 2>&1) ||
     { cat "$root/host-typecheck.log"; fail "the host does not typecheck against the pages' types"; }
