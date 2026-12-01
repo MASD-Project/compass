@@ -42,9 +42,9 @@ test('a search as you type finds the page and opens it at the section that match
     await expect(page.getByTestId('result-count')).toContainText('closest first');
 
     await results.first().getByRole('link', { name: 'Hello' }).click();
-    await expect(page).toHaveURL(new RegExp(`/documents/${HELLO}#the-log$`));
+    await expect(page).toHaveURL(new RegExp(`/docs/${HELLO}#the-log$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hello');
-    await expect(page.getByTestId('opened-at')).toContainText('the-log');
+    await expect(page.locator('#the-log')).toHaveAttribute('data-landed', '');
 
     await page.goBack();
     await expect(page.getByRole('searchbox')).toHaveValue('lighthouse keeper');

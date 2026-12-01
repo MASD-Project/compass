@@ -177,7 +177,7 @@ class CompassMcp(Compass):
 
     def org(self, org_id):
         if org_id not in self.docs:
-            self.docs[org_id] = self.call("get_document", {"environment": self.env, "id": org_id, "format": "org"})
+            self.docs[org_id] = self.call("get_document", {"environment": self.env, "id": org_id})
         return self.docs[org_id]
 
 

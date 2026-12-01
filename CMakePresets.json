@@ -245,7 +245,11 @@
         "value": "host=x64",
         "strategy": "external"
       },
-      "description": "Base configuration for Windows 64-bit"
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+      },
+      "description": "Base configuration for Windows 64-bit. The libraries and the C and C++ runtimes are linked into each binary, so a package needs nothing beside Windows itself."
     },
     {
       "name": "windows-msvc",

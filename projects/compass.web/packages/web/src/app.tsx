@@ -23,14 +23,26 @@ import { compassRoutes, type CompassInputs, type Place } from '@compass/pages';
 import { Shell } from './Shell.js';
 
 /**
- * compass.web's address of a place: /{environment}/{screen}, and for a
- * document /{environment}/documents/{id}#{anchor}.
+ * compass.web's address of a place: /{environment}/{screen}, for a document
+ * /{environment}/docs/{id}#{anchor}, by its :ID:, never its path, for a
+ * sprint other than the present one /{environment}/{screen}?sprint={id}, and
+ * for a scenario /{environment}/scenarios/{id}?tab={tab}&run={run}.
  */
 export function linkTo(place: Place): string {
     const environment = `/${encodeURIComponent(place.environment)}`;
     if ('document' in place) {
         const anchor = place.anchor === undefined ? '' : `#${encodeURIComponent(place.anchor)}`;
-        return `${environment}/documents/${encodeURIComponent(place.document)}${anchor}`;
+        return `${environment}/docs/${encodeURIComponent(place.document)}${anchor}`;
+    }
+    if ('scenario' in place) {
+        const params = new URLSearchParams();
+        if (place.tab !== undefined) params.set('tab', place.tab);
+        if (place.run !== undefined) params.set('run', String(place.run));
+        const query = params.size === 0 ? '' : `?${params}`;
+        return `${environment}/scenarios/${encodeURIComponent(place.scenario)}${query}`;
+    }
+    if ('sprint' in place) {
+        return `${environment}/${place.screen}?${new URLSearchParams({ sprint: place.sprint })}`;
     }
     return place.screen === undefined ? environment : `${environment}/${place.screen}`;
 }

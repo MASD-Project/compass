@@ -28,11 +28,9 @@
 #include <utility>
 #include <boost/asio/ip/address.hpp>
 #include "compass.db/codec/json_document.hpp"
+#include "compass.db/query/graph.hpp"
 #include "compass.db/query/search.hpp"
 #include "compass.db/query/testing.hpp"
-#include "compass.html/ops/render.hpp"
-#include "compass.ingest/org/parser.hpp"
-#include "compass.org/types/tables.hpp"
 #include "compass.http/domain/refusal.hpp"
 #include "compass.http/mcp/endpoint.hpp"
 #include "compass.http/mcp/route_tools.hpp"
@@ -87,6 +85,10 @@ auto refusing(Query&& query) {
 }
 
 constexpr std::uint32_t max_limit = 100;
+
+constexpr std::int32_t max_hops = 4;
+
+constexpr std::uint32_t max_graph_limit = 20000;
 
 /// @throws refusal invalid when @p limit is above max_limit.
 std::uint32_t within_ceiling(std::uint32_t limit) {
@@ -151,35 +153,6 @@ void add_schema(compass::db::codec::json_value into, std::string_view name,
         return;
     if (auto parsed = json_document::parse(schema))
         into.add(name, parsed->root());
-}
-
-std::string render_html(const query::document_source& d, const types::settings& s,
-                        db::io::connection& c, const db::types::view_filter& v) {
-    org::types::tables tables;
-    ingest::org::parse(d.source, tables);
-    std::unordered_map<std::string, bool> visible = d.visible;
-    html::types::link_resolver links;
-    links.document_of = [&](std::string_view id) -> std::optional<std::string> {
-        if (const auto it = d.document_of.find(std::string(id)); it != d.document_of.end())
-            return it->second;
-        if (id == d.summary.org_id)
-            return d.summary.org_id;
-        return std::nullopt;
-    };
-    links.document_at = [&](std::string_view path) -> std::optional<std::string> {
-        const auto found = query::document_at(c, v, d.environment_id, std::string(path));
-        if (!found)
-            return std::nullopt;
-        visible.emplace(found->first, found->second);
-        return found->first;
-    };
-    links.visible = [&](std::string_view id) {
-        const auto it = visible.find(std::string(id));
-        return it != visible.end() && it->second;
-    };
-    return html::ops::render(d.source, org::types::view(tables), d.summary.path, s.render,
-                             links)
-        .body;
 }
 
 }
@@ -306,13 +279,26 @@ void service::add_read_routes(net::router& r) {
                                              " has no document " + q.id + " in this view.");
                 m::get_document_response out;
                 out.document = d->summary;
-                out.format = q.format;
                 out.synced_at = d->synced_at;
-                out.body = query::text_of(q.format) == "org"
-                    ? d->source
-                    : render_html(*d, settings_, conn, view);
+                out.body = d->source;
+                auto refs = query::references(conn, view, q.environment, *d);
+                out.anchors = std::move(refs.anchors);
+                out.links = std::move(refs.links);
+                out.images = std::move(refs.images);
                 return out;
             });
+        });
+    });
+    routes::add_get_document_image(r, [this](const domain::caller& c,
+                                             const m::get_image_request& q) {
+        return refusing([&] {
+            auto out = pool_.read(
+                [&](connection& conn) { return query::read_image(conn, view_of(c), q); });
+            if (!out)
+                throw refusal::not_found("The environment " + q.environment + " has no image " +
+                                         std::to_string(q.link) + " of the document " + q.id +
+                                         " in this view.");
+            return std::move(*out);
         });
     });
     routes::add_list_backlinks(r, [this](const domain::caller& c,
@@ -344,6 +330,38 @@ void service::add_read_routes(net::router& r) {
                 });
             });
         });
+    routes::add_get_sprint_charts(
+        r, [this](const domain::caller& c, const m::sprint_charts_request& q) {
+            return refusing([&] {
+                return pool_.read([&](connection& conn) {
+                    return query::to_message(
+                        db::query::sprint_charts(conn, view_of(c), query::to_db(q)));
+                });
+            });
+        });
+    routes::add_get_graph(r, [this](const domain::caller& c, const m::graph_request& q) {
+        if (q.hops < 1 || q.hops > max_hops)
+            throw refusal::invalid("hops is " + std::to_string(q.hops) + "; it is 1 to " +
+                                   std::to_string(max_hops) + ".");
+        if (q.limit < 1 || q.limit > max_graph_limit)
+            throw refusal::invalid("limit is " + std::to_string(q.limit) + "; it is 1 to " +
+                                   std::to_string(max_graph_limit) + ".");
+        return refusing([&] {
+            const auto& view = view_of(c);
+            const auto out = pool_.read([&](connection& conn) {
+                db::io::transaction snapshot(conn, db::io::transaction::snapshot);
+                return db::query::graph(conn, view, query::to_db(q));
+            });
+            if (!out)
+                throw refusal::not_found("The environment " + q.environment +
+                                         " has no document " + q.around.value_or("") +
+                                         " in this view.");
+            auto answer = query::to_message(*out);
+            if (!ops::sees_every_document(view))
+                answer.layout.reset();
+            return answer;
+        });
+    });
     routes::add_list_scenarios_to_test(
         r, [this](const domain::caller& c, const m::what_needs_testing_request& q) {
             return refusing([&] {
@@ -353,6 +371,25 @@ void service::add_read_routes(net::router& r) {
                 });
             });
         });
+    routes::add_get_work_item(
+        r, [this](const domain::caller& c, const m::work_item_request& q) {
+            return refusing([&] {
+                auto out = pool_.read([&](connection& conn) {
+                    return db::query::work_item(conn, view_of(c), query::to_db(q));
+                });
+                if (!out)
+                    throw refusal::not_found("The environment " + q.environment +
+                                             " has no story or task " + q.id + " in this view.");
+                return query::to_message(*out);
+            });
+        });
+    routes::add_list_backlog(r, [this](const domain::caller& c, const m::backlog_request& q) {
+        return refusing([&] {
+            return pool_.read([&](connection& conn) {
+                return query::to_message(db::query::backlog(conn, view_of(c), query::to_db(q)));
+            });
+        });
+    });
     routes::add_get_run(r, [this](const domain::caller& c, const m::get_run_request& q) {
         return refusing([&] {
             const auto& view = view_of(c);
@@ -360,6 +397,31 @@ void service::add_read_routes(net::router& r) {
             if (!out)
                 throw refusal::not_found("The environment " + q.environment + " has no run " +
                                          std::to_string(q.run) + " in this view.");
+            return std::move(*out);
+        });
+    });
+    routes::add_get_attachment(r, [this](const domain::caller& c,
+                                         const m::get_attachment_request& q) {
+        return refusing([&] {
+            const auto& view = view_of(c);
+            auto out = pool_.read(
+                [&](connection& conn) { return query::get_attachment(conn, view, q); });
+            if (!out)
+                throw refusal::not_found("The environment " + q.environment +
+                                         " has no attachment " + std::to_string(q.attached) +
+                                         " in this view.");
+            return std::move(*out);
+        });
+    });
+    routes::add_get_scenario(r, [this](const domain::caller& c,
+                                       const m::get_scenario_request& q) {
+        return refusing([&] {
+            const auto& view = view_of(c);
+            auto out = pool_.read(
+                [&](connection& conn) { return query::get_scenario(conn, view, q); });
+            if (!out)
+                throw refusal::not_found("The environment " + q.environment +
+                                         " has no scenario " + q.id + " in this view.");
             return std::move(*out);
         });
     });
@@ -371,6 +433,7 @@ void service::add_read_routes(net::router& r) {
                 throw refusal::not_found("The environment " + q.environment +
                                          " has no campaign " + std::to_string(q.campaign) +
                                          " in this view.");
+            out->kinds = settings_.note_kinds;
             return std::move(*out);
         });
     });
@@ -489,6 +552,14 @@ void service::add_write_routes(net::router& r) {
             refusing([&] {
                 pool_.write([&](db::io::connection& conn) {
                     query::record_step_result(conn, view_of(c), c, q);
+                });
+            });
+        });
+    routes::add_clear_step_result(
+        r, [this](const domain::caller& c, const m::clear_step_result_request& q) {
+            refusing([&] {
+                pool_.write([&](db::io::connection& conn) {
+                    query::clear_step_result(conn, view_of(c), c, q);
                 });
             });
         });

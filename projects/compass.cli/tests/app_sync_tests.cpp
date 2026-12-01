@@ -234,6 +234,47 @@ TEST_CASE("the edit hook syncs the one file it names", "[app][sync]") {
         "'Edited.'") == "1");
 }
 
+TEST_CASE("sync lays out the link graph, and again only when a document or "
+    "a link of it changed", "[app][sync][layout]") {
+    const synced_repo s;
+    s.repo.write("doc/a.org",
+        ":PROPERTIES:\n:ID: A\n:END:\n#+title: A\n\nSee [[id:B][b]].\n");
+    s.repo.write("doc/b.org", ":PROPERTIES:\n:ID: B\n:END:\n#+title: B\n");
+    const std::string layout = "SELECT xmin::text || ' ' || laid_out_at "
+        "FROM corpus.layout";
+    const std::string positions = "SELECT string_agg(org_id, ',' ORDER BY "
+        "org_id) FROM corpus.position";
+
+    const auto first = s.command({"sync", "--timings"});
+    CHECK(first.status == 0);
+    CHECK_THAT(first.out, ContainsSubstring(
+        "laid out the link graph: 3 documents, 1 links, "));
+    CHECK_THAT(first.out, ContainsSubstring("sync step layout: "));
+    CHECK(s.query(positions) == "A,A-1,B");
+    const auto written = s.query(layout);
+
+    const auto again = s.command({"sync", "--timings"});
+    CHECK(again.out.find("laid out the link graph") == std::string::npos);
+    CHECK_THAT(again.out, ContainsSubstring("sync step layout: "));
+    CHECK(s.query(layout) == written);
+
+    s.repo.write("doc/b.org",
+        ":PROPERTIES:\n:ID: B\n:END:\n#+title: B\n\nSee [[id:A][a]].\n");
+    run({"hook", "-j", "2"},
+        payload((s.repo.checkout() / "doc/b.org").generic_string()));
+    CHECK(s.query(layout) != written);
+    CHECK(s.query(positions) == "A,A-1,B");
+
+    const std::string layouts = "SELECT count(*) FROM corpus.layout";
+    CHECK(s.query("WITH gone AS (DELETE FROM corpus.layout RETURNING 1) "
+        "SELECT count(*) FROM gone") == "1");
+    run({"hook", "-j", "2"},
+        payload((s.repo.checkout() / "doc/b.org").generic_string()));
+    CHECK(s.query(layouts) == "0");
+    CHECK(s.command({"sync"}).status == 0);
+    CHECK(s.query(layouts) == "1");
+}
+
 TEST_CASE("compass serve's sync route syncs the checkout's environment as "
     "compass sync does, and no other", "[app][sync][serve]") {
     namespace http = compass::http;
@@ -288,6 +329,117 @@ TEST_CASE("compass serve's sync route syncs the checkout's environment as "
     CHECK_THAT(other.body, ContainsSubstring("syncs only checkout"));
     CHECK(s.query("SELECT count(*) FROM corpus.environment") == "1");
     CHECK(s.query("SELECT count(*) FROM activity.action") == "2");
+}
+
+namespace {
+
+std::string sprint_page() {
+    return ":PROPERTIES:\n:ID: SPRINT-C\n:END:\n#+title: Sprint 7\n"
+        "#+type: sprint\n#+created: 2026-11-01\n#+start_date: 2026-11-01\n"
+        "#+end_date: 2026-11-05\n\nThis page documents a sprint.\n\n"
+        "* Status\n\n| Field | Value |\n|-------+-------|\n"
+        "| State | STARTED |\n";
+}
+
+std::string story_page(std::string_view rows) {
+    return ":PROPERTIES:\n:ID: STORY-C\n:END:\n#+title: Story: Chart it\n"
+        "#+type: story\n\nThis page documents a story in "
+        "[[id:SPRINT-C][Sprint 7]].\n\n* Status\n\n| Field | Value |\n"
+        "|-------+-------|\n| State | STARTED |\n\n* Tasks\n\n"
+        "| Task | State | Start | End | Description |\n"
+        "|------+-------+-------+-----+-------------|\n" +
+        std::string(rows);
+}
+
+std::string task_page(std::string_view id, std::string_view state) {
+    return ":PROPERTIES:\n:ID: " + std::string(id) + "\n:END:\n"
+        "#+title: Task: " + std::string(id) + "\n#+type: task\n\n"
+        "This page documents a task in [[id:STORY-C][Chart it]].\n\n"
+        "* Status\n\n| Field | Value |\n|-------+-------|\n| State | " +
+        std::string(state) + " |\n";
+}
+
+}
+
+TEST_CASE("the sprint charts change with a task's state and end date in its "
+    "org files once a sync has stored them", "[app][sync][serve][charts]") {
+    namespace http = compass::http;
+    const synced_repo s;
+    const auto write = [&](std::string_view t1, std::string_view t2,
+                           std::string_view rows) {
+        s.repo.write("doc/sprint_07/sprint.org", sprint_page());
+        s.repo.write("doc/sprint_07/chart_it/story.org", story_page(rows));
+        s.repo.write("doc/sprint_07/chart_it/task_one.org",
+            task_page("TASK-ONE", t1));
+        s.repo.write("doc/sprint_07/chart_it/task_two.org",
+            task_page("TASK-TWO", t2));
+        s.repo.git("add -A");
+        REQUIRE(s.command({"sync"}).status == 0);
+    };
+    http::app::connection_pool pool(s.database);
+    http::types::settings settings;
+    settings.views = http::ops::default_views();
+    settings.local_view = "team";
+    settings.local_subject = "dev";
+    http::app::service service(settings, pool);
+    http::net::router router;
+    service.add_read_routes(router);
+    const auto charts = [&] {
+        http::domain::http_request req;
+        req.method = http::domain::http_method::get;
+        req.target = "/v1/checkout/sprint/charts";
+        req.headers["host"] = "localhost";
+        REQUIRE_FALSE(service.admit(req));
+        const auto route = router.match(req.method, req.target,
+            req.path_params);
+        REQUIRE(route);
+        boost::asio::io_context io;
+        auto done = boost::asio::co_spawn(io, route->handler(req),
+            boost::asio::use_future);
+        io.run();
+        const auto r = done.get();
+        REQUIRE(r.status == http::domain::http_status::ok);
+        return r.body;
+    };
+
+    write("DONE", "STARTED",
+        "| [[id:TASK-ONE][One]] | DONE | 2026-11-01 | 2026-11-02 | |\n"
+        "| [[id:TASK-TWO][Two]] | STARTED | 2026-11-02 | | |\n");
+    const auto before = charts();
+    INFO(before);
+    CHECK_THAT(before, ContainsSubstring(
+        R"("burnup":[{"date":"2026-11-02","done":1}],"scope":2)"));
+    CHECK_THAT(before, ContainsSubstring(
+        R"("by_state":[{"state":"STARTED","count":1},{"state":"DONE","count":1}])"));
+    CHECK_THAT(before, ContainsSubstring(R"("disagreements":[])"));
+
+    write("DONE", "DONE",
+        "| [[id:TASK-ONE][One]] | DONE | 2026-11-01 | 2026-11-03 | |\n"
+        "| [[id:TASK-TWO][Two]] | DONE | 2026-11-02 | 2026-11-04 | |\n");
+    const auto after = charts();
+    INFO(after);
+    CHECK_THAT(after, ContainsSubstring(
+        R"("burnup":[{"date":"2026-11-03","done":1},)"
+        R"({"date":"2026-11-04","done":2}],"scope":2)"));
+    CHECK_THAT(after, ContainsSubstring(
+        R"({"date":"2026-11-02","day":2,"done":0,"future":false},)"
+        R"({"date":"2026-11-03","day":3,"done":1,"future":false},)"
+        R"({"date":"2026-11-04","day":4,"done":1,"future":false})"));
+    CHECK_THAT(after, ContainsSubstring(
+        R"("by_state":[{"state":"DONE","count":2}])"));
+
+    write("DONE", "BLOCKED",
+        "| [[id:TASK-ONE][One]] | DONE | 2026-11-01 | 2026-11-03 | |\n"
+        "| [[id:TASK-TWO][Two]] | DONE | 2026-11-02 | 2026-11-04 | |\n");
+    const auto differs = charts();
+    INFO(differs);
+    CHECK_THAT(differs, ContainsSubstring(
+        R"("by_state":[{"state":"BLOCKED","count":1},{"state":"DONE","count":1}])"));
+    CHECK_THAT(differs, ContainsSubstring(
+        R"({"kind":"row_state_differs","story_id":"STORY-C",)"
+        R"("story":"Story: Chart it","task_id":"TASK-TWO",)"
+        R"("task":"Task: TASK-TWO","row_state":"DONE",)"
+        R"("document_state":"BLOCKED"})"));
 }
 
 TEST_CASE("db prune drops an environment and collects its documents",

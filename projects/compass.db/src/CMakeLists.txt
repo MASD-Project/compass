@@ -24,6 +24,7 @@ add_library(${lib_target_name}
     io/corpus.cpp
     io/document_copy.cpp
     io/heading_copy.cpp
+    io/layout.cpp
     io/link_copy.cpp
     io/placement_copy.cpp
     io/scenario_copy.cpp
@@ -32,10 +33,12 @@ add_library(${lib_target_name}
     io/step_copy.cpp
     ops/copy_text.cpp
     ops/extract.cpp
+    ops/force_atlas2.cpp
     ops/migrations.cpp
     ops/campaign_page.cpp
     ops/run_outcome.cpp
     query/campaign_export.cpp
+    query/graph.cpp
     query/scope.cpp
     query/search.cpp
     query/testing.cpp
@@ -45,9 +48,11 @@ add_library(${lib_target_name}
     types/campaign_row_codec.cpp
     types/environment_row_codec.cpp
     types/heading_row_codec.cpp
+    types/layout_row_codec.cpp
     types/link_row_codec.cpp
     types/note_row_codec.cpp
     types/placement_row_codec.cpp
+    types/position_row_codec.cpp
     types/run_row_codec.cpp
     types/scenario_row_codec.cpp
     types/section_row_codec.cpp
@@ -55,6 +60,19 @@ add_library(${lib_target_name}
     types/step_result_row_codec.cpp)
 
 set_target_properties(${lib_target_name} PROPERTIES OUTPUT_NAME ${name})
+
+# The layout gives the positions of its reference to the last bit only when
+# no multiply and add are fused: gcc fuses them by default wherever the
+# target has the instruction, and clang within an expression.
+if(NOT MSVC)
+    set(layout_options -ffp-contract=off)
+elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    set(layout_options /clang:-ffp-contract=off)
+else()
+    set(layout_options /fp:precise)
+endif()
+set_source_files_properties(ops/force_atlas2.cpp PROPERTIES
+    COMPILE_OPTIONS "${layout_options}")
 
 target_include_directories(${lib_target_name} PUBLIC
     ${CMAKE_SOURCE_DIR}/projects/compass.db/include)

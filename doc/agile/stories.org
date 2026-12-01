@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :agile:story:knowledge:
 #+created: 2026-06-05
-#+updated: 2026-06-05
+#+updated: 2026-11-30
 
 * Summary
 
@@ -33,8 +33,8 @@ by dragging the story along.
 A story captures /one outcome/, phrased from the point of view of
 what it delivers, with explicit acceptance criteria. It is the level
 at which the sprint plans and reports: the sprint page's =* Stories=
-tables list stories, the [[id:A64F482F-8A57-406D-98B2-53476F095E8C][sprint health charts]] count story
-transitions, and the retrospective talks in story outcomes.
+tables list stories, the [[id:A64F482F-8A57-406D-98B2-53476F095E8C][sprint health charts]] count the
+stories done in each sprint, and the retrospective talks in story outcomes.
 
 Stories come from captures: during [[id:F5426198-ACAF-41DA-A043-FF15785E4A1D][sprint planning]] a chosen capture
 is moved into the sprint and its =#+type:= flips from =capture= to

@@ -77,6 +77,14 @@ std::string wire_traits<compass::http::messages::step_result_request>::body_json
     return json_schema(body_fields(std::type_identity<compass::http::messages::step_result_request>{}));
 }
 
+std::string wire_traits<compass::http::messages::clear_step_result_request>::write_json(const compass::http::messages::clear_step_result_request& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::clear_step_result_request wire_traits<compass::http::messages::clear_step_result_request>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::clear_step_result_request>(text);
+}
+
 std::string wire_traits<compass::http::messages::finish_run_request>::write_json(const compass::http::messages::finish_run_request& v) {
     return object::write_json(v);
 }

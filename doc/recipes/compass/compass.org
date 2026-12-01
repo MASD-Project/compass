@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :recipe:compass:docs:search:
 #+created: 2026-05-24
-#+updated: 2026-11-17
+#+updated: 2026-11-30
 
 How to use =compass=, the [[id:6F7A122F-BC0F-4F3E-BA46-8B793FF15D10][developer toolkit]] for compass-ng.
 One CLI ([[proj:projects/compass.legacy/compass.sh][=projects/compass.legacy/compass.sh=]]) covers the doc/agile pillars
@@ -65,11 +65,6 @@ The =compass= executable of compass-ng.
   the last entry and clock back on (=journal where= / =task start=).
 - [[id:B4C7D2E1-9F3A-4A6B-8E5D-3C1F7B2A9D4E][How do I use the session journal?]] — full journal reference:
   clocking on, overlap detection, manual updates, entry format.
-
-* Sprint
-
-- [[id:6F3D9B1A-5C7E-4A2D-8F1B-3C9D7E5F2A1B][How do I generate sprint health charts?]] — one-shot CSV extraction
-  + gnuplot rendering for all four sprint PNGs (=sprint charts=).
 
 * Captures
 

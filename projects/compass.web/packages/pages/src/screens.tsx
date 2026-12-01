@@ -19,7 +19,11 @@
  */
 
 import type { ComponentType, ReactNode } from 'react';
+import { DocumentsScreen } from './DocumentsScreen.js';
+import { GraphScreen } from './GraphScreen.js';
 import { SearchScreen } from './SearchScreen.js';
+import { SprintScreen } from './SprintScreen.js';
+import { TestingScreen } from './TestingScreen.js';
 
 /**
  * The six screens of compass.web, in the menu's order, as the shell prototype
@@ -47,6 +51,10 @@ export const SCREEN_PAGES: Readonly<
     Partial<Record<ScreenKey, ComponentType<{ readonly environment: string }>>>
 > = {
     search: SearchScreen,
+    documents: DocumentsScreen,
+    sprint: SprintScreen,
+    testing: TestingScreen,
+    graph: GraphScreen,
 };
 
 export function isPlaceholder(screen: ScreenKey): boolean {

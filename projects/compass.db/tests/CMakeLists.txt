@@ -22,12 +22,15 @@ set(tests_target_name ${name}.tests)
 add_executable(${tests_target_name}
     codec_json_tests.cpp
     io_corpus_tests.cpp
+    io_layout_tests.cpp
     io_schema_tests.cpp
     ops_campaign_page_tests.cpp
     ops_copy_text_tests.cpp
     ops_extract_tests.cpp
+    ops_force_atlas2_tests.cpp
     ops_migrations_tests.cpp
     ops_run_outcome_tests.cpp
+    query_graph_tests.cpp
     query_search_tests.cpp
     query_testing_tests.cpp
     types_action_row_codec_tests.cpp
@@ -36,9 +39,11 @@ add_executable(${tests_target_name}
     types_campaign_row_codec_tests.cpp
     types_environment_row_codec_tests.cpp
     types_heading_row_codec_tests.cpp
+    types_layout_row_codec_tests.cpp
     types_link_row_codec_tests.cpp
     types_note_row_codec_tests.cpp
     types_placement_row_codec_tests.cpp
+    types_position_row_codec_tests.cpp
     types_run_row_codec_tests.cpp
     types_scenario_row_codec_tests.cpp
     types_section_row_codec_tests.cpp

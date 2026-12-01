@@ -8,7 +8,7 @@
 #+filetags: :serve_the_documents:sprint_01:v0:
 #+target_dialog: compass serve, over HTTP and MCP
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment:
 #+todo: PENDING | PASSED FAILED
 #+startup: inlineimages
@@ -46,14 +46,14 @@ through the service when given =--write-live --record=.
   MCP tool =search_documents=.
 - Pass: the first hit is /Story: Serve the documents/.
 
-** Read the story as HTML
+** Read the story
 
 - Read the story:
-  =GET /v1/<environment>/documents/C1DC377F-4A1B-4131-B734-FE28DB63CF03=.
-- Pass: the body is HTML with an anchor on each heading, such as
-  =id="tasks"=.
-- Pass: the link to each task points at =/docs/<task id>=, as the link
-  template of =.compass.org= says.
+  =GET /v1/<environment>/documents/C1DC377F-4A1B-4131-B734-FE28DB63CF03=,
+  or the MCP tool =get_document=.
+- Pass: the body is the story's org source, and =anchors= holds a stored
+  anchor for each heading, such as =tasks=.
+- Pass: =links= resolves the link to each task to that task's =:ID:=.
 
 ** Ask where the sprint stands
 
@@ -88,3 +88,7 @@ through the service when given =--write-live --record=.
 | Worktree      | the main checkout, environment =compass=, served on 127.0.0.1:8433 |
 
 * Notes
+
+- 2026-11-30: the step /Read the story as HTML/ became /Read the story/
+  when [[id:9BDBF276-1240-4001-A9C2-3987CEFFD231][Retire the HTML document route]] made =get_document= answer org
+  only. Run 2 of campaign 2 passed the earlier step.

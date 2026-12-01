@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :llm:runbook:agile:sprint:review:health:
 #+created: 2026-05-26
-#+updated: 2026-06-01
+#+updated: 2026-11-30
 
 This page documents a [[id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55][runbook]] — a named, repeatable composition of [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][recipes]] and [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][skills]] for a complete multi-step procedure. Each step references a recipe or skill by id-link.
 
@@ -26,8 +26,9 @@ merged PR.
 - The sprint has a =sprint_health_review/= subdirectory containing
   =story.org=.
 - =gh= is authenticated; =compass.sh= is available.
-- =python3=, =gnuplot= are available on =PATH= (required for chart
-  generation in step 2).
+- =python3= is available on =PATH=.
+- compass.web is running against this repository's environment, or
+  compass.http answers =GET /v1/{environment}/sprint/charts= (step 2).
 
 * Steps
 
@@ -39,25 +40,23 @@ In execution order:
    git fetch origin && git checkout -b feature/sprint-<N>-health-review-<number> origin/main
    #+end_src
 
-2. /Generate the sprint charts./ Do this for *every* review, mid-sprint
-   and at close — the charts visualise the same load/velocity data the
-   review analyses, and a sprint page with broken =file:= image links is
-   a defect. Generate the four chart PNGs into the sprint directory:
+2. /Read the sprint charts./ Do this for *every* review, mid-sprint
+   and at close — the charts show the same load and velocity data the
+   review analyses. Open the Sprint screen's Charts view in compass.web
+   (=?view=charts=), or read the same series from compass.http:
 
    #+begin_src sh :results verbatim
-   ./projects/compass.legacy/compass.sh sprint charts --sprint <N>
+   curl -s http://<host>/v1/<environment>/sprint/charts
    #+end_src
 
-   One command extracts the data and renders all four PNGs. Requires
-   =gnuplot= on =PATH=. See [[id:6F3D9B1A-5C7E-4A2D-8F1B-3C9D7E5F2A1B][How do I generate sprint health charts?]] for
-   full details including the CMake target.
+   The route answers the present sprint; add =?sprint=<:ID: or title>=
+   for another one.
 
-   Verify the charts rendered — check =doc/agile/versions/v0/sprint_<N>/=
-   for =prs_commits.png=, =line_churn.png=, =pr_cycle.png=, and
-   =stories_done.png=. A flat-line =stories_done.png= when the
-   Stories table has several DONE entries is a data bug worth
-   investigating before proceeding. The four PNGs are committed with the
-   review (step 12), matching the convention used by every prior sprint.
+   The charts are computed from what the last sync stored, so sync
+   first if the sprint's documents changed since. Nothing is written to
+   disk and nothing is committed. If the answer names tasks the story
+   tables and the task pages disagree on, fix those rows or pages
+   before reading the burn-up; see [[id:A64F482F-8A57-406D-98B2-53476F095E8C][Sprint health charts]].
 
 3. /Regenerate the sprint timeline./ Fill in all 20-minute buckets from
    the end of the last bucket up to now. Buckets covering the gap keep
@@ -248,7 +247,7 @@ In execution order:
 12. /Update the story if all tasks are DONE./ If every task in
     =sprint_health_review/story.org= is DONE, set the story to DONE.
 
-13. /Commit./ Include the timeline buckets, the four chart PNGs, and all
+13. /Commit./ Include the timeline buckets and all
     shape-completeness fixes in the same commit:
 
     #+begin_src sh :results verbatim
@@ -281,7 +280,6 @@ In execution order:
 * See also
 
 - [[id:A7B3C241-D8E9-4F0A-B1C2-D3E4F5061728][Sprint Reviewer]] — the skill that drives steps 6–8.
-- [[id:6F3D9B1A-5C7E-4A2D-8F1B-3C9D7E5F2A1B][How do I generate sprint health charts?]] — cmake recipe for step 2.
 - [[id:A64F482F-8A57-406D-98B2-53476F095E8C][Sprint health charts]] — what each chart measures and how to read
   it when forming the verdict.
 - [[id:A99F288C-9E89-45C9-9AA9-085E2A585392][How do I deduplicate two documents?]] — step 9; resolves duplicate or near-duplicate stories.

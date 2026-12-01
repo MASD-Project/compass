@@ -76,6 +76,5 @@ target_include_directories(${lib_target_name} PRIVATE ${embedded_dir})
 target_link_libraries(${lib_target_name}
     PUBLIC
         compass.db.lib
-        compass.html.lib
         compass.ingest.lib
         Boost::beast)
