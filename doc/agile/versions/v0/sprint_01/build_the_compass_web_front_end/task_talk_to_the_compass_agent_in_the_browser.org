@@ -58,7 +58,7 @@ streams its change events: =http_response::body_awaitable=, an
 ** The shapes
 
 - *The operation model* =projects/compass.http/modeling/compass.http.agent.org=:
-  =agent_request= (=GET /v1/{environment}/agent?q==, tool =ask_agent=), the
+  =agent_request= (=GET /v1/{environment}/agent?q==, tool =get_agent_answer=), the
   stream's four events =agent_passages_event=, =agent_token_event=,
   =agent_done_event= (cited and dropped numbers, times, tokens) and
   =agent_failure_event=, and =agent_status_request= (=GET /v1/agent=) with
@@ -180,7 +180,7 @@ call on search ranking, where empty sections already outrank real content.
   makes the generated handler return the response itself and the route no
   MCP tool. An agent over MCP has its own model and searches with
   =search_documents=; offering it a second model's stream would not help it.
-  Open question for the product owner: should =ask_agent= also be an MCP
+  Open question for the product owner: should =get_agent_answer= also be an MCP
   tool that answers the whole answer at once?
 - *The streamed body is ORE Studio's.* =awaitable_body_source= and
   =http_response::body_awaitable= are copied from ORE Studio's main at

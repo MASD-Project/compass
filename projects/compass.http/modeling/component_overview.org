@@ -142,7 +142,7 @@ On a request message:
 | =:idempotent:= | =true= | On a write only: MCP's =idempotentHint=, repeating the call with the same arguments changes nothing more. A flag like =:destructive:=. Every =PUT= states it. |
 | =:summary:= | text | The tool's title. Its description is the message's prose, and each argument's is the field's prose. |
 | =:caller:= | =view=, =subject= | What the gateway must present: a read needs a view, a write a view and a subject. A request missing one is refused before any binding. |
-| =:stream:= | =true= | On a read only, with no =:response:=: the route answers server-sent events its handler produces. The generated handler returns the =domain::http_response=, whose =body_awaitable= the server writes a chunk at a time, and the route states =no_tool()=. =ask_agent= is the one. |
+| =:stream:= | =true= | On a read only, with no =:response:=: the route answers server-sent events its handler produces. The generated handler returns the =domain::http_response=, whose =body_awaitable= the server writes a chunk at a time, and the route states =no_tool()=. =get_agent_answer= is the one. |
 | =:max_body_size:= | bytes | On a route that takes a body only: the most it reads, raising the server's default as ORE Studio's =route::max_body_size= does. Absent, the default applies. |
 
 On a field:
@@ -226,7 +226,7 @@ out, so no property takes one out: the router refuses to start with a route
 that is neither MCP's transport nor a tool MCP can call, unless the route
 states =no_tool()= and changes nothing. The three OpenAPI routes do: they
 serve the API's own description, which an agent reads as =get_catalogue=.
-So does the agent's stream, =ask_agent=: an agent over MCP has a model of
+So does the agent's stream, =get_agent_answer=: an agent over MCP has a model of
 its own and searches with =search_documents=.
 
 A tool's call runs the same handler as its route. The generated route

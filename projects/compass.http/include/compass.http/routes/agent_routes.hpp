@@ -33,16 +33,16 @@
 namespace compass::http::routes {
 
 /**
- * @brief What answers ask_agent: Ask the compass agent.
+ * @brief What answers get_agent_answer: Ask the compass agent.
  */
-using ask_agent_handler = std::function<domain::http_response(
+using get_agent_answer_handler = std::function<domain::http_response(
     const domain::caller&, const compass::http::messages::agent_request&)>;
 
 /**
- * @brief Adds GET /v1/{environment}/agent, the tool ask_agent, to @p r, answered by
+ * @brief Adds GET /v1/{environment}/agent, the tool get_agent_answer, to @p r, answered by
  * @p h.
  */
-void add_ask_agent(net::router& r, ask_agent_handler h);
+void add_get_agent_answer(net::router& r, get_agent_answer_handler h);
 
 /**
  * @brief What answers get_agent: Show the compass agent's model.

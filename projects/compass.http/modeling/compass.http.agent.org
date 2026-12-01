@@ -33,7 +33,7 @@ name.
 
 ** agent_request
 :PROPERTIES:
-:tool:        ask_agent
+:tool:        get_agent_answer
 :area:        documents
 :entity:      agent
 :writes:      false
