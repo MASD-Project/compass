@@ -1,0 +1,162 @@
+/*
+ * What a host of compass's pages adds to its Tailwind stylesheet, with
+ * @import '@compass/pages/styles.css': the classes the pages use, which
+ * Tailwind does not look for under node_modules on its own, and the look of a
+ * rendered document. The colours are ores.web's design tokens, which the host
+ * declares.
+ */
+@source './src';
+
+@layer components {
+  .compass-org {
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+  }
+
+  .compass-org > * + *,
+  .compass-org section > * + * {
+    margin-top: 0.875rem;
+  }
+
+  .compass-org :is(h2, h3, h4, h5, h6) {
+    scroll-margin-top: 4.5rem;
+    margin-top: 2rem;
+    font-weight: 600;
+  }
+
+  .compass-org h2 {
+    font-size: 1.25rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid var(--color-line-subtle);
+  }
+
+  .compass-org h3 {
+    font-size: 1.0625rem;
+  }
+
+  .compass-org :is(h4, h5, h6) {
+    font-size: 0.9375rem;
+  }
+
+  .compass-org [data-landed] {
+    background: var(--color-accent-dim);
+    box-shadow:
+      -0.5rem 0 0 var(--color-accent-dim),
+      0.5rem 0 0 var(--color-accent-dim);
+    border-radius: var(--radius-chip);
+  }
+
+  .compass-org :is(a[href], .org-image-link) {
+    color: var(--color-accent);
+  }
+
+  .compass-org .org-image-link {
+    cursor: pointer;
+  }
+
+  .compass-org :is(a[href], .org-image-link):hover {
+    text-decoration: underline;
+  }
+
+  .compass-org .org-heading-anchor {
+    margin-left: 0.5rem;
+    font-size: 0.75em;
+    color: var(--color-ink-faint);
+    opacity: 0;
+  }
+
+  .compass-org :is(h2, h3, h4, h5, h6):hover .org-heading-anchor,
+  .compass-org .org-heading-anchor:focus-visible {
+    opacity: 1;
+  }
+
+  .compass-org table {
+    border-collapse: collapse;
+    display: block;
+    overflow-x: auto;
+    font-size: 13px;
+    overflow-wrap: normal;
+  }
+
+  .compass-org :is(th, td) {
+    border: 1px solid var(--color-line);
+    padding: 0.25rem 0.625rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .compass-org th {
+    background: var(--color-surface-raised);
+    font-weight: 600;
+  }
+
+  .compass-org pre {
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+    font: 12.5px/1.6 var(--font-mono);
+    white-space: pre;
+  }
+
+  .compass-org code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: var(--color-surface-overlay);
+    padding: 0.0625rem 0.3125rem;
+    border-radius: var(--radius-chip);
+  }
+
+  .compass-org pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+  }
+
+  .compass-org pre.org-raw-html {
+    border-style: dashed;
+    border-color: var(--color-warn);
+  }
+
+  .compass-org blockquote {
+    padding-left: 1rem;
+    border-left: 3px solid var(--color-line-strong);
+    color: var(--color-ink-muted);
+  }
+
+  .compass-org ul {
+    list-style: disc;
+    padding-left: 1.5rem;
+  }
+
+  .compass-org ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+
+  .compass-org li + li {
+    margin-top: 0.25rem;
+  }
+
+  .compass-org img {
+    max-width: 100%;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-line);
+    background: #fff;
+  }
+
+  .compass-org .org-unresolved {
+    border-bottom: 1px dotted var(--color-ink-faint);
+    cursor: help;
+  }
+
+  .compass-org .org-missing-image {
+    display: inline-block;
+    font: 12px var(--font-mono);
+    color: var(--color-ink-faint);
+    border: 1px dashed var(--color-line-strong);
+    border-radius: var(--radius-card);
+    padding: 0.75rem 1rem;
+  }
+}

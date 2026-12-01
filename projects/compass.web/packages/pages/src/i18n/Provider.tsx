@@ -48,8 +48,15 @@ export interface TranslationContextValue extends Translator {
 
 const TranslationContext = createContext<TranslationContextValue | undefined>(undefined);
 
-export function TranslationProvider({ children }: { readonly children: ReactNode }): ReactNode {
-    const [language, setLanguageState] = useState<Language>(initialLanguage);
+export function TranslationProvider({
+    language: hostLanguage,
+    children,
+}: {
+    readonly language?: Language | undefined;
+    readonly children: ReactNode;
+}): ReactNode {
+    const [chosen, setLanguageState] = useState<Language>(initialLanguage);
+    const language = hostLanguage ?? chosen;
 
     const setLanguage = useCallback((next: Language) => {
         setLanguageState(next);
@@ -59,8 +66,10 @@ export function TranslationProvider({ children }: { readonly children: ReactNode
     // The document states its language, so a screen reader pronounces it and
     // the browser offers the right dictionary.
     useEffect(() => {
-        globalThis.document?.documentElement.setAttribute('lang', language);
-    }, [language]);
+        if (hostLanguage === undefined) {
+            globalThis.document?.documentElement.setAttribute('lang', language);
+        }
+    }, [hostLanguage, language]);
 
     const value = useMemo<TranslationContextValue>(
         () => ({

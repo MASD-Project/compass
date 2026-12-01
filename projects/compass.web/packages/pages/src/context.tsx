@@ -21,6 +21,7 @@
 import { createContext, use, useMemo, type ReactNode } from 'react';
 import { createClient, type CompassClient, type CompassInputs } from './client.js';
 import { ConversationProvider } from './conversation.js';
+import type { Language } from './i18n/languages.js';
 import { TranslationProvider } from './i18n/Provider.js';
 
 interface CompassContextValue {
@@ -33,19 +34,22 @@ const CompassContext = createContext<CompassContextValue | undefined>(undefined)
 /**
  * The pages' inputs, their client and the conversation with the compass agent,
  * for every page below. The host wraps its router in this, inside its own
- * QueryClientProvider.
+ * QueryClientProvider. A host with a language of its own, as ores.web has,
+ * gives it, and the pages speak it and follow it when it changes.
  */
 export function CompassPagesProvider({
     inputs,
+    language,
     children,
 }: {
     readonly inputs: CompassInputs;
+    readonly language?: Language | undefined;
     readonly children: ReactNode;
 }): ReactNode {
     const value = useMemo(() => ({ inputs, client: createClient(inputs) }), [inputs]);
     return (
         <CompassContext value={value}>
-            <TranslationProvider>
+            <TranslationProvider language={language}>
                 <ConversationProvider client={value.client} httpBase={inputs.httpBase}>
                     {children}
                 </ConversationProvider>

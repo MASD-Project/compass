@@ -62,6 +62,7 @@ file(GLOB_RECURSE web_sources CONFIGURE_DEPENDS
     ${web_dir}/packages/*/src/*
     ${web_dir}/packages/*/package.json
     ${web_dir}/packages/*/tsconfig.json
+    ${web_dir}/packages/pages/styles.css
     ${web_dir}/packages/web/index.html
     ${web_dir}/packages/web/vite.config.ts)
 set(staged_index ${web_staged}/index.html)
@@ -78,7 +79,28 @@ add_custom_command(
     WORKING_DIRECTORY ${web_dir}
     COMMENT "Building compass.web and staging it beside the compass binary"
     VERBATIM)
-add_custom_target(${name} ALL DEPENDS ${staged_index})
+
+set(pages_version_copy ${CMAKE_CURRENT_BINARY_DIR}/pages)
+set(pages_tarball ${CMAKE_BINARY_DIR}/packages/compass-pages-${PROJECT_VERSION}.tgz)
+add_custom_command(
+    OUTPUT ${pages_tarball}
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${pages_version_copy}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${pages_version_copy}" "${CMAKE_BINARY_DIR}/packages"
+    COMMAND "${CMAKE_COMMAND}" -E copy
+        "${web_dir}/packages/pages/package.json" "${web_dir}/packages/pages/styles.css"
+        "${pages_version_copy}"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${web_dir}/packages/pages/dist" "${pages_version_copy}/dist"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${web_dir}/packages/pages/src" "${pages_version_copy}/src"
+    COMMAND "${CMAKE_COMMAND}" -E chdir "${pages_version_copy}"
+        ${COMPASS_NPM_EXECUTABLE} pkg set version=${PROJECT_VERSION}
+    COMMAND "${CMAKE_COMMAND}" -E chdir "${pages_version_copy}"
+        ${COMPASS_NPM_EXECUTABLE} pack --pack-destination "${CMAKE_BINARY_DIR}/packages"
+    DEPENDS ${staged_index} ${web_dir}/packages/pages/styles.css
+    COMMENT "Packing @compass/pages for ores.web"
+    VERBATIM)
+add_custom_target(${name} ALL DEPENDS ${staged_index} ${pages_tarball})
 
 install(DIRECTORY ${web_staged}/ DESTINATION share/compass/web)
 
@@ -112,10 +134,11 @@ if(UNIX)
     list(APPEND web_tests ${name}.shell)
     add_test(NAME ${name}.gateway
         COMMAND bash ${web_dir}/scripts/gateway_test.sh $<TARGET_FILE:compass.cli.exe>
+            ${pages_tarball}
         WORKING_DIRECTORY ${web_dir})
     set_tests_properties(${name}.gateway PROPERTIES
         SKIP_RETURN_CODE 77
-        TIMEOUT 300)
+        TIMEOUT 600)
     list(APPEND web_tests ${name}.gateway)
 endif()
 

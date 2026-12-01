@@ -18,16 +18,14 @@
  *
  */
 
-import { defineConfig, mergeConfig } from 'vite';
-import { resolve } from 'node:path';
-import application from '../vite.config.js';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig((env) =>
-    mergeConfig(application(env), {
-        build: {
-            outDir: process.env['GATEWAY_HOST_OUT'] ?? 'dist-gateway',
-            emptyOutDir: true,
-            rollupOptions: { input: resolve(import.meta.dirname, 'index.html') },
-        },
-    }),
-);
+export default defineConfig({
+    plugins: [react(), tailwindcss()],
+    build: {
+        outDir: process.env['HOST_OUT'] ?? 'dist',
+        emptyOutDir: true,
+    },
+});

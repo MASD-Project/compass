@@ -20,7 +20,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useParams, type RouteObject } from 'react-router';
-import { CompassRequestError, UNREADABLE, type Environment } from './client.js';
+import { CompassRequestError, UNREADABLE, type Environment, type Place } from './client.js';
 import { useCompass } from './context.js';
 import { anchorOf, DocumentScreen } from './DocumentScreen.js';
 import {
@@ -54,6 +54,33 @@ export function compassRoutes(): RouteObject[] {
             handle: { screen: 'testing' },
         },
     ];
+}
+
+/**
+ * The address of a place in compassRoutes(), from where the host mounts them:
+ * /{environment}/{screen}, for a document /{environment}/docs/{id}#{anchor},
+ * by its :ID:, never its path, for a sprint other than the present one
+ * /{environment}/{screen}?sprint={id}, and for a scenario
+ * /{environment}/scenarios/{id}?tab={tab}&run={run}. A host that mounts the
+ * pages under a path of its own puts that path in front.
+ */
+export function linkTo(place: Place): string {
+    const environment = `/${encodeURIComponent(place.environment)}`;
+    if ('document' in place) {
+        const anchor = place.anchor === undefined ? '' : `#${encodeURIComponent(place.anchor)}`;
+        return `${environment}/docs/${encodeURIComponent(place.document)}${anchor}`;
+    }
+    if ('scenario' in place) {
+        const params = new URLSearchParams();
+        if (place.tab !== undefined) params.set('tab', place.tab);
+        if (place.run !== undefined) params.set('run', String(place.run));
+        const query = params.size === 0 ? '' : `?${params}`;
+        return `${environment}/scenarios/${encodeURIComponent(place.scenario)}${query}`;
+    }
+    if ('sprint' in place) {
+        return `${environment}/${place.screen}?${new URLSearchParams({ sprint: place.sprint })}`;
+    }
+    return place.screen === undefined ? environment : `${environment}/${place.screen}`;
 }
 
 function Notice({ children }: { readonly children: ReactNode }): ReactNode {

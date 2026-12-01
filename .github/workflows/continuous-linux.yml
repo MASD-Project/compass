@@ -343,6 +343,7 @@ jobs:
           path: |
             ./build/output/${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja/packages/compass_*_amd64.deb
             ./build/output/${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja/packages/compass-*-Linux-*.tar.gz
+            ./build/output/${{matrix.family}}-${{matrix.compiler}}-${{matrix.buildtype}}-ninja/packages/compass-pages-*.tgz
           if-no-files-found: error
 
       - name: Report disk usage after build

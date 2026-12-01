@@ -20,7 +20,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, Route, RouterProvider, Routes, useRoutes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import {
     CompassRequestError,
@@ -31,12 +31,14 @@ import {
     type SearchResponse,
 } from './client.js';
 import { CompassPagesProvider } from './context.js';
+import { EnvironmentPicker, LastSync } from './EnvironmentPicker.js';
 import { environmentsKey } from './environments.js';
 import { enFlat } from './i18n/en.js';
 import { frFlat } from './i18n/fr.js';
+import type { Language } from './i18n/languages.js';
 import { ptFlat } from './i18n/pt.js';
 import { catalogueSchema, createTranslator } from './i18n/translate.js';
-import { compassRoutes } from './pages.js';
+import { compassRoutes, linkTo } from './pages.js';
 import { isPlaceholder, SCREEN_KEYS } from './screens.js';
 import { facetsKey, readSearch, searchKey } from './search.js';
 
@@ -106,14 +108,11 @@ const environments: Environment[] = [
     { name: 'compass', kind: 'worktree', synced_at: '2026-11-30T09:00:00Z', documents: 742 },
 ];
 
-/**
- * The pages mounted under /docs, as a host would, at @p address, with the
- * environments read, or failed with @p failure.
- */
 function draw(
     address: string,
     failure?: Error,
     seed: (queries: QueryClient) => void = () => undefined,
+    language?: Language,
 ): string {
     const queries = new QueryClient();
     seed(queries);
@@ -132,6 +131,41 @@ function draw(
     });
     return renderToStaticMarkup(
         <QueryClientProvider client={queries}>
+            <CompassPagesProvider inputs={inputs} language={language}>
+                <RouterProvider router={router} />
+            </CompassPagesProvider>
+        </QueryClientProvider>,
+    );
+}
+
+function drawInADescendantTable(address: string): string {
+    const queries = new QueryClient();
+    queries.setQueryData(environmentsKey(inputs.httpBase), environments);
+    function Area() {
+        const pages = useRoutes(compassRoutes());
+        return (
+            <>
+                <EnvironmentPicker />
+                <LastSync />
+                {pages}
+            </>
+        );
+    }
+    const router = createMemoryRouter(
+        [
+            {
+                path: '*',
+                element: (
+                    <Routes>
+                        <Route path="/docs/*" element={<Area />} />
+                    </Routes>
+                ),
+            },
+        ],
+        { initialEntries: [address] },
+    );
+    return renderToStaticMarkup(
+        <QueryClientProvider client={queries}>
             <CompassPagesProvider inputs={inputs}>
                 <RouterProvider router={router} />
             </CompassPagesProvider>
@@ -140,6 +174,15 @@ function draw(
 }
 
 describe('the pages', () => {
+    it('tell a frame that mounts them in a route table of its own where the address is', () => {
+        const search = drawInADescendantTable('/docs/compass/search');
+        expect(search).toContain('<option value="compass" selected="">compass</option>');
+        expect(search).toContain('synced 2026-11-30T09:00:00Z · 742 documents');
+        expect(drawInADescendantTable('/docs/compass/docs/KNOW-1')).toContain(
+            'data-testid="last-sync"',
+        );
+    });
+
     it.each(SCREEN_KEYS.filter(isPlaceholder))(
         'name the environment on the %s screen, and the task that builds it',
         (screen) => {
@@ -163,6 +206,13 @@ describe('the pages', () => {
         expect(html).not.toContain('expected string');
     });
 
+    it("speak the host's language when the host gives one", () => {
+        expect(draw('/docs/compass/search')).toContain(`>${enFlat['screens.search.title']}</h1>`);
+        expect(draw('/docs/compass/search', undefined, undefined, 'fr')).toContain(
+            `>${frFlat['screens.search.title']}</h1>`,
+        );
+    });
+
     it("give compass.http's reason when it refuses", () => {
         const html = draw('/docs', new CompassRequestError(403, 'forbidden', 'No secret.'));
         expect(html).toContain('compass.http did not answer the environments: No secret.');
@@ -170,6 +220,51 @@ describe('the pages', () => {
 
     it('say so when the address names no screen compass.web has', () => {
         expect(draw('/docs/compass/kanban')).toContain('compass.web has no screen named kanban.');
+    });
+});
+
+describe("the pages' addresses", () => {
+    it('put the environment first, escaped, and the screen after it', () => {
+        expect(linkTo({ environment: 'compass', screen: 'sprint' })).toBe('/compass/sprint');
+        expect(linkTo({ environment: 'a b' })).toBe('/a%20b');
+    });
+
+    it('name a sprint other than the present one in the query', () => {
+        expect(linkTo({ environment: 'compass', screen: 'sprint', sprint: 'Sprint 1' })).toBe(
+            '/compass/sprint?sprint=Sprint+1',
+        );
+        expect(linkTo({ environment: 'compass', screen: 'testing', sprint: 'S-1' })).toBe(
+            '/compass/testing?sprint=S-1',
+        );
+    });
+
+    it('open a scenario by its :ID:, with the view of it and the run it shows', () => {
+        expect(linkTo({ environment: 'compass', screen: 'testing', scenario: 'SC 1' })).toBe(
+            '/compass/scenarios/SC%201',
+        );
+        expect(
+            linkTo({
+                environment: 'compass',
+                screen: 'testing',
+                scenario: 'SC-1',
+                tab: 'report',
+                run: 7,
+            }),
+        ).toBe('/compass/scenarios/SC-1?tab=report&run=7');
+    });
+
+    it('open a document at the anchor of a heading', () => {
+        expect(
+            linkTo({
+                environment: 'compass',
+                screen: 'documents',
+                document: 'A-1',
+                anchor: 'see also',
+            }),
+        ).toBe('/compass/docs/A-1#see%20also');
+        expect(linkTo({ environment: 'compass', screen: 'documents', document: 'A-1' })).toBe(
+            '/compass/docs/A-1',
+        );
     });
 });
 

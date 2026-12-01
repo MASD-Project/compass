@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+@import '@compass/pages/styles.css';
+@import './tokens.css';
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-bg-primary text-ink font-sans antialiased;
+    font-size: 14px;
+  }
+}

@@ -101,9 +101,7 @@ function toCompass(request, response, person) {
 }
 
 async function hostPage(response, path) {
-    const file = path.startsWith('/assets/')
-        ? join(hostDist, path)
-        : join(hostDist, 'gateway', 'index.html');
+    const file = join(hostDist, path.startsWith('/assets/') ? path : 'index.html');
     try {
         const body = await readFile(file);
         response.writeHead(200, {
@@ -149,15 +147,7 @@ const server = createServer((request, response) => {
         toCompass(request, response, person);
         return;
     }
-    if (url.pathname === '/compass' || url.pathname.startsWith('/compass/')) {
-        void hostPage(response, '/');
-        return;
-    }
-    if (url.pathname.startsWith('/assets/')) {
-        void hostPage(response, url.pathname);
-        return;
-    }
-    refuse(response, 404, 'not_found', `The stand-in has no ${url.pathname}.`);
+    void hostPage(response, url.pathname);
 });
 
 server.listen(Number(process.env['GATEWAY_PORT'] ?? 0), '127.0.0.1', () => {

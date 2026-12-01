@@ -16,12 +16,15 @@
 # Street, Fifth Floor, Boston, MA 02110-1301, USA.
 #
 # Runs compass serve on its own and behind a stand-in for ORE Studio's
-# gateway, against a throwaway cluster and fixture repository:
+# gateway, against a throwaway cluster and fixture repository, with the pages
+# mounted by a host shaped like ores.web that installs them from their packed
+# tarball:
 #
-#   gateway_test.sh <compass executable>
+#   gateway_test.sh <compass executable> <@compass/pages tarball>
 set -u -o pipefail
 
 compass="$(realpath "$1")"
+pages_tarball="$(realpath "$2")"
 workspace="$(cd "$(dirname "$0")/.." && pwd)"
 web="$workspace/packages/web"
 
@@ -80,6 +83,9 @@ ${as_postgres[@]+"${as_postgres[@]}"} "$pg_bin/initdb" -D "$cluster/data" -U com
 ${as_postgres[@]+"${as_postgres[@]}"} "$pg_bin/pg_ctl" -D "$cluster/data" -l "$cluster/server.log" -w -s \
     -o "-k $cluster -c listen_addresses=''" start ||
     { cat "$cluster/server.log"; fail "the cluster did not start"; }
+
+[ -f "$pages_tarball" ] || fail "no @compass/pages tarball at $2; build compass.web"
+npm_cache="$(npm config get cache)"
 
 export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
 export HOME="$root/home" GIT_CONFIG_NOSYSTEM=1
@@ -249,9 +255,19 @@ printf '\n#+serve_secret: %s\n' "$secret" >>"$settings"
 serve "$root/serve-gateway.log"
 behind="http://127.0.0.1:$serve_port"
 
-host_dist="$root/host"
-(cd "$web" && GATEWAY_HOST_OUT="$host_dist" npx vite build --config gateway/vite.config.ts \
-    >"$root/host-build.log" 2>&1) || { cat "$root/host-build.log"; fail "the host page did not build"; }
+# The host is installed outside the workspace, so nothing the tarball lacks is
+# found in the workspace's node_modules instead.
+host="$root/host"
+host_dist="$root/host-dist"
+cp -RL "$workspace/host" "$host"
+rm -rf "$host/node_modules" "$host/dist" "$host/package-lock.json"
+(cd "$host" && npm install --no-audit --no-fund --prefer-offline --cache "$npm_cache" \
+    "$pages_tarball" >"$root/host-install.log" 2>&1) ||
+    { cat "$root/host-install.log"; fail "the host did not install the pages' tarball"; }
+(cd "$host" && npx tsc --noEmit >"$root/host-typecheck.log" 2>&1) ||
+    { cat "$root/host-typecheck.log"; fail "the host does not typecheck against the pages' types"; }
+(cd "$host" && HOST_OUT="$host_dist" npx vite build >"$root/host-build.log" 2>&1) ||
+    { cat "$root/host-build.log"; fail "the host did not build"; }
 
 COMPASS_HTTP="$behind" COMPASS_SECRET="$secret" GATEWAY_HOST_DIST="$host_dist" \
     node "$web/gateway/gateway.mjs" >"$root/gateway.log" 2>&1 &
