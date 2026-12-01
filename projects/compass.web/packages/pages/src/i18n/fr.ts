@@ -465,6 +465,11 @@ const fr: Catalogue = {
         loading: 'llama-server sur {server} charge le modèle.',
         failing: 'llama-server sur {server} échoue : {detail}',
         notRunning: 'llama-server ne tourne pas sur {server}. Lancez-le avec :',
+        loadingUnnamed: 'Le modèle se charge.',
+        failingUnnamed:
+            'Le serveur du modèle échoue. La personne qui exploite compass peut voir pourquoi.',
+        notRunningUnnamed:
+            'Le serveur du modèle ne tourne pas. La personne qui exploite compass peut le lancer.',
         copy: 'Copier',
         copied: 'Copié',
         searching: 'Recherche dans compass · {seconds} s',

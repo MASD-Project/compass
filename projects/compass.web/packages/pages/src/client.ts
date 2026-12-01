@@ -312,7 +312,11 @@ export const graphResponseSchema = z
 
 export const AGENT_HEALTHS = ['ready', 'loading', 'not_running', 'failing'] as const;
 
-/** `GET /v1/agent`: the model, the llama-server it runs on, its health and how to start it. */
+/**
+ * `GET /v1/agent`: the model and its health, and, for whoever runs the
+ * service, the llama-server it runs on, what it said and how to start it;
+ * for anyone else those three are empty.
+ */
 export const agentStatusSchema = z.object({
     model: z.string(),
     server: z.string(),

@@ -73,6 +73,19 @@ export function conversationReducer(
     });
 }
 
+const QUESTION_LIMIT = 500;
+
+/**
+ * @p text cut to the 500 characters compass.http takes in a question. Both
+ * count code points, so a letter outside the basic plane is one here too.
+ */
+export function clipQuestion(text: string): string {
+    const characters = Array.from(text);
+    return characters.length <= QUESTION_LIMIT
+        ? text
+        : characters.slice(0, QUESTION_LIMIT).join('');
+}
+
 export function citedPassage(turn: Turn, number: number): Passage | undefined {
     if (turn.end?.kind === 'done' && turn.end.done.dropped.includes(number)) {
         return undefined;

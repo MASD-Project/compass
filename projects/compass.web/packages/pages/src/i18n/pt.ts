@@ -461,6 +461,10 @@ const pt: Catalogue = {
         loading: 'O llama-server em {server} está a carregar o modelo.',
         failing: 'O llama-server em {server} está a falhar: {detail}',
         notRunning: 'O llama-server não está a correr em {server}. Inicie-o com:',
+        loadingUnnamed: 'O modelo está a carregar.',
+        failingUnnamed: 'O servidor do modelo está a falhar. Quem gere o compass pode ver porquê.',
+        notRunningUnnamed:
+            'O servidor do modelo não está a correr. Quem gere o compass pode iniciá-lo.',
         copy: 'Copiar',
         copied: 'Copiado',
         searching: 'A pesquisar no compass · {seconds} s',
