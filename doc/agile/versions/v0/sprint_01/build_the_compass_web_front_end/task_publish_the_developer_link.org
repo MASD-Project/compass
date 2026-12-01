@@ -29,7 +29,7 @@ and its environments, given in =doc/developer.org= and the readme.
 |--------------+----------------------------------------|
 | State        | STARTED |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Packages and install proven to carry and serve compass.web; developer.org and the readme say how to run it, with the team address a placeholder. |
+| Now          | The packaging and install work is merged in #257: every platform's packages carry compass.web, install_compass.sh installs it, and the developer pages and readme say how to run it. The team address remains a placeholder. |
 | Waiting on   | The product owner: where the team's compass.web is deployed and its address; the systemd units of [[id:0E48C104-E554-4E34-8395-C611D1DC70B3][Generate and check the systemd units]] (BACKLOG, no tasks); a release. See Notes, Blocked. |
 | Next         | Once the address is decided: deploy, fill it into =doc/developer.org= and =readme.org=. |
 | Last touched | 2026-12-01                               |
