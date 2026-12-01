@@ -33,7 +33,7 @@ NEW = {
     "get_document_request", "get_document_response",
     "link_target", "document_link", "document_image",
     "get_image_request", "get_image_response",
-    "backlinks_request", "backlink", "backlinks_response",
+    "backlinks_request", "backlink", "backlink_heading", "backlinks_response",
     "list_environments_request", "list_environments_response",
     "version_request", "version_response", "sync_request", "sync_response",
     "get_run_request", "step_result", "get_run_response",

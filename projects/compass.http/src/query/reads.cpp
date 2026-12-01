@@ -25,12 +25,17 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <optional>
+#include <string>
+#include <unordered_map>
 #include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 #include "compass.db/query/scope.hpp"
 #include "compass.http/query/convert.hpp"
+#include "compass.ingest/org/parser.hpp"
+#include "compass.org/types/tables.hpp"
 
 namespace compass::http::query {
 
@@ -247,6 +252,153 @@ ORDER BY ho.target_id, p.path, ho.anchor
     return out;
 }
 
+namespace ot = compass::org::types;
+
+/// About how many bytes of the paragraph around a backlink its excerpt keeps.
+constexpr std::size_t excerpt_bytes = 600;
+
+bool blank(char c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+
+/**
+ * @brief Where an excerpt cut at @p at may start: after the next blank before
+ * @p limit, and after the link it would otherwise start inside.
+ */
+std::size_t start_after(std::string_view s, std::size_t at, std::size_t limit) {
+    while (at < limit && !blank(s[at]))
+        ++at;
+    while (at < limit && blank(s[at]))
+        ++at;
+    const auto open = s.rfind("[[", at);
+    const auto close = s.rfind("]]", at);
+    if (open != std::string_view::npos && (close == std::string_view::npos || close < open)) {
+        const auto end = s.find("]]", at);
+        if (end != std::string_view::npos && end + 2 <= limit)
+            at = end + 2;
+    }
+    return at;
+}
+
+/**
+ * @brief Where an excerpt cut at @p at may end: at the last blank after
+ * @p limit, and before the link it would otherwise end inside.
+ */
+std::size_t end_before(std::string_view s, std::size_t at, std::size_t limit) {
+    while (at > limit && !blank(s[at - 1]))
+        --at;
+    while (at > limit && blank(s[at - 1]))
+        --at;
+    const auto open = s.rfind("[[", at == 0 ? 0 : at - 1);
+    if (open != std::string_view::npos && open >= limit) {
+        const auto close = s.find("]]", open);
+        if (close == std::string_view::npos || close + 2 > at)
+            at = open;
+    }
+    return at;
+}
+
+/**
+ * @brief Where the text of the line at @p lo starts once a heading's stars or
+ * a keyword's name are left out, so the excerpt is drawn as plain text; never
+ * past @p link, where the link starts.
+ */
+std::size_t line_text(std::string_view s, std::size_t lo, std::size_t link) {
+    auto at = lo;
+    if (s.substr(lo, 2) == "#+") {
+        const auto colon = s.find(':', lo);
+        if (colon != std::string_view::npos && colon < link)
+            at = colon + 1;
+    } else {
+        while (at < link && s[at] == '*')
+            ++at;
+        if (at == lo || at == link || !blank(s[at]))
+            return lo;
+    }
+    while (at < link && blank(s[at]))
+        ++at;
+    return at;
+}
+
+/**
+ * @brief The org of the paragraph or table row that holds the link at
+ * @p link, else of its line, cut to about excerpt_bytes around the link.
+ */
+std::string excerpt_of(std::string_view source, const ot::tables_view& t, ot::source_range link) {
+    std::optional<ot::element_id> holder;
+    for (std::uint32_t e = 0; e < t.elements.size(); ++e) {
+        const ot::element_id id{e};
+        const auto r = t.elements.ranges[id];
+        if (r.begin > link.begin)
+            break;
+        if (link.begin < r.end)
+            holder = id;
+    }
+    const auto kind = holder ? std::optional(t.elements.kinds[*holder]) : std::nullopt;
+    const bool row = kind == ot::element_kind::table_row;
+    std::size_t lo = 0;
+    std::size_t hi = 0;
+    if (row || kind == ot::element_kind::paragraph) {
+        lo = t.elements.ranges[*holder].begin;
+        hi = t.elements.ranges[*holder].end;
+    } else {
+        const auto line = source.rfind('\n', link.begin == 0 ? 0 : link.begin - 1);
+        lo = line == std::string_view::npos || link.begin == 0 ? 0 : line + 1;
+        hi = std::min(source.find('\n', link.end), source.size());
+    }
+    while (hi > lo && blank(source[hi - 1]))
+        --hi;
+    while (lo < hi && blank(source[lo]))
+        ++lo;
+    if (!row && kind != ot::element_kind::paragraph)
+        lo = line_text(source, lo, link.begin);
+    std::string before;
+    std::string after;
+    if (hi - lo > excerpt_bytes) {
+        const std::size_t room = (excerpt_bytes - std::min<std::size_t>(link.size(), excerpt_bytes)) / 2;
+        if (link.begin > lo + room) {
+            lo = start_after(source, link.begin - room, link.begin);
+            before = row ? "| … " : "… ";
+        }
+        if (link.end + room < hi) {
+            hi = end_before(source, link.end + room, link.end);
+            after = row ? " … |" : " …";
+        }
+    }
+    return before + std::string(source.substr(lo, hi - lo)) + after;
+}
+
+struct outline_heading {
+    int level = 0;
+    messages::backlink_heading heading;
+};
+
+/// The headings from the top down to heading @p at of @p outline.
+std::vector<messages::backlink_heading> heading_path(
+    const std::vector<outline_heading>& outline, std::size_t at) {
+    std::vector<messages::backlink_heading> out;
+    if (at >= outline.size())
+        return out;
+    auto level = outline[at].level;
+    out.push_back(outline[at].heading);
+    for (auto h = at; h-- > 0;) {
+        if (outline[h].level < level) {
+            level = outline[h].level;
+            out.push_back(outline[h].heading);
+        }
+    }
+    std::ranges::reverse(out);
+    return out;
+}
+
+/// The bytes of link @p l, without the blanks after it.
+ot::source_range link_range(const ot::tables_view& t, ot::link_id l) {
+    const auto o = t.links.objects[l];
+    auto r = t.objects.ranges[o];
+    r.end -= std::min<std::uint32_t>(t.objects.post_blanks[o], r.size());
+    return r;
+}
+
 std::string utc(std::string_view column) {
     return "coalesce(to_char(" + std::string(column) +
         " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), '')";
@@ -434,7 +586,8 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
 
     statement s;
     s.sql = "SELECT " + std::string(summary_columns) + ", coalesce(h.anchor, ''),\n"
-        "       CASE WHEN l.text <> '' THEN l.text ELSE l.path END\n"
+        "       CASE WHEN l.text <> '' THEN l.text ELSE l.path END,\n"
+        "       encode(l.hash, 'hex'), l.ord, coalesce(l.heading_ord, -1), l.path\n"
         "FROM corpus.link l\n"
         "JOIN corpus.placement p ON p.hash = l.hash\n"
         "JOIN corpus.document d ON d.hash = l.hash\n"
@@ -442,13 +595,55 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
     db::query::where_documents(s, e.id, v, {});
     s.sql += "  AND l.target_id = " + s.bind(r.id) + "\nORDER BY p.path, l.ord";
     const auto rows = c.exec(s.sql, s.parameters);
+
+    statement holders;
+    std::unordered_set<std::string> hashes;
+    for (std::size_t row = 0; row < rows.rows(); ++row)
+        hashes.emplace(rows.value(row, 9));
+    std::string in;
+    for (const auto& hash : hashes)
+        in += (in.empty() ? "decode(" : ", decode(") + holders.bind(hash) + ", 'hex')";
+    std::unordered_map<std::string, std::string> sources;
+    std::unordered_map<std::string, std::vector<outline_heading>> outlines;
+    if (!hashes.empty()) {
+        const auto texts = c.exec("SELECT encode(hash, 'hex'), source FROM corpus.document\n"
+            "WHERE hash IN (" + in + ")", holders.parameters);
+        for (std::size_t row = 0; row < texts.rows(); ++row)
+            sources.emplace(texts.value(row, 0), texts.value(row, 1));
+        const auto headings = c.exec("SELECT encode(hash, 'hex'), level, title, anchor\n"
+            "FROM corpus.heading WHERE hash IN (" + in + ") ORDER BY hash, ord",
+            holders.parameters);
+        for (std::size_t row = 0; row < headings.rows(); ++row)
+            outlines[std::string(headings.value(row, 0))].push_back(
+                {to_number<int>(headings.value(row, 1)),
+                 {std::string(headings.value(row, 2)), std::string(headings.value(row, 3))}});
+    }
+
     messages::backlinks_response out;
     out.synced_at = e.synced_at;
+    std::string parsed;
+    std::string_view source;
+    ot::tables tables;
     for (std::size_t row = 0; row < rows.rows(); ++row) {
         messages::backlink b;
         b.document = summary_at(rows, row, 0);
         b.anchor = rows.value(row, 7);
         b.text = rows.value(row, 8);
+        const std::string hash(rows.value(row, 9));
+        if (hash != parsed) {
+            parsed = hash;
+            source = sources[hash];
+            tables = {};
+            compass::ingest::org::parse(source, tables);
+        }
+        const auto heading = to_number<int>(rows.value(row, 11));
+        if (heading >= 0)
+            b.headings = heading_path(outlines[hash], static_cast<std::size_t>(heading));
+        const auto t = ot::view(tables);
+        const auto ord = to_number<std::uint32_t>(rows.value(row, 10));
+        if (ord < t.links.size() &&
+            t.links.paths[ot::link_id{ord}].of(source) == rows.value(row, 12))
+            b.excerpt = excerpt_of(source, t, link_range(t, ot::link_id{ord}));
         out.backlinks.push_back(std::move(b));
     }
     return out;
