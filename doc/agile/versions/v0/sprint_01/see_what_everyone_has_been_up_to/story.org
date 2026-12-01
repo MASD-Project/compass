@@ -46,13 +46,28 @@ sprint-20 agile timeline (see Notes) without its stored snapshots.
 |---------------+----------------------------------------|
 | State         | BACKLOG                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its research. Not yet started. |
-| Waiting on    | The product owner's answers to the open decisions. |
-| Next          | Settle the event model and its sources. |
+| Now           | Captured with its research; the product owner accepted the tasks and asked for the two attribution gates first. Not yet started. |
+| Waiting on    | The product owner's answers to open decisions 8 to 13, and the one named environment of [[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]]. |
+| Next          | Gate every story and task on its environment. |
 | Last touched  | 2026-12-01                               |
 
 * Acceptance
 
+- *Every story and task names its environment.* =compass check= fails a
+  story or task whose =#+environment:= is missing, empty or names no
+  environment the repository declares. A test gives a fixture checkout one
+  story with no stamp, one with an undeclared name and one with a declared
+  name, and sees exactly the first two reported; on main the check reports
+  none.
+- *Every commit of a branch names its story, task and environment.*
+  =compass check --ratchet= fails a branch when any commit in
+  =$(git merge-base origin/main HEAD)..HEAD=, merges aside, lacks a
+  =Story-ID=, =Task-ID= or =Environment= trailer, or names a document that is
+  not a story or task of the checkout, or an environment the repository does
+  not declare. A test builds a branch over a fixture repository with one
+  commit of each fault and sees each reported once; CI runs the same check
+  on every pull request over the pull request's own commits, and a pull
+  request whose commits lack a trailer fails.
 - *One question, one request.* Given a range, one request answers every
   event in it across every environment the caller's view allows, oldest or
   newest first, paged with offset, limit and the server's total. Each event
@@ -99,6 +114,8 @@ sprint-20 agile timeline (see Notes) without its stored snapshots.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
+| Gate every story and task on its environment | BACKLOG | | | A =compass check= rule that every document of type story or task carries =#+environment:= naming an environment the repository declares (an environment document of [[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]], open decision 8), evidence aside, with the backfill of open decision 9 in the same change, and =./compass.sh add story= and =add task= stamping the environment of the checkout from compass's local settings instead of ORE Studio's =.env=. Acceptance: a fixture test reports a story with no stamp, one with an empty stamp and one with an undeclared name, and not one with a declared name; a test of the scaffolder finds the stamp on a new story and task; =compass check --no-blame --ratchet origin/main= on the change reports nothing, and =compass check= on main after it reports no story or task under the rule. |
+| Gate every commit on its story, task and environment | BACKLOG | | | Turn on compass's own =commit_provenance= codec with a check document =compass/checks/commit_provenance.org= shaped like ORE Studio's (=Story-ID=, =Task-ID=, =Environment=; =f3229157b4=), add a rule that the =Environment= value names a declared environment rather than matching a pattern, check in CI the pull request's own commits (today's =--ratchet HEAD^1= over a depth-2 checkout sees only the merge commit, which the codec skips), and catch a missing trailer before the commit exists with a =commit-msg= hook (open decision 11). Acceptance: a fixture branch with one commit lacking each trailer, one naming a capture as its story, one naming an undeclared environment and one merge from main reports the first five and not the merge; a pull request opened with a commit lacking =Task-ID= fails CI on its exact head; the hook refuses that message locally; the pull request table rows of open decision 12 are checked as ORE Studio's are. |
 | Settle the event model and its sources | BACKLOG | | | Name one event shape (time, environment, kind, subject, story, task, sprint, agent, person, refs) and, for each kind, the source that yields it and how it is attributed; measure on ORE Studio and compass how many events a week holds and how many are attributable; answer the open decisions with the product owner. |
 | Prototype the timeline screen | BACKLOG | | | A static compass.web page on ores.web's design tokens, built from a real week of ORE Studio's events: the range picker, the chart, the list grouped by environment and story, and the digest, for the product owner to sign off the look and the latency budget. |
 | Record state changes and git activity at sync | BACKLOG | | | Have each sync compare a document's state with what the environment held before and record the transition, and record the commits and pull requests of the environment's branch since its last sync, keyed so a repeated sync records nothing new; a migration adds the event table. |
@@ -148,13 +165,85 @@ sprint-20 agile timeline (see Notes) without its stored snapshots.
    Studio a note, through the gateway task of the web story, that compass's
    timeline replaces them; ORE Studio decides when to delete them, and
    whether its =standardize_timeline_bucket_writer= capture is discarded.
+8. *What a known environment is.* The gates need a list to check a name
+   against, and CI checks without the database, so =corpus.environment=
+   cannot be that list; ORE Studio checks only a pattern, =[a-z]+_[a-z]+=
+   (its =compass/checks/commit_provenance.org=). *Recommendation:* a known
+   environment is one the checkout declares in its environment documents,
+   as [[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]] decides (its open decisions 2
+   and 6); a retired environment stays declared, so documents and commits
+   that name it still pass.
+9. *The documents already written.* At =6651ade2= the repository holds 39
+   stories and 192 tasks, evidence aside: 216 carry an empty
+   =#+environment:= line, 15 carry none, none names an environment.
+   =--ratchet= cannot force a changed document to fill its stamp, because it
+   excuses a finding the merge base had at the same path, rule and line
+   (=projects/compass.cli/src/ops/ratchet.cpp=, =split_new=).
+   *Recommendation:* backfill, in the gate's own change, every story and
+   task with the one environment the checkout task names: until a second
+   environment exists, all of compass's work was that one environment's, so
+   the stamp is true, and the gate is then total, as the product owner
+   asked (/all stories and tasks/), rather than a ratchet that leaves 231
+   documents unattributed for the timeline.
+10. *Merge commits.* A branch here takes main by merging it (never by
+    rebasing), and CI checks GitHub's merge commit. *Recommendation:* skip
+    merges, as the =commit_provenance= codec already does and ORE Studio
+    does: their parents' commits were checked on their own branches.
+11. *Where the commit gate runs.* Branches here are never amended or
+    rebased once pushed, so a commit CI finds without a trailer can only be
+    replaced by a new branch. ORE Studio has no =commit-msg= hook: its gate
+    is the local =build/scripts/local_checks.py=, which runs
+    =compass-ng check --ratchet {base}=, and its =compass pr= writes the
+    trailers on the commit it makes (=projects/ores.compass/src/compass_pr.py=,
+    =_record_message=). *Recommendation:* a =commit-msg= hook that refuses a
+    message without the three trailers, installed beside the sync hooks by
+    =compass db hooks install=, and CI as the backstop over the pull
+    request's own commits.
+12. *Trailer names and the pull request.* *Recommendation:* ORE Studio's
+    names, =Story-ID= and =Task-ID= (uppercase =:ID:=) and =Environment=
+    (the environment's name), which compass's codec and =compass blame=
+    already read (=types/provenance.hpp=), and its pull request
+    /Traceability/ table (Story and Task in column 3, Environment in column
+    2), required in CI only (=require_pull_request=true= there).
+13. *Commits with no task.* This story's own capture commit names a story
+    and no task; ORE Studio exempts nothing. *Recommendation:* one
+    exemption, subjects starting =[agile] Capture =, which may omit
+    =Task-ID=; every other commit carries all three.
 
 * Decisions
 
-None yet. The product owner's answers to the open decisions land here.
+** The product owner's answers, 2026-12-01
+
+#+begin_quote
+ok so we need to make sure we have a gate that validates that all stories
+and tasks have an assigned environment, and also that all commits have a
+story, task and environment. the commits should be since branched from main.
+proposed tasks look fine. we should also add an environment based checkout
+of comapass (we just need a single environment for now just to follow the
+pattern).
+#+end_quote
+
+What follows from it:
+
+- The six proposed tasks are accepted as they stand.
+- Attribution comes from the documents and the commits, so the timeline is
+  only as good as their stamps. Two gates come first: every story and task
+  names its environment, and every commit since the branch left main
+  (=$(git merge-base origin/main HEAD)..HEAD=) names its story, task and
+  environment. Open decision 2 now rests on them: the environment of an
+  event is read from its document's stamp or its commit's trailer.
+- compass gets an environment-based checkout on ORE Studio's pattern, with
+  one environment for now. A second message the same day made named
+  environments a compass notion, so that checkout is the first task of
+  [[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]], and this story's gates depend on
+  it for the name they check.
+- Open decisions 1 to 7 were not answered and stay open.
 
 * Dependencies
 
+- [[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]]: the named environments the gates
+  check against and the timeline groups by; its first task, the checkout
+  with one environment, comes before this story's gates.
 - [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]: the environments, the sync and =activity.action=,
   which this story reads and extends.
 - [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: the shell, the environment picker

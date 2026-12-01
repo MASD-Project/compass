@@ -9,7 +9,7 @@
 #+start_date: 2026-10-27
 #+end_date:
 #+created: 2026-10-27
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+todo: STARTED | DONE
 
 * Mission
@@ -77,6 +77,7 @@ Know what we build and what we must beat: the repository shape, and measured bas
 | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] | STARTED | 2026-11-29 | | Give developers and testers one web front end over compass's document service, compass.web in TypeScript on ores.web's stack over compass's C++ HTTP endpoints: search, documents, the sprint board with its stories and tasks, test runs with screenshots, a WebGL link graph and a local compass agent on llama.cpp, built in increments the product owner validates in a browser and ready to sit inside ores.web. |
 | [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]] | BACKLOG | | | Decide where the truth of each kind of document lives once compass serves more than one project and each project more than one environment: what every environment shares, what stays in one environment until it merges (codegen models), how projects reference each other's documents, and what each view shows by default. |
 | [[id:FF769461-5EE0-405C-AB15-29B4CE1DF56B][See what everyone has been up to]] | BACKLOG | | | Give the product owner and agents a quick answer to what every environment has been up to over a time range: work items started and finished, commits and pull requests, documents changed, test runs, notes and syncs, on a compass.web screen, an HTTP route and an MCP tool, reviving ORE Studio's sprint-20 agile timeline without its stored snapshots. |
+| [[id:1E43A74D-54EB-425F-B13F-CA8A5EA3F2D0][Name and show every environment]] | BACKLOG | | | Make named environments a compass notion: each described by a literate environment document from which compass generates its .env and settings, named in ORE Studio's adjective_scientist style, set up and removed on compass's side while git keeps the checkouts, and shown as the fleet on the CLI, an HTTP route, an MCP tool and a compass.web screen; compass's own checkout moves first to ORE Studio's bare repository pattern with one environment. |
 
 * Release Notes
 

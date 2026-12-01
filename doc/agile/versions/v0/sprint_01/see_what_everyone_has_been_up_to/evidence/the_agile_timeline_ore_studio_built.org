@@ -167,6 +167,71 @@ takes a time range.
 - The recipe =doc/recipes/compass/how_do_i_see_what_every_worktree_is_doing.org=
   documents =compass.sh fleet=, which compass.legacy no longer has.
 
+** The attribution gates (added 2026-12-01)
+
+Read after the product owner asked for a gate on the environment of every
+story and task, and on the story, task and environment of every commit since
+the branch left main. compass at =6651ade2=; ORE Studio at =origin/main=
+=cf4c3679=, one plain command at a time.
+
+*Stamps on documents.*
+
+- compass.legacy writes =#+environment:= when a task starts (on the task,
+  and the story) and when it is done, from =ORES_CHECKOUT_LABEL= of =.env=
+  (=projects/compass.legacy/src/compass.py=, =_cmd_task_start= around line
+  4190 and =_cmd_task_done= around line 4234). compass has no such variable,
+  so nothing is ever stamped: of 39 stories and 192 tasks, evidence aside,
+  216 carry an empty =#+environment:= line, 15 carry none and none names an
+  environment.
+- No codec of compass checks the stamp. The only document type whose
+  contract names it is the test campaign
+  (=doc/meta/document_type_test_campaign.org=).
+- =compass check --ratchet= excuses a finding the merge base had at the same
+  path, rule and line (=projects/compass.cli/src/ops/ratchet.cpp=,
+  =split_new=), so a ratchet would not make a changed story fill its stamp:
+  the finding is the same before and after.
+
+*Trailers on commits.*
+
+- compass already has the gate, off. Its =commit_provenance= codec
+  (=projects/compass.cli/src/ops/provenance.cpp=, registered in
+  =src/app/codecs.cpp=) checks each commit of =merge_base(HEAD, base)..HEAD=,
+  merges skipped (=provenance_of= in =src/app/pipeline.cpp=, called by
+  =ratchet=; commits from =io/history.cpp= =branch_commits=), for the
+  trailers its check document's Trailers table names, each a document of a
+  type or a value matching a pattern, with Exemptions by subject and the
+  pull request's table read through =gh=. Its rules: =missing_trailer=,
+  =malformed_trailer=, =unknown_document=, =wrong_document_type=,
+  =pull_request_table=, =differs_from_pull_request=, =no_pull_request=,
+  =unreadable= (=doc/knowledge/compass/check_inventory.org=).
+- =.compass.org= turns it off: /compass's own commits carry no story, task
+  or environment trailers/. The repository has no =compass/checks/= page.
+- An environment is checked only against a pattern; nothing checks that it
+  names a known environment.
+- CI cannot see a branch's commits today. =continuous-linux.yml= checks out
+  the pull request's merge commit with =fetch-depth: 2= and runs
+  =compass check --no-blame ... --ratchet HEAD^1=. The merge base of the
+  merge commit and its first parent is that parent, so the range holds only
+  the merge commit, which the codec skips (inferred from the workflow and
+  =provenance_of=; not run).
+- ORE Studio turned the same codec on with =f3229157b4= (2026-11-21,
+  /Adopt the commit provenance check/): =compass/checks/commit_provenance.org=
+  names =Story-ID= (a story), =Task-ID= (a task) and =Environment= (pattern
+  =[a-z]+_[a-z]+=), with the pull request's /Traceability/ rows Story and
+  Task in column 3 and Environment in column 2, and no exemptions: /the
+  commit that records a pull request on its task names the environment that
+  opened the pull request/.
+- ORE Studio's commits carry them: =bc0a3841a8=, =37f502ae33= and
+  =5764902350= each end with =Story-ID=, =Task-ID= and
+  =Environment: bright_faraday=. =projects/ores.compass/src/compass_pr.py=
+  =_record_message= writes the three on the commit it makes, and
+  =_canonical_body= writes the /Traceability/ table. The memory
+  =doc/llm/memory/check_git_commit_conventions.org= asks for them on every
+  commit, the environment being =ORES_CHECKOUT_LABEL=.
+- ORE Studio has no =commit-msg= hook and no pull request trigger for it:
+  =build/scripts/local_checks.py= is the gate (/GitHub no longer checks a
+  pull request/), and runs =compass-ng check --ratchet {base}= (line 773).
+
 * Measurements
 
 | What | Value | Command | Commit |
@@ -178,6 +243,8 @@ takes a time range.
 | Merge commits (pull requests merged) | 71 | =git log --since=2026-11-24 --merges= | =68065270= |
 | Agile documents with an =#+environment:= line / with it filled | 218 / 2 | =grep -rl "^#+environment:" doc/agile= and =grep -rl "^#+environment: *[^ ]"= | =68065270= |
 | ORE Studio commits naming their environment | 98 of the last 200 | quoted from [[id:41FD3A9B-6D52-44A2-9676-6EC5FD28F8A9][Trace a break to its cause]] | as recorded there |
+| Stories / tasks at =6651ade2=, evidence aside | 39 / 192 | =grep -rlx "#+type: story"= (and =task=) over =doc/agile=, =/evidence/= removed | =6651ade2= |
+| Of them with an =#+environment:= line / with it filled | 216 / 0 | =grep -l "^#+environment:"= and =grep -l "^#+environment: *[^ ]"= over that list | =6651ade2= |
 | Snapshots of sprint 20 | 129 | =sprint_timeline.org= catalogue | ORE Studio =b9a8053379= |
 
 * Conclusions
@@ -203,6 +270,12 @@ takes a time range.
   with its time, environment and subject, and test runs and notes. It lacks
   history: a document's state transitions, the commits and pull requests per
   environment, and earlier syncs' heads.
+
+- Both attribution gates are mostly built. The commit gate is compass's
+  =commit_provenance= codec, off here and blind in CI to a branch's own
+  commits; it lacks a check that an environment is known. The document gate
+  is a new rule, and the stamps it asks for were never written, because the
+  stamping code reads a variable only ORE Studio's =.env= has.
 
 * Recommendations
 
