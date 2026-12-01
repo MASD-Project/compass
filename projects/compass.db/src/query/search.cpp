@@ -212,11 +212,12 @@ UNION ALL SELECT 2, '', tag, '', count(*) FROM matched, unnest(tags) tag
 UNION ALL SELECT 3, '', state, '', count(*) FROM matched
     WHERE state IS NOT NULL GROUP BY state
 UNION ALL SELECT 4, '', sprint.org_id, sprint.title, count(*)
-    FROM (SELECT DISTINCT sd.org_id, coalesce(sd.title, '') AS title
-          FROM corpus.document sd
-          JOIN corpus.placement sp ON sp.hash = sd.hash
-          WHERE sd.type = 'sprint' AND sd.org_id IS NOT NULL
-            AND sp.environment = )sql" + env + R"sql() sprint
+    FROM (SELECT DISTINCT d.org_id, coalesce(d.title, '') AS title
+          FROM corpus.document d
+          JOIN corpus.placement p ON p.hash = d.hash
+          WHERE d.type = 'sprint' AND d.org_id IS NOT NULL
+            AND p.environment = )sql" + env + R"sql(
+            AND ()sql" + v.condition + R"sql()) sprint
     JOIN LATERAL corpus.sprint_members()sql" + env +
         R"sql(, sprint.org_id) member(hash) ON true
     JOIN matched ON matched.hash = member.hash
