@@ -147,6 +147,19 @@ compass-ng check --commit HEAD~3 # check a past commit without a checkout
 
 The recipes in [[file:doc/recipes/compass/compass.org][doc/recipes/compass]] cover each command.
 
+compass.web is compass's browser front end. Every package and every
+install by the install script carries it beside the binary, so
+=compass-ng serve= serves it with nothing else installed. In a checkout
+whose database =compass-ng db init= recorded:
+
+#+begin_src sh
+compass-ng serve
+#+end_src
+
+Then open the address it prints, http://127.0.0.1:8080/ unless =--listen=
+or the settings name another. The team's shared compass.web has no address
+yet: see the compass.web section of [[file:doc/developer.org][doc/developer.org]].
+
 * Layout
 
 | Component            | Holds                                                     |
