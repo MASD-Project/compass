@@ -7,7 +7,9 @@
  * comes back through a backlink; opens a recipe with source blocks, a design
  * page with tables, and the sprint's release notes with their images; reads a
  * knowledge page through the knowledge view; opens a search result at its
- * section; switches to the light theme; and narrows to a phone's width. Saves
+ * section; switches to the light theme; narrows to a phone's width; reads the
+ * story with the links column scrolled; and opens the most-linked document,
+ * its backlinks folded. Saves
  * a screenshot of each under read_a_document/, prints what it saw, one fact a
  * line, and exits 1 on the first that does not hold.
  *
@@ -45,6 +47,7 @@ const RECIPE = 'how_do_i_generate_code_with_compass';
 const DESIGN = '21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2';
 const RELEASE_NOTES = 'BF22B2B0-21F9-42DF-9683-7E58E95B72AD';
 const RULE_TABLE = '9DE422EE-3416-4CFD-B15B-4CFD3E77D7F4';
+const NOT_FOUND = '4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D';
 
 function check(fact, holds, detail = '') {
     console.log(`${holds ? 'ok  ' : 'FAIL'} ${fact}`);
@@ -88,14 +91,19 @@ await taskLink.first().click();
 await page.waitForURL(`**/docs/${TASK}`);
 await page.getByRole('heading', { level: 1, name: 'Task: Read a document in the browser' }).waitFor();
 check('the story\'s link to the task opens it inside compass.web', (await h1(page)) === 'Task: Read a document in the browser', page.url());
-const back = page
-    .getByTestId('backlinks')
-    .locator(':scope > li')
-    .filter({ has: page.getByRole('link', { name: 'Story: Build the compass web front end', exact: true }) })
-    .getByTestId('crumbs')
-    .getByRole('link')
-    .first();
-await back.click();
+const storyGroup = page
+    .getByTestId('backlink-group')
+    .filter({ has: page.getByRole('link', { name: 'Story: Build the compass web front end', exact: true }) });
+const fold = storyGroup.getByRole('button', { name: 'Links from Story: Build the compass web front end' });
+check(
+    'a linking document is folded to its title and count until the reader opens it',
+    (await fold.getAttribute('aria-expanded')) === 'false' && (await storyGroup.getByTestId('excerpt').count()) === 0,
+    await storyGroup.locator(':scope > div').textContent(),
+);
+await fold.press('Enter');
+await storyGroup.getByTestId('crumbs').first().waitFor();
+check('opening it shows each link with its crumbs and paragraph', (await fold.getAttribute('aria-expanded')) === 'true');
+await storyGroup.getByTestId('crumbs').getByRole('link').first().click();
 await page.waitForURL(`**/docs/${STORY}#*`);
 const landed = await page.locator('[data-landed]').getAttribute('id');
 check('the task\'s backlink returns to the story at the heading the link sits under', landed !== null, page.url());
@@ -292,6 +300,7 @@ check('the outline marks the section the reader is in, and keeps it in view', cu
 await shot(roam, 'layout/story_1690_dark_at_notes');
 
 await roam.goto(`${values.base}/${environment}/docs/${TASK}`);
+await roam.getByRole('button', { name: 'Expand all' }).click();
 const backlink = roam
     .getByTestId('backlink')
     .filter({ has: roam.locator('[data-testid=crumbs] a[href*="#"]') })
@@ -320,6 +329,69 @@ check(
 );
 const forward = await roam.getByTestId('forward-links').getByRole('link').count();
 check('the forward links card lists the documents this one links to', forward > 0, `${forward} documents`);
+
+for (const [w, h] of [
+    [1920, 1080],
+    [1280, 800],
+]) {
+    const p = await open({ viewport: { width: w, height: h } });
+    await p.goto(`${values.base}/${environment}/docs/${STORY}`);
+    await p.getByTestId('backlink-group').first().waitFor();
+    const links = p.getByTestId('links');
+    const put = await links.evaluate((e) => {
+        e.scrollTop = 600;
+        return e.scrollTop;
+    });
+    const seen = [];
+    for (let y = 400; y <= 4000; y += 400) {
+        await p.evaluate((to) => window.scrollTo(0, to), y);
+        await p.waitForTimeout(150);
+        seen.push(await links.evaluate((e) => e.scrollTop));
+    }
+    check(
+        `at ${w}px reading down the story leaves the links column where the reader put it`,
+        put > 0 && seen.every((top) => top === put),
+        `${put}: ${seen.join(' ')}`,
+    );
+    const outline = p.locator('[data-testid=outline]:visible');
+    await outline.getByRole('link', { name: 'What ORE Studio does' }).click();
+    await p.waitForTimeout(300);
+    const marked = await outline.locator('[aria-current]').textContent();
+    check(`at ${w}px a section at the foot of the page is marked when the reader opens it`, marked === 'What ORE Studio does', marked);
+    await p.context().close();
+}
+
+const heavy = await open({ viewport: { width: 1690, height: 900 } });
+const started = Date.now();
+await heavy.goto(`${values.base}/${environment}/docs/${NOT_FOUND}`);
+await heavy.getByTestId('backlink-group').first().waitFor();
+const heavyTook = Date.now() - started;
+const heavyCounts = await heavy.evaluate(() => ({
+    groups: document.querySelectorAll('[data-testid=backlink-group]').length,
+    excerpts: document.querySelectorAll('[data-testid=excerpt]').length,
+    nodes: document.querySelectorAll('[data-testid=links] *').length,
+}));
+check(
+    'the most-linked document lists its linking documents folded, with no excerpt drawn',
+    heavyCounts.groups > 0 && heavyCounts.excerpts === 0,
+    `${heavyCounts.groups} documents, ${heavyCounts.nodes} elements in the links column, shown in ${heavyTook} ms`,
+);
+await heavy.context().close();
+
+const narrow = await open({ viewport: { width: 375, height: 812 } });
+await narrow.goto(`${values.base}/${environment}/docs/${NOT_FOUND}`);
+await narrow.getByTestId('backlink-group').first().waitFor();
+const below = await narrow.evaluate(() => {
+    const backlinks = document.querySelector('[data-testid=backlinks]').getBoundingClientRect();
+    const forward = document.getElementById('document-forward-links').getBoundingClientRect();
+    return { backlinksPx: Math.round(backlinks.height), forwardGap: Math.round(forward.top - backlinks.top) };
+});
+check(
+    'at 375px the forward links follow the folded backlinks closely',
+    below.forwardGap < 40000,
+    `backlinks list ${below.backlinksPx}px tall, forward links ${below.forwardGap}px below its top`,
+);
+await narrow.context().close();
 
 check('no request left the page\'s origin', offOrigin.length === 0, offOrigin.slice(0, 3).join(' '));
 await browser.close();

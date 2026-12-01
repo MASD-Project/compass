@@ -237,6 +237,54 @@ ok   the forward links card lists the documents this one links to
 
 The other light and dark pairs are in the same folder.
 
+** After the third review and the backlinks request, 2026-12-01
+
+*** Method
+
+A throwaway PostgreSQL 18 cluster on port 5451, =compass db init= and
+=compass sync= of a detached worktree at =0444fbd0= named =clone= (762
+documents), and =compass serve --listen 127.0.0.1:8471= from the build tree
+at =f88a971d=. =read_a_document_browser_check.mjs= drives Chrome against it.
+The screenshots under =read_a_document/layout/= are retaken in this run;
+=task_1690_dark_backlinks.png= now shows the task's backlinks opened with
+Expand all.
+
+*** In Chrome
+
+The check passes 179 of 179. The new lines:
+
+#+begin_example
+ok   a linking document is folded to its title and count until the reader opens it
+     Story: Build the compass web front endstory1 link
+ok   opening it shows each link with its crumbs and paragraph
+ok   at 1920px reading down the story leaves the links column where the reader put it
+     600: 600 600 600 600 600 600 600 600 600 600
+ok   at 1920px a section at the foot of the page is marked when the reader opens it
+     What ORE Studio does
+ok   at 1280px reading down the story leaves the links column where the reader put it
+     600: 600 600 600 600 600 600 600 600 600 600
+ok   at 1280px a section at the foot of the page is marked when the reader opens it
+     What ORE Studio does
+ok   the most-linked document lists its linking documents folded, with no excerpt drawn
+     201 documents, 1636 elements in the links column, shown in 483 ms
+ok   at 375px the forward links follow the folded backlinks closely
+     backlinks list 8193px tall, forward links 8230px below its top
+#+end_example
+
+- The links column holds its scroll while the article crosses every heading
+  of the story. Before, at =6537ed3a= on the product owner's demo, the
+  same scroll at 1920 px went 600, 215, 0.
+- Opening What ORE Studio does, the story's second-to-last section, marks
+  it. Before, the section above it, The product owner's request,
+  2026-11-29, stayed marked at 1920, 1280 and 1024 px.
+- Page Not Found's 758 backlinks come from 201 documents. Folded, the links
+  column holds 1,636 elements and no excerpt. The 483 ms runs from the
+  navigation to the first linking document drawn, so it includes the
+  document's own render; it is not a like-for-like figure with the 1.3 to
+  1.6 s it took to draw the 758 excerpts before.
+- At 375 px the forward links card starts 8,230 px below the backlinks
+  list's top. The reviewer measured about 90,000 px before.
+
 * See also
 
 - [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]]: the task this proves.
