@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/draw-the-sprint-charts
+#+pr: 247
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -39,12 +39,12 @@ charts=, which writes PNG images onto each sprint page from a script.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Show the sprint board, its stories and its tasks. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Signed off by the product owner on 2026-12-01, with tasks 11 to 14, and merged in #247. |
+| Waiting on   | Nothing. |
+| Next         | Nothing in this task; the open questions in Notes wait on the product owner. |
+| Last touched | 2026-12-01 |
 
 * Acceptance
 
@@ -57,9 +57,63 @@ charts=, which writes PNG images onto each sprint page from a script.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: ORE Studio's =bff/agile/agile-charts.ts=,
+=bff/agile/file-agile-store.ts=, =web/development/charts.ts= and
+=web/package.json= at =9211336f=, the commit the inventory read; the
+signed-off sprint and testing views prototype, its design note
+(=doc/prototypes/web/sprint-and-testing.org=, /The charts' series/, the
+differences C1 to C5 and /Missing routes/) and its =snapshot.py=; and the
+sprint board's =compass::db::query::sprint_state=.
+
+** The route
+
+=GET /v1/{environment}/sprint/charts?sprint== in the testing queries model,
+tool =get_sprint_charts=, the shape the design note proposes, generated like
+every read. =compass::db::query::sprint_charts= computes each series in SQL
+when asked, from what sync stored, as ORE Studio defines it:
+
+| Series | Read from |
+|--------+-----------|
+| velocity | every sprint of the environment, oldest created first: its stories, as =corpus.sprint_members= finds them, whose state is =DONE= |
+| burn-up | the End dates of the =DONE= rows of each story's =* Tasks= table, on or after the sprint's start, added up by date |
+| scope | every task page whose opening sentence names one of the sprint's stories |
+| per day | each day from the sprint's =#+start_date= to its =#+end_date=, or to today while it has none (C1), the burn-up's days; =future= after today |
+| by state | the task pages by state in ORE Studio's order, =UNKNOWN= for any other |
+| disagreements | a row with no task page, a task page with no row, a =DONE= row with no End date, a row whose State is not the page's |
+
+The table rows are parsed from the parent's source: a story's =* Tasks=
+up to the next heading, a sprint's =* Stories= through its =**= groups,
+below each table's header rule. A date
+that is not a day on the calendar counts as none, without an error.
+
+** The page
+
+The sprint screen gains a Charts view, =?view=charts=, between Board and
+Backlog. Four cards as the prototype draws them: value axis with hairline
+gridlines, a tooltip on every mark, a table view of each series, future days
+as a dashed outline, and the disagreements named above the charts. The
+charts are hand-written SVG in =@compass/pages= (=charts.ts= the geometry,
+=SprintCharts.tsx= the cards), as ores.web draws its own.
+
+** Retiring the images
+
+=compass sprint charts=, its gnuplot scripts and =release-notes charts= go;
+the four PNGs of sprint 1 go from main, and the release notes of v0.0.1 point
+at the copies the tag holds. The templates stop writing a charts section,
+and the knowledge page of the sprint charts describes the four charts
+compass.web draws.
+
+** Steps
+
+1. Record this plan and the task's STARTED state.
+2. =compass.db=: =sprint_charts= and its tests.
+3. =compass.http=: the model, regenerated, the route wired; the test that a
+   change in an org file changes the route's answer after a sync.
+4. =compass.web=: the client's read, the Charts view, unit tests and the
+   Playwright test against =compass serve=.
+5. Retire =compass sprint charts= and its images.
+6. Prove it: build at =-j2=, the touched suites, =ctest -L '^compass\.web$'=,
+   and the page in Chrome on compass serve over a throwaway database.
 
 * Measurements
 
@@ -73,9 +127,131 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Sprint 1's charts on this repository | velocity 16 stories done (the same at =727a7583=, before the re-review's fixes); burn-up 147 done by 2026-11-30 in 13 steps, of a scope of 192; 35 days from 2026-10-27; by state BACKLOG 38, STARTED 11, DONE 140, ABANDONED 3 | =curl /v1/sprint-charts/sprint/charts= on compass serve over a throwaway database; [[file:evidence/sprint_charts_browser_check.org][the browser check]] | =f50c6049= |
+| Sprint 1's story dates on =GET /sprint= | 0 of 38 stories with a date at =ebaea55f=; 25 with a start, 18 with an end and the 16 DONE with both at =f50c6049=, as =sprint.org='s table holds (25, 18, 16) | =curl /v1/sprint-charts/sprint= on compass serve over a throwaway database; [[file:evidence/sprint_charts_browser_check.org][the browser check]] | =f50c6049= |
+| The charts' and the sprint's latency | =GET /sprint/charts= 0.29 to 0.34 s, =GET /sprint= 0.13 to 0.15 s over 5 calls each; 0.58 to 0.84 s and 0.28 to 0.31 s at =ebaea55f= | =curl -w '%{time_total}'=, the same serve | =f50c6049= |
+| Tasks the two sources disagree on | 10, every one a row with no task page; 0 of each other kind, =done_before_start= and the new row-in-another-story pair included | the same | =f50c6049= |
+| A sprint starting 1026-11-01 with no end date | 22012 bytes, its latest 366 days 2025-11-30 to 2026-11-30, =per_day_truncated= true, 9 whole day labels and 0 cut; 20806 bytes and its first 366 days at =727a7583=; 21 MB before that | the same, =?sprint=TYPO-SPRINT-1026=, a page added for the check and removed | =f50c6049= |
+| The route's latency | 93 to 110 ms over 5 calls | =curl -w '%{time_total}'=, the same serve | =727a7583= |
+| The charts in Chrome | 11 of 11 checks at =f50c6049=, the board of Sprint 1 added: four charts dark and light, a tooltip, the disagreements, a table, 375 px with no sideways scroll, every chart's first and last tooltip inside its card at 375 px (=scrollWidth= 375), each chart named, the typo sprint drawn, 0 requests off the origin | [[file:evidence/sprint_charts_browser_check.org][sprint_charts_browser_check.org]] | =f50c6049= |
+| compass.db's chart tests | 8 test cases, 97 assertions, passing; =[testing]= 25 test cases, 273 assertions; the four new or changed cases fail at =c0ce8cb9= | =publish/bin/compass.db.tests "[charts]"= and ="[testing]"= | =f50c6049= |
+| The test that an org file's change reaches the route after a sync | 1 test case, 26 assertions, passing | =publish/bin/compass.cli.tests "[charts]"= | =727a7583= |
+| ctest entries of the touched components | 668 of 668 pass: compass.db 137, compass.http 261, compass.cli 266, compass.web 4; the shell entry runs the Playwright tests, =charts.spec.ts= among them | =ctest -L= of each label, with =COMPASS_WEB_CHROME=/opt/google/chrome/chrome=, in the build tree | =f50c6049= |
+| compass.web's unit tests | 88 in =@compass/pages= and 5 in =@compass/web=, passing; typecheck clean | =npm test= and =npm run typecheck= in =projects/compass.web= | =f50c6049= |
+| The operation models against compass.db's structs | every message matches its struct; =sprint_charts_response= 10 members; binding check 73 messages, 22 routes, 0 failures | =python3 -I .../own_the_masd_meta_model/evidence/service_model_struct_check.py .= and =service_model_binding_check.py= | =727a7583= |
+| Legacy tests after retiring =compass sprint charts= | 47 passed | =python3 -m pytest projects/compass.legacy/tests= | =47c875bd= |
 
 * Notes
+
+** The chart library
+
+ores.web has none: its =web/package.json= at =9211336f= lists React,
+TanStack Query, react-router, zod and Tailwind, and its Charts tab draws by
+hand in =web/development/charts.ts= and =ChartsTab.tsx=. The prototype the
+product owner signed off drew the same way. So compass.web draws the four
+charts as hand-written SVG too: =charts.ts= holds the geometry and
+=SprintCharts.tsx= the cards, about 500 lines in all, nothing added to the
+bundle's dependencies and nothing loaded from the network. A library
+(Recharts, visx, uPlot) would add a dependency ores.web does not carry for
+four simple forms, and would not match the signed-off look without being
+styled back to it.
+
+** Decisions taken while building
+
+- *Where ORE Studio and the prototype differ, the prototype wins*, because
+  the product owner signed it off: the days run to today while a sprint has
+  no end date, with no cap of 31 (C1), and velocity covers every sprint,
+  labelled by title (C2). Everything else is =agile-charts.ts=: the burn-up
+  counts DONE rows of the story tables on or after the sprint's start, the
+  scope and the states count task pages, =UNKNOWN= is any other state.
+- *The disagreements are one list with a kind*, not four lists, so the SQL
+  is one query and the page groups them.
+- *A task's row is found by the link in its first cell*, matched to the
+  page's =:ID:= ignoring case, as the sprint board's dates are. A row with
+  no link is a row with no task page.
+- *A date that is not a day* (=2026-02-30=, =2026-13-01=) counts as none
+  rather than failing the request: PostgreSQL raises on such a cast, so the
+  query checks it first.
+- *Each section is read as ORE Studio reads it, by its own rule* (=section_reach= in =testing.cpp=):
+
+  | Section | Rule | ORE Studio at =9211336f= |
+  |---------+------+--------------------------|
+  | a story's =* Tasks= | its own body, up to the next heading of any level | =agile-charts.ts= reads =findSection(doc, 'Tasks')=, whose body ends at the next heading (=outline.ts=, =bodyEnd=) |
+  | a sprint's =* Stories= | its own body and the bodies of its =**= groups; a =***= heading and its body are left out | =parseSprint= in =agile-model.ts= reads the tables of =sectionChildren(doc, stories)=, the sections exactly one level below |
+
+  Board and charts share the one expression, =section_body=. A task row
+  under =** Follow-ups= of a story's =* Tasks= counts in neither. This
+  repository's =sprint.org= keeps all 38 story rows under =* Stories= /
+  =** Product=, as all 31 =sprint.org= pages of ORE Studio at =9211336f= group theirs, so reading
+  =* Stories= only to its first sub-heading left every story of Sprint 1
+  without dates on =GET /sprint= (the second re-review, N1). compass also
+  reads rows written directly under =* Stories=, which ORE's pages never
+  hold and compass's tests do.
+- *Each table drops its own header*, as ORE's =readBody= does: a run of
+  consecutive =|= lines is one table, and its first row is a header when a
+  rule follows it directly. Rule lines are never rows.
+- *The days stop at 366*, so a start date typed centuries early answers a
+  year of days rather than 21 MB. A sprint longer than that keeps its
+  latest 366: those up to today, or up to its end when that came first,
+  and never fewer than its first 366. =per_day_truncated= says the sprint
+  runs longer, and both the per-day and the burn-up card say which days
+  they draw; the burn-up starts on the first of them at the total done
+  before it. ORE stops at 31 and draws nothing beyond; the signed-off
+  prototype's C1 lifts that cap for an open sprint, so the bound is one
+  year rather than one month.
+- *Day labels are thinned, not cut*: the per-day chart labels every 7th
+  day, or every 14th, 21st and so on, whichever lets a =MM-DD= label fit
+  whole (=dayLabelEvery=).
+- *A task listed twice is read from its first row*, on the board and in the
+  charts: the first row linking it in its own story's =* Tasks=, then in
+  the other stories' by path. Its other rows are ignored, so it counts once
+  in the burn-up, and a row matches a task page of any story of the sprint,
+  so its page is found.
+- *One date rule*: a cell is a date only when it names a day on the
+  calendar, on the board as in the charts.
+- *A heading is found as ORE reads one*: carriage returns are dropped
+  first; the title matches in any case, as =findSection= compares titles;
+  tags may follow it; a TODO keyword may precede it only when the page's
+  =#+todo:= lines declare it, as =readHeading= takes one, or =TODO= or
+  =DONE=, org's own, when the page declares none. So =* Done tasks= is not
+  the Tasks section.
+- *A task whose only row is in another story's table is named on both
+  sides*: its row as a row with no task page in that story, its page as a
+  page with no row in its own. The burn-up still counts the row once.
+- *A DONE row dated before the sprint's start is named* (=done_before_start=)
+  rather than dropped silently; the burn-up still leaves it out, as ORE
+  does.
+- *The retired images stay readable in the release record.* The four PNGs
+  left main; the release notes of v0.0.1 now point at the copies the tag
+  =v0.0.1= holds.
+
+** Known limits
+
+- /Today/ is the day in UTC, the database's =now()= at time zone UTC. Between
+  midnight UTC and local midnight a day is marked future, or not, a day
+  early or late for a developer away from UTC. The browser does not send
+  its time zone, so fixing it needs a request parameter; not done here.
+
+** Open questions for the product owner
+
+- *Ten rows of this repository's story tables have no task page* (five in
+  Make a service whole, the rest in the levels and commit stories). The
+  burn-up counts them, as ORE Studio does, so it says 147 done where the
+  pages say 140. Should those rows get task pages, or should the burn-up
+  count only rows that link one? The charts follow ORE Studio until you
+  say otherwise.
+- *The published GitHub release v0.0.1* shows the four chart images from
+  =main=, which no longer holds them. Its body can point at the tag, as
+  =release_notes.md= now does; nothing here edits a published release.
+- *Three retired images have no replacement.* =compass sprint charts= drew
+  four images: stories done (now Velocity), pull requests and commits, line
+  churn, and pull request cycle time. The Charts view draws ORE Studio's
+  four charts, which read the documents only; nothing draws the last three,
+  which read git and GitHub. Is that loss intended, or should a later task
+  serve them from the database?
+- *Release notes no longer carry a charts section.* A later release could
+  link the Charts view instead, once compass.web has a stable address
+  (Publish the developer link).
 
 * Test Scenarios
 
@@ -86,18 +262,53 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+| none | | The Playwright test =charts.spec.ts= and the browser check stand in; the product owner signs off on the Charts view itself. |
 
 * PRs
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/247][#247]] | Draw the sprint charts |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A sprint starting =1026-11-01= with no end date made the route answer 21 MB and the Charts view never drew. | =projects/compass.db/src/query/testing.cpp= | Fixed in =3101246c=, =6dc1a6fb=, =235b8fac= | The days stop 366 days after the start in SQL; =per_day_truncated= says the sprint runs on and the card says so. A db test fails without the bound; the route answers that sprint in 20806 bytes ([[file:evidence/sprint_charts_browser_check.org][browser check]]). |
+| 2 | The header rule was the first rule line of the whole section, so a second table's header came back as =row_without_document=, task =Task=, state =STATE=. | =testing.cpp= | Fixed in =3101246c= | Each run of table lines is a table, whose first row is a header when a rule follows it, as ORE's =readBody= reads; a db test with three tables, one empty, fails when the tables share one rule. |
+| 3 | The charts stopped at any heading and the board read through =**= sub-headings, so a row under =** Follow-ups= had an End date on the board and no row in the charts. | =testing.cpp= | Fixed in =3101246c= | One =section_body= for both, with ORE's rule: =findSection= at =9211336f= ends a body at the next heading of any level, and =agile-charts.ts= reads that body. The test's board assertion fails with the old expression. Notes say why. |
+| 4 | The tooltip made =scrollWidth= 417 at 375 px when hovering the last column. | =SprintCharts.tsx= | Fixed in =235b8fac= | The tip shifts left by the mark's share of the card's width and is at most the card's width. The browser check hovers the first and last mark of each chart at 375 px: =scrollWidth= 375 each time, every tip inside its card. |
+| 5 | The four SVGs had =role="img"= and no name; the toggle changed both its label and =aria-pressed=. | =SprintCharts.tsx= | Fixed in =235b8fac= | Each SVG is =aria-labelledby= its card title; the toggle keeps its label and drops =aria-pressed=. A unit test and the browser check find each image by name. |
+| 6 | A DONE row dated before the sprint's start was dropped silently. | =testing.cpp= | Fixed in =3101246c= | A fifth kind, =done_before_start=, names it; the burn-up still leaves it out, as ORE does. |
+| 7 | A task linking two stories counted twice in the burn-up and was labelled =row_without_document=. | =testing.cpp= | Fixed in =3101246c= | A row matches a task page of any story of the sprint, and the burn-up counts each task once, on its first row (row 15). The db test fails without either. |
+| 8 | Tasks finished after the sprint end fell outside the drawn range; a non-date start gave NaN; =ticks= gave 12.5. | =charts.ts= | Fixed in =235b8fac= | The burn-up runs to the later of the last day and the last finish, one step per total; a start that is not a date starts at the first finish; the axis tops at 1, 2 or 5 times a power of ten. Unit tests for each. |
+| 9 | Native =<title>= doubled the custom tooltip; velocity labels were not cut. | =SprintCharts.tsx= | Fixed in =235b8fac= | The tip text lives in =data-tip=; labels are cut to their column with an ellipsis. |
+| 10 | Four process pages still described the retired images. | =doc/agile/*.org= | Fixed in =727a7583= | =process.org=, =sprint_closure.org=, =definition_of_done.org= and =stories.org= point at the Charts view. |
+| 11 | /Today/ is the UTC date. | =testing.cpp= | Noted | Under Known limits: the browser sends no time zone, so a fix needs a request parameter. |
+| 12 | The retired images measured pull requests and commits, line churn and pull request cycle time, and nothing replaces them. | | Asked | An open question for the product owner. |
+| 13 | Re-review of #246: =section_body= found no section under =* Tasks :tag:=, =* TODO Tasks=, =* tasks=, or in a file with CRLF line ends, which =77d5f7f0= tolerated. | =testing.cpp= | Fixed in =8f6395a6= | The heading may carry a TODO keyword and tags, in any case; carriage returns are dropped first. A db test has one story of each kind and finds every date on the board and in the burn-up; it fails when the carriage returns are kept. |
+| 14 | Re-review of #246: the board took any =dddd-dd-dd= as a date (=2026-02-30=) where the charts took only calendar days. | =testing.cpp= | Fixed in =8f6395a6= | One rule, =day_of=, for both: the board's cell is empty unless it names a day on the calendar. The same test fails with the board's old pattern. |
+| 15 | Re-review of #246: a task listed twice took the first row's dates on the board and the earliest DONE End date in the charts. | =testing.cpp= | Fixed in =8f6395a6= | Both take the first row: a task's row is the first row linking it in its own story's =* Tasks=, then in the other stories' by path. The first row is what a reader of the table sees first and what the board already showed; the earliest date would let a stale duplicate move the burn-up. A test lists a task twice, the later row dated earlier, and fails under the earliest rule. |
+| 16 | Second re-review, N1: =section_body= stopped =* Stories= at its first sub-heading, so this repository's =sprint.org=, whose 38 story rows sit under =** Product=, gave =GET /sprint= no story dates. | =testing.cpp= | Fixed in =377d7d74=, =f50c6049= | Each section has ORE's rule: =* Stories= through its =**= groups (=parseSprint=, =sectionChildren=), =* Tasks= to the next heading (=findSection=). A db test with rows under =** Product=, =** Infrastructure= and =*** Detail= fails at =c0ce8cb9=. On this repository =GET /sprint= went from 0 stories with dates to 25 with a start and 18 with an end, as the table holds; the 16 DONE stories have both. Reading the sprint page once per query, not twice per story, took =GET /sprint/charts= from 0.94 s to 0.29 to 0.34 s (0.58 to 0.84 s at =ebaea55f=). |
+| 17 | N2: a task whose page names STORY-A and whose only row is in STORY-B counted in the burn-up with no disagreement. | =testing.cpp= | Fixed in =377d7d74= | The pair again: =row_without_document= in STORY-B, =document_without_row= in STORY-A; the burn-up counts it once. A db test fails at =c0ce8cb9=. |
+| 18 | N3: =ellipsized= cut day labels for a sprint over about 72 days. | =charts.ts=, =SprintCharts.tsx= | Fixed in =4afc9dae= | =dayLabelEvery= labels every 7, 14 or 42 days for 60, 120 and 366 days, so each label fits whole; a unit test checks the three. The browser check counts 9 whole labels and 0 cut on 366 days. |
+| 19 | N4: an open sprint older than 366 days showed its oldest 366 days and asked whether its start date was right. | =testing.cpp=, =i18n= | Fixed in =377d7d74=, =4afc9dae= | The latest 366 days, up to today or the end; =per_day_truncated= stays. The note names the days drawn. A db test covers an open, a long, a past and a far-ending sprint and fails at =c0ce8cb9=. |
+| 20 | N5: the model and row 7 still said /earliest End date/. | =compass.http.testing_queries.org= | Fixed in =cf9b2c4d= | Both say /first row/. The field prose reaches no generated file, so regenerating changes nothing. |
+| 21 | N6: case-insensitive matching read =* Done tasks= as the Tasks section. | =testing.cpp= | Fixed in =377d7d74= | Only the title ignores case; the keyword is one the page's =#+todo:= declares, or =TODO= or =DONE=. A db test fails at =c0ce8cb9=. |
+| 22 | N7: with a start centuries early the burn-up squeezed into its last sliver, with no note. | =charts.ts=, =SprintCharts.tsx= | Fixed in =4afc9dae= | The burn-up spans the days =per_day= holds and starts at the total done before them; its note says so when the days are cut. Unit tests. |
+| 23 | The HTTP test pinned only =per_day_truncated: false=. | =query_reads_tests.cpp= | Fixed in =cf9b2c4d= | A second case: a sprint from 1026 answers =true= and 366 days. |
 
 * Result
+
+The product owner signed off on 2026-12-01 with tasks 11 to 14: /otherwise
+all tasks look good, 11 to 14/. compass.http computes the sprint's charts
+from the database when asked, and compass.web's Charts view draws stories
+done per sprint, the burn-up, tasks done per day and tasks by state, as ORE
+Studio's Charts tab does; =compass sprint charts= and its images are
+retired. The review and two re-reviews found 23 findings: 21 were fixed,
+most with a test that fails on the old code, among them a 21 MB answer for
+a sprint with no end, tables and sections read differently by the board
+and the charts, and a tooltip that overflowed at 375 px; the UTC /today/
+is recorded under Known limits and the three retired git and GitHub charts
+asked as an open question. The sign-off named no answer to the open
+questions in Notes, which stay open.

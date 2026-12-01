@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :agile:sprint:closure:knowledge:
 #+created: 2026-06-05
-#+updated: 2026-11-19
+#+updated: 2026-11-30
 
 * Summary
 
@@ -110,4 +110,5 @@ task doneness are defined on their own pages: [[id:4FAC3AE2-04A8-4C35-B72E-78C7A
 - [[id:F5426198-ACAF-41DA-A043-FF15785E4A1D][Sprint planning]] — what follows, for the next sprint.
 - [[id:47032D2E-4922-4A43-B594-AD76F0213E10][Open a new sprint]] — the runbook that drives closure and the next
   sprint's opening in one procedure.
-- [[id:A64F482F-8A57-406D-98B2-53476F095E8C][Sprint health charts]] — regenerated at close for the final record.
+- [[id:A64F482F-8A57-406D-98B2-53476F095E8C][Sprint health charts]] — read at close on the sprint's Charts view in
+  compass.web, which computes them from the documents when asked.

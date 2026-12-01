@@ -17,7 +17,10 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include <chrono>
 #include <deque>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -34,6 +37,7 @@
 #include "compass.http/app/service.hpp"
 #include "compass.http/net/binding.hpp"
 #include "compass.http/ops/views.hpp"
+#include "compass.http/query/reads.hpp"
 #include "compass.http/query/writes.hpp"
 #include "compass.store/ops/blob_hash.hpp"
 #include "compass.testing/database/scoped_cluster.hpp"
@@ -165,11 +169,97 @@ const corpus& seeded() {
     return *made;
 }
 
+/*
+ * A corpus of three pages in environment main: TARGET, which users see;
+ * LINKER, which only the team sees and links to TARGET before its first
+ * heading, twice in one paragraph three headings down, in a table cell, in a
+ * table row and in a paragraph of accented words too long to keep whole, in a
+ * list item, a heading, a table's caption, a drawer and a source block;
+ * and STALE, whose stored link to TARGET names the ordinal of its other link.
+ */
+const std::string& linked() {
+    static std::string conninfo;
+    if (!conninfo.empty())
+        return conninfo;
+    std::string why;
+    auto* cluster = compass::testing::database::shared_cluster("compass.http.tests", why);
+    if (cluster == nullptr)
+        SKIP(why);
+    const auto made = cluster->create_database();
+    db::io::connection c(made);
+    db::io::init(c, "english");
+    std::string filler;
+    while (filler.size() < 700)
+        filler += "word ";
+    std::string accents;
+    while (accents.size() < 701)
+        accents += "ação é ";
+    std::deque<std::string> sources;
+    std::deque<compass::org::types::tables> tables;
+    std::vector<db::types::corpus_document> documents;
+    for (auto text : {page("TARGET", "story", "The target", "user", "Linked to."),
+                      page("LINKER", "knowledge", "The linker", "",
+                           "Before any heading, [[id:TARGET][the top]].\n\n"
+                           "* Outer\n\n** Inner\n\n*** Deep\n\n"
+                           "First [[id:TARGET][one]] then\nagain [[id:TARGET][two]] in one paragraph.\n\n"
+                           "* Tables and lists\n\n| Cell | [[id:TARGET][in a cell]] |\n\n"
+                           "- an item with [[id:TARGET][in a list]]\n- another item\n\n"
+                           "| Wide | " + filler + " [[id:TARGET][in a wide cell]] " + filler + " |\n\n"
+                           "** A heading with [[id:TARGET][a heading link]]\n"
+                           ":PROPERTIES:\n:SEE: [[id:TARGET][in a drawer]]\n:END:\n\n"
+                           "#+caption: About [[id:TARGET][a caption]].\n| Captioned |\n\n"
+                           "#+begin_src org\n[[id:TARGET][in a block]]\n#+end_src\n\n"
+                           "* Long\n\nStart " + filler + " [[id:OTHER][elsewhere]] and " + filler +
+                           " middle [[id:TARGET][in the middle]] end " + filler + " stop.\n\n"
+                           "* Accents\n\n" + accents + " [[id:TARGET][among accents]] " + accents),
+                      page("STALE", "knowledge", "The stale linker", "",
+                           "[[id:OTHER][first]] then [[id:TARGET][second]].")}) {
+        auto& src = sources.emplace_back(std::move(text));
+        auto& t = tables.emplace_back();
+        compass::ingest::org::parse(src, t);
+        documents.push_back(db::ops::extract(compass::store::ops::blob_id_of(src), src,
+                                             compass::org::types::view(t)));
+    }
+    std::vector<db::types::placement> placed{{"doc/target.org", documents[0].hash},
+                                             {"doc/linker.org", documents[1].hash},
+                                             {"doc/stale.org", documents[2].hash}};
+    db::types::environment e;
+    e.name = "main";
+    e.root = "/work/main";
+    db::io::write_environment(c, e, documents, placed);
+    c.exec("UPDATE corpus.link l SET ord = l.ord + 100 FROM corpus.placement p\n"
+           "WHERE p.hash = l.hash AND p.path = 'doc/stale.org'");
+    c.exec("UPDATE corpus.link l SET ord = 0 FROM corpus.placement p\n"
+           "WHERE p.hash = l.hash AND p.path = 'doc/stale.org' AND l.target_id = 'TARGET'");
+    conninfo = made;
+    return conninfo;
+}
+
+/// Whether @p s is whole UTF-8: no sequence cut short and none begun midway.
+bool valid_utf8(std::string_view s) {
+    for (std::size_t at = 0; at < s.size();) {
+        const auto lead = static_cast<unsigned char>(s[at]);
+        const std::size_t length = lead < 0x80 ? 1 : lead >> 5 == 0x6 ? 2 : lead >> 4 == 0xE ? 3
+            : lead >> 3 == 0x1E ? 4 : 0;
+        if (length == 0 || at + length > s.size())
+            return false;
+        for (std::size_t n = 1; n < length; ++n)
+            if ((static_cast<unsigned char>(s[at + n]) & 0xC0) != 0x80)
+                return false;
+        at += length;
+    }
+    return true;
+}
+
 /// A router answering the read routes from the seeded database.
 struct reads final {
     explicit reads(const corpus& data,
                    std::vector<types::view_definition> views = ops::default_views())
-        : pool(data.conninfo)
+        : reads(data.conninfo, std::move(views)) {}
+
+    explicit reads(const std::string& conninfo,
+                   std::vector<types::view_definition> views = ops::default_views())
+        : pool(conninfo)
         , s(settings(std::move(views)), pool) {
         s.add_read_routes(router);
     }
@@ -202,6 +292,104 @@ struct reads final {
     net::router router;
 };
 
+/// The value of the JSON member that follows @p key in @p body, up to the next quote.
+std::string member_after(const std::string& body, const std::string& key) {
+    const auto at = body.find(key);
+    if (at == std::string::npos)
+        return {};
+    const auto from = at + key.size();
+    return body.substr(from, body.find('"', from) - from);
+}
+
+/// How many links of doc/img.org after file:pic.png come file:escape.png and id:IMG.
+constexpr int escape_after_pic = 3;
+constexpr int id_link_after_pic = 5;
+
+struct pictures final {
+    std::string conninfo;
+    std::filesystem::path scratch;
+    std::filesystem::path root;
+
+    pictures() = default;
+    pictures(const pictures&) = delete;
+    pictures& operator=(const pictures&) = delete;
+    ~pictures() {
+        std::error_code ignored;
+        std::filesystem::remove_all(scratch, ignored);
+    }
+};
+
+const pictures& pictured() {
+    static std::unique_ptr<pictures> made;
+    if (made)
+        return *made;
+    std::string why;
+    auto* cluster = compass::testing::database::shared_cluster("compass.http.tests", why);
+    if (cluster == nullptr)
+        SKIP(why);
+    auto out = std::make_unique<pictures>();
+    out->conninfo = cluster->create_database();
+    out->scratch = std::filesystem::temp_directory_path() /
+        ("compass.http.tests.pictures." +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const auto& scratch = out->scratch;
+    out->root = scratch / "checkout";
+    std::filesystem::create_directories(out->root / "doc");
+    std::filesystem::create_directories(out->root / "assets");
+    std::ofstream(out->root / "doc/pic.png", std::ios::binary) << "\x89PNG\r\n\x1a\n";
+    std::ofstream(out->root / "assets/logo.svg") << "<svg xmlns=\"http://www.w3.org/2000/svg\"/>";
+    std::ofstream(scratch / "secret.png", std::ios::binary) << "secret";
+    std::filesystem::create_directories(out->root / ".git/compass");
+    std::ofstream(out->root / ".git/compass/local.org") << "#+title: local settings";
+    std::ofstream(out->root / ".git/inside.png", std::ios::binary) << "\x89PNG\r\n\x1a\n";
+    std::ofstream(out->root / "notes.txt") << "not an image";
+    const auto link = [&](const std::filesystem::path& to, const std::string& at) {
+        std::error_code ec;
+        std::filesystem::create_symlink(to, out->root / at, ec);
+        REQUIRE_FALSE(ec);
+    };
+    link(scratch / "secret.png", "doc/escape.png");
+    link("../.git/compass/local.org", "doc/settings.png");
+    link("../.git/inside.png", "doc/git.png");
+    link("../notes.txt", "doc/named.png");
+    const auto sized = [&](const std::string& at, std::uintmax_t bytes) {
+        std::ofstream(out->root / at, std::ios::binary) << "\x89PNG\r\n\x1a\n";
+        std::filesystem::resize_file(out->root / at, bytes);
+    };
+    sized("doc/limit.png", query::max_image_bytes);
+    sized("doc/over.png", query::max_image_bytes + 1);
+
+    db::io::connection c(out->conninfo);
+    db::io::init(c, "english");
+    std::deque<std::string> sources;
+    std::deque<compass::org::types::tables> tables;
+    std::vector<db::types::corpus_document> documents;
+    const auto add = [&](std::string text) {
+        auto& s = sources.emplace_back(std::move(text));
+        auto& t = tables.emplace_back();
+        compass::ingest::org::parse(s, t);
+        documents.push_back(db::ops::extract(compass::store::ops::blob_id_of(s), s,
+                                             compass::org::types::view(t)));
+    };
+    add(page("IMG", "knowledge", "Pictures", "user",
+             "[[file:pic.png]] and [[proj:assets/logo.svg]], [[file:missing.png]], "
+             "[[file:escape.png]] and [[file:../../outside.png]], all in "
+             "[[id:IMG][this page]]. [[file:settings.png]], [[file:git.png]], "
+             "[[file:limit.png]] and [[file:over.png]]. [[file:named.png]]."
+             "\n\n* First\n\n* First"));
+    add(page("HIDDEN", "knowledge", "Hidden", "", "[[file:pic.png]]"));
+    add(page("IMG/2 é", "knowledge", "Slashed", "user", "[[file:pic.png]]"));
+    db::types::environment e;
+    e.name = "pics";
+    e.root = out->root.string();
+    const std::vector<db::types::placement> placed{{"doc/img.org", documents[0].hash},
+                                                   {"doc/hidden.org", documents[1].hash},
+                                                   {"doc/slashed.org", documents[2].hash}};
+    db::io::write_environment(c, e, documents, placed);
+    made = std::move(out);
+    return *made;
+}
+
 }
 
 TEST_CASE("documents lists the pages the view sees, filtered and paged", "[serve][query]") {
@@ -227,29 +415,130 @@ TEST_CASE("documents lists the pages the view sees, filtered and paged", "[serve
     CHECK_THAT(past.body, ContainsSubstring("\"documents\":[]"));
 }
 
-TEST_CASE("document answers a page's source or its HTML, and only in a view that "
+TEST_CASE("document answers a page's org source, never HTML, and only in a view that "
           "sees it", "[serve][query]") {
     const auto& data = seeded();
     reads r(data);
-    const auto org = r.get("/v1/main/documents/GUIDE?format=org", "public");
+    const auto org = r.get("/v1/main/documents/GUIDE", "public");
     REQUIRE(org.status == domain::http_status::ok);
     CHECK_THAT(org.body, ContainsSubstring("[[id:STORY-PUB][the published story]]"));
+    CHECK(org.body.find("\"format\"") == std::string::npos);
+    CHECK(org.body.find("<a ") == std::string::npos);
 
-    const auto html = r.get("/v1/main/documents/GUIDE", "public");
-    REQUIRE(html.status == domain::http_status::ok);
-    CHECK_THAT(html.body, ContainsSubstring("/docs/STORY-PUB"));
-    CHECK_THAT(html.body, ContainsSubstring("/docs/STORY-PUB#PLAN-PUB"));
-    CHECK(html.body.find("/docs/STORY-1") == std::string::npos);
-    CHECK_THAT(r.get("/v1/main/documents/GUIDE").body, ContainsSubstring("/docs/STORY-1"));
-    CHECK_THAT(html.body, ContainsSubstring("/docs/SC-PUB"));
-    CHECK(html.body.find("/docs/SC-HID") == std::string::npos);
-    CHECK_THAT(r.get("/v1/main/documents/GUIDE").body, ContainsSubstring("/docs/SC-HID"));
+    for (const auto format : {"html", "org"}) {
+        const auto refused = r.get(std::string("/v1/main/documents/GUIDE?format=") + format);
+        CHECK(refused.status == domain::http_status::bad_request);
+        CHECK_THAT(refused.body, ContainsSubstring("format"));
+    }
 
     const auto hidden = r.get("/v1/main/documents/STORY-1", "public");
     CHECK(hidden.status == domain::http_status::not_found);
     CHECK(r.get("/v1/main/documents/NONE").status == domain::http_status::not_found);
-    CHECK(r.get("/v1/main/documents/GUIDE?format=pdf").status ==
-          domain::http_status::bad_request);
+}
+
+TEST_CASE("document answers each heading's stored anchor and each link resolved inside "
+          "the view", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto pub = r.get("/v1/main/documents/GUIDE", "public");
+    REQUIRE(pub.status == domain::http_status::ok);
+    CHECK_THAT(pub.body, ContainsSubstring("\"anchors\":[\"usage\"]"));
+    CHECK_THAT(pub.body, ContainsSubstring(
+        R"({"written":"id:STORY-PUB","target":{"org_id":"STORY-PUB","anchor":"","title":"Publish the guide"}})"));
+    CHECK_THAT(pub.body, ContainsSubstring(
+        R"({"written":"id:PLAN-PUB","target":{"org_id":"STORY-PUB","anchor":"PLAN-PUB","title":"Publish the guide"}})"));
+    CHECK_THAT(pub.body, ContainsSubstring(R"({"written":"id:STORY-1","target":null})"));
+    CHECK_THAT(pub.body, ContainsSubstring(
+        R"({"written":"file:p12.org","target":{"org_id":"SC-PUB","anchor":"")"));
+    CHECK_THAT(pub.body, ContainsSubstring(R"({"written":"file:p14.org","target":null})"));
+    CHECK(pub.body.find("Tune the index") == std::string::npos);
+
+    const auto team = r.get("/v1/main/documents/GUIDE");
+    CHECK_THAT(team.body, ContainsSubstring(
+        R"({"written":"id:STORY-1","target":{"org_id":"STORY-1","anchor":"","title":"Tune the index"}})"));
+    CHECK_THAT(team.body, ContainsSubstring(
+        R"({"written":"file:p14.org","target":{"org_id":"SC-HID","anchor":"")"));
+
+    const auto story = r.get("/v1/main/documents/STORY-PUB", "public");
+    CHECK_THAT(story.body, ContainsSubstring("\"anchors\":[\"PLAN-PUB\"]"));
+}
+
+TEST_CASE("document gives each image an address only when the checkout holds it inside "
+          "the root, and the address reads it only in a view that sees the document",
+          "[serve][query]") {
+    const auto& data = pictured();
+    reads r(corpus{data.conninfo});
+    const auto doc = r.get("/v1/pics/documents/IMG", "public");
+    REQUIRE(doc.status == domain::http_status::ok);
+    CHECK_THAT(doc.body, ContainsSubstring("\"anchors\":[\"first\",\"first-2\"]"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:missing.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:escape.png","address":null})"));
+    CHECK_THAT(doc.body,
+               ContainsSubstring(R"({"written":"file:../../outside.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:settings.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:git.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:over.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:named.png","address":null})"));
+    CHECK_THAT(doc.body, ContainsSubstring(
+        R"({"written":"id:IMG","target":{"org_id":"IMG","anchor":"","title":"Pictures"}})"));
+
+    const auto pic = member_after(doc.body, R"("written":"file:pic.png","address":")");
+    REQUIRE_THAT(pic, Catch::Matchers::StartsWith("/v1/pics/documents/IMG/images/"));
+    const auto read = r.get(pic, "public");
+    REQUIRE(read.status == domain::http_status::ok);
+    CHECK_THAT(read.body, ContainsSubstring(R"("media_type":"image/png")"));
+    CHECK_THAT(read.body, ContainsSubstring(R"("bytes":"iVBORw0KGgo=")"));
+
+    const auto logo = member_after(doc.body, R"("written":"proj:assets/logo.svg","address":")");
+    REQUIRE_FALSE(logo.empty());
+    CHECK_THAT(r.get(logo, "public").body, ContainsSubstring(R"("media_type":"image/svg+xml")"));
+
+    const auto link = pic.substr(pic.rfind('/') + 1);
+    const auto escape = std::to_string(std::stoi(link) + escape_after_pic);
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + escape, "public").status ==
+          domain::http_status::not_found);
+    const auto by_id = std::to_string(std::stoi(link) + id_link_after_pic);
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + by_id, "public").status ==
+          domain::http_status::not_found);
+    CHECK(r.get("/v1/pics/documents/IMG/images/99", "public").status ==
+          domain::http_status::not_found);
+
+    const auto settings = std::to_string(std::stoi(link) + id_link_after_pic + 1);
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + settings, "public").status ==
+          domain::http_status::not_found);
+    const auto git = std::to_string(std::stoi(link) + id_link_after_pic + 2);
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + git, "public").status ==
+          domain::http_status::not_found);
+    const auto named = std::to_string(std::stoi(link) + id_link_after_pic + 5);
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + named, "public").status ==
+          domain::http_status::not_found);
+
+    const auto hidden = r.get("/v1/pics/documents/HIDDEN");
+    const auto hidden_pic = member_after(hidden.body, R"("written":"file:pic.png","address":")");
+    REQUIRE_FALSE(hidden_pic.empty());
+    CHECK(r.get(hidden_pic).status == domain::http_status::ok);
+    CHECK(r.get(hidden_pic, "public").status == domain::http_status::not_found);
+}
+
+TEST_CASE("an image address reads a file of the largest size and encodes the environment "
+          "and the :ID:", "[serve][query]") {
+    const auto& data = pictured();
+    reads r(corpus{data.conninfo});
+    const auto doc = r.get("/v1/pics/documents/IMG", "public");
+    const auto limit = member_after(doc.body, R"("written":"file:limit.png","address":")");
+    REQUIRE_FALSE(limit.empty());
+    const auto read = r.get(limit, "public");
+    REQUIRE(read.status == domain::http_status::ok);
+    CHECK(read.body.size() > query::max_image_bytes / 3 * 4);
+    const auto at = std::stoi(limit.substr(limit.rfind('/') + 1));
+    CHECK(r.get("/v1/pics/documents/IMG/images/" + std::to_string(at + 1), "public").status ==
+          domain::http_status::not_found);
+
+    const auto slashed = r.get("/v1/pics/documents/IMG%2F2%20%C3%A9", "public");
+    REQUIRE(slashed.status == domain::http_status::ok);
+    const auto pic = member_after(slashed.body, R"("written":"file:pic.png","address":")");
+    REQUIRE_THAT(pic, Catch::Matchers::StartsWith("/v1/pics/documents/IMG%2F2%20%C3%A9/images/"));
+    CHECK(r.get(pic, "public").status == domain::http_status::ok);
 }
 
 TEST_CASE("backlinks lists the pages that link to a document, as the view sees them",
@@ -269,6 +558,69 @@ TEST_CASE("backlinks lists the pages that link to a document, as the view sees t
     CHECK(pub.body.find("SC-HID") == std::string::npos);
     CHECK_THAT(r.get("/v1/main/documents/STORY-PUB/backlinks").body,
                ContainsSubstring("SC-HID"));
+}
+
+TEST_CASE("backlinks gives each link its heading path and the paragraph that holds it",
+          "[serve][query]") {
+    reads r(linked());
+    const auto team = r.get("/v1/main/documents/TARGET/backlinks");
+    REQUIRE(team.status == domain::http_status::ok);
+    INFO(team.body);
+    const auto count = [&](const std::string& needle) {
+        std::size_t n = 0;
+        for (auto at = team.body.find(needle); at != std::string::npos;
+             at = team.body.find(needle, at + 1))
+            ++n;
+        return n;
+    };
+    CHECK(count("\"document\":") == 11);
+    CHECK(count("\"excerpt\":\"Before any heading, [[id:TARGET][the top]].\"") == 1);
+    CHECK(count("\"headings\":[]") == 2);
+    CHECK(count("\"headings\":[{\"title\":\"Outer\",\"anchor\":\"outer\"},"
+                "{\"title\":\"Inner\",\"anchor\":\"outer-inner\"},"
+                "{\"title\":\"Deep\",\"anchor\":\"outer-inner-deep\"}]") == 2);
+    CHECK(count("\"excerpt\":\"First [[id:TARGET][one]] then\\nagain [[id:TARGET][two]] "
+                "in one paragraph.\"") == 2);
+    CHECK(count("\"excerpt\":\"| Cell | [[id:TARGET][in a cell]] |\"") == 1);
+    CHECK(count("\"excerpt\":\"an item with [[id:TARGET][in a list]]\"") == 1);
+    CHECK(count("\"headings\":[{\"title\":\"Tables and lists\",\"anchor\":\"tables-and-lists\"}]") == 3);
+
+    const auto excerpt_holding = [&](const std::string& link) {
+        const auto at = team.body.find(link);
+        REQUIRE(at != std::string::npos);
+        const auto begin = team.body.rfind("\"excerpt\":\"", at) + 11;
+        return team.body.substr(begin, team.body.find('"', at) - begin);
+    };
+    const auto excerpt = excerpt_holding("[[id:TARGET][in the middle]]");
+    INFO(excerpt);
+    CHECK(excerpt.starts_with("… "));
+    CHECK(excerpt.ends_with(" …"));
+    CHECK(excerpt.size() > 500);
+    CHECK(excerpt.size() <= 620);
+    CHECK(excerpt.find("[[id:OTHER]") == std::string::npos);
+    CHECK(excerpt.find("Start") == std::string::npos);
+
+    CHECK(count("\"excerpt\":\"A heading with [[id:TARGET][a heading link]]\"") == 1);
+    CHECK(count("\"excerpt\":\"About [[id:TARGET][a caption]].\"") == 1);
+    CHECK(count("in a drawer") == 0);
+    CHECK(count("in a block") == 0);
+
+    const auto wide = excerpt_holding("[[id:TARGET][in a wide cell]]");
+    CHECK(wide.starts_with("| … "));
+    CHECK(wide.ends_with(" … |"));
+
+    const auto accented = excerpt_holding("[[id:TARGET][among accents]]");
+    INFO(accented);
+    CHECK(accented.starts_with("… "));
+    CHECK(accented.ends_with(" …"));
+    CHECK(valid_utf8(accented));
+
+    CHECK(count("\"text\":\"second\",\"headings\":[],\"excerpt\":\"\"") == 1);
+
+    const auto pub = r.get("/v1/main/documents/TARGET/backlinks", "public");
+    REQUIRE(pub.status == domain::http_status::ok);
+    CHECK(pub.body.find("The linker") == std::string::npos);
+    CHECK(pub.body.find("excerpt\":\"First") == std::string::npos);
 }
 
 TEST_CASE("environments lists the environments the view sees a page of, counting "
@@ -379,4 +731,79 @@ TEST_CASE("search, facets and testing answer only what the view sees", "[serve][
     CHECK_THAT(sprint.body, ContainsSubstring("Publish the guide"));
     CHECK(sprint.body.find("Tune the index") == std::string::npos);
     CHECK_THAT(r.get("/v1/main/sprint").body, ContainsSubstring("Tune the index"));
+}
+
+TEST_CASE("work item answers a story with its sprint only in a view that sees it, and "
+          "backlog answers its four buckets", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto pub = r.get("/v1/main/work_items/STORY-PUB", "public");
+    REQUIRE(pub.status == domain::http_status::ok);
+    CHECK_THAT(pub.body, ContainsSubstring(R"("sprint":{"org_id":"SPRINT-1")"));
+    CHECK_THAT(pub.body, ContainsSubstring(R"("story":{"story":{"org_id":"STORY-PUB")"));
+    CHECK(r.get("/v1/main/work_items/STORY-1", "public").status ==
+          domain::http_status::not_found);
+    CHECK(r.get("/v1/main/work_items/STORY-1").status == domain::http_status::ok);
+    CHECK(r.get("/v1/main/work_items/SPRINT-1").status == domain::http_status::not_found);
+    CHECK(r.get("/v1/nowhere/work_items/STORY-1").status == domain::http_status::not_found);
+
+    const auto backlog = r.get("/v1/main/backlog");
+    REQUIRE(backlog.status == domain::http_status::ok);
+    CHECK_THAT(backlog.body,
+               ContainsSubstring(R"({"buckets":[{"name":"inbox","items":[]},{"name":"next",)"));
+}
+
+TEST_CASE("sprint charts answer the sprint's series inside the view, and refuse a sprint "
+          "or an environment there is not",
+          "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto charts = r.get("/v1/main/sprint/charts?sprint=SPRINT-1", "public");
+    REQUIRE(charts.status == domain::http_status::ok);
+    CHECK_THAT(charts.body, ContainsSubstring(R"({"sprint":{"org_id":"SPRINT-1")"));
+    CHECK_THAT(charts.body,
+               ContainsSubstring(R"("velocity":[{"org_id":"SPRINT-1","title":"Sprint 1","done":0}])"));
+    CHECK_THAT(charts.body, ContainsSubstring(
+        R"("burnup":[],"scope":0,"per_day":[],"per_day_truncated":false,)"));
+    CHECK_THAT(charts.body, ContainsSubstring(R"("by_state":[],"disagreements":[])"));
+
+    const auto missing = r.get("/v1/main/sprint/charts?sprint=Sprint%209");
+    CHECK(missing.status == domain::http_status::not_found);
+    CHECK_THAT(missing.body, ContainsSubstring("unknown_sprint"));
+    CHECK(r.get("/v1/nowhere/sprint/charts").status == domain::http_status::not_found);
+}
+
+TEST_CASE("sprint charts say the days stop short of a sprint longer than 366 days",
+          "[serve][query]") {
+    std::string why;
+    auto* cluster = compass::testing::database::shared_cluster("compass.http.tests", why);
+    if (cluster == nullptr)
+        SKIP(why);
+    corpus data;
+    data.conninfo = cluster->create_database();
+    db::io::connection c(data.conninfo);
+    db::io::init(c, "english");
+    const std::string text = page("SPRINT-L", "sprint", "Long", "",
+        "This page documents a sprint.\n\n* Status\n\n| Field | Value |\n"
+        "|-------+-------|\n| State | STARTED |",
+        "#+created: 2026-11-01\n#+start_date: 1026-11-01\n");
+    compass::org::types::tables t;
+    compass::ingest::org::parse(text, t);
+    const std::vector documents{db::ops::extract(compass::store::ops::blob_id_of(text), text,
+                                                  compass::org::types::view(t))};
+    db::types::environment e;
+    e.name = "main";
+    e.root = "/work/main";
+    const std::vector<db::types::placement> placed{{"doc/sprint.org", documents[0].hash}};
+    db::io::write_environment(c, e, documents, placed);
+
+    reads r(data);
+    const auto charts = r.get("/v1/main/sprint/charts");
+    REQUIRE(charts.status == domain::http_status::ok);
+    CHECK_THAT(charts.body, ContainsSubstring(R"("per_day_truncated":true,)"));
+    std::size_t days = 0;
+    for (auto at = charts.body.find(R"("future":)"); at != std::string::npos;
+         at = charts.body.find(R"("future":)", at + 1))
+        ++days;
+    CHECK(days == 366);
 }

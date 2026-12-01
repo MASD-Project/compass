@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :agile:release:notes:github:recipe:
 #+created: 2026-05-21
-#+updated: 2026-11-22
+#+updated: 2026-11-30
 
 This recipe is what the [[id:7D72A9DA-984F-4130-BFF6-97B66B233907][Sprint closure]] phase calls into. The
 companion sprint-opening flow is [[id:1E666848-A785-437E-A463-3D5A0DA0765F][How do I open a new sprint?]].
@@ -20,7 +20,7 @@ release?
 
 * Answer
 
-The whole pipeline runs through =compass release-notes= — five
+The whole pipeline runs through =compass release-notes= — four
 verbs, run in order, from a task branch off =main= (never directly
 on =main=).
 
@@ -64,17 +64,10 @@ on =main=).
    sprint missed its mission or overran, say so (sprints 18, 19,
    and 21 are the model).
 
-   Under each sprint chart, add a short commentary paragraph
-   reading /this sprint's/ data — peaks, outliers, and what they
-   correspond to — not just the generic legend text.
+   The sprint's charts are not part of the notes. compass.web draws
+   them on the Sprint screen's Charts view; see [[id:A64F482F-8A57-406D-98B2-53476F095E8C][Sprint health charts]].
 
-4. /Charts/: render the sprint's gnuplot health charts:
-
-   #+begin_src sh :results verbatim
-   ./compass.sh release-notes charts --sprint <N>
-   #+end_src
-
-5. /Export/: batch-export =release_notes.org= to GitHub-flavoured
+4. /Export/: batch-export =release_notes.org= to GitHub-flavoured
    Markdown — this is the file that ships verbatim as the GitHub
    release body:
 
@@ -82,27 +75,26 @@ on =main=).
    ./compass.sh release-notes export --sprint <N>
    #+end_src
 
-6. /Optionally, add a screenshot/. compass is a command-line tool,
+5. /Optionally, add a screenshot/. compass is a command-line tool,
    so a release needs no screenshot. When one helps (a terminal
    session showing a new command), save it as
    =assets/images/compass-v0.0.<N>.png= and pass
    =--screenshot-filename compass-v0.0.<N>.png= to =create=, which
    embeds it at the top of the notes.
 
-7. /Commit/: stage, commit, and push =release_notes.org=/=.md=, the
-   four chart PNGs and the screenshot, if any. There
-   is no separate "upload images" step for the charts — the markdown
-   embeds them via =raw.githubusercontent.com/.../main/...= URLs, so
+6. /Commit/: stage, commit, and push =release_notes.org=/=.md= and
+   the screenshot, if any. There is no separate "upload images" step
+   for the screenshot — the markdown embeds it via =raw.githubusercontent.com/.../main/...= URLs, so
    they only render correctly once merged to =main=:
 
    #+begin_src sh :results verbatim
    ./compass.sh release-notes commit --sprint <N>
    #+end_src
 
-8. /Open the PR/ (see [[id:CC928252-E0C5-4C3C-A7A8-D613593E4E37][How do I create a PR?]]). Merge once green — this is what
-   makes the chart images resolve on =main=.
+7. /Open the PR/ (see [[id:CC928252-E0C5-4C3C-A7A8-D613593E4E37][How do I create a PR?]]). Merge once green — this is what
+   makes the screenshot resolve on =main=.
 
-9. /Draft/: tag =main= and open a draft GitHub release. A codename
+8. /Draft/: tag =main= and open a draft GitHub release. A codename
    is invented per release (house convention:
    =v0.0.20, "Capopolo"=) — =--codename= is required:
 
@@ -158,10 +150,9 @@ One-paragraph summary of the sprint's focus and outcomes.
 * Script
 
 =./compass.sh release-notes= ([[proj:projects/compass.legacy/src/compass_release_notes.py][=compass_release_notes.py=]]) is the entry
-point for all five verbs. It wraps
+point for all four verbs. It wraps
 [[proj:build/scripts/collect_release_pr_data.py][=build/scripts/collect_release_pr_data.py=]] and
-[[proj:build/scripts/generate_release_notes.py][=build/scripts/generate_release_notes.py=]] (=create=), delegates to
-=compass sprint charts= (=charts=), batch-runs
+[[proj:build/scripts/generate_release_notes.py][=build/scripts/generate_release_notes.py=]] (=create=), batch-runs
 [[proj:projects/compass.legacy/lisp/ores-build-release-notes.el][=ores-build-release-notes.el=]] via Emacs (=export=), and shells to
 =git=/=gh= directly for =commit= and =draft=.
 
@@ -169,13 +160,13 @@ point for all five verbs. It wraps
 
 [[proj:projects/compass.legacy/tests/test_release_notes.py][=test_release_notes.py=]] runs =draft= against a temporary repository
 with =gh= stubbed, and checks the first-release PR collection, the
-sprint duration and the section grouping. =create=, =charts= and
-=export= are exercised at every sprint closure.
+sprint duration and the section grouping. =create= and =export=
+are exercised at every sprint closure.
 
 * See also
 
 - [[id:BD3F410B-401B-4EA3-8C86-E4B1F45CA9BF][The compass release-notes pipeline]] — the design behind these
-  steps: why five verbs, the image-resolution mechanism, tag/release
+  steps: why four verbs, the image-resolution mechanism, tag/release
   idempotency, the title convention.
 - [[id:7D72A9DA-984F-4130-BFF6-97B66B233907][Sprint closure]] phase — the surrounding lifecycle step.
 - [[id:1E666848-A785-437E-A463-3D5A0DA0765F][How do I open a new sprint?]] — the sibling flow on the other

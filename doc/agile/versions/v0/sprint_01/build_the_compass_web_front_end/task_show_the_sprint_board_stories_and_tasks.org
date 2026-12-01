@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/show-the-sprint-board
+#+pr: 246
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,12 +28,12 @@ the backlog, and opens a story or a task to see its goal, status, tasks and scen
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Read a document in the browser. |
-| Next         | Plan the task once its wait clears. |
-| Last touched | 2026-11-29                               |
+| Now          | Signed off by the product owner on 2026-12-01, with tasks 11 to 14, and merged in #246. |
+| Waiting on   | Nothing. |
+| Next         | Nothing; Draw the sprint charts draws the sprint's charts beside the board. |
+| Last touched | 2026-12-01 |
 
 * Acceptance
 
@@ -44,9 +44,59 @@ the backlog, and opens a story or a task to see its goal, status, tasks and scen
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read on 2026-11-30: the signed-off prototype's board, backlog, story and task
+views (=doc/prototypes/web/sprint-and-testing/prototype.js=) and its design
+note's differences from ores.web and missing routes ([[id:DDA0DC67-50D3-423E-9F14-2497E035975D][Sprint and testing
+prototype]]), the product owner's sign-off in the story's Decisions,
+=compass.db='s =sprint_state= and =what_needs_testing=, and the document view
+Read a document in the browser built.
+
+** The data
+
+Of the routes the design note lists as missing, the ones the board, backlog,
+story and task views need are added to =compass.http.testing_queries=, with
+compass.db structs of the same names, and generated:
+
+| Need | Added | From |
+|------+-------+------|
+| The sprint's dates | =start_date=, =end_date= on =sprint_summary= | the sprint page's =#+start_date= and =#+end_date= keywords |
+| A work item's branch, pull request, blocked-on and dates | =branch=, =pr=, =blocked_on=, =start_date=, =end_date= on =work_item= | the page's keywords; the dates are the Start and End cells of its row in its parent's table, a task's in its story's =* Tasks=, a story's in its sprint's =* Stories= |
+| The product backlog by bucket | =GET /v1/{environment}/backlog= (=list_backlog=) | the captures directly in each of =doc/agile/product_backlog/='s four buckets and the =story.org= of each directory in one, as compass.docs's =backlog_indexes= lists them |
+| A story's or task's sprint | =GET /v1/{environment}/work_items/{id}= (=get_work_item=) | the story the task's opening sentence names, the sprint the story's names, and the story with its tasks as =get_sprint_state= answers them |
+
+The last row is not in the design note's list. The document view must say
+which sprint a story is in, and the browser cannot tell: membership is the
+link to a sprint in the story's opening sentence, and the browser holds
+neither the link's target type nor the sprint list's members.
+
+** The pages
+
+- *Sprint screen* (=SprintScreen.tsx=): the menu's Sprint. A sprint picker
+  of the environment's sprints, the sprint's title, state and dates, and two
+  tabs. *Board*: four tiles, a filter over story titles, paths and task
+  titles, and one column per state, BACKLOG to ABANDONED; a card shows the
+  story's task progress and its scenarios still to test, and opens the story.
+  *Backlog*: the four buckets with their items. The address names the rest:
+  =?sprint==, =?view=backlog=, =?q==.
+- *Story and task views* are the document view at
+  =/{environment}/docs/{id}=, with a work-item panel above the body when the
+  document is a story or a task (=WorkItemPanel.tsx=): the sprint and story
+  it sits in, its state, a story's tasks with their states, dates and
+  scenarios, a task's branch, pull request, blocked-on and dates, and the
+  test scenarios with their state. The body below is the document as the
+  view renders any other.
+- Nothing writes: the client has no write method, and the Playwright test
+  fails on any request that is not a =GET=.
+
+** Steps
+
+1. The operation model, =compass generate=, the reads in compass.db, the
+   service's two handlers, and C++ tests.
+2. The client, the sprint screen, the panel, the catalogues in three
+   languages, unit tests, and a Playwright test over this repository's own
+   documents, which =shell_test.sh= syncs as the environment =compass=.
+3. Prove it: the touched suites, =ctest -L '^compass\.web$'=, and Chrome
+   against a throwaway database synced from this worktree.
 
 * Measurements
 
@@ -60,9 +110,73 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Stories and tasks whose =get_work_item= answer agrees with =get_sprint_state= | 230 of 230, all with Sprint 1 | =sprint_board_browser_check.mjs= on compass serve over a throwaway database; [[file:evidence/sprint_board_browser_check.org][sprint_board_browser_check.org]] | =8547bb48= |
+| DONE tasks with an end date read from their story's table | 140 of 140; stories with a start date in the sprint's table, 25 of 38; the same as before the review's section and date rule | the same | =8547bb48= |
+| The backlog's buckets | inbox 6, next 0, deferred 0, discarded 0 | the same | =8547bb48= |
+| Checks in Chrome | 23 of 23 pass; first card 455 ms after navigation | the same | =8547bb48= |
+| Requests to a host other than the page's, and requests other than =GET= | 0 and 0 | the same | =8547bb48= |
+| compass.db's sprint reads | 16 test cases, 175 assertions; on the code before the review, 3 of them fail | =publish/bin/compass.db.tests "[testing]"= | =8547bb48= |
+| compass.db's tests | 128 test cases, 907 assertions pass | =publish/bin/compass.db.tests= | =8547bb48= |
+| compass.http's tests | 245 test cases, 6,326 assertions pass | =publish/bin/compass.http.tests= | =8547bb48= |
+| Service model checks | 0 FAIL from each | =service_model_struct_check.py= and =service_model_binding_check.py= | =8547bb48= |
+| compass.web's unit tests | 69 in =@compass/pages=, 10 of them the sprint's, and 5 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =8547bb48= |
+| compass.web's ctest entries | 4 of 4 pass; the shell entry runs 17 Playwright tests, 3 of them the sprint's: one over this repository's Sprint 1 by address, two over the fixture's present sprint | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome ctest -L '^compass\.web$'= | =8547bb48= |
 
 * Notes
+
+** How to run it
+
+#+begin_src sh
+cmake --build build/output/linux-clang-release-ninja -j 2 --target compass.cli.exe compass.web
+build/output/linux-clang-release-ninja/publish/bin/compass serve --listen 127.0.0.1:8453
+#+end_src
+
+Open =http://127.0.0.1:8453/{environment}/sprint=, or a story at
+=/docs/D8019709-7EF9-43E0-AC64-85DB34A078BE=. To check the views, run
+=evidence/sprint_board_browser_check.mjs projects/compass.web --base … --environment …=.
+
+** Decisions taken while building
+
+- *The story and task views are the document view.* A story or a task opens
+  at =/{environment}/docs/{id}= like any document, and the view draws a
+  work-item panel between its header and its body, so there is one org
+  renderer. The prototype lifted Goal and Acceptance out of the body, folded
+  the whole document below, and set the Status table aside; here the body
+  is the whole document, open, below the panel.
+- *=get_work_item= is a route the design note did not list.* The panel must
+  name the story's sprint, and a story is a sprint's by the link to it in
+  its opening sentence, which only the server can follow.
+- *Dates come from the parent's table.* A work item's =start_date= and
+  =end_date= are the Start and End cells of the row whose first cell links
+  to it, in its story's =* Tasks= table for a task and its sprint's
+  =* Stories= table for a story, matched by =:ID:= without case. Draw the
+  sprint charts can read the burn-up's end dates from the same fields.
+- *The backlog's layout is compass.docs's.* The route reads the four
+  buckets of =doc/agile/product_backlog/= that =backlog_indexes= writes
+  index pages for: each capture directly in a bucket and each
+  =story.org= one directory down, newest first. A bucket's own index page
+  and any other directory are left out.
+- *The board filters as you type*, keeping the words in =?q= without a new
+  history entry, as search does; the prototype filtered on Enter.
+- *No Charts tab* and *no testing pages*: Draw the sprint charts and Run test
+  scenarios with screenshots in the browser build those. A scenario in the
+  panel opens its document.
+- *The Playwright test reads this repository.* =shell_test.sh= syncs this
+  repository's =doc/= at =HEAD= as the environment =compass=, before the
+  fixture, so the fixture stays the environment synced last.
+
+** Open questions for the product owner
+
+- *The story and task views reuse the document view*, as the root asked,
+  rather than the prototype's page with its own layout (above). If the
+  prototype's layout is wanted, the panel can take Goal and Acceptance out
+  of the body.
+- *=get_work_item=* is a new route and MCP tool. The alternative, a story's
+  sprint in =document_summary=, would put sprint knowledge in every document
+  answer.
+- *The task view shows no owner or created date*, which the prototype read
+  from the org header; =work_item= does not carry them. They are one field
+  each if wanted.
 
 * Test Scenarios
 
@@ -73,18 +187,36 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+|          |       | None: the Playwright tests of =e2e/sprint.spec.ts= and the Chrome check cover the acceptance. |
 
 * PRs
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/246][#246]] | [web] Show the sprint board, its stories and its tasks |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A work item's date is cell 4 or 5 of the first line anywhere in its parent linking it: a =* Notes= table above =* Tasks= gave "because it slipped", a =Task, State, Description= table gave "Paint the fence". | =projects/compass.db/src/query/testing.cpp= | Fixed in =653da69d=, named in =8547bb48= | The row is the first linking the item in the parent's =* Stories= (sprint) or =* Tasks= (story) section, and a cell is kept only when it matches =^\d{4}-\d{2}-\d{2}$=. A test with a decoy =* Notes= table, a three-column Tasks table and a later section fails 5 assertions on the old code. Sprint 1's counts are unchanged (Measurements). |
+| 2 | =get_work_item= takes a task's story as its first link to any story, the board as its first link to a story of the sprint, so "follows STORY-NS, in STORY-1" disagrees. | =testing.cpp= | Fixed in =653da69d= | A task's story is the first story it links that names a sprint, else the first it links; the route's description says so. The two-story test fails on the old code (STORY-NS, no sprint). |
+| 3 | The browser test asserts a present sprint and a filter count over this repository's documents, so closing Sprint 1 or retitling a story breaks CI on a documents-only commit. | =e2e/sprint.spec.ts=, =scripts/shell_test.sh= | Fixed in =1238f885= | The test of this repository's board keeps the explicit Sprint 1 address. The fixture story names Sprint 1 and has a five-column Tasks table; the present sprint, its card's task row and date, and the filter (=lamp= 1 of 1, =kraken= 0 of 1) run on it. |
+| 4 | A story linking two sprints gets the latest created. | =testing.cpp= | Fixed in =653da69d= | The STARTED sprint first, then the latest created; the route's description says so, and a test fails on the old code (SPRINT-8 for SPRINT-7). |
+| 5 | The panel says "This story has no test scenarios." while the testing read loads or when there is no sprint. | =WorkItemPanel.tsx= | Fixed in =1238f885= | Shown only once the read succeeds; a unit test of the loaded, loading and sprintless panel fails on the old code. |
+| 6 | A tree without =.git= fails the shell test instead of skipping it, and the archive pipe ignores =git='s failure. | =scripts/shell_test.sh= | Fixed in =1238f885= | It exits 77 when compass.web sits in no git checkout of its own (a copy of the script in a bare directory prints the skip and exits 77), and runs with =pipefail=. |
+| 7 | The backlog route's "as the backlog indexes list them" is not what the route does. | =compass.http.testing_queries.org= | Fixed in =653da69d= | It now says: each page of type capture directly in a bucket's directory and each =story.org= of type story one directory down, the last updated first. Regenerated with =compass generate=. |
+| 8 | Measurements cite =40fc1b63= for the ctest row though =shell_test.sh= changed after. | this page | Fixed | Every row remeasured at =8547bb48=, the code's final head. |
 
 * Result
+
+The product owner signed off on 2026-12-01 with tasks 11 to 14: /otherwise
+all tasks look good, 11 to 14/. compass.web shows the kanban board of an
+environment's present or any earlier sprint, the backlog, and the story and
+task views, read-only, over a new =get_work_item= route and MCP tool and
+the document view. The review found eight findings, all fixed, most with a
+test that fails on the old code: a work item's dates read from the wrong
+table, a task's story and a story's sprint picked by the first link, a
+browser test tied to this repository's present sprint, and a panel that
+said "no test scenarios" while loading. The sign-off named no answer to the
+open questions in Notes, which stand as built.

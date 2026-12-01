@@ -23,6 +23,7 @@ import re
 import sys
 
 SPLIT = {"sprint_state_request": "sprint_request",
+         "sprint_charts_request": "sprint_request",
          "what_needs_testing_request": "sprint_request"}
 
 NEW = {
@@ -30,7 +31,9 @@ NEW = {
     "add_note_response",
     "document_summary", "list_documents_request", "list_documents_response",
     "get_document_request", "get_document_response",
-    "backlinks_request", "backlink", "backlinks_response",
+    "link_target", "document_link", "document_image",
+    "get_image_request", "get_image_response",
+    "backlinks_request", "backlink", "backlink_heading", "backlinks_response",
     "list_environments_request", "list_environments_response",
     "version_request", "version_response", "sync_request", "sync_response",
     "get_run_request", "step_result", "get_run_response",
@@ -73,7 +76,10 @@ CHANGED = {
 }
 
 # A request whose query function answers a type its :response: wraps.
-RESPONSE_WRAPS = {}
+RESPONSE_WRAPS = {
+    "work_item_request": ("std::optional<work_item_response>",
+                          "work_item_response"),
+}
 
 
 def strip_comments(text):

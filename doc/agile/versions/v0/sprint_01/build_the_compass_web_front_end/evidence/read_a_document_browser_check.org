@@ -1,0 +1,291 @@
+:PROPERTIES:
+:ID: C704F0C1-FE92-4AB4-BF79-290B214965C7
+:END:
+#+title: Investigation: compass.web's document view in Chrome
+#+description: What compass.web's document view did on 2026-11-30 against compass serve on this checkout: every document of the repository rendered from compass.http's org answer, and the view in headless Chrome following links and backlinks, drawing tables, source blocks and images, reading through the knowledge view, and at a phone's width.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:documents:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-12-01
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that proves the
+[[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] task on this repository's own documents,
+before the pull request was reviewed.
+
+* Context
+
+The document view renders the org =GET /v1/{environment}/documents/{id}=
+answers with uniorg, taking the anchors, link targets and image addresses
+the server resolved. Two questions need the real corpus, not fixtures: do
+the server's =links= and =images= use the keys the page looks uniorg's
+links up by, and does the n-th heading uniorg draws get the anchor compass
+stored for that heading.
+
+* Methodology
+
+- A throwaway PostgreSQL 18 cluster on port 5451, =compass db init= and
+  =compass sync= of the worktree at =feature/read-a-document-in-the-browser=
+  =6741f0aa= (environment =read-doc=, 761 documents), and =compass serve
+  --listen 127.0.0.1:8451= from the build tree.
+- [[file:read_a_document_measure.mjs][read_a_document_measure.mjs]] asks every document with an =:ID:= through
+  the =team= view, renders it with =@compass/pages='s =renderOrg=, and
+  checks it against uniorg's own reading of the org.
+- [[file:read_a_document_browser_check.mjs][read_a_document_browser_check.mjs]], Playwright driving Google Chrome
+  158.0.8127.88 headless at 1280 by 860, then 375 by 760.
+
+#+begin_src sh
+node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/read_a_document_measure.mjs \
+    projects/compass.web --base http://127.0.0.1:8451 --environment read-doc
+node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/read_a_document_browser_check.mjs \
+    projects/compass.web --base http://127.0.0.1:8451
+#+end_src
+
+* Findings
+
+** Every document
+
+#+begin_example
+{"documents":760,"headingsCounted":760,"headingsDrawn":5872,"headingsFit":5872,"links":4987,"linksListed":4927,"linksResolved":4600,"images":28,"imagesListed":28,"imagesAddressed":5,"imagesRead":5}
+render ms: median 7.9, p95 39.3, max 1855.0 (doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/evidence/investigation_failed_builds_by_day.org)
+#+end_example
+
+- 760 of 760 documents: uniorg finds as many headings as compass stored
+  anchors.
+- 5,872 of 5,872 headings drawn got an anchor whose last word is in the
+  heading's own text. With every anchor shifted by one, as a page that
+  ignored left-out headings would, 279 of 5,872 fit, so the check tells
+  them apart.
+- 4,927 of 4,987 =id:=, =file:= and =proj:= links uniorg finds are listed
+  in the answer under the key the page looks up; 4,600 resolve in the
+  =team= view. Of the other 60, 49 are links to an image with a
+  description, which the answer lists under =images=, and 11 are =id:=
+  links inside verbatim text, which compass's parser rightly does not read
+  as links; they show as plain text.
+- 28 of 28 images are listed. 5 have an address and each read answered an
+  image; the other 23 name files this checkout does not hold (the MASD
+  diagrams under =assets/images/masd/=, the skills' and meta pages'
+  =.png= files).
+- Before the fix for left-out headings, 74 documents (every skill with a
+  =:noexport:= heading) had fewer headings drawn than anchors, and the
+  headings after a left-out one would have taken the wrong anchors.
+- The slowest document, a 637 kB evidence page of tables, renders in about
+  1.9 s, almost all of it uniorg-parse; the median is under 8 ms.
+
+** In Chrome
+
+#+begin_example
+ok   /docs/{id} opens the story in the environment synced last, read-doc
+     Story: Build the compass web front end; 32 headings drawn
+ok   the story's link to the task opens it inside compass.web
+     http://127.0.0.1:8451/read-doc/docs/281DE720-C8FB-4437-8566-B70FE068FB7C
+ok   the task's backlink returns to the story at the heading the link sits under
+     http://127.0.0.1:8451/read-doc/docs/D8019709-7EF9-43E0-AC64-85DB34A078BE#tasks
+ok   a recipe from the documents screen draws its source blocks
+     How do I generate code with compass?: 3 blocks
+ok   a design page draws its tables
+     Design: the document service: 11 tables
+ok   the release notes draw every image from compass.http
+     4 images, natural widths 800, 800, 800, 800
+ok   through the knowledge view the rule table's links to documents outside it are plain text
+     74 plain through knowledge, 0 through team; first: Document type: component; Document type: component; Document type: component
+ok   a search result opens its document at the section that matched
+     http://127.0.0.1:8451/read-doc/docs/261253DD-7963-4C8C-AEF0-24B67B554027#detail-uniorg
+ok   the light theme draws the document
+ok   at 375px wide the document is 375px wide, with no sideways scroll
+     375px
+ok   no request left the page's origin
+#+end_example
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:read_a_document/01_story_dark.png][01_story_dark.png]] | This story opened at =/docs/{id}=: metadata, the body, the outline |
+| [[file:read_a_document/02_story_back_at_tasks.png][02_story_back_at_tasks.png]] | Back on the story through the task's backlink, landed at /Tasks/ |
+| [[file:read_a_document/03_recipe_source_blocks.png][03_recipe_source_blocks.png]] | A recipe opened from the Documents screen, with its source blocks |
+| [[file:read_a_document/04_design_tables.png][04_design_tables.png]] | Design: the document service, with its tables |
+| [[file:read_a_document/05_release_notes_images.png][05_release_notes_images.png]] | The sprint's release notes, their charts read through the image route |
+| [[file:read_a_document/06_knowledge_view_plain_text.png][06_knowledge_view_plain_text.png]] | The rule table through the =knowledge= view: links outside it are plain text |
+| [[file:read_a_document/07_search_result_at_section.png][07_search_result_at_section.png]] | A search result opened at the section that matched |
+| [[file:read_a_document/08_task_light.png][08_task_light.png]] | This task in the light theme |
+| [[file:read_a_document/09_story_phone.png][09_story_phone.png]] | The story at 375 px, with no sideways scroll |
+
+The first run failed at 375 px: the outline's truncated lines set the
+aside's width to 508 px. Each grid of the view now sizes its column from
+the screen, and the check passes.
+
+** After the review of #243
+
+Both scripts again, at =42744320=, on the same cluster after a fresh
+=compass sync= (762 documents placed, 761 with an =:ID:=). The measure
+now counts a described link to an image (=linksToImages=), which the page
+links to the image's bytes.
+
+#+begin_example
+{"documents":761,"headingsCounted":761,"headingsDrawn":5878,"headingsFit":5878,"links":5004,"linksListed":4935,"linksResolved":4606,"linksToImages":58,"images":28,"imagesListed":28,"imagesAddressed":5,"imagesRead":5}
+render ms: median 7.6, p95 38.2, max 1838.2 (doc/agile/versions/v0/sprint_01/catch_llm_error_patterns/evidence/investigation_failed_builds_by_day.org)
+#+end_example
+
+- 5,878 of 5,878 headings drawn fit their anchor, now placed by each
+  headline's tag rather than by counting.
+- Of 5,004 links, 4,935 are listed under the page's key, 58 are described
+  links to an image, and the 11 =id:= links inside verbatim text remain.
+- The Chrome check passes 11 of 11, with the same lines as above; the
+  screenshots were retaken.
+- A described image link on
+  [[file:search_the_documents_browser_check.org][search_the_documents_browser_check.org]]
+  (=home_dark.png=) carries the image's bytes and Chrome saves it as
+  =home_dark.png=.
+
+** After the product owner's layout requests, 2026-11-30 and 12-01
+
+The product owner asked for more sensible spacing, then for the large
+screen to be used, a wider sidebar, org-roam's backlinks with breadcrumbs
+and a paragraph, forward links, and the document structure on the left
+with the links on the right (the Review rows of
+[[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] quote each message).
+
+*** Method
+
+- Before: the check's layout section run against the demo build of
+  =dd4c2b51= on port 8463, read-only.
+- After: a throwaway PostgreSQL cluster on a Unix socket, a =git clone= of
+  the worktree at =dd4c2b51= synced into it (environment =clone=, 762
+  documents), =compass serve= of the working tree on 127.0.0.1:8471, and
+  compass.web's Vite development server on 127.0.0.1:5491 proxying to it.
+- [[file:read_a_document_browser_check.mjs][read_a_document_browser_check.mjs]] now opens this story and the task at
+  2560, 1920, 1690, 1280, 1024 and 375 px wide, dark and light, measures
+  each and saves a screenshot under =read_a_document/layout/=; then checks
+  the outline's current entry, a backlink's breadcrumb and paragraph, a
+  crumb landing on its heading, and the forward links card.
+- [[file:read_a_document_backlinks_measure.py][read_a_document_backlinks_measure.py]] asks the backlinks of every
+  =:ID:= a link names (693 ids, 668 answered) from the same server.
+
+#+begin_src sh
+node doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/read_a_document_browser_check.mjs \
+    projects/compass.web --base http://127.0.0.1:5491
+python3 -I doc/agile/versions/v0/sprint_01/build_the_compass_web_front_end/evidence/read_a_document_backlinks_measure.py \
+    http://127.0.0.1:8471 clone ids.txt
+#+end_src
+
+*** Layout, this story, dark (light measures the same)
+
+| Width | Before: gutters left, right | Before: prose | Before: outline, entries cut | After: gutters | After: outline, article, links | After: prose |
+|-------+-----------------------------+---------------+------------------------------+----------------+--------------------------------+--------------|
+| 2560 | not measured | | | 48, 48 | 352, 1552, 480 px | 972 px, 110ch |
+| 1920 | not measured | | | 48, 48 | 307, 1014, 422 px | 972 px, 110ch |
+| 1690 | 32, 594 px | 768 px, 87ch | 256 px, 32 of 32 | 48, 48 | 270, 872, 372 px | 872 px, 99ch |
+| 1280 | 32, 184 px | 768 px, 87ch | 256 px, 32 of 32 | 32, 32 | outline above the links in a 333 px column; article 851 px | 851 px, 96ch |
+| 1024 | 32, 32 px | 664 px, 75ch | 256 px, 32 of 32 | 32, 32 | the same, 288 px column; article 640 px | 640 px, 72ch |
+| 375 | 20, 20 px | 335 px | 335 px, 32 of 32 | 20, 20 | one column, article first, then the cards | 335 px |
+
+- No outline entry is cut at any width: entries wrap. Before, every entry
+  was truncated with an ellipsis, 32 of 32 on the story, 17 of 17 on the
+  task.
+- The header is one 65 px row from 1024 px up and clips nothing at any
+  width, scrollWidth equals the window at every width. Before, headless
+  Chrome at 1690 px did not clip the header either; the product owner's
+  screenshot shows no theme or language buttons, which fits a window
+  wider than the screen (a guess). The sync label is now
+  =synced 2026-11-30 19:25= with the full time as its title, and the
+  Environment caption hides between 1024 and 1280 px, so the header stays
+  one row at 1024.
+- Prose keeps at most 110ch; tables and source blocks take the article's
+  full width and none runs past it.
+
+*** Backlinks
+
+#+begin_example
+{"targets": 668, "occurrences": 4076, "underHeading": 3424, "pathEndsAtAnchor": 3424, "excerpts": 4076, "excerptHoldsLink": 4076, "cut": 132, "longest": 605}
+#+end_example
+
+- Every one of 4,076 backlinks has an excerpt, and every excerpt holds
+  the link (=id:= and the target). 132 paragraphs were longer than 600
+  bytes and are cut around the link; the longest excerpt is 605 bytes.
+- 3,424 backlinks sit under a heading; for each the heading path ends at
+  the stored anchor the link sits under.
+- The most-linked document, Page Not Found, has 758 backlinks: compass.http
+  answers them in 27 to 36 ms (533 kB), and the development build of the
+  page renders all 758 excerpts in 1.3 to 1.6 s.
+
+*** In Chrome
+
+The check passes 171 of 171 at the last run; the new lines:
+
+#+begin_example
+ok   the outline marks the section the reader is in, and keeps it in view
+     Notes
+ok   a backlink shows the headings down to it and the paragraph that holds it, its own link marked
+     See also: Read a document in the browser: the task this proves.
+ok   a crumb opens the linking document at that heading
+     http://127.0.0.1:5491/clone/docs/C704F0C1-FE92-4AB4-BF79-290B214965C7#see-also
+ok   the forward links card lists the documents this one links to
+     4 documents
+#+end_example
+
+| Screenshot | What it shows |
+|------------+---------------|
+| [[file:read_a_document/layout/before_story_1690_dark.png][before_story_1690_dark.png]] | Before, at 1690 px: content pinned left, 594 px empty on the right, outline cut |
+| [[file:read_a_document/layout/before_story_1280_dark.png][before_story_1280_dark.png]] | Before, at 1280 px |
+| [[file:read_a_document/layout/story_2560_dark.png][story_2560_dark.png]], [[file:read_a_document/layout/task_2560_light.png][task_2560_light.png]] | 2560 px: structure left, article, backlinks right |
+| [[file:read_a_document/layout/story_1920_dark.png][story_1920_dark.png]], [[file:read_a_document/layout/task_1920_light.png][task_1920_light.png]] | 1920 px |
+| [[file:read_a_document/layout/story_1690_dark.png][story_1690_dark.png]], [[file:read_a_document/layout/task_1690_light.png][task_1690_light.png]] | 1690 px, the product owner's width |
+| [[file:read_a_document/layout/story_1280_dark.png][story_1280_dark.png]], [[file:read_a_document/layout/task_1280_light.png][task_1280_light.png]] | 1280 px: two columns, the outline card above the link cards |
+| [[file:read_a_document/layout/story_1024_dark.png][story_1024_dark.png]], [[file:read_a_document/layout/task_1024_light.png][task_1024_light.png]] | 1024 px |
+| [[file:read_a_document/layout/story_375_dark.png][story_375_dark.png]], [[file:read_a_document/layout/task_375_light.png][task_375_light.png]] | 375 px: the article first, no sideways scroll |
+| [[file:read_a_document/layout/story_1690_dark_at_notes.png][story_1690_dark_at_notes.png]] | The story opened at Notes: the outline marks Notes |
+| [[file:read_a_document/layout/task_1690_dark_backlinks.png][task_1690_dark_backlinks.png]] | The task's backlinks: breadcrumbs and paragraphs |
+
+The other light and dark pairs are in the same folder.
+
+** After the third review and the backlinks request, 2026-12-01
+
+*** Method
+
+A throwaway PostgreSQL 18 cluster on port 5451, =compass db init= and
+=compass sync= of a detached worktree at =0444fbd0= named =clone= (762
+documents), and =compass serve --listen 127.0.0.1:8471= from the build tree
+at =f88a971d=. =read_a_document_browser_check.mjs= drives Chrome against it.
+The screenshots under =read_a_document/layout/= are retaken in this run;
+=task_1690_dark_backlinks.png= now shows the task's backlinks opened with
+Expand all.
+
+*** In Chrome
+
+The check passes 179 of 179. The new lines:
+
+#+begin_example
+ok   a linking document is folded to its title and count until the reader opens it
+     Story: Build the compass web front endstory1 link
+ok   opening it shows each link with its crumbs and paragraph
+ok   at 1920px reading down the story leaves the links column where the reader put it
+     600: 600 600 600 600 600 600 600 600 600 600
+ok   at 1920px a section at the foot of the page is marked when the reader opens it
+     What ORE Studio does
+ok   at 1280px reading down the story leaves the links column where the reader put it
+     600: 600 600 600 600 600 600 600 600 600 600
+ok   at 1280px a section at the foot of the page is marked when the reader opens it
+     What ORE Studio does
+ok   the most-linked document lists its linking documents folded, with no excerpt drawn
+     201 documents, 1636 elements in the links column, shown in 483 ms
+ok   at 375px the forward links follow the folded backlinks closely
+     backlinks list 8193px tall, forward links 8230px below its top
+#+end_example
+
+- The links column holds its scroll while the article crosses every heading
+  of the story. Before, at =6537ed3a= on the product owner's demo, the
+  same scroll at 1920 px went 600, 215, 0.
+- Opening What ORE Studio does, the story's second-to-last section, marks
+  it. Before, the section above it, The product owner's request,
+  2026-11-29, stayed marked at 1920, 1280 and 1024 px.
+- Page Not Found's 758 backlinks come from 201 documents. Folded, the links
+  column holds 1,636 elements and no excerpt. The 483 ms runs from the
+  navigation to the first linking document drawn, so it includes the
+  document's own render; it is not a like-for-like figure with the 1.3 to
+  1.6 s it took to draw the 758 excerpts before.
+- At 375 px the forward links card starts 8,230 px below the backlinks
+  list's top. The reviewer measured about 90,000 px before.
+
+* See also
+
+- [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]]: the task this proves.
+- [[id:261253DD-7963-4C8C-AEF0-24B67B554027][Shell and reader prototype]]: the response shape and the view signed off.

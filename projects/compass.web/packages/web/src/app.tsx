@@ -23,14 +23,18 @@ import { compassRoutes, type CompassInputs, type Place } from '@compass/pages';
 import { Shell } from './Shell.js';
 
 /**
- * compass.web's address of a place: /{environment}/{screen}, and for a
- * document /{environment}/documents/{id}#{anchor}.
+ * compass.web's address of a place: /{environment}/{screen}, for a document
+ * /{environment}/docs/{id}#{anchor}, by its :ID:, never its path, and for a
+ * sprint other than the present one /{environment}/sprint?sprint={id}.
  */
 export function linkTo(place: Place): string {
     const environment = `/${encodeURIComponent(place.environment)}`;
     if ('document' in place) {
         const anchor = place.anchor === undefined ? '' : `#${encodeURIComponent(place.anchor)}`;
-        return `${environment}/documents/${encodeURIComponent(place.document)}${anchor}`;
+        return `${environment}/docs/${encodeURIComponent(place.document)}${anchor}`;
+    }
+    if ('sprint' in place) {
+        return `${environment}/sprint?${new URLSearchParams({ sprint: place.sprint })}`;
     }
     return place.screen === undefined ? environment : `${environment}/${place.screen}`;
 }

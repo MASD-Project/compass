@@ -1,27 +1,24 @@
 """compass release-notes — sprint-closure release notes pipeline
-(create, charts, export, commit, draft).
+(create, export, commit, draft).
 
-Five verbs, run in order at sprint close:
+Four verbs, run in order at sprint close:
 
   1. create  — collect merged-PR data and render release_notes.org for a
                closed sprint (wraps build/scripts/collect_release_pr_data.py
                and generate_release_notes.py). Human/LLM then fills in the
                summary-blurb placeholders left in the file.
-  2. charts  — render the sprint's gnuplot health charts (delegates to
-               `compass sprint charts`) so the org file's [[proj:...]]
-               chart images resolve to real files.
-  3. export  — batch-export release_notes.org to GitHub-flavoured Markdown
+  2. export  — batch-export release_notes.org to GitHub-flavoured Markdown
                (projects/compass.legacy/lisp/ores-build-release-notes.el), with
                proj: links resolved to raw.githubusercontent.com (images)
                / github.com blob URLs (everything else) so the result
                renders correctly as a GitHub release body.
-  4. commit  — stage and commit release_notes.org/.md and the four chart
-               PNGs, push the current branch. There is no separate GitHub
-               "upload" call for the images: the markdown embeds them via
+  3. commit  — stage and commit release_notes.org/.md, push the current
+               branch. There is no separate GitHub "upload" call for
+               images: the markdown embeds them via
                raw.githubusercontent.com/.../main/... URLs, so they only
                render once these files are committed and merged to main
                (open and merge that PR the normal way, with `gh pr create`).
-  5. draft   — tag main and open a **draft** GitHub release via `gh
+  4. draft   — tag main and open a **draft** GitHub release via `gh
                release create --draft --notes-file`. Title follows house
                convention: '<tag>, "<codename>"' (--codename is required —
                a codename is invented per release, e.g. "Capopolo",
@@ -69,16 +66,8 @@ def _cmd_create(args, project_root):
 
     print(f"\n✅ Draft release_notes.org ready at {sprint_dir / 'release_notes.org'}.")
     print("   Fill in the two '(( ... ))' summary-blurb placeholders "
-          "before running 'compass release-notes charts' / 'export'.")
+          "before running 'compass release-notes export'.")
     return 0
-
-
-def _cmd_charts(args, project_root):
-    import compass
-    ns = argparse.Namespace(sprint=args.sprint, start_date=None,
-                            end_date=None, output_dir=None,
-                            branch=args.branch)
-    return compass.cmd_sprint_charts(ns)
 
 
 def _cmd_export(args, project_root):
@@ -108,18 +97,15 @@ def _cmd_export(args, project_root):
     return 0
 
 
-_CHART_FILES = ("prs_commits.png", "line_churn.png", "pr_cycle.png", "stories_done.png")
-
-
 def _cmd_commit(args, project_root):
     sprint_dir = _sprint_dir(project_root, args.sprint)
-    rel_paths = ["release_notes.org", "release_notes.md", *_CHART_FILES]
+    rel_paths = ["release_notes.org", "release_notes.md"]
     existing = [p for p in rel_paths if (sprint_dir / p).exists()]
     missing = [p for p in rel_paths if p not in existing]
     if missing:
         print(f"⚠️  Missing (skipped): {', '.join(missing)}", file=sys.stderr)
     if not existing:
-        print("❌ Nothing to commit — run create/charts/export first.", file=sys.stderr)
+        print("❌ Nothing to commit — run create/export first.", file=sys.stderr)
         return 1
 
     rel_sprint_dir = sprint_dir.relative_to(project_root)
@@ -140,10 +126,10 @@ def _cmd_commit(args, project_root):
         ["git", "diff", "--cached", "--quiet", "--"] + paths,
         cwd=str(project_root)).returncode != 0
     if not staged:
-        print("ℹ️  Nothing changed — release notes/charts already committed.")
+        print("ℹ️  Nothing changed — release notes already committed.")
         return 0
 
-    msg = f"[agile] Sprint {args.sprint} release notes and charts"
+    msg = f"[agile] Sprint {args.sprint} release notes"
     p = subprocess.run(["git", "commit", "-m", msg, "--"] + paths,
                        cwd=str(project_root), capture_output=True, text=True)
     if p.returncode != 0:
@@ -276,8 +262,8 @@ def run(argv, project_root):
     """Entry point: compass release-notes <subcommand>."""
     ap = argparse.ArgumentParser(
         prog="compass release-notes",
-        description="Sprint-closure release notes pipeline: create, charts, "
-                    "export, commit, draft.")
+        description="Sprint-closure release notes pipeline: create, export, "
+                    "commit, draft.")
     sub = ap.add_subparsers(dest="subcmd", required=True)
 
     cr = sub.add_parser("create",
@@ -291,22 +277,14 @@ def run(argv, project_root):
                     help="Filename under assets/images/ to embed at the top "
                          "(house convention: compass-v<tag>.png)")
 
-    ch = sub.add_parser("charts", help="Render the sprint's gnuplot health charts")
-    ch.add_argument("--sprint", type=int, required=True)
-    ch.add_argument("--branch", default=None,
-                    help="Git ref to read commit/merge activity from "
-                         "(default: origin/main). Use the current feature "
-                         "branch to include not-yet-merged work, e.g. "
-                         "--branch HEAD.")
-
     ex = sub.add_parser("export",
                         help="Export release_notes.org to release_notes.md "
                              "(GitHub-flavoured Markdown)")
     ex.add_argument("--sprint", type=int, required=True)
 
     co = sub.add_parser("commit",
-                        help="Commit and push release_notes.org/.md and the "
-                             "chart PNGs on the current branch")
+                        help="Commit and push release_notes.org/.md on the "
+                             "current branch")
     co.add_argument("--sprint", type=int, required=True)
 
     dr = sub.add_parser("draft",
@@ -328,8 +306,6 @@ def run(argv, project_root):
 
     if args.subcmd == "create":
         return _cmd_create(args, project_root)
-    if args.subcmd == "charts":
-        return _cmd_charts(args, project_root)
     if args.subcmd == "export":
         return _cmd_export(args, project_root)
     if args.subcmd == "commit":

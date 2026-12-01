@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :compass:tooling:python:docs:agile:
 #+created: 2026-05-24
-#+updated: 2026-09-26
+#+updated: 2026-11-30
 
 * Diagram
 
@@ -117,13 +117,13 @@ not an accident:
   lives in. Now-views (=fleet=, =journal=) read this.
 - /Consistent substrate/ — the agile documents on =origin/main=, their
   git history, and the GitHub PR record. Identical from any fresh
-  checkout. Past-views (=timeline=, =sprint charts=) read this and
-  nothing else, so the same window always reconstructs the same history.
+  checkout. Past-views (=timeline=) read this and nothing else, so the
+  same window always reconstructs the same history.
 
 Other temporal commands are projections: =where=/=status= and =sprint
-audit= are sprint-scoped now-views; =sprint charts= aggregates the
-consistent substrate. New temporal features should be placed on this grid
-— and assigned a substrate — rather than added beside it.
+audit= are sprint-scoped now-views. New temporal features should be
+placed on this grid — and assigned a substrate — rather than added beside
+it.
 
 * Commands
 
@@ -323,4 +323,4 @@ per-pillar modules behind a thin dispatcher.
 - [[id:B69989F6-19E1-430D-AC6D-B2416E4C433F][Compass]] — the documentation map this tool complements.
 - [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.codegen]] — the codegen backend for scaffolding and listing.
 - [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][The compass release-notes pipeline]] — design of the =release-notes=
-  command family (=create=/=charts=/=export=/=commit=/=draft=).
+  command family (=create=/=export=/=commit=/=draft=).

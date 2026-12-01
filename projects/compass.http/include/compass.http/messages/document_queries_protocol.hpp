@@ -32,41 +32,12 @@
 #include <string_view>
 #include <type_traits>
 #include <vector>
+#include "compass.db/codec/base64.hpp"
 #include "compass.db/codec/text_form.hpp"
 #include "compass.db/codec/wire_fields.hpp"
 #include "compass.db/codec/wire_traits_fwd.hpp"
 
 namespace compass::http::messages {
-
-#ifndef COMPASS_HTTP_MESSAGES_DOCUMENT_FORMAT_ENUM
-/**
- * @brief The values :values: lists for document_format.
- */
-enum class document_format { html, org };
-
-/**
- * @brief Each value of document_format as the wire names it.
- */
-[[nodiscard]] constexpr std::string_view to_string(document_format v) {
-    switch (v) {
-    case document_format::html: return "html";
-    case document_format::org: return "org";
-    }
-    throw std::invalid_argument("Not a document_format: the value is not one of html, org");
-}
-
-/**
- * @brief The document_format @p text names, or none for any other text.
- */
-[[nodiscard]] constexpr std::optional<document_format> document_format_of(
-    std::string_view text) noexcept {
-    if (text == "html")
-        return document_format::html;
-    if (text == "org")
-        return document_format::org;
-    return std::nullopt;
-}
-#endif
 
 #ifndef COMPASS_HTTP_MESSAGES_ENVIRONMENT_KIND_ENUM
 /**
@@ -424,7 +395,6 @@ struct list_documents_response {
 struct get_document_request {
     std::string environment;
     std::string id;
-    document_format format = document_format::html;
 
     friend bool operator==(const get_document_request&, const get_document_request&) = default;
 };
@@ -437,14 +407,71 @@ struct get_document_request {
     return ::compass::db::codec::field_list{
         ::compass::db::codec::field{"environment", &get_document_request::environment},
         ::compass::db::codec::field{"id", &get_document_request::id},
-        ::compass::db::codec::field{"format", &get_document_request::format, true},
+    };
+}
+
+struct link_target {
+    std::string org_id;
+    std::string anchor;
+    std::string title;
+
+    friend bool operator==(const link_target&, const link_target&) = default;
+};
+
+/**
+ * @brief The members of link_target, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<link_target>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"org_id", &link_target::org_id},
+        ::compass::db::codec::field{"anchor", &link_target::anchor},
+        ::compass::db::codec::field{"title", &link_target::title},
+    };
+}
+
+struct document_link {
+    std::string written;
+    std::optional<link_target> target;
+
+    friend bool operator==(const document_link&, const document_link&) = default;
+};
+
+/**
+ * @brief The members of document_link, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<document_link>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"written", &document_link::written},
+        ::compass::db::codec::field{"target", &document_link::target},
+    };
+}
+
+struct document_image {
+    std::string written;
+    std::optional<std::string> address;
+
+    friend bool operator==(const document_image&, const document_image&) = default;
+};
+
+/**
+ * @brief The members of document_image, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<document_image>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"written", &document_image::written},
+        ::compass::db::codec::field{"address", &document_image::address},
     };
 }
 
 struct get_document_response {
     document_summary document;
-    document_format format{};
     std::string body;
+    std::vector<std::string> anchors;
+    std::vector<document_link> links;
+    std::vector<document_image> images;
     std::string synced_at;
 
     friend bool operator==(const get_document_response&, const get_document_response&) = default;
@@ -457,9 +484,49 @@ struct get_document_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<get_document_response>) {
     return ::compass::db::codec::field_list{
         ::compass::db::codec::field{"document", &get_document_response::document, true},
-        ::compass::db::codec::field{"format", &get_document_response::format},
         ::compass::db::codec::field{"body", &get_document_response::body},
+        ::compass::db::codec::field{"anchors", &get_document_response::anchors, true},
+        ::compass::db::codec::field{"links", &get_document_response::links, true},
+        ::compass::db::codec::field{"images", &get_document_response::images, true},
         ::compass::db::codec::field{"synced_at", &get_document_response::synced_at},
+    };
+}
+
+struct get_image_request {
+    std::string environment;
+    std::string id;
+    std::uint32_t link{};
+
+    friend bool operator==(const get_image_request&, const get_image_request&) = default;
+};
+
+/**
+ * @brief The members of get_image_request, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_image_request>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"environment", &get_image_request::environment},
+        ::compass::db::codec::field{"id", &get_image_request::id},
+        ::compass::db::codec::field{"link", &get_image_request::link},
+    };
+}
+
+struct get_image_response {
+    std::string media_type;
+    compass::db::codec::base64_bytes bytes;
+
+    friend bool operator==(const get_image_response&, const get_image_response&) = default;
+};
+
+/**
+ * @brief The members of get_image_response, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_image_response>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"media_type", &get_image_response::media_type},
+        ::compass::db::codec::field{"bytes", &get_image_response::bytes},
     };
 }
 
@@ -481,10 +548,30 @@ struct backlinks_request {
     };
 }
 
+struct backlink_heading {
+    std::string title;
+    std::string anchor;
+
+    friend bool operator==(const backlink_heading&, const backlink_heading&) = default;
+};
+
+/**
+ * @brief The members of backlink_heading, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<backlink_heading>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"title", &backlink_heading::title},
+        ::compass::db::codec::field{"anchor", &backlink_heading::anchor},
+    };
+}
+
 struct backlink {
     document_summary document;
     std::string anchor;
     std::string text;
+    std::vector<backlink_heading> headings;
+    std::string excerpt;
 
     friend bool operator==(const backlink&, const backlink&) = default;
 };
@@ -498,6 +585,8 @@ struct backlink {
         ::compass::db::codec::field{"document", &backlink::document, true},
         ::compass::db::codec::field{"anchor", &backlink::anchor},
         ::compass::db::codec::field{"text", &backlink::text},
+        ::compass::db::codec::field{"headings", &backlink::headings, true},
+        ::compass::db::codec::field{"excerpt", &backlink::excerpt},
     };
 }
 
@@ -664,32 +753,6 @@ struct sync_response {
 }
 
 namespace compass::db::codec {
-
-#ifndef COMPASS_HTTP_MESSAGES_DOCUMENT_FORMAT_ENUM
-#define COMPASS_HTTP_MESSAGES_DOCUMENT_FORMAT_ENUM
-/**
- * @brief document_format travels as the name of its value.
- */
-template <>
-struct text_form<compass::http::messages::document_format> {
-    static constexpr std::string_view wire_name = "a document_format";
-
-    static constexpr std::string_view names[] = { "html", "org" };
-
-    static constexpr compass::http::messages::document_format values[] = { compass::http::messages::document_format::html, compass::http::messages::document_format::org };
-
-    static std::string to_text(compass::http::messages::document_format v) {
-        return std::string(to_string(v));
-    }
-
-    static compass::http::messages::document_format from_text(std::string_view text) {
-        if (const auto v = compass::http::messages::document_format_of(text))
-            return *v;
-        throw std::invalid_argument("Not " + std::string(wire_name) + ": '" +
-                                    std::string(text) + "' is not one of html, org");
-    }
-};
-#endif
 
 #ifndef COMPASS_HTTP_MESSAGES_ENVIRONMENT_KIND_ENUM
 #define COMPASS_HTTP_MESSAGES_ENVIRONMENT_KIND_ENUM
@@ -861,6 +924,33 @@ struct wire_traits<compass::http::messages::get_document_request> {
 };
 
 template <>
+struct wire_traits<compass::http::messages::link_target> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::link_target& v);
+
+    static compass::http::messages::link_target read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::document_link> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::document_link& v);
+
+    static compass::http::messages::document_link read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::document_image> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::document_image& v);
+
+    static compass::http::messages::document_image read_json(std::string_view text);
+};
+
+template <>
 struct wire_traits<compass::http::messages::get_document_response> {
     static constexpr bool is_generated = true;
 
@@ -870,12 +960,39 @@ struct wire_traits<compass::http::messages::get_document_response> {
 };
 
 template <>
+struct wire_traits<compass::http::messages::get_image_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::get_image_request& v);
+
+    static compass::http::messages::get_image_request read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::get_image_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::get_image_response& v);
+
+    static compass::http::messages::get_image_response read_json(std::string_view text);
+};
+
+template <>
 struct wire_traits<compass::http::messages::backlinks_request> {
     static constexpr bool is_generated = true;
 
     static std::string write_json(const compass::http::messages::backlinks_request& v);
 
     static compass::http::messages::backlinks_request read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::backlink_heading> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::backlink_heading& v);
+
+    static compass::http::messages::backlink_heading read_json(std::string_view text);
 };
 
 template <>
