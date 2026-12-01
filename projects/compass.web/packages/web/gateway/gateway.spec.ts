@@ -491,7 +491,13 @@ test.describe('a run of a scenario the knowledge view does not hold', () => {
         const reads: Readonly<
             Record<
                 string,
-                { args: object; refusedAs?: string; teamSees?: true; aboutTheService?: true }
+                {
+                    args: object;
+                    refusedAs?: string;
+                    teamSees?: true;
+                    aboutTheService?: true;
+                    agentDetails?: true;
+                }
             >
         > = {
             search_documents: { args: { q: 'lighthouse' }, teamSees: true },
@@ -522,7 +528,7 @@ test.describe('a run of a scenario the knowledge view does not hold', () => {
             },
             list_environments: { args: {} },
             get_version: { args: {}, aboutTheService: true },
-            get_agent: { args: {}, aboutTheService: true },
+            get_agent: { args: {}, agentDetails: true },
             get_catalogue: { args: {}, aboutTheService: true },
         };
         const writes: Readonly<Record<string, object>> = {
@@ -570,15 +576,28 @@ test.describe('a run of a scenario the knowledge view does not hold', () => {
         expect(named(true)).toEqual(Object.keys(reads).sort());
         expect(named(false)).toEqual(Object.keys(writes).sort());
 
-        for (const [name, { args, refusedAs, teamSees, aboutTheService }] of Object.entries(
-            reads,
-        )) {
+        for (const [
+            name,
+            { args, refusedAs, teamSees, aboutTheService, agentDetails },
+        ] of Object.entries(reads)) {
             const asked = OF_EVERY_ENVIRONMENT.has(name)
                 ? args
                 : { ...args, environment: ENVIRONMENT };
             const read = await reader.call(name, asked);
             const team = await developer.call(name, asked);
             expect(team.isError, `${name} ${JSON.stringify(team.answer)}`).toBe(false);
+            if (agentDetails === true) {
+                expect(read.answer, name).toMatchObject({ server: '', detail: '', start: '' });
+                expect(team.answer, name).toMatchObject({
+                    server: expect.stringMatching(/.+/),
+                    start: expect.stringMatching(/.+/),
+                });
+                const readerAgent = read.answer as { model: unknown; health: unknown };
+                const teamAgent = team.answer as { model: unknown; health: unknown };
+                expect(readerAgent.model, name).toEqual(teamAgent.model);
+                expect(readerAgent.health, name).toEqual(teamAgent.health);
+                continue;
+            }
             if (aboutTheService === true) {
                 expect(read.answer, name).toEqual(team.answer);
                 continue;
