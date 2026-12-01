@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -29,12 +29,12 @@ later exports the campaign to git with =compass test export=.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and proved on Draw the sprint charts' branch; the independent review's seven findings fixed and the pages remeasured. |
-| Waiting on   | The product owner's sign-off. |
-| Next         | Sign-off; then the root merges it after Draw the sprint charts. |
-| Last touched | 2026-11-30                               |
+| Now          | Signed off by the product owner on 2026-12-01, with tasks 11 to 14, and merged in #248. |
+| Waiting on   | Nothing. |
+| Next         | Nothing in this task; moving the dev install and the shared database to migration 5 waits on the product owner (Notes). |
+| Last touched | 2026-12-01 |
 
 * Acceptance
 
@@ -222,3 +222,16 @@ via its "Verifies task" field.
 | 8 | Not this PR: =attach_screenshot= used =lock_run=, so a finished run took a screenshot. | =writes.cpp= | Fixed in =cd71768c= | =lock_unfinished_run=, 409 as the other run writes; the model and the route's description say "an unfinished run". Test in the finish test case; it was 200 and a row. |
 
 * Result
+
+The product owner signed off on 2026-12-01 with tasks 11 to 14: /otherwise
+all tasks look good, 11 to 14/. compass.web shows what needs testing in the
+sprint, runs a scenario one step at a time with marks, notes and pasted or
+dropped screenshots through the service's run routes, and shows earlier
+runs with their screenshots; =compass test export= takes the campaign to
+git. The review found eight findings, all fixed: a stale run after a mark,
+a refused write shown only on its step, a screenshot opened as a blocked
+=data:= URL, an attachment check looser than the note's lock, the latest
+run picked by a string to the second, and a finished run that still took a
+screenshot. The sign-off named no answer to the open questions in Notes,
+among them moving the dev install and the shared database to migration 5,
+which stay open.

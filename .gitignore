@@ -15,3 +15,7 @@ org-roam.db
 /.claude/worktrees/
 /.org-id-locations-file
 /tmp/
+
+# Each environment's settings and secrets; never committed.
+.env
+.env.*

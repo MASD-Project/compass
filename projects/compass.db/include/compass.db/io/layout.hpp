@@ -23,7 +23,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 #include "compass.db/io/connection.hpp"
+#include "compass.db/types/layout.hpp"
 
 namespace compass::db::io {
 
@@ -37,7 +39,10 @@ struct layout_result {
         /// Laid out from the stored positions.
         warm,
         /// Laid out from seeded positions: none was stored.
-        cold
+        cold,
+        /// The graph changed while its layout was computed: nothing was
+        /// written, and the next sync lays the new graph out.
+        moved
     };
 
     outcome how = outcome::unchanged;
@@ -48,15 +53,51 @@ struct layout_result {
 };
 
 /**
- * @brief Lays out the link graph of the environment named @p environment,
- * every document of it, and stores a position per node.
+ * @brief A layout computed and not yet stored: the graph it is of, by its
+ * fingerprint, and a position for each of its nodes' :ID:s. With
+ * result.how unchanged there is nothing to store.
+ */
+struct planned_layout {
+    layout_result result;
+    std::string fingerprint;
+    std::vector<std::string> ids;
+    std::vector<types::point> positions;
+};
+
+/**
+ * @brief Reads the link graph of the environment named @p environment,
+ * every document of it, and, unless its nodes, edges and the layout's
+ * settings are those of the stored layout, runs ForceAtlas2 from the stored
+ * positions, or from seeded ones when there are none.
  *
- * One transaction, which holds the environment against a sync: it reads the
- * graph, and when its nodes and edges are those of the stored layout it
- * writes nothing. Otherwise it runs ForceAtlas2 from the stored positions,
- * or from seeded ones when there are none, replaces the environment's
- * positions and records the layout. A reader sees the old positions or the
- * new ones, never a mix.
+ * It reads in one snapshot, which ends before the layout runs: the seconds
+ * a large graph takes hold no lock and no transaction, so a sync of the
+ * environment goes ahead meanwhile.
+ *
+ * @throws query::unknown_environment when the environment does not exist.
+ * @throws error when a statement fails.
+ */
+[[nodiscard]] planned_layout plan_layout(connection& c,
+    const std::string& environment);
+
+/**
+ * @brief Stores @p plan as the layout of the environment named
+ * @p environment, unless the graph is no longer the one it was computed
+ * for; the answer then says moved.
+ *
+ * One transaction, which holds the environment against a sync while it
+ * reads the graph again and replaces the positions. A reader sees the old
+ * positions or the new ones, never a mix.
+ *
+ * @throws query::unknown_environment when the environment does not exist.
+ * @throws error when a statement fails.
+ */
+layout_result store_layout(connection& c, const std::string& environment,
+    const planned_layout& plan);
+
+/**
+ * @brief Lays out the link graph of the environment named @p environment
+ * and stores a position per node: plan_layout, then store_layout.
  *
  * @throws query::unknown_environment when the environment does not exist.
  * @throws error when a statement fails.

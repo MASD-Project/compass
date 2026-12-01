@@ -125,7 +125,13 @@ export const listDocumentsResponseSchema = z.object({
 
 export const backlinksResponseSchema = z.object({
     backlinks: z.array(
-        z.object({ document: documentSummarySchema, anchor: z.string(), text: z.string() }),
+        z.object({
+            document: documentSummarySchema,
+            anchor: z.string(),
+            text: z.string(),
+            headings: z.array(z.object({ title: z.string(), anchor: z.string() })),
+            excerpt: z.string(),
+        }),
     ),
     synced_at: z.string(),
 });
@@ -290,13 +296,18 @@ const graphNodeSchema = z.object({
 
 /**
  * An environment's link graph under the caller's view, or the part of it
- * within some hops of one document: its documents by path, and one edge for
- * the id: links from one document to another, by the documents' indices.
+ * within some hops of one document: its best-linked documents up to the
+ * asked limit, `total` of them before the limit, and one edge for the id:
+ * links from one answered document to another, by the documents' indices.
+ * The layout is answered only to a view that sees every document; a
+ * document is laid out exactly when it has a position.
  */
 export const graphResponseSchema = z
     .object({
         nodes: z.array(graphNodeSchema),
         edges: z.array(z.object({ source: count, target: count, links: count })),
+        total: count,
+        truncated: z.boolean(),
         layout: z
             .object({ iterations: count, settled: z.boolean(), laid_out_at: z.string() })
             .nullish(),
@@ -308,11 +319,18 @@ export const graphResponseSchema = z
                     e.source < g.nodes.length && e.target < g.nodes.length && e.source !== e.target,
             ),
         { message: 'an edge names a document the graph does not hold' },
-    );
+    )
+    .refine((g) => g.total >= g.nodes.length && g.truncated === g.total > g.nodes.length, {
+        message: 'the total and truncated disagree with the documents answered',
+    });
 
 export const AGENT_HEALTHS = ['ready', 'loading', 'not_running', 'failing'] as const;
 
-/** `GET /v1/agent`: the model, the llama-server it runs on, its health and how to start it. */
+/**
+ * `GET /v1/agent`: the model and its health, and, for whoever runs the
+ * service, the llama-server it runs on, what it said and how to start it;
+ * for anyone else those three are empty.
+ */
 export const agentStatusSchema = z.object({
     model: z.string(),
     server: z.string(),
@@ -548,6 +566,12 @@ export interface Screenshot {
 
 export type GraphResponse = z.infer<typeof graphResponseSchema>;
 export type GraphNode = GraphResponse['nodes'][number];
+
+/** What a graph request asks: the part around one document, and the most documents. */
+export interface GraphQuery {
+    readonly around?: { readonly id: string; readonly hops: number };
+    readonly limit?: number;
+}
 export type SprintSummary = z.infer<typeof sprintSummarySchema>;
 export type SprintChartsResponse = z.infer<typeof sprintChartsResponseSchema>;
 export type Disagreement = SprintChartsResponse['disagreements'][number];
@@ -723,13 +747,11 @@ export interface CompassClient {
     readonly workItem: (environment: string, id: string) => Promise<WorkItemResponse>;
     readonly backlog: (environment: string) => Promise<BacklogResponse>;
     /**
-     * The environment's link graph, or with @p around only the documents within
-     * `hops` links of that :ID:, in either direction.
+     * The environment's link graph, or with `around` only the documents within
+     * `hops` links of that :ID:, in either direction; at most `limit`
+     * documents, else compass.http's default.
      */
-    readonly graph: (
-        environment: string,
-        around?: { readonly id: string; readonly hops: number },
-    ) => Promise<GraphResponse>;
+    readonly graph: (environment: string, query?: GraphQuery) => Promise<GraphResponse>;
     readonly scenario: (environment: string, id: string) => Promise<ScenarioResponse>;
     readonly run: (environment: string, run: number) => Promise<RunResponse>;
     /** The screenshot at @p address, a path of compass.http as a run's `attachments` name it. */
@@ -1001,15 +1023,19 @@ export function createClient(
             ),
         backlog: (environment) =>
             read(`${environmentPath(environment)}/backlog`, backlogResponseSchema),
-        graph: (environment, around) =>
-            read(
-                `${environmentPath(environment)}/graph${
-                    around === undefined
-                        ? ''
-                        : `?${new URLSearchParams({ around: around.id, hops: String(around.hops) })}`
-                }`,
+        graph: (environment, query = {}) => {
+            const params = new URLSearchParams();
+            if (query.around !== undefined) {
+                params.set('around', query.around.id);
+                params.set('hops', String(query.around.hops));
+            }
+            if (query.limit !== undefined) params.set('limit', String(query.limit));
+            const search = params.toString();
+            return read(
+                `${environmentPath(environment)}/graph${search === '' ? '' : `?${search}`}`,
                 graphResponseSchema,
-            ),
+            );
+        },
         scenario: (environment, id) =>
             read(
                 `${environmentPath(environment)}/scenarios/${encodeURIComponent(id)}`,

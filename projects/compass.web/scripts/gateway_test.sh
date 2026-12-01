@@ -242,7 +242,7 @@ conninfo="host=$cluster user=compass dbname=postgres"
     { cat "$root/init.log"; fail "compass db init failed"; }
 (cd "$repo" && "$compass" sync >"$root/sync.log" 2>&1) ||
     { cat "$root/sync.log"; fail "compass sync failed"; }
-settings="$(git -C "$repo" rev-parse --git-common-dir)/compass/local.org"
+settings="$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)/compass/local.org"
 [ -f "$settings" ] || settings="$repo/$settings"
 [ -f "$settings" ] || fail "compass db init wrote no local settings"
 

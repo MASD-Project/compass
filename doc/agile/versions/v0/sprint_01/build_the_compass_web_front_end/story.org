@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :docs:ui:service:sprint_01:v0:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 #+environment:
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -39,10 +39,10 @@ its own documentation screens in its favour.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234), Prototype the link graph in WebGL (#236), Prototype the agent panel on llama.cpp (#237) and Prototype the sprint and testing views (#239) are signed off. Stand up compass.web on the ores.web stack (#241) is signed off: compass serve serves compass.web. Search the documents in the browser (#242) is signed off with decision 10's ranking. |
+| Now           | Captured with its tasks. Rename, the OpenAPI document and the inventory are done. Prototype the shell and the document view (#234), Prototype the link graph in WebGL (#236), Prototype the agent panel on llama.cpp (#237) and Prototype the sprint and testing views (#239) are signed off. Stand up compass.web on the ores.web stack (#241) is signed off: compass serve serves compass.web. Search the documents in the browser (#242) is signed off with decision 10's ranking. Read a document in the browser (#243) is signed off and merged. Retire the HTML document route (#244) is signed off and merged. Show the sprint board, its stories and its tasks (#246) is signed off and merged. Draw the sprint charts (#247) is signed off and merged. Run test scenarios with screenshots in the browser (#248) is signed off and merged. Draw the link graph in WebGL (#249) is signed off and merged. Talk to the compass agent in the browser (#252) is signed off and merged. Serve compass behind ORE Studio's gateway (#254) is signed off and merged. |
 | Waiting on    | Nothing. |
-| Next          | Read a document in the browser. |
-| Last touched  | 2026-11-30 |
+| Next          | Open compass.web from ores.web. |
+| Last touched  | 2026-12-01 |
 
 * Acceptance
 
@@ -100,16 +100,17 @@ its own documentation screens in its favour.
 | [[id:5E34E2ED-23FF-459F-96D5-E3291C34B0C2][Prototype the sprint and testing views]] | DONE | 2026-11-30 | 2026-11-30 | Prototype the sprint board, the backlog, the story and task views and a test scenario run with screenshots as static pages, starting from the inventory of ORE Studio's documentation screens, for the product owner to sign off the views compass.web builds. |
 | [[id:8DFC377D-CB3D-464E-B269-F86A4FC8D2CA][Stand up compass.web on the ores.web stack]] | DONE | 2026-11-30 | 2026-11-30 | Create projects/compass.web on ores.web's stack as an npm workspace whose pages are a package, build it in CI, and have compass.http serve it, so the product owner opens a signed-off shell from a running compass with the environment list in it and no sign-in. |
 | [[id:748BC1E9-263E-49E3-A37E-6A68A7FE1652][Search the documents in the browser]] | DONE | 2026-11-30 | 2026-11-30 | Add the search page: search as you type over the service's search route, with snippets, facets and filters, each result opening its document at the matched section. |
-| [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] | STARTED | 2026-11-30 | | Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks. |
-| [[id:9BDBF276-1240-4001-A9C2-3987CEFFD231][Retire the HTML document route]] | STARTED | 2026-11-30 | | Remove the html format from GET /v1/{environment}/documents/{id} and the service's call to compass.html's renderer once compass.web renders org in the browser, keeping the heading anchors compass stores. |
-| [[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]] | STARTED | 2026-11-30 | | Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only. |
-| [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]] | STARTED | 2026-11-30 | | Serve the sprint charts' series from compass.http, computed from the database when asked, and draw them in compass.web: stories done per sprint, the burn-up, tasks done per day and tasks by state, replacing ORE Studio's Charts tab and compass's own chart images made by a script. |
-| [[id:55AACEE0-4551-43E8-8985-A79CE53666C2][Run test scenarios with screenshots in the browser]] | STARTED | 2026-11-30 | | Add the testing pages: what needs testing in the sprint, a step-by-step scenario runner that records results, notes and pasted screenshots through the service's run routes, and the screenshots shown back. |
-| [[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] | STARTED | 2026-11-30 | | Serve the environment's ID-link graph from a new compass route and draw it in compass.web with sigma.js and graphology, with search, local graph, colouring by type and the Zettelkasten overlays. |
-| [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]] | STARTED | 2026-11-30 | | Add the compass agent: a chat panel in compass.web over a compass route that runs the signed-off loop against a local llama-server, retrieves through the query layer, streams over SSE and cites documents that open in compass.web. |
-| [[id:D6F014EB-CB9F-44D6-B14A-9544B2691943][Serve compass behind ORE Studio's gateway]] | STARTED | 2026-12-01 | | Run compass.http behind ores.http as its gateway and compass.web inside ores.web on ores.web's session, while compass on its own keeps running with no sign-in, and hand ORE Studio the forwarder and view mapping its side needs. |
+| [[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]] | DONE | 2026-11-30 | 2026-12-01 | Add the document view: a document by its :ID: with its metadata, its org rendered in TypeScript with uniorg from compass.http's org and server-resolved link targets, links that open inside compass.web, stable heading anchors, images under the view and backlinks. |
+| [[id:9BDBF276-1240-4001-A9C2-3987CEFFD231][Retire the HTML document route]] | DONE | 2026-11-30 | 2026-12-01 | Remove the html format from GET /v1/{environment}/documents/{id} and the service's call to compass.html's renderer once compass.web renders org in the browser, keeping the heading anchors compass stores. |
+| [[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]] | DONE | 2026-11-30 | 2026-12-01 | Add the sprint views signed off: the kanban board of an environment's present or any earlier sprint, the backlog, the story view and the task view, read-only. |
+| [[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]] | DONE | 2026-11-30 | 2026-12-01 | Serve the sprint charts' series from compass.http, computed from the database when asked, and draw them in compass.web: stories done per sprint, the burn-up, tasks done per day and tasks by state, replacing ORE Studio's Charts tab and compass's own chart images made by a script. |
+| [[id:55AACEE0-4551-43E8-8985-A79CE53666C2][Run test scenarios with screenshots in the browser]] | DONE | 2026-11-30 | 2026-12-01 | Add the testing pages: what needs testing in the sprint, a step-by-step scenario runner that records results, notes and pasted screenshots through the service's run routes, and the screenshots shown back. |
+| [[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] | DONE | 2026-11-30 | 2026-12-01 | Serve the environment's ID-link graph from a new compass route and draw it in compass.web with sigma.js and graphology, with search, local graph, colouring by type and the Zettelkasten overlays. |
+| [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]] | DONE | 2026-11-30 | 2026-12-01 | Add the compass agent: a chat panel in compass.web over a compass route that runs the signed-off loop against a local llama-server, retrieves through the query layer, streams over SSE and cites documents that open in compass.web. |
+| [[id:D6F014EB-CB9F-44D6-B14A-9544B2691943][Serve compass behind ORE Studio's gateway]] | DONE | 2026-12-01 | 2026-12-01 | Run compass.http behind ores.http as its gateway and compass.web inside ores.web on ores.web's session, while compass on its own keeps running with no sign-in, and hand ORE Studio the forwarder and view mapping its side needs. |
 | [[id:44146C3F-FE10-4832-9311-7C2A87D17CDC][Open compass.web from ores.web]] | STARTED | 2026-12-01 | | Make compass.web reachable from ores.web: first an external menu entry, then compass.web's pages as a package ores.web adds as a dependency and mounts, reading compass through ores.http, so ORE Studio can decommission its own documentation screens. |
 | [[id:131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A][Publish the developer link]] | BACKLOG | | | Run compass.web for the team at a stable address, link it from compass's developer pages, and ship its built files with compass's releases. |
+| [[id:DF412233-B923-4151-A9B7-D896688F7C83][Offer the compass agent as an MCP tool]] | BACKLOG | | | Explore offering the compass agent as an MCP tool that runs the same loop as the panel's stream and returns the whole answer with its citations at once, and settle the timeouts a CPU model needs and whether an MCP caller with a model of its own needs it. |
 
 * Architecture
 
@@ -351,6 +352,57 @@ ore studio agent needs to have access to both ORE Studio MCP and compass MCP.
   everything.
 - How ORE Studio's agent reaches compass was open decision 9; the agent
   panel's sign-off of 2026-11-30 settled it.
+
+** The product owner's sign-off of the testing pages, 2026-12-01
+
+[[id:55AACEE0-4551-43E8-8985-A79CE53666C2][Run test scenarios with screenshots in the browser]]: /otherwise all tasks look good, 11 to 14/, signing
+off tasks 11 to 14 together.
+
+- The testing pages stand as built. Moving the dev install and the shared
+  database to migration 5 was not part of this sign-off and stays open on
+  the task.
+
+** The product owner's sign-off of the sprint charts, 2026-12-01
+
+[[id:BF8982E8-7032-44DD-95E9-4B3CEAA60D10][Draw the sprint charts]]: /otherwise all tasks look good, 11 to 14/, signing
+off tasks 11 to 14 together.
+
+- The Charts view replaces =compass sprint charts= and its images.
+- The task's open questions (rows with no task page, the three retired git
+  and GitHub charts) were not answered and stay open on the task.
+
+** The product owner's sign-off of the sprint board, 2026-12-01
+
+[[id:2733BFA3-FD64-49F9-838F-47F85A4125CA][Show the sprint board, its stories and its tasks]]: /otherwise all tasks look good, 11 to 14/, signing
+off tasks 11 to 14 together.
+
+- The board, the backlog and the story and task views stand as built, with
+  the story and task views on the document view and =get_work_item= as a
+  new route and MCP tool.
+
+** The product owner's sign-off of the retired HTML route, 2026-12-01
+
+[[id:9BDBF276-1240-4001-A9C2-3987CEFFD231][Retire the HTML document route]]: /otherwise all tasks look good, 11 to 14/, signing
+off tasks 11 to 14 together.
+
+- compass.http answers a document as org only; the service makes no HTML.
+- Whether Export HTML identical to Emacs is abandoned, and with it
+  =compass.html='s renderer, was not answered and stays open on the task.
+
+** The product owner's sign-off of the document view, 2026-12-01
+
+[[id:281DE720-C8FB-4437-8566-B70FE068FB7C][Read a document in the browser]]: /sign off/, answering the task's two open
+questions.
+
+- *The address.* A document's address is
+  =/{environment}/docs/{id}#{anchor}=, and =/docs/{id}#{anchor}= opens it in
+  the environment chosen last, else synced last. The product owner: /I think
+  maybe it's fine for each environment to have their own copy of all of the
+  org mode files (e.g. stay as it is)/. How environments share the agile
+  documents and talk to each other is open, and belongs to
+  [[id:4BD0292F-FA8C-4EB8-B31D-DAEDFE3BDA34][Share documents across projects and environments]], not this story.
+- *Images.* /images: fine/: compass.http answers an image as base64 JSON,
+  as =attach_screenshot= takes one.
 
 ** The product owner's sign-off of search, 2026-11-30
 

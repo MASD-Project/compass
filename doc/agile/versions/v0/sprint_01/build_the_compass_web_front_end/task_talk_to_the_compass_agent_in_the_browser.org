@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,12 +28,12 @@ opens the document at its heading. The model runs locally on llama.cpp.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE                                   |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and proved on Qwen2.5-7B; in review. |
-| Waiting on   | Nothing.                               |
-| Next         | The product owner's sign-off. |
-| Last touched | 2026-11-30                             |
+| Now          | Signed off by the product owner on 2026-12-01, and merged in #252. |
+| Waiting on   | Nothing. |
+| Next         | Serve compass behind ORE Studio's gateway. |
+| Last touched | 2026-12-01                             |
 
 * Acceptance
 
@@ -156,6 +156,15 @@ task and name that file in the Command column.
 | A closed connection told from a spurious wake | the streamed-body test ran 40 times before the peek and failed once (the server dropped a stream the client was still reading); 60 of 60 after | =compass.http.tests "[agent],[serve]"= in a loop | =bce87cb7= |
 | The touched C++ suites | all pass: compass.http 319 cases (=[agent]= 14), compass.db 155, compass.model 41, compass.codegen 185, compass.cli 266 | each =publish/bin/compass.<component>.tests= | the same |
 | compass.web | typecheck, format, 149 unit tests and the Playwright suite with =agent.spec.ts= against a real =compass serve= and a stub llama-server pass | =ctest -L '^compass\.web$'= | the same |
+| A question's searches, bounded | before: a question of 451 characters ran 260 searches on one worker and listed all 260 in =passages= (the review's measurement at =8a68c412=); after: 12 at most, a 437-character question of 64 words ran 12 in 24 ms on a running =compass serve= | the test /a question costs at most twelve searches/; =GET /v1/agent-panel/agent?q== 64 words, against the worktree's throwaway database | =3acff8f2= |
+| The ten questions and two checks under the bound | none ran more than 11 searches or had a clause over its share, so each runs the searches it ran before: the measurements above stand without asking the model again | the =queries= of each answer in =evidence/talk_to_the_agent/run.json= | =3acff8f2= |
+| A session's cancellation under ThreadSanitizer | before: 4 to 9 reports a run in 5 runs, data races and a heap-use-after-free in =cancellation_signal::emit=, when clients close as a piece arrives; after, each session on a strand: none in 5 runs, and none in 3 runs of the llama client's tests with it. The two older stream tests report nothing before or after in 40 runs each, so they could not tell | the hidden test =compass.http.tests "[.stress]"=, with the server, the llama client and the tests built by hand with =-fsanitize=thread= against the release libraries; the build has no sanitizer option | =9fe06877=, against =8a68c412='s server |
+| The stream tests, repeated | 200 of 200 runs pass: the four server tests, among them the stream, the client that goes away, HTTP/1.0 and the stop | =compass.http.tests "[agent][http]"= in a loop | =9fe06877= |
+| A silent model | a comment line, =: waiting=, 15.0 s after the passages while a stub model waited 17 s, then the whole answer | a running =compass serve= and a stub llama-server that answers after 17 s | =f6283e07= |
+| What the tests of this round catch | one build with twelve of the fixed defects put back failed 11 of 25 =[agent]= cases, 31 assertions; each fix has an assertion that fails without it | =compass.http.tests "[agent]"= on the mutated build | the worktree before =3acff8f2= |
+| The work-history check, and what it does not show | it is one question, asked once at a fixed seed, and it passes because the user message asks in words for an answer that begins /From the work history:/ when every passage is work history: Qwen ignored the system prompt's rule alone. It shows the model obeys that sentence, not that it tells the two kinds apart. With mixed passages nothing checks the answer: q08 began /From the work history/ on a mixed set. | [[file:evidence/talk_to_the_agent_run.org][the run]], Findings | the first measurements' commit |
+| The touched C++ suites, second round | all pass: compass.http 334 cases, compass.db 161, compass.model 41, compass.codegen 185, compass.cli 268 | =ctest -L= of each label | =f6283e07= |
+| compass.web, second round | typecheck, format, 164 unit tests (157 in pages, 7 in web) and the Playwright suite of 26 against a real =compass serve= pass | =ctest -L '^compass\.web$'=; =npm test=; =npm run typecheck= | =c64258da= |
 | =compass check= diagnostics | 70, the base's 71 less the missing document index; none in this task's files | =compass check -C .= and =--commit 8a912da1= | the same |
 
 * Notes
@@ -181,7 +190,7 @@ call on search ranking, where empty sections already outrank real content.
   MCP tool. An agent over MCP has its own model and searches with
   =search_documents=; offering it a second model's stream would not help it.
   Open question for the product owner: should =get_agent_answer= also be an MCP
-  tool that answers the whole answer at once?
+  tool that answers the whole answer at once? Answered on 2026-12-01, below.
 - *The streamed body is ORE Studio's.* =awaitable_body_source= and
   =http_response::body_awaitable= are copied from ORE Studio's main at
   =cf4c3679=; compass's server writes it with chunked framing, as ores.http
@@ -202,7 +211,8 @@ call on search ranking, where empty sections already outrank real content.
   record the sign-off, so the check asks /How do I bake sourdough bread?/.
 - *The prompt cache stays on*, llama-server's default: the system prompt is
   read once. The prototype turned it off to measure; the measurements above
-  name where a cached prompt shortened a first token.
+  name where a cached prompt shortened a first token. The product owner
+  agreed on 2026-12-01, below.
 - *Where llama-server is.* =* Serve= gains =agent_server= (default
   =127.0.0.1:8081=, as llama-server's own default, 8080, is compass serve's)
   and =agent_model=; =compass serve --agent= overrides the address.
@@ -213,6 +223,67 @@ call on search ranking, where empty sections already outrank real content.
 - *The panel beside any page.* The Agent screen and a panel opened from the
   header beside any screen share one conversation, kept in the pages'
   provider so ores.web gets it too; following a citation keeps it.
+
+** The product owner's answers, 2026-12-01
+
+The two open questions, as asked: (1) should the agent also be an MCP tool
+that returns the whole answer at once; (2) does llama-server's prompt cache
+stay on. The answer, verbatim:
+
+/1. this sounds interesting, we should explore the agent itself being an MCP
+tool 2. ok./
+
+- *Question 1 is answered: explore it.* The follow-up is
+  [[id:DF412233-B923-4151-A9B7-D896688F7C83][Offer the compass agent as an MCP tool]], in the backlog: a tool that runs
+  the same loop and returns the answer with its citations without a
+  stream. Its open points are the timeouts a model on a CPU needs and
+  whether an MCP caller with a model of its own needs it.
+- *Question 2 is answered: the prompt cache stays on.*
+
+** Decisions taken in the second review, 2026-12-01
+
+- *A question costs twelve searches at most.* The first build held each
+  round of relaxed searches to twelve but not the rounds inside it, nor the
+  clauses. A question now has twelve searches in all, shared evenly between
+  at most three clauses; whatever follows the second clause is searched
+  with the third.
+- *Each connection runs on a strand.* The read of the stream's next piece,
+  the watch for the client's close and the server's stop cancel each other,
+  and compass serve runs its connections on four threads.
+- *Who is told where llama-server is.* =GET /v1/agent= gives the model's
+  file name and its health to every view. The server's address, what it
+  said and the command that starts it go only to a caller who runs the
+  service: the view a request without a gateway is given, or a view of
+  every document. A stream's failure names the server by the same rule.
+  This is a default; the product owner may reverse it.
+- *Four questions at once.* A fifth is refused at once with 503 =busy=
+  rather than left to wait behind a model that answers one at a time. Four
+  is a default the product owner may change.
+- *The status is asked by one caller at a time.* A caller who arrives while
+  another asks takes the last answer, so a llama-server that hangs holds
+  one worker, not eight. No answer is kept longer: a first attempt kept it
+  two seconds, and the panel, which stops polling once the model is ready,
+  showed /ready/ for a server that had just stopped.
+- *A client that half-closes is gone.* The server takes the end of the
+  client's side of the connection as the client leaving and ends the
+  stream, though HTTP lets a client close its sending side and still read.
+  No browser does that, and the alternative is the abandoned question that
+  held the model for 220 s.
+- *A silent model.* The stream sends a comment every 15 s while the model
+  says nothing, so a proxy does not close it; after ten minutes of silence
+  it fails. The exchange with llama-server runs in a coroutine of its own
+  and hands the stream its events through a channel: the heartbeat then
+  interrupts a wait on the channel, never a read of llama-server's
+  connection, which Beast leaves undefined once cancelled. A server asked to stop ends its open streams instead of waiting
+  out its grace.
+- *The question's limit is 500 characters, as code points*, on the server
+  and in the panel, which counted bytes and UTF-16 units.
+- *The stream in OpenAPI.* The operation's description now names
+  =text/event-stream=, each event's message and the comment. The response
+  itself is still written as a bare 200: the router's =response<T>= takes
+  only a message with a codec, so stating a stream's media type and event
+  schemas needs a property in the operation model and a change to the
+  routes and router templates. Open point, not done here.
 
 * Test Scenarios
 
@@ -235,6 +306,20 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =max_queries= bounds only the outer loop: a 451-character question ran 260 searches on one worker, and all 260 came back in =passages=. | =ops/agent.cpp= | Fixed in =3acff8f2= | Twelve searches a question, shared between at most three clauses. The test asks a question of many words and one of many clauses and counts 12; on a running service 64 words ran 12 searches in 24 ms. The recorded questions ran 11 at most, so their retrieval is unchanged. |
+| 2 | Sessions run on four threads with no strand, and the read, the close watch and the timers cancel each other: a data race. | =app/http_server.cpp= | Fixed in =9fe06877= | Each connection is accepted onto its own strand. ThreadSanitizer, built by hand, reports 4 to 9 races a run on the old server under the new stress test and none on the new; the two older tests show nothing either way (Measurements). |
+| 3 | No test reaches =service::add_agent_routes=. | =query_reads_tests.cpp= | Fixed in =f6283e07= | Four tests over a seeded database and a stub llama-server that keeps the prompt: a knowledge-view caller gets no passage, path or prompt text of a hidden story, while the team view does; 400 for an empty or over-long question; 404 for an unknown environment, also when the question has no keyword, which ran no search and answered 200; 503 for a fifth stream. |
+| N1 | The 64 KiB cap on llama-server's error is not held for a body with a Content-Length, and a line is buffered without limit. | =agent/llama.cpp= | Fixed in =9fe06877= | The length is checked before the body is read; a line over 1 MiB fails the stream. A stub answering 200 KiB and one answering an endless line prove both. |
+| N2 | A client of HTTP/1.0 is sent chunks. | =app/http_server.cpp= | Fixed in =9fe06877= | Sent unframed and ended by the close; a test reads it raw. |
+| N3 | The question's limit is bytes on the server and UTF-16 units in the browser. | =app/service.cpp=, =agent.ts= | Fixed in =f6283e07= and =c64258da= | Both count code points: 500 accented letters pass and 501 do not; the panel cuts 500 astral letters at 500, not 250. |
+| N4 | =GET /v1/agent= gives the model's path and the server's address to every view. | =app/service.cpp=, =AgentPanel.tsx= | Fixed in =f6283e07= and =c64258da= | Only a caller who runs the service is told =server=, =detail= and =start=, and a stream's failure follows the same rule; the panel says the model server is not running without naming it. A default the product owner may reverse (Notes). |
+| N5 | A client that half-closes loses the rest of its stream. | =app/http_server.cpp= | Recorded | Kept, as a decision in Notes. |
+| N6 | Nothing is sent while the model is silent. | =agent/llama.cpp= | Fixed in =9fe06877= | A comment every 15 s; a test with a short heartbeat and a slow stub gets comments before and inside the answer and the answer whole. The first build cut the read of llama-server short at each heartbeat and read again, which Beast does not promise leaves the stream usable; the exchange now runs beside the reads and hands them events through a channel, so a read of llama-server is only ever cancelled to close it. A test drops a stream mid-answer and sees the stub's connection cut. |
+| N7 | Nothing bounds the streams open at once. | =app/service.cpp= | Fixed in =f6283e07= | Four; a fifth is refused with 503 =busy= before it searches. |
+| N8 | =status()= holds a worker up to 3 s, and its comment says two. | =agent/llama.cpp= | Fixed in =9fe06877= | One caller asks at a time and the rest take the last answer; the comment says three. A two-second cache was tried and dropped: the Playwright test caught the panel showing /ready/ for a stopped server. |
+| N9 | The OpenAPI document does not describe the stream. | =compass.http.agent.org= | Partly, in =f6283e07= | The description names the media type and each event's message, and the OpenAPI tests now cover the agent's routes. A typed =text/event-stream= response is an open point (Notes). |
+| N10 | Open streams outlive a stop until the grace ends. | =app/http_server.cpp= | Fixed in =9fe06877= | A stream ends within 200 ms of the stop; the test's server returns in under 2 s where it took 5. |
+| N11 | The work-history check claims more than it shows. | Measurements | Fixed | A row says what the check shows and what it does not. |
+| N12 | Two sections with the same heading path: the hit's passage can be the wrong one. | =ops/agent.cpp= | Fixed in =3acff8f2= | The section is found by the hit's anchor, unique in a document. |
 
 * Result

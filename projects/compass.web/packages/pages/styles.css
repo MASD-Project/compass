@@ -13,13 +13,17 @@
     overflow-wrap: anywhere;
   }
 
+  .compass-org :is(p, ul, ol, dl, blockquote) {
+    max-width: 110ch;
+  }
+
   .compass-org > * + *,
   .compass-org section > * + * {
     margin-top: 0.875rem;
   }
 
   .compass-org :is(h2, h3, h4, h5, h6) {
-    scroll-margin-top: 4.5rem;
+    scroll-margin-top: calc(var(--shell-header, 0px) + 1rem);
     margin-top: 2rem;
     font-weight: 600;
   }
@@ -158,5 +162,32 @@
     border: 1px dashed var(--color-line-strong);
     border-radius: var(--radius-card);
     padding: 0.75rem 1rem;
+  }
+
+  .compass-excerpt {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--color-ink-muted);
+  }
+
+  .compass-excerpt > * + * {
+    margin-top: 0.5rem;
+  }
+
+  .compass-excerpt a[href] {
+    color: var(--color-accent);
+    background: var(--color-accent-dim);
+    border-radius: var(--radius-chip);
+    padding: 0 0.125rem;
+  }
+
+  .compass-excerpt table {
+    font-size: 12px;
+    max-width: 100%;
+  }
+
+  .compass-excerpt :is(th, td) {
+    min-width: 8rem;
+    overflow-wrap: break-word;
   }
 }

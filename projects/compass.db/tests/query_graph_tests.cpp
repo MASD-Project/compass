@@ -58,8 +58,9 @@ io::connection seeded() {
 }
 
 types::graph_response read(io::connection& c, const types::view_filter& v,
-    std::optional<std::string> around = {}, std::int32_t hops = 1) {
-    auto g = query::graph(c, v, {"main", std::move(around), hops});
+    std::optional<std::string> around = {}, std::int32_t hops = 1,
+    std::uint32_t limit = 150) {
+    auto g = query::graph(c, v, {"main", std::move(around), hops, limit});
     REQUIRE(g);
     return std::move(*g);
 }
@@ -103,6 +104,8 @@ TEST_CASE("the link graph holds the documents with an :ID: and their id: "
     CHECK_FALSE(a.x);
     CHECK_FALSE(a.y);
     CHECK_FALSE(g.layout);
+    CHECK(g.total == 7);
+    CHECK_FALSE(g.truncated);
 }
 
 TEST_CASE("the link graph holds nothing outside the view", "[query][graph]") {
@@ -111,7 +114,49 @@ TEST_CASE("the link graph holds nothing outside the view", "[query][graph]") {
     CHECK(ids(g) == std::vector<std::string>{"A", "B", "C", "F", "G", "DUP"});
     CHECK(edges(g) == std::vector<std::string>{"A>B*2", "A>C*1", "B>A*1",
         "F>C*1", "G>F*1"});
-    CHECK(g.nodes[0].broken_links == 1);
+    CHECK(g.total == 6);
+}
+
+TEST_CASE("a link to a document the view hides is broken, as a link to no "
+    "document is", "[query][graph]") {
+    auto c = seeded();
+    CHECK(read(c, everything).nodes[0].broken_links == 1);
+    CHECK(read(c, no_secrets).nodes[0].broken_links == 2);
+
+    tests::graph_pages pages;
+    tests::place(c, "main", {
+        pages.add("A", "task", {"SECRET-H", "OPEN-H"}),
+        pages.add("S", "secret", {},
+            "\n* Hidden\n:PROPERTIES:\n:ID: SECRET-H\n:END:\n"),
+        pages.add("O", "knowledge", {},
+            "\n* Seen\n:PROPERTIES:\n:ID: OPEN-H\n:END:\n"),
+    });
+    CHECK(read(c, everything).nodes[0].broken_links == 0);
+    CHECK(read(c, no_secrets).nodes[0].broken_links == 1);
+}
+
+TEST_CASE("the link graph answers its best-linked documents up to the "
+    "limit, and says how many it holds", "[query][graph]") {
+    auto c = seeded();
+    const auto g = read(c, everything, {}, 1, 3);
+    CHECK(ids(g) == std::vector<std::string>{"A", "B", "C"});
+    CHECK(edges(g) == std::vector<std::string>{"A>B*2", "A>C*1", "B>A*1"});
+    CHECK(g.total == 7);
+    CHECK(g.truncated);
+
+    const auto whole = read(c, everything, {}, 1, 7);
+    CHECK(whole.nodes.size() == 7);
+    CHECK_FALSE(whole.truncated);
+
+    const auto local = read(c, everything, "G", 2, 2);
+    CHECK(ids(local) == std::vector<std::string>{"F", "G"});
+    CHECK(edges(local) == std::vector<std::string>{"G>F*1"});
+    CHECK(local.total == 3);
+    CHECK(local.truncated);
+
+    const auto alone = read(c, everything, "G", 2, 1);
+    CHECK(ids(alone) == std::vector<std::string>{"G"});
+    CHECK(alone.edges.empty());
 }
 
 TEST_CASE("a local graph holds the documents within the hops asked for",

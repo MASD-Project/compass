@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,12 +28,12 @@ around the open document, and orphans, dead ends and broken links as overlays.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and proved on Run test scenarios with screenshots in the browser's branch: the layout at sync (migration 6), =GET /v1/{environment}/graph=, the Graph screen and the document view's local graph, within the budget on ORE Studio's graph. |
-| Waiting on   | The product owner's sign-off. |
-| Next         | Sign-off; then the root merges it after Run test scenarios with screenshots in the browser. |
-| Last touched | 2026-11-30                               |
+| Now          | Signed off by the product owner on 2026-12-01, and merged in #249. |
+| Waiting on   | Nothing. |
+| Next         | Talk to the compass agent in the browser. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -133,6 +133,15 @@ task and name that file in the Command column.
 | ctest entries of the touched components | 722 of 722 pass: compass.cli 267, compass.db 160, compass.http 291, compass.web 4; the shell entry runs 22 Playwright tests, 2 of them the graph's | =ctest --preset linux-clang-release-ninja -j2 -L "compass.cli\vert{}compass.db\vert{}compass.http\vert{}compass.web"= | =22958181= |
 | compass.web's unit tests | 128 in =@compass/pages= (26 of them the graph's) and 6 in =@compass/web= | =npm test= in =projects/compass.web= | =22958181= |
 | =compass check= diagnostics | 71, none in this task's files | =compass check -C .= with this branch's compass, its database the throwaway cluster | =22958181= |
+| After the review of #249: ORE Studio's graph against the budget, at a load average of 39 falling to 33 (median of 3) | first frame 1.31 s (runs 1.31, 1.51, 1.26); pan 59.0 fps, p95 16.8 ms; hover 3.6 ms, leave 4.7 ms; hub hover 42.7 ms, leave 34.8 ms; click 11.5 ms; search 31.4 ms; overlay 24.8 ms: every line met | =evidence/draw_the_link_graph_measure.py http://127.0.0.1:8470 ore --runs 3= | =913456ca= |
+| The route and the tool on ORE Studio's graph | default (150 of 11,921 documents) 66,381 bytes in 0.50 s; =limit=20000= 5,836,968 bytes in 0.47 s; the tool =get_graph= with no limit 142,096 bytes; =limit=0= and =20001= refused as =invalid= | =curl -w %{size_download}=; =tools/call= over =/mcp= | =913456ca= |
+| Layout at sync, ORE Studio's graph, after the review | cold 23.3 s (1,580 iterations) at a load average of 42 with a second sync of it running; that second sync's write step 0.21 s, the first's session idle and in no transaction 4 s in; settings changed 1.34 s (30 iterations); unchanged 0.34 s | =compass sync --environment ore --timings=, twice at once; =pg_stat_activity= | =913456ca= |
+| The layout's bits across compilers | g++ 16.2 and clang++ 21.1, each with and without =-march=x86-64-v3=: 63 of 63 assertions, the digests among them; g++ with =x86-64-v3= and without =-ffp-contract=off=: 3 digests fail; the source before the fix: the new-node tests fail | the layout and its tests built alone with each compiler | =7972f8d7= |
+| Every changed C++ source under g++ =-Wall -Wextra -Werror= | 14 of 14 compile | each source's own command from =compile_commands.json= with g++ | =7972f8d7= |
+| Browser checks after the review | 27 of 27 pass, at a load average of 41; the document view draws 150 of 337 and of 8,165 | =evidence/draw_the_link_graph_browser_check.py= | =913456ca= |
+| Documents waiting for layout | with 5 positions removed the Graph screen draws 765 nodes and 3,000 edges and says 5 documents wait | Playwright against =compass serve=, throwaway database | =913456ca= |
+| ctest entries of the touched components, after the review | 730 of 730 pass: compass.cli 267, compass.db 166, compass.http 293, compass.web 4; the shell entry runs 23 Playwright tests, 3 of them the graph's | =ctest --preset linux-clang-release-ninja -j2 -L "compass.cli\vert{}compass.db\vert{}compass.http\vert{}compass.web"= | =7972f8d7= |
+| compass.web's unit tests, after the review | 149 in =@compass/pages= and 6 in =@compass/web= | =npm test= in =projects/compass.web= | =7972f8d7= |
 
 * Notes
 
@@ -174,18 +183,46 @@ graph there is 11,921 nodes and 46,836 edges, against the prototype's
   commit through the hooks. An unchanged graph skips the layout (it still
   reads the graph to know: about 0.4 s on ORE Studio's, 0.07 s on
   compass's); a changed one starts from the stored positions, so a new link
-  nudges the picture rather than redrawing it. A cold layout locks the
-  environment's row, so a second sync of the same environment waits for it.
-- *The fingerprint* is the SHA-1 of the sorted =:ID:=s and edges; neither
-  a document's path nor an edge's link count moves a node.
+  nudges the picture rather than redrawing it. The layout is computed with
+  no transaction open and stored under the environment's row lock only if
+  the graph is still the one it was computed for; otherwise the sync says
+  the graph moved and the next full sync, or the next file sync that writes,
+  lays it out. Two syncs of one environment that both find the graph changed
+  both compute it, and the second stores the same positions again: wasted
+  work on a first layout, not a wait.
+- *The fingerprint* is the SHA-1 of the layout's settings and the sorted
+  =:ID:=s and edges; neither a document's path nor an edge's link count
+  moves a node.
+- *Under a view, a link to a document the view hides is a broken link.* It
+  counts in =broken_links= and shows in the overlay exactly as a link to no
+  document, as the document view already reads it. This follows the story's
+  view rules and is the root's decision in the review of #249; it is the
+  default until the product owner says otherwise. =layout=, the last
+  layout's iterations and time, is answered only to a view that sees every
+  document, since it changes when a hidden document does.
+- *Positions are computed over the whole graph, for every view.* A view
+  that hides documents sees its own documents where the whole graph put
+  them, so a gap or a pull in the picture can come from documents it cannot
+  see. This is a known and accepted limit: a layout per view is a second
+  layout of 11 to 19 s on ORE Studio's graph for each view at every sync.
+- *=limit= on the route and the tool.* 150 documents by default, the number
+  a local graph draws, and at most 20,000; the best linked first, with
+  =total= and =truncated=. The Graph screen asks for 20,000, above ORE
+  Studio's 11,921, and says so when an environment holds more. The tool
+  =get_graph= is the same operation: it answers a picture's worth unless a
+  caller asks for more.
+- *A warm start spreads new documents.* The box new documents start in is
+  at least 10 units a side for each document's square root, and the hash of
+  an =:ID:= that places one is mixed, so no two start on one point.
 - *=around= and =hops= on the route.* The document view draws a dozen
   documents; it should not fetch ORE Studio's whole graph, 5.8 MB, to do
   it. The neighbourhood is cut from the view's whole graph in C++, so it
-  costs the server as much as the whole graph (0.3 s on ORE Studio's).
+  costs the server as much as the whole graph (0.3 to 0.5 s on ORE
+  Studio's), and the answer is capped at =limit=.
 - *The document view's local graph is SVG, not sigma.* It shows on every
-  document, and a WebGL context per page is costly. It draws at most 150
-  documents, the open one and the best-linked, and says how many it left
-  out. Its colours rank the types of its own answer, so a type can take a
+  document, and a WebGL context per page is costly. It draws the route's
+  default answer, at most 150 documents, the open one and the best-linked,
+  and says how many the neighbourhood holds. Its colours rank the types of its own answer, so a type can take a
   different hue there than on the Graph screen.
 - *sigma loads when the Graph screen opens*, in its own chunk: importing it
   outside a browser fails, and the other screens need none of it.
@@ -201,13 +238,17 @@ graph there is 11,921 nodes and 46,836 edges, against the prototype's
   WebGL context at 4,000 nodes on the product owner's GPU, and the speed
   rests on 3.0.3's partial refresh.
 - *Empty values are null.* The generated codec writes an empty optional
-  as =null=; a node never laid out has =x= and =y= null, an environment
-  never laid out =layout= null, and the screen then says to run =compass
-  sync=.
-- *Two reads, one guard.* The route reads the nodes and the edges in two
-  statements; a sync between them can leave an edge whose end the nodes
-  lack, which the route drops. One snapshot would remove the guard; it was
-  not needed for the budget and was left.
+  as =null=; a node not yet laid out has =x= and =y= null. Both pictures
+  draw the documents that have a position and say how many wait for layout;
+  when none has one the screen says to run =compass sync=.
+- *One snapshot.* The route reads the nodes, the edges and the layout in
+  one =REPEATABLE READ= read-only transaction, so every edge's ends are
+  among the nodes.
+- *The layout's bits.* =force_atlas2.cpp= is compiled with contraction of
+  multiply and add off, on every compiler, and the tests pin graphology's
+  positions as digests where the libm is glibc's on x86-64.
+  =evidence/draw_the_link_graph_layout_reference.mjs= prints the digests
+  from graphology; it replaces the scratch harness.
 
 ** Open questions for the product owner
 
@@ -231,6 +272,13 @@ graph there is 11,921 nodes and 46,836 edges, against the prototype's
   offer more than 1 hop is yours to say; it offers 1 to 4, as the Graph
   screen does.
 
+- *The software renderer's warning covers the top of the graph.* It sits
+  over the canvas, so a node under it cannot be clicked until the reader
+  pans. It could go above the canvas or be dismissed; it stays as signed
+  off.
+- *A link to a hidden document reads as broken.* See Decisions taken while
+  building: say if a view should instead not count such a link at all.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -252,6 +300,18 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =#pragma STDC FP_CONTRACT OFF= fails gcc under =-Werror=, and gcc fuses multiply and add anyway, so its positions leave the reference with =-march=x86-64-v3=. | =force_atlas2.cpp=, =compass.db/src/CMakeLists.txt= | Fixed in =296c6bc5= | Reproduced: g++ 16.2 refuses the pragma (=-Werror=unknown-pragmas=). The build passes =-ffp-contract=off= for that one source (=/clang:-ffp-contract=off= for clang-cl, =/fp:precise= and =#pragma fp_contract(off)= for cl). The tests pin graphology's positions to the last bit as a digest of every node, on a 2,500-node ring through Barnes-Hut among them, where the libm is glibc's on x86-64; elsewhere they keep the tolerance and the iteration count is a band. g++ and clang++, each with and without =-march=x86-64-v3=, give the digests; g++ with =x86-64-v3= and no option fails three of them (Measurements). The MSVC branch was not built here. |
+| 2 | A warm start from a box of no size puts every new document on one point, for good. | =force_atlas2.cpp= | Fixed in =296c6bc5= | Reproduced on the old source: four new nodes on one stored node start and rest at one point. The box is now at least 10 units a side per node's square root, on each axis. The test found a second cause: FNV-1a alone starts two =:ID:=s that differ in their last character a millionth of the box apart, so the hash is mixed. Two tests, each failing on the old source. |
+| 3 | A link to a document the view hides is not broken, which tells the caller the document exists; the layout's time and iterations change when a hidden document does. | =query/graph.cpp=, =service.cpp= | Fixed in =8876e2d1= and =afaccd34= | Under a view, a link to a hidden document counts as a broken link, as the document view reads it (Notes, default until the product owner says otherwise). =layout= is answered only to a view that sees every document. Positions stay those of the whole graph (Notes). Tests under the view in compass.db and through the route in the =public= view. |
+| 4 | No ceiling: the tool =get_graph= answers 5.8 MB on ORE Studio's graph, and the local graph fetches 9,846 documents to draw 150. | =compass.http.document_queries.org=, =service.cpp=, =query/graph.cpp=, =LocalGraph.tsx= | Fixed in =8876e2d1=, =afaccd34= and =913456ca= | =limit=, default 150 and at most 20,000, in the operation model: the best linked first, with =total= and =truncated=. The tool's default answer on ORE Studio's graph is 142 KB; the Graph screen asks for 20,000 and says when that truncates. |
+| 5 | The layout runs for 11 to 19 s inside a transaction that holds the environment's row. | =io/layout.cpp= | Fixed in =be3e0171= | =plan_layout= reads in a snapshot and computes with no transaction open; =store_layout= locks, reads the graph again and writes only when it is still the one planned for, else answers =moved=. Tests: the recheck, and a plan made while another connection holds the row. On ORE Studio's graph a second sync's write step took 0.21 s while the first laid out for 23 s (Measurements). |
+| 6 | One document without a position blanks the whole graph. | =graph.ts=, =LocalGraph.tsx= | Fixed in =913456ca= | Both pictures draw the documents that have a position and say how many wait. With five positions removed, the screen draws 765 of 770 and says "5 documents are waiting for layout and are not drawn". |
+| 7 | No test of the software renderer's detection and warning, of the stage's refresh and kill, or of a double-click on a node. | =graph.test.tsx=, =e2e/graph.spec.ts= | Fixed in =913456ca= | 149 unit tests in =@compass/pages=; 14 breakages of the code, one per rule, each made a test fail. The Playwright test double-clicks the story's node: in the test's software renderer the warning covers the task's. |
+| 8a | =from_chars= for a double is missing from Apple's libc++, and parse errors are ignored. | =query/graph.cpp= | Declined | =search.cpp= on main reads its =double rank= the same way and the macOS nightly passes on main at =ddd23087=. The text is PostgreSQL's own output of a numeric column, as at the ten other call sites. |
+| 8b | The model says =y= grows downwards. | =compass.http.document_queries.org= | Fixed in =afaccd34= | It grows upwards: both pictures draw a larger =y= higher. |
+| 8c | The fingerprint leaves out the algorithm's settings. | =io/layout.cpp=, =force_atlas2.cpp= | Fixed in =296c6bc5= and =be3e0171= | =layout_settings= is part of the fingerprint; no test changes a setting. |
+| 8d | =sync_file= lays out when nothing was written. | =sync.cpp= | Fixed in =af035091= | A file sync that wrote nothing skips the layout; the test removes the layout's record and sees the hook leave it out and a full sync put it back. |
+| 8e | Two statements read the nodes and the edges. | =connection.hpp=, =service.cpp=, =io/layout.cpp= | Fixed in =8876e2d1= and =afaccd34= | One =REPEATABLE READ= read-only transaction; the guard for an edge without its end is gone. |
+| 8f | A refetch resets the camera. | =GraphScreen.tsx= | Fixed in =913456ca= | The next stage of the same environment takes up the camera the last one left; unit test. |
 
 * Result

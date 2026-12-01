@@ -24,6 +24,7 @@ import { Link } from 'react-router';
 import {
     answerBlocks,
     citedPassage,
+    clipQuestion,
     formatSeconds,
     sources,
     statusText,
@@ -47,8 +48,6 @@ import { useTranslation } from './i18n/Provider.js';
 const STATUS_POLL_MS = 5000;
 
 const TICK_MS = 100;
-
-const QUESTION_LIMIT = 500;
 
 /**
  * The compass agent, as the agent panel prototype signed off: its model and
@@ -107,14 +106,13 @@ export function AgentPanel({
                     <input
                         name="question"
                         value={draft}
-                        maxLength={QUESTION_LIMIT}
                         aria-label={t('agent.question')}
                         placeholder={t('agent.question')}
                         autoComplete="off"
                         autoFocus
                         className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-faint"
                         onChange={(event) => {
-                            setDraft(event.target.value);
+                            setDraft(clipQuestion(event.target.value));
                         }}
                     />
                     <button
@@ -203,6 +201,21 @@ function HealthChip({ health }: { readonly health: AgentStatus['health'] }): Rea
 
 function HealthDetail({ status }: { readonly status: AgentStatus }): ReactNode {
     const { t } = useTranslation();
+    if (status.health !== 'ready' && status.server === '') {
+        const unnamed = {
+            loading: 'agent.loadingUnnamed',
+            failing: 'agent.failingUnnamed',
+            not_running: 'agent.notRunningUnnamed',
+        } as const;
+        return (
+            <p
+                className={`text-xs ${status.health === 'loading' ? 'text-warn' : 'text-down'}`}
+                data-testid="agent-health-detail"
+            >
+                {t(unnamed[status.health])}
+            </p>
+        );
+    }
     switch (status.health) {
         case 'ready':
             return null;

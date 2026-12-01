@@ -30,18 +30,20 @@ namespace compass::db::types {
 /**
  * @brief Which link graph to read: an environment's, or, with @p around,
  * only the documents within @p hops links of that document in either
- * direction.
+ * direction; and the most documents to answer, @p limit.
  */
 struct graph_request {
     std::string environment;
     std::optional<std::string> around;
     std::int32_t hops = 1;
+    std::uint32_t limit = 150;
 };
 
 /**
  * @brief A document with an :ID:. @p broken_links counts its id: links
- * whose target no document of the environment holds. @p x and @p y are
- * where the environment's layout put it, absent until a layout has.
+ * whose target no document of the environment in the view holds. @p x and
+ * @p y are where the environment's layout put it, absent until a layout
+ * has.
  */
 struct graph_node {
     std::string id;
@@ -77,11 +79,15 @@ struct graph_layout {
 
 /**
  * @brief A link graph: its nodes by path and its edges by source and
- * target.
+ * target. @p total counts the documents the graph, or the neighbourhood
+ * asked for, holds; @p truncated says the request's limit left some out of
+ * @p nodes.
  */
 struct graph_response {
     std::vector<graph_node> nodes;
     std::vector<graph_edge> edges;
+    std::uint64_t total = 0;
+    bool truncated = false;
     std::optional<graph_layout> layout;
 };
 

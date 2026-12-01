@@ -42,11 +42,11 @@ product owner, not done from this repository.
 
 | Field        | Value                                                                                                                                                                                                                                        |
 |--------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| State        | STARTED                                                                                                                                                                                                                                      |
+| State | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]                                                                                                                                                                 |
-| Now          | Built and proved in #254, and the independent review's six findings handled: the gateway test reads every route of compass.http and calls every MCP tool as both views, and a host is told the refusal, so only the gateway's 401 signs out. |
-| Waiting on   | The product owner's sign-off and the two open questions in Notes.                                                                                                                                                                            |
-| Next         | The product owner's sign-off.                                                                                                                                                                                                                |
+| Now | Signed off by the product owner on 2026-12-01, and merged in #254. The two open questions in Notes remain ORE Studio's to decide. |
+| Waiting on | Nothing on compass's side; ORE Studio's product owner decides the two questions in Notes. |
+| Next | Open compass.web from ores.web. |
 | Last touched | 2026-12-01                                                                                                                                                                                                                                   |
 
 * Acceptance
