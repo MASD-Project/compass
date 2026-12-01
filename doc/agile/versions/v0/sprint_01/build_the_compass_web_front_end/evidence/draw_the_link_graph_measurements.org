@@ -1,0 +1,169 @@
+:PROPERTIES:
+:ID: 0CE56C17-7A5F-4CFE-B1CD-D766896C7502
+:END:
+#+title: Investigation: the Graph screen's numbers against the link graph's budget
+#+description: compass.web's Graph screen on compass's graph and ORE Studio's, served by compass serve with the layout computed at sync, measured against the product owner's budget on the GPU and in SwiftShader on 2026-11-30, with the sync's layout times and the ForceAtlas2 port checked against graphology's.
+#+type: investigation
+#+level: s1
+#+filetags: :ui:web:graph:performance:build_the_compass_web_front_end:sprint_01:v0:evidence:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] that measures
+[[id:D730E00C-E6DF-4ED8-8B38-ECD40C335EF4][Draw the link graph in WebGL]] against the budget the product owner
+set when signing off [[id:948F6046-EDB2-4ADF-8CCF-396306A817A1][the prototype]], before the pull request was reviewed.
+
+* Context
+
+The product owner's sign-off of the prototype makes the budget the gate:
+on ORE Studio's graph, the first frame within 1.5 s, laid out; pan and zoom
+at 55 frames a second or better with a 95th percentile frame within 20 ms
+from the first second; hover and leave within 16 ms on a node of median
+degree and 60 ms on the hub; a selecting click within 50 ms; a search
+keystroke within 80 ms after the debounce; an overlay within 150 ms. The
+prototype met it reading a laid-out export from a static server; the build
+reads =GET /v1/{environment}/graph= from compass serve, with the positions
+the sync stored.
+
+* Methodology
+
+- The cluster, environments and serve of [[id:599BBCEB-5ED5-410B-AD70-DAE6BD41A89C][the browser check]]: compass
+  serve on 127.0.0.1:8470 over a throwaway cluster on port 5456 holding
+  =link-graph= (this worktree, 767 nodes, 3,026 edges) and =ore= (ORE
+  Studio's main at =cf4c3679=, 11,921 nodes, 46,836 edges).
+- [[file:draw_the_link_graph_measure.py][draw_the_link_graph_measure.py]] ports the prototype's
+  =link_graph_measure.py= to the real screen and measures the same things
+  the same way: real Playwright mouse and keyboard, an interaction's time
+  from the input event's first listener to the end of the screen's handler
+  (sigma's render and the microtasks it queued included), and its frame
+  time to the next animation frame. Each run is a fresh Google Chrome 158,
+  headless at 1440 by 900, WebGL on the Intel UHD Graphics 630 through
+  ANGLE; three runs and their median, as the prototype.
+- The machine is shared: other sessions build on its eight cores. Each run
+  records the load average when it started. The numbers are CPU-bound, so a
+  run at a load average of 30 is not the same measurement as one at 6.
+- =ctest= and the browser check ran apart from the measurements.
+
+* Findings
+
+** Against the budget, ORE Studio's graph
+
+| Measure | Budget | At load 6 to 9 (=8a912da1=) | At load 28 to 37 (=ca78ce7a=, two sets) | Met at low load |
+|---------+--------+-----------------------------+-----------------------------------------+-----|
+| First frame, laid out | 1.5 s | 0.86 s | 1.48 s; 1.54 s | yes |
+| Pan and zoom | 55 fps; p95 20 ms | 60.0 fps; 16.7 ms | 59.0 and 60.0 fps; 16.8 and 16.7 ms | yes |
+| Hover, median node (degree 3) | 16 ms | 2.3 ms | 3.6; 4.1 ms | yes |
+| Leave, the same node | 16 ms | 2.7 ms | 4.4; 4.3 ms | yes |
+| Hover, the hub (8,197 links) | 60 ms | 26.9 ms | 39.0; 30.0 ms | yes |
+| Leave, the hub | 60 ms | 23.8 ms | 35.1; 28.6 ms | yes |
+| A selecting click | 50 ms | 7.3 ms | 12.0; 12.2 ms | yes |
+| Slowest search keystroke | 80 ms | 16.5 ms | 52.0; 29.5 ms | yes |
+| Slowest overlay | 150 ms | 19.2 ms | 27.1; 26.7 ms | yes |
+
+At this branch's last merge of its parent, =22958181=, at a load average of
+30 (median of 3): first frame 1.01 s; pan 60.0 fps, p95 16.7 ms; hover
+2.3 ms, leave 3.4 ms; hub hover 31.0 ms, leave 28.3 ms; click 11.0 ms;
+search 17.9 ms; overlay 18.4 ms. Every line met. compass's graph, the same
+head: first frame 0.46 s, every interaction under 6 ms.
+
+- Every interaction meets the budget at any load measured; the slowest,
+  the hub's hover, used half its 60 ms at a load average of 37.
+- The first frame meets it at low load (0.86 s, as the prototype's 0.86 s)
+  and at 1.01 s on the last head at a load average of 30, but came to the
+  budget's edge in two earlier sets at loads of 28 to 37, one run of nine
+  over it (1.61 s). It is CPU on both sides of the wire: the route took
+  0.33 to 0.36 s at a load average of 26, of which PostgreSQL's two
+  statements took 110 and 172 ms (=log_min_duration_statement=) and the
+  rest wrote 5.8 MB of JSON; in the page, =JSON.parse= takes 28 to 99 ms,
+  zod's check 54 to 124 ms and building the graphology graph 163 to 303 ms
+  (Node 22 over the same answer, three runs at a load average of 34).
+  Caching the route's answer per sync would take its third off; it was not
+  built, see the task's open questions.
+- On compass's graph the first frame is 0.39 s and every interaction under
+  3 ms.
+- In SwiftShader, ORE Studio's graph draws its first frame in 1.07 s but
+  pans at 2 frames a second and a hover takes 300 to 380 ms, as the
+  prototype's did (1 fps, 308 ms): software rendering is not a target, and
+  the screen says so.
+
+** The layout at sync
+
+| What | Value | Command |
+|------+-------+---------|
+| ORE Studio's graph, cold, inside =compass sync --environment ore --timings= | layout step 19.1 s at a load average of 41 (1,580 iterations); 10.85 s at a lower load in the C++ half's own run; the write step 30.3 s | =compass sync --environment ore --timings= in the scratch repository |
+| The same, nothing changed | layout step 0.42 s at a load average near 40; 0.34 s at lower load; nothing written | the same, again |
+| The same, one link added | 0.64 s, 30 iterations; the mean node moved 0.13% of the diagonal | the C++ half's run |
+| compass's own graph, nothing changed | layout step 0.07 s | =compass sync --timings= in this worktree |
+| The port alone on the prototype's ORE Studio export, to its stop rule | 1,810 iterations in 16.3 s at a load average of 16; graphology in Node took 162 s | =out/port_final out/ore settle compare= (scratch harness) |
+
+** The ForceAtlas2 port against graphology
+
+The C++ port of graphology-layout-forceatlas2 0.10.1, built from this
+branch's =force_atlas2.cpp=, against graphology run in Node from the same
+seeded positions, on the prototype's two exports:
+
+| Graph | After 1, 10 and 100 iterations | To the stop rule |
+|-------+--------------------------------+------------------|
+| compass's, 741 nodes (exact repulsion) | 0 of 741 nodes differ | 440 iterations each; 0 differ |
+| ORE Studio's, 11,854 nodes (Barnes-Hut) | 0 of 11,854 nodes differ | 1,810 iterations each; 0 differ |
+
+The positions are compared in single precision, value for value. A defect
+in the port's first Barnes-Hut tree showed as 0.43 of the diagonal on every
+node, so the comparison detects one. =ops_force_atlas2_tests.cpp= pins the
+reference's positions for a small graph and a 2,500-node ring, and the stop
+rule.
+
+* Raw runs
+
+#+begin_example
+ORE Studio's graph, GPU, at 8a912da1 (machine: load average: 8.63, 11.42, 14.18)
+environment	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+ore	1	11921	46836	1137.9	1.2	60.0	16.7	3	8197	3.3	3.3	2.7	2.7	30.7	30.8	31.5	31.9	7.4	8.5	17.6	28.7	19.2	19.7
+ore	2	11921	46836	864.7	0.9	60.0	16.7	3	8197	2.3	2.4	2.8	2.8	26.9	27	23.8	23.8	7.3	8.4	12	24.4	22	23.2
+ore	3	11921	46836	826.4	0.8	60.0	16.8	3	8197	2.1	2.2	2.4	2.4	21.8	21.9	19.9	19.9	6.7	7.6	16.5	27.2	19.1	19.9
+ore	median	11921	46836	864.7	0.9	60.0	16.7	3	8197	2.3	2.4	2.7	2.7	26.9	27	23.8	23.8	7.3	8.4	16.5	27.2	19.2	19.9
+
+compass's graph, GPU, at 8a912da1 (machine: load average: 6.31, 10.33, 13.64)
+environment	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+link-graph	1	767	3026	516	0.5	60.0	16.8	4	347	1.9	2	1.9	2	2.5	2.6	2.4	2.5	2.2	3.4	3.2	8.2	3.2	14.3
+link-graph	2	767	3026	391.2	0.4	60.0	16.7	4	347	1.6	1.7	1.8	1.9	2.3	2.4	2.7	2.7	2.3	3.4	2.1	13.2	2.7	14
+link-graph	3	767	3026	392.2	0.4	60.0	16.8	4	347	1.6	1.6	1.7	1.8	2.2	2.2	2.4	2.4	2.4	3.4	2.9	9.6	2.9	14.1
+link-graph	median	767	3026	392.2	0.4	60.0	16.8	4	347	1.6	1.7	1.8	1.9	2.3	2.4	2.4	2.5	2.3	3.4	2.9	9.6	2.9	14.1
+
+ORE Studio's graph, SwiftShader, at 8a912da1 (machine: load average: 5.99, 9.69, 13.24)
+environment	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+ore	1	11921	46836	1065	2.0	2.0	833.3	3	8197	294.9	295.1	351.4	353.3	368.7	368.7	380.8	380.9	9.7	10.8	39.3	640	30.8	31.3
+ore	median	11921	46836	1065	2.0	2.0	833.3	3	8197	294.9	295.1	351.4	353.3	368.7	368.7	380.8	380.9	9.7	10.8	39.3	640	30.8	31.3
+
+ORE Studio's graph, GPU, at ca78ce7a (machine: load average: 31.51, 18.72, 15.89)
+environment	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+ore	1	11921	46836	1609.7	1.7	59.0	16.8	3	8197	3.9	4.1	4.5	4.6	39	39.1	33.9	34	11.9	14.3	31.6	32.7	26.8	27.4
+ore	2	11921	46836	1475.5	1.5	59.6	16.7	3	8197	3.1	3.2	4.4	6.5	34.9	35	35.1	35.2	15.2	16.8	52	56.9	27.1	28.4
+ore	3	11921	46836	1434.4	1.4	58.2	16.8	3	8197	3.6	4.1	3.6	3.6	44.8	44.9	56.5	56.6	12	13.2	77.4	81.1	29.1	30.1
+ore	median	11921	46836	1475.5	1.5	59.0	16.8	3	8197	3.6	4.1	4.4	4.6	39	39.1	35.1	35.2	12	14.3	52	56.9	27.1	28.4
+
+ORE Studio's graph, GPU, at ca78ce7a, again (machine: load average: 27.95, 32.78, 31.60)
+environment	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+ore	1	11921	46836	1571.7	1.6	59.6	16.8	3	8197	3.9	4	3.9	4	37.9	37.9	31.5	31.5	12.2	14.3	28.4	29.5	28.6	29.7
+ore	2	11921	46836	1273.3	1.3	60.0	16.7	3	8197	4.1	4.4	4.3	4.4	29.8	29.9	28.6	28.6	14.7	17.9	44.5	46.2	23.3	23.9
+ore	3	11921	46836	1543.3	1.7	60.0	16.7	3	8197	4.3	4.5	7	7	30	30.2	26.3	26.4	10.2	11.3	29.5	30.3	26.7	27.7
+ore	median	11921	46836	1543.3	1.6	60.0	16.7	3	8197	4.1	4.4	4.3	4.4	30	30.2	28.6	28.6	12.2	14.3	29.5	30.3	26.7	27.7
+
+ORE Studio's graph, GPU, at 22958181 (machine: load average: 30.31, 25.84, 22.07)
+environment	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+ore	1	11921	46836	1014.2	1.0	59.6	16.8	3	8197	3.9	4.2	5.6	5.7	36.7	37.6	34.1	34.7	11	12.1	17.9	24.3	18.4	19
+ore	2	11921	46836	863.7	0.9	60.0	16.7	3	8197	2.3	2.4	2.9	4.1	31	31.2	28.3	28.4	12.8	15.3	26.3	28.2	21.3	22.2
+ore	3	11921	46836	1005.8	1.0	60.0	16.7	3	8197	2.3	2.4	3.4	3.4	29.1	29.2	26.9	27	7.7	8.7	17.1	20.8	18	18.7
+ore	median	11921	46836	1005.8	1.0	60.0	16.7	3	8197	2.3	2.4	3.4	4.1	31	31.2	28.3	28.4	11	12.1	17.9	24.3	18.4	19
+
+compass's graph, GPU, at 22958181 (machine: load average: 18.07, 23.31, 21.46)
+environment	run	nodes	edges	first_frame_ms	pan_starts_s	pan_fps	pan_p95_ms	median_degree	hub_degree	hover_ms	hover_frame_ms	leave_ms	leave_frame_ms	hub_hover_ms	hub_hover_frame_ms	hub_leave_ms	hub_leave_frame_ms	click_ms	click_frame_ms	search_ms	search_frame_ms	overlay_ms	overlay_frame_ms
+link-graph	1	767	3026	458.1	0.5	60.0	16.8	4	347	1.8	1.9	2.1	2.1	2.5	2.6	2.5	2.5	2.6	3.7	4.5	17.1	3.5	13.8
+link-graph	2	767	3026	351.2	0.4	60.0	16.7	4	347	3.4	5.1	2.3	2.3	3.9	4	4.1	4.3	5.8	7.2	6.4	19.4	4.9	11.1
+link-graph	3	767	3026	511.7	0.5	60.0	16.7	4	347	2.4	2.6	2.2	2.5	2.6	2.6	2.5	2.5	2.2	3.2	3.9	12.1	2.6	13.9
+link-graph	median	767	3026	458.1	0.5	60.0	16.7	4	347	2.4	2.6	2.2	2.3	2.6	2.6	2.5	2.5	2.6	3.7	4.5	17.1	3.5	13.8
+#+end_example
+
+Columns as the script prints them; the renderer column is left out: every
+GPU run reported =ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2),
+OpenGL ES 3.2)=.

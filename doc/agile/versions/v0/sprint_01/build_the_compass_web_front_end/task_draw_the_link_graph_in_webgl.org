@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/draw-the-link-graph
-#+pr:
+#+pr: 249
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -119,7 +119,20 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| ORE Studio's graph against the budget, at a load average of 6 to 9 (median of 3) | first frame 0.86 s; pan 60.0 fps, p95 16.7 ms; hover 2.3 ms, leave 2.7 ms (degree 3); hub hover 26.9 ms, leave 23.8 ms (8,197 links); click 7.3 ms; slowest search keystroke 16.5 ms; slowest overlay 19.2 ms: every line met | =evidence/draw_the_link_graph_measure.py http://127.0.0.1:8470 ore --runs 3=; every run in [[file:evidence/draw_the_link_graph_measurements.org][the measurements]] | =8a912da1= |
+| ORE Studio's graph against the budget, at a load average of 30 (median of 3) | first frame 1.01 s; pan 60.0 fps, p95 16.7 ms; hover 2.3 ms, leave 3.4 ms; hub hover 31.0 ms, leave 28.3 ms; click 11.0 ms; search 17.9 ms; overlay 18.4 ms: every line met; compass's graph 0.46 s and every interaction under 6 ms | the same | =22958181= |
+| ORE Studio's graph at a load average of 28 to 37 (two sets of 3) | first frame 1.48 s and 1.54 s, one run of six at 1.61 s; every interaction within budget, the hub's hover 39.0 and 30.0 ms | the same | =ca78ce7a= |
+| compass's graph (median of 3) | first frame 0.39 s; pan 60.0 fps; every interaction under 3 ms | the same, =link-graph= | =8a912da1= |
+| ORE Studio's graph in SwiftShader (1 run) | first frame 1.07 s; pan 2.0 fps; hover 295 ms, hub 369 ms; the warning shows | =--renderer swiftshader --runs 1 --cap 600= | =8a912da1= |
+| The route on ORE Studio's graph | 5,836,936 bytes in 0.33 to 0.48 s, of which SQL 110 and 172 ms at a load average of 26 | =curl -w %{time_total}=; =log_min_duration_statement = 0= on the throwaway cluster | =dcad9a28= |
+| Layout at sync, ORE Studio's graph | cold 19.1 s (1,580 iterations) at a load average of 41, 10.85 s at lower load; unchanged 0.34 to 0.42 s, nothing written; one link added 0.64 s | =compass sync --environment ore --timings=; [[file:evidence/draw_the_link_graph_measurements.org][the measurements]] | =8a912da1=, =d869d5e3= |
+| Layout at sync, compass's graph, unchanged | 0.07 s | =compass sync --timings= | =8a912da1= |
+| The ForceAtlas2 port against graphology 0.10.1 | 0 of 741 and 0 of 11,854 nodes differ after 1, 10 and 100 iterations and at the stop rule (440 and 1,810 iterations), in single precision | the scratch harness over the prototype's two exports; [[file:evidence/draw_the_link_graph_measurements.org][the measurements]] | =8a912da1= |
+| The route against the prototype's =export.py= | equal node for node, edge for edge with link counts, broken link for broken link: compass's 767 nodes and 3,026 edges, ORE Studio's 11,921 and 46,836 | [[file:evidence/draw_the_link_graph_browser_check.org][the browser check]], G01 | =ca78ce7a= |
+| Browser checks | 27 of 27 pass, on compass's graph and ORE Studio's | =evidence/draw_the_link_graph_browser_check.py=; [[file:evidence/draw_the_link_graph_browser_check.org][the browser check]] | =ca78ce7a= |
+| ctest entries of the touched components | 722 of 722 pass: compass.cli 267, compass.db 160, compass.http 291, compass.web 4; the shell entry runs 22 Playwright tests, 2 of them the graph's | =ctest --preset linux-clang-release-ninja -j2 -L "compass.cli\vert{}compass.db\vert{}compass.http\vert{}compass.web"= | =22958181= |
+| compass.web's unit tests | 128 in =@compass/pages= (26 of them the graph's) and 6 in =@compass/web= | =npm test= in =projects/compass.web= | =22958181= |
+| =compass check= diagnostics | 71, none in this task's files | =compass check -C .= with this branch's compass, its database the throwaway cluster | =22958181= |
 
 * Notes
 
@@ -198,6 +211,16 @@ graph there is 11,921 nodes and 46,836 edges, against the prototype's
 
 ** Open questions for the product owner
 
+- *The first frame on a busy machine.* On ORE Studio's graph the first
+  frame is 0.86 s at a load average of 6, as the prototype's, and 1.01 s
+  at 30 on the last head, but two earlier sets at 28 to 37 gave 1.48 and
+  1.54 s, one run of nine over the budget's 1.5 s.
+  A third of it is the route reading the graph from PostgreSQL and writing
+  5.8 MB of JSON, which only a sync changes; compass serve could keep each
+  environment's answer until the next sync and take that third off. It is
+  not built: the budget is met on a machine that is not saturated, and a
+  cache is state the service does not hold today. Say if you want it.
+
 - *The document view's local graph sits under the table of contents.* On a
   long document, such as the glossary, it is below the fold. It could go
   above the contents, or open folded; it stays where the story's document
@@ -223,7 +246,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/249][#249]] | [web] Draw the link graph in WebGL |
 
 * Review
 
