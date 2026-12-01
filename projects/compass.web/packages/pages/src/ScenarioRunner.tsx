@@ -188,7 +188,7 @@ function NoteForm({
  * mark and note is sent to compass.http as it is made, one write after the
  * other. A finished run is shown read-only, with @p retest to start another.
  */
-export function Runner({
+export function ScenarioRunner({
     environment,
     run,
     retest,
