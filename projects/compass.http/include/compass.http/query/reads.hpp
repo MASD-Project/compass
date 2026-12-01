@@ -119,15 +119,6 @@ struct document_references {
     const messages::get_image_request& r);
 
 /**
- * @brief The :ID: of the document at @p path in the environment
- * @p environment_id and whether @p v sees it; nothing when none is placed
- * there.
- */
-[[nodiscard]] std::optional<std::pair<std::string, bool>> document_at(
-    db::io::connection& c, const db::types::view_filter& v,
-    const std::string& environment_id, const std::string& path);
-
-/**
  * @brief The documents inside @p v that link to @p r.id, each link with the
  * heading it sits under; nothing when the document itself is not inside
  * @p v in the environment.

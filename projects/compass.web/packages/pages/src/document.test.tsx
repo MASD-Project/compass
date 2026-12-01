@@ -55,7 +55,6 @@ const story: DocumentResponse = {
         tags: ['lamp'],
         updated: '2026-11-30',
     },
-    format: 'org',
     body: [
         ':PROPERTIES:',
         ':ID: STORY-1',
@@ -329,7 +328,6 @@ const NOTES = 'NOTES-1';
 
 const notes: DocumentResponse = {
     document: { ...story.document, org_id: NOTES, title: 'Notes', path: 'doc/notes.org' },
-    format: 'org',
     body: [
         '* TODO [#A] Archive :ARCHIVE:',
         '******* Deep seven',
@@ -453,7 +451,6 @@ const KEYWORDS = 'KEYWORDS-1';
 
 const keywords: DocumentResponse = {
     document: { ...story.document, org_id: KEYWORDS, title: 'Keywords', path: 'doc/keywords.org' },
-    format: 'org',
     body: [
         '#+title: Keywords',
         '#+todo: STARTED(s) WAIT+ | DONE(d!)',

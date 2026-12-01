@@ -415,36 +415,32 @@ TEST_CASE("documents lists the pages the view sees, filtered and paged", "[serve
     CHECK_THAT(past.body, ContainsSubstring("\"documents\":[]"));
 }
 
-TEST_CASE("document answers a page's source or its HTML, and only in a view that "
+TEST_CASE("document answers a page's org source, never HTML, and only in a view that "
           "sees it", "[serve][query]") {
     const auto& data = seeded();
     reads r(data);
-    const auto org = r.get("/v1/main/documents/GUIDE?format=org", "public");
+    const auto org = r.get("/v1/main/documents/GUIDE", "public");
     REQUIRE(org.status == domain::http_status::ok);
     CHECK_THAT(org.body, ContainsSubstring("[[id:STORY-PUB][the published story]]"));
+    CHECK(org.body.find("\"format\"") == std::string::npos);
+    CHECK(org.body.find("<a ") == std::string::npos);
 
-    const auto html = r.get("/v1/main/documents/GUIDE", "public");
-    REQUIRE(html.status == domain::http_status::ok);
-    CHECK_THAT(html.body, ContainsSubstring("/docs/STORY-PUB"));
-    CHECK_THAT(html.body, ContainsSubstring("/docs/STORY-PUB#PLAN-PUB"));
-    CHECK(html.body.find("/docs/STORY-1") == std::string::npos);
-    CHECK_THAT(r.get("/v1/main/documents/GUIDE").body, ContainsSubstring("/docs/STORY-1"));
-    CHECK_THAT(html.body, ContainsSubstring("/docs/SC-PUB"));
-    CHECK(html.body.find("/docs/SC-HID") == std::string::npos);
-    CHECK_THAT(r.get("/v1/main/documents/GUIDE").body, ContainsSubstring("/docs/SC-HID"));
+    for (const auto format : {"html", "org"}) {
+        const auto refused = r.get(std::string("/v1/main/documents/GUIDE?format=") + format);
+        CHECK(refused.status == domain::http_status::bad_request);
+        CHECK_THAT(refused.body, ContainsSubstring("format"));
+    }
 
     const auto hidden = r.get("/v1/main/documents/STORY-1", "public");
     CHECK(hidden.status == domain::http_status::not_found);
     CHECK(r.get("/v1/main/documents/NONE").status == domain::http_status::not_found);
-    CHECK(r.get("/v1/main/documents/GUIDE?format=pdf").status ==
-          domain::http_status::bad_request);
 }
 
 TEST_CASE("document answers each heading's stored anchor and each link resolved inside "
           "the view", "[serve][query]") {
     const auto& data = seeded();
     reads r(data);
-    const auto pub = r.get("/v1/main/documents/GUIDE?format=org", "public");
+    const auto pub = r.get("/v1/main/documents/GUIDE", "public");
     REQUIRE(pub.status == domain::http_status::ok);
     CHECK_THAT(pub.body, ContainsSubstring("\"anchors\":[\"usage\"]"));
     CHECK_THAT(pub.body, ContainsSubstring(
@@ -457,13 +453,13 @@ TEST_CASE("document answers each heading's stored anchor and each link resolved 
     CHECK_THAT(pub.body, ContainsSubstring(R"({"written":"file:p14.org","target":null})"));
     CHECK(pub.body.find("Tune the index") == std::string::npos);
 
-    const auto team = r.get("/v1/main/documents/GUIDE?format=org");
+    const auto team = r.get("/v1/main/documents/GUIDE");
     CHECK_THAT(team.body, ContainsSubstring(
         R"({"written":"id:STORY-1","target":{"org_id":"STORY-1","anchor":"","title":"Tune the index"}})"));
     CHECK_THAT(team.body, ContainsSubstring(
         R"({"written":"file:p14.org","target":{"org_id":"SC-HID","anchor":"")"));
 
-    const auto story = r.get("/v1/main/documents/STORY-PUB?format=org", "public");
+    const auto story = r.get("/v1/main/documents/STORY-PUB", "public");
     CHECK_THAT(story.body, ContainsSubstring("\"anchors\":[\"PLAN-PUB\"]"));
 }
 
@@ -472,7 +468,7 @@ TEST_CASE("document gives each image an address only when the checkout holds it 
           "[serve][query]") {
     const auto& data = pictured();
     reads r(corpus{data.conninfo});
-    const auto doc = r.get("/v1/pics/documents/IMG?format=org", "public");
+    const auto doc = r.get("/v1/pics/documents/IMG", "public");
     REQUIRE(doc.status == domain::http_status::ok);
     CHECK_THAT(doc.body, ContainsSubstring("\"anchors\":[\"first\",\"first-2\"]"));
     CHECK_THAT(doc.body, ContainsSubstring(R"({"written":"file:missing.png","address":null})"));
@@ -517,7 +513,7 @@ TEST_CASE("document gives each image an address only when the checkout holds it 
     CHECK(r.get("/v1/pics/documents/IMG/images/" + named, "public").status ==
           domain::http_status::not_found);
 
-    const auto hidden = r.get("/v1/pics/documents/HIDDEN?format=org");
+    const auto hidden = r.get("/v1/pics/documents/HIDDEN");
     const auto hidden_pic = member_after(hidden.body, R"("written":"file:pic.png","address":")");
     REQUIRE_FALSE(hidden_pic.empty());
     CHECK(r.get(hidden_pic).status == domain::http_status::ok);
@@ -528,7 +524,7 @@ TEST_CASE("an image address reads a file of the largest size and encodes the env
           "and the :ID:", "[serve][query]") {
     const auto& data = pictured();
     reads r(corpus{data.conninfo});
-    const auto doc = r.get("/v1/pics/documents/IMG?format=org", "public");
+    const auto doc = r.get("/v1/pics/documents/IMG", "public");
     const auto limit = member_after(doc.body, R"("written":"file:limit.png","address":")");
     REQUIRE_FALSE(limit.empty());
     const auto read = r.get(limit, "public");
@@ -538,7 +534,7 @@ TEST_CASE("an image address reads a file of the largest size and encodes the env
     CHECK(r.get("/v1/pics/documents/IMG/images/" + std::to_string(at + 1), "public").status ==
           domain::http_status::not_found);
 
-    const auto slashed = r.get("/v1/pics/documents/IMG%2F2%20%C3%A9?format=org", "public");
+    const auto slashed = r.get("/v1/pics/documents/IMG%2F2%20%C3%A9", "public");
     REQUIRE(slashed.status == domain::http_status::ok);
     const auto pic = member_after(slashed.body, R"("written":"file:pic.png","address":")");
     REQUIRE_THAT(pic, Catch::Matchers::StartsWith("/v1/pics/documents/IMG%2F2%20%C3%A9/images/"));

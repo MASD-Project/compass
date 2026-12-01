@@ -573,19 +573,6 @@ std::optional<messages::get_image_response> read_image(db::io::connection& c,
     return out;
 }
 
-std::optional<std::pair<std::string, bool>> document_at(db::io::connection& c,
-                                                        const db::types::view_filter& v,
-                                                        const std::string& environment_id,
-                                                        const std::string& path) {
-    const auto r = c.exec("SELECT d.org_id, (" + v.condition + ")\n"
-        "FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash\n"
-        "WHERE p.environment = $1::bigint AND p.path = $2 AND d.org_id IS NOT NULL",
-        {environment_id, path});
-    if (r.rows() == 0)
-        return std::nullopt;
-    return std::pair{std::string(r.value(0, 0)), r.value(0, 1) == "t"};
-}
-
 std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
                                                       const db::types::view_filter& v,
                                                       const messages::backlinks_request& r) {

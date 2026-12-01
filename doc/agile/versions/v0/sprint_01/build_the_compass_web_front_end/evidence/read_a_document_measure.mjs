@@ -147,7 +147,7 @@ const labels = {
     headingLink: '#',
 };
 for (const id of ids) {
-    const response = await get(`v1/${environment}/documents/${encodeURIComponent(id)}?format=org`);
+    const response = await get(`v1/${environment}/documents/${encodeURIComponent(id)}`);
     const started = performance.now();
     const rendered = renderOrg(response, (t) => `/docs/${t.org_id}`, labels);
     const ms = performance.now() - started;

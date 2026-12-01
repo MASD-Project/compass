@@ -435,7 +435,6 @@ function Excerpt({
         const excerpt = renderOrg(
             {
                 document: link.document,
-                format: 'org',
                 body: link.excerpt,
                 anchors: [],
                 links: [

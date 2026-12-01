@@ -2,12 +2,12 @@
 :ID: 2F0235E0-2F30-4D7C-966B-BA472B061711
 :END:
 #+title: compass.html
-#+description: Renders a parsed org document as HTML that needs no sanitiser: stable heading anchors, links through the project's URL templates and a caller's view, and every unsupported construct kept as escaped text.
+#+description: Gives each heading of a parsed org document the stable anchor compass stores, and renders a document as HTML that needs no sanitiser, a renderer the document service no longer calls.
 #+type: component
 #+level: cross
 #+filetags: :html:org:render:component:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-11-30
 
 This page is the component overview for =compass.html=, a simple component
 in the domain layer of the
@@ -15,12 +15,19 @@ in the domain layer of the
 
 * Summary
 
-=compass.html= turns the =compass.org= tables of one document into an HTML
-string. It is a pure library: the document's source and tables, its path, a
-render configuration and a link resolver go in, and the body and the
-document's metadata come out. It reads no file, opens no database and serves
-nothing, so the document service, a static export and a test all call it
-the same way.
+=compass.html= does two things with the =compass.org= tables of one
+document. =heading_anchors= gives each heading its stable anchor, which
+=compass.db= stores at sync and every reader of compass names: a search hit,
+a backlink, an agent's citation and the headings compass.web draws. =render=
+turns the document into an HTML string from its source and tables, its path,
+a render configuration and a link resolver. It is a pure library: it reads
+no file, opens no database and serves nothing.
+
+The document service no longer calls =render=: =get_document= answers the
+org, which compass.web renders in the browser (decision 2 of
+[[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]). The renderer's callers are its tests
+and =compass-bench='s =html= stage. It stays until the product owner rules
+on [[id:BC1B09C4-CF0F-4C8F-9895-2F60C59F7AE2][Export HTML identical to Emacs]], the only plan that needs it.
 
 * Inputs
 
@@ -60,7 +67,7 @@ text, the body as HTML, and the kind of each construct that fell to the
 - *Anchors.* =heading_anchors= gives each heading its =:ID:=, or else the
   slug of its heading path, made unique in the document. The document
   service stores the same anchors, so a search hit links where the page puts
-  its =id=.
+  its =id=. =compass.db= calls it at sync.
 - *Links.* An =id:= link to a heading of the same document is a fragment.
   Any other =id:= link, and a =file:= link to a known document, goes through
   the link template with the document's =:ID:= and, for a heading, its ID as
@@ -111,6 +118,7 @@ fallback by kind.
 * See also
 
 - [[id:21C1D3CC-9EE3-48C3-8EDD-BA0C16032AB2][Design: the document service]]
-  --- where the renderer serves documents.
+  --- where the renderer served documents until Retire the HTML document
+  route.
 - [[id:8A0E6F32-C4BC-4667-88E8-7F80CA25437C][Component architecture]] ---
   layout, naming and facets.
