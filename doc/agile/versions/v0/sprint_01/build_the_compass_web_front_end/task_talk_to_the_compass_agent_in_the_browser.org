@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/talk-to-the-compass-agent
-#+pr:
+#+pr: 252
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -153,6 +153,7 @@ task and name that file in the Command column.
 | Only work history matches (/Why did the product owner move the screens from the side rail into a top menu?/) | 3 passages, all work history; the answer begins /From the work history:/ | the same, check /history/ | the same |
 | The panel in Chrome against Qwen2.5-7B | 11 of 11 facts: model and health, /Reading 5 sections · 5.2 s/ while waiting, first piece 24.1 s after asking, a citation opens the document at its heading, the no-match answer cites nothing, the panel answers beside Search, every request to compass alone | =evidence/talk_to_the_agent_browser_check.mjs projects/compass.web --environment agent-panel=; output and screenshots in [[file:evidence/talk_to_the_agent_run.org][the run]] | the same |
 | An abandoned question | before: a stream the client left held llama-server until its next token, and the next question waited for it (a first token of 220.8 s); after: the server drops the stream as the client closes, and llama-server logs no task for it | =evidence/talk_to_the_agent_run.py --only nothing,history= after closed probes; =llama.log=; the test /a client that goes away ends the wait/ | the same |
+| A closed connection told from a spurious wake | the streamed-body test ran 40 times before the peek and failed once (the server dropped a stream the client was still reading); 60 of 60 after | =compass.http.tests "[agent],[serve]"= in a loop | =bce87cb7= |
 | The touched C++ suites | all pass: compass.http 319 cases (=[agent]= 14), compass.db 155, compass.model 41, compass.codegen 185, compass.cli 266 | each =publish/bin/compass.<component>.tests= | the same |
 | compass.web | typecheck, format, 149 unit tests and the Playwright suite with =agent.spec.ts= against a real =compass serve= and a stub llama-server pass | =ctest -L '^compass\.web$'= | the same |
 | =compass check= diagnostics | 70, the base's 71 less the missing document index; none in this task's files | =compass check -C .= and =--commit 8a912da1= | the same |
@@ -228,7 +229,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/252][#252]] | [web] Talk to the compass agent in the browser |
 
 * Review
 
