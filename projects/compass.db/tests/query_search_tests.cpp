@@ -515,6 +515,33 @@ TEST_CASE("facets count each filter's values over the result",
     CHECK(query::facets(c, everything, r).documents == 5);
 }
 
+TEST_CASE("facets name no sprint the view does not see, though a page it "
+    "sees is the sprint's", "[query][search]") {
+    auto c = fresh();
+    documents docs;
+    auto corpus = work_corpus(docs);
+    corpus.push_back(docs.add(R"(:PROPERTIES:
+:ID: KNOW-2
+:END:
+#+title: Widgets in the sprint
+#+type: knowledge
+
+What [[id:SPRINT-1][Sprint 1]] learnt about the widget.
+)"));
+    place(c, "main", corpus);
+    types::facets_request r;
+    r.environment = "main";
+    r.q = "widget";
+    const types::view_filter knowledge{"d.type IN ('knowledge', 'manual')"};
+    const auto seen = query::facets(c, knowledge, r);
+    CHECK(seen.documents == 3);
+    CHECK(seen.sprints.empty());
+    const auto all = query::facets(c, everything, r);
+    REQUIRE(all.sprints.size() == 1);
+    CHECK(all.sprints[0].value == "SPRINT-1");
+    CHECK(all.sprints[0].count == 4);
+}
+
 TEST_CASE("pages of hits follow one another without overlap",
     "[query][search]") {
     auto c = work_database();
