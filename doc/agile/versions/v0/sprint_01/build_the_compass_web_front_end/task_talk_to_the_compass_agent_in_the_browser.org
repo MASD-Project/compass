@@ -28,11 +28,11 @@ opens the document at its heading. The model runs locally on llama.cpp.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE                                   |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | The second review's findings are fixed; in review. |
-| Waiting on   | Nothing.                               |
-| Next         | The product owner's sign-off. |
+| Now          | Signed off by the product owner on 2026-12-01, and merged in #252. |
+| Waiting on   | Nothing. |
+| Next         | Serve compass behind ORE Studio's gateway. |
 | Last touched | 2026-12-01                             |
 
 * Acceptance
