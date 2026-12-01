@@ -125,7 +125,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The gateway test before the facets fix | 23 of 28 pass; the knowledge view's facets name Sprint 1 by its =:ID:= and title (the other 4 failures were the test's own mistakes, fixed before the next run) | =gateway_test.sh= on this branch's =compass= with =compass.db= at =3bd6a9d6= | working tree on =29bedd1c= |
+| The gateway test before the facets fix | 23 of 28 pass; 2 of the 5 failures are the knowledge view's facets naming Sprint 1 by its =:ID:= and title, the other 3 the test's own mistakes (a graph parameter, a backlog path, a line break in the prompt), fixed before the next run | =gateway_test.sh= on this branch's =compass= with =compass.db= at =3bd6a9d6= | working tree on =29bedd1c= |
 | The gateway test | the no-secret refusals (8 requests), 28 of 28 Playwright tests, and the write's subject and actor in =activity.action= | =scripts/gateway_test.sh= (ctest =compass.web.gateway=) | =0d6889e1= |
 | The facets test without the fix | 1 of 2 test cases fails (=query_search_tests.cpp:538=, the knowledge view names the sprint) | =compass.db.tests "facets*"= with =search.cpp= reverted | =1f16b746= |
 | compass.web's client test | 25 cases, one a member of =CompassClient=; 25 fail when every request sets =credentials: 'include'= and the agent's sends =Compass-View= | =npx vitest run client.test= in =packages/pages= | =7063b24b= |
