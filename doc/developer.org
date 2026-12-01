@@ -7,13 +7,39 @@
 #+level: cross
 #+filetags: :developer:
 #+created: 2026-05-25
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 
 Quick reference for the compass-ng developer workflow. The
 =* Workflow Recipes= section links to the key recipes organised by
 phase — use it to find the right recipe for any routine operation.
 The =* External Resources= section lists the dashboards, CI
 pipelines, and community links you'll reach for every day.
+
+* compass.web
+
+compass.web is compass's browser front end: the documents, search, the link
+graph, the sprint and the test scenarios, with the agent beside them.
+
+| Where        | Address                                                    |
+|--------------+------------------------------------------------------------|
+| Team         | Not deployed yet. TODO: the address, once the product owner decides where the team's compass runs; see [[id:131CF0B6-CF93-40A0-A6AC-4635F4A3CE8A][Publish the developer link]]. |
+| This machine | http://127.0.0.1:8080/, while =compass-ng serve= runs      |
+
+To run it on this machine:
+
+1. Install compass: a release, or a build with
+   =build/scripts/install_compass.sh= (see the readme). Both put compass.web
+   in =share/compass/web= beside the binary, so nothing else needs
+   installing.
+2. In a checkout whose database =compass-ng db init --database <conninfo>=
+   recorded, run =compass-ng serve=.
+3. Open the address on the =compass: compass.web at= line it prints.
+
+The address is the =--listen= flag, else =#+serve_listen:= of the
+checkout's local settings, else =listen= in the =* Serve= section of
+=.compass.org= (=127.0.0.1:8080=). A build on a host without npm has no
+compass.web; =compass serve= then prints =compass.web is not installed
+beside this compass= and serves only its routes.
 
 * Workflow Recipes
 
