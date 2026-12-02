@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/agent-sessions
-#+pr:
+#+pr: 262
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
@@ -35,7 +35,7 @@ same triple. Sign-off by the product owner is pending.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and verified in six units, in a pull request awaiting review and the product owner's sign-off. Nothing is merged. |
+| Now          | Built and verified in six units, in #262, awaiting review and the product owner's sign-off. Nothing is merged. |
 | Waiting on   | The product owner's sign-off, and the answer to the open product calls below. |
 | Next         | Review the pull request; then the product owner's calls on retention and audit. |
 | Last touched | 2026-12-02                             |
@@ -189,7 +189,7 @@ Recorded, not decided, pending the product owner:
 * Result
 
 Built in six commits on =feature/agent-sessions=, each verified before the
-next, and pushed in a pull request that is not merged. Migration 7 builds
+next, and pushed in #262, which is not merged. Migration 7 builds
 the catalog =schema.sql= builds; the parser and router gates admit the
 streamed writing POST and refuse the shapes they should; the session
 isolation, lifecycle, writer and prompt tests pass; the web's unit, browser
