@@ -1,0 +1,36 @@
+# The compass agent's model server, as a systemd user unit.
+#
+# It follows ORE Studio's unit pattern: the unit is tracked in the project,
+# it always restarts, a MemoryMax keeps a bad model from taking the host down
+# (the 2026-07-31 lockup that produced systemd-resource-management-plan.org),
+# and an ExecStartPost waits for the server to answer before the unit is up.
+#
+# Install from the repository root:
+#   systemctl --user link "$PWD/systemd/units/llama-server.service"
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now llama-server.service
+#   loginctl enable-linger "$USER"
+#
+# The model and the CUDA build are described in systemd/README.org.
+
+[Unit]
+Description=llama.cpp server for the compass agent (Qwen3.5-9B, CUDA)
+Documentation=https://github.com/ggml-org/llama.cpp
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+Environment=CUDA_VISIBLE_DEVICES=0
+Environment=LLAMA_CACHE=%h/.cache/llama.cpp
+ExecStart=%h/.local/opt/llama.cpp/v1.1.0/build/bin/llama-server --model %h/.local/share/compass/models/Qwen3.5-9B-Q6_K.gguf --alias qwen3.5-9b --host 127.0.0.1 --port 8081 --ctx-size 65536 --parallel 1 --n-gpu-layers 99 --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 2048 --ubatch-size 512 --threads 8 --threads-batch 8 --jinja --no-ui
+ExecStartPost=/bin/sh -c 'for i in $(seq 1 600); do curl -fsS http://127.0.0.1:8081/health | grep -q ok && exit 0; sleep 0.5; done; echo "llama-server did not become ready within 300s" >&2; exit 1'
+Restart=always
+RestartSec=5
+TimeoutStartSec=300
+MemoryMax=12G
+MemorySwapMax=2G
+
+[Install]
+WantedBy=default.target
