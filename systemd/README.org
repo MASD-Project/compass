@@ -18,7 +18,9 @@ machine, and they follow ORE Studio's pattern, described in its
 
 The compass agent's model server. llama.cpp v1.1.0 built with CUDA runs
 Qwen3.5-9B at Q6_K wholly on the GPU, with a 65536-token context, a
-quantised KV cache and flash attention. The unit restarts on failure,
+quantised KV cache, flash attention and reasoning off. Qwen3.5's chat
+template thinks by default; the agent's answers are short and grounded, so
+the service spends the token budget on the answer instead. The unit restarts on failure,
 caps the process's host memory, and waits for =/health= before it is
 considered up.
 
