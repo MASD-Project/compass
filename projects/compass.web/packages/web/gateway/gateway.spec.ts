@@ -488,6 +488,10 @@ test.describe('a run of a scenario the knowledge view does not hold', () => {
 
     test("through /mcp, the knowledge view's tools find no sprint page, and the team's do", async () => {
         const r = recorded;
+        const developerHttp = await as('developer');
+        const made = await write(developerHttp, 'POST', v1('agent/sessions'), { title: 'MCP' });
+        expect(made.status(), await made.text()).toBe(200);
+        const mcpSession = ((await json(made)) as { session: number }).session;
         const reads: Readonly<
             Record<
                 string,
@@ -530,6 +534,8 @@ test.describe('a run of a scenario the knowledge view does not hold', () => {
             get_version: { args: {}, aboutTheService: true },
             get_agent: { args: {}, agentDetails: true },
             get_catalogue: { args: {}, aboutTheService: true },
+            list_agent_sessions: { args: {} },
+            get_agent_session: { args: { session: mcpSession }, refusedAs: 'not_found' },
         };
         const writes: Readonly<Record<string, object>> = {
             start_run: { scenario_id: SCENARIO },
@@ -551,7 +557,12 @@ test.describe('a run of a scenario the knowledge view does not hold', () => {
                 text: 'x',
             },
             address_note: { note: r.note, reply: 'x' },
+            create_agent_session: { title: 'MCP' },
+            delete_agent_session: { session: 0 },
         };
+        // A conversation belongs to no campaign, so the reader may make and
+        // delete its own; the campaign writes are the ones scoped to it.
+        const NO_CAMPAIGN = new Set(['create_agent_session', 'delete_agent_session']);
         const NOT_A_VIEWS_MATTER = new Set(['sync_environment']);
         const OF_EVERY_ENVIRONMENT = new Set([
             'list_environments',
@@ -615,6 +626,9 @@ test.describe('a run of a scenario the knowledge view does not hold', () => {
                 ).not.toEqual([]);
         }
         for (const [name, args] of Object.entries(writes)) {
+            if (NO_CAMPAIGN.has(name)) {
+                continue;
+            }
             const refused = await reader.call(name, { ...args, environment: ENVIRONMENT });
             expect(refused.isError, name).toBe(true);
             expect(refused.answer, name).toMatchObject({ code: 'not_found' });
@@ -753,5 +767,136 @@ test.describe("compass.web's pages, installed from their tarball, in a host shap
         );
         await expect(page.getByTestId('host-denied').getByRole('link')).toHaveCount(0);
         expect(page.url()).toBe(at);
+    });
+});
+
+test.describe("the agent's conversations", () => {
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    async function made(people: APIRequestContext, title?: string): Promise<number> {
+        const answer = await write(
+            people,
+            'POST',
+            v1('agent/sessions'),
+            title === undefined ? {} : { title },
+        );
+        expect(answer.status(), await answer.text()).toBe(200);
+        return ((await json(answer)) as { session: number }).session;
+    }
+
+    async function asked(
+        people: APIRequestContext,
+        session: number,
+        question: string,
+    ): Promise<void> {
+        const answer = await write(people, 'POST', v1(`agent/sessions/${session}/ask`), {
+            q: question,
+        });
+        expect(answer.status(), await answer.text()).toBe(200);
+        await answer.text();
+    }
+
+    interface StoredTurn {
+        readonly status: string;
+        readonly retrieval: {
+            readonly passages: readonly { readonly title: string; readonly path: string }[];
+        };
+    }
+
+    /** The stored conversation once no turn still streams. */
+    async function stored(
+        people: APIRequestContext,
+        session: number,
+    ): Promise<{ readonly turns: readonly StoredTurn[] }> {
+        for (let attempt = 0; attempt < 100; ++attempt) {
+            const read = await people.get(v1(`agent/sessions/${session}`));
+            expect(read.status(), await read.text()).toBe(200);
+            const body = (await json(read)) as { readonly turns: readonly StoredTurn[] };
+            if (body.turns.every((turn) => turn.status !== 'streaming')) {
+                return body;
+            }
+            await sleep(100);
+        }
+        throw new Error('the turn did not settle');
+    }
+
+    test('belong to the view and subject that made them, and are no one else’s', async () => {
+        const developer = await as('developer');
+        const reader = await as('reader');
+        const session = await made(developer);
+        await asked(developer, session, 'lighthouse lamp wick brass');
+
+        const read = await stored(developer, session);
+        expect(read.turns[0]?.retrieval.passages.map((p) => p.title)).toContain(
+            'Task: Light the lamp',
+        );
+
+        expect((await reader.get(v1(`agent/sessions/${session}`))).status()).toBe(404);
+        const list = (await json(await reader.get(v1('agent/sessions')))) as {
+            sessions: { session: number }[];
+        };
+        expect(list.sessions.map((s) => s.session)).not.toContain(session);
+        expect(
+            (await write(reader, 'DELETE', v1(`agent/sessions/${session}`))).status(),
+        ).toBe(404);
+        expect(
+            (
+                await write(reader, 'POST', v1(`agent/sessions/${session}/ask`), {
+                    q: 'and why?',
+                })
+            ).status(),
+        ).toBe(404);
+    });
+
+    test('from the knowledge view never name a sprint page, and follow the subject', async () => {
+        const reader = await as('reader');
+        const agent = await as('agent');
+        const developer = await as('developer');
+        const session = await made(reader);
+        await asked(reader, session, 'lighthouse lamp wick brass');
+
+        const transcript = JSON.stringify(await stored(reader, session));
+        expect(transcript).not.toContain('Task: Light the lamp');
+        expect(transcript).not.toContain('Sprint 1');
+
+        // The same subject and view, through an agent acting for them, reads it.
+        expect((await agent.get(v1(`agent/sessions/${session}`))).status()).toBe(200);
+        // Another subject and view does not.
+        expect((await developer.get(v1(`agent/sessions/${session}`))).status()).toBe(404);
+    });
+
+    test("ask with a POST only with the gateway's CSRF headers", async () => {
+        const reader = await as('reader');
+        const session = await made(reader);
+        const path = v1(`agent/sessions/${session}/ask`);
+        const withoutRequest = await reader.post(path, { data: { q: 'why?' } });
+        expect(withoutRequest.status()).toBe(403);
+        expect(await json(withoutRequest)).toMatchObject({
+            message: 'A session request must carry the X-Ores-Request header',
+        });
+        const withoutOrigin = await reader.post(path, {
+            headers: { 'X-Ores-Request': '1' },
+            data: { q: 'why?' },
+        });
+        expect(withoutOrigin.status()).toBe(403);
+        expect(await json(withoutOrigin)).toMatchObject({
+            message: 'A session request must carry an Origin',
+        });
+    });
+
+    test('is deleted by its owner, twice, and gone from the list', async () => {
+        const reader = await as('reader');
+        const session = await made(reader, 'To delete');
+        expect(
+            (await write(reader, 'DELETE', v1(`agent/sessions/${session}`))).status(),
+        ).toBe(204);
+        expect((await reader.get(v1(`agent/sessions/${session}`))).status()).toBe(404);
+        expect(
+            (await write(reader, 'DELETE', v1(`agent/sessions/${session}`))).status(),
+        ).toBe(204);
+        const list = (await json(await reader.get(v1('agent/sessions')))) as {
+            sessions: { session: number }[];
+        };
+        expect(list.sessions.map((s) => s.session)).not.toContain(session);
     });
 });

@@ -1,0 +1,198 @@
+:PROPERTIES:
+:ID: CE6EDA24-65B9-4D57-96F8-640DDE04324B
+:END:
+#+title: Task: Store and restore the agent's conversations
+#+description: Make the compass agent's conversations server-owned: two retained tables in a new agent schema, a session ask that writes the question before it streams and settles the answer off the io thread, history and follow-up retrieval in the prompt, and a browser that opens, restores and deletes a conversation by its id.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch: feature/agent-sessions
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A conversation with the compass agent belongs to the service, not to the
+browser tab. A reload, a second tab and a later visit open the same
+transcript, and the follow-up question is answered with the conversation
+before it as context, so "and why?" means something.
+
+The product direction is server-owned sessions: a conversation belongs to
+the caller's environment, subject and view, and restoring it requires the
+same triple. Sign-off by the product owner is pending.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                                |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | Built and verified in six units, in a pull request awaiting review and the product owner's sign-off. Nothing is merged. |
+| Waiting on   | The product owner's sign-off, and the answer to the open product calls below. |
+| Next         | Review the pull request; then the product owner's calls on retention and audit. |
+| Last touched | 2026-12-02                             |
+
+* Acceptance
+
+- A conversation and its turns live in the database and exist nowhere else:
+  =agent.agent_session= and =agent.agent_turn= in a new =agent= schema, both
+  retained under the profile =conversation-record=, added by migration 7.
+- Every read, ask and delete is filtered by the caller's environment, subject
+  and view name in SQL; a mismatch answers as an absent row, 404 for a read,
+  ask or delete, absent from a list.
+- The ask is a streamed =POST= that writes. The question and the exact
+  =passages= event are inserted on the handler's worker thread before the
+  stream opens; the answer is settled by a terminal sink that enqueues to one
+  writer thread, so no database work runs on the connection's io thread.
+- A client that leaves records =stopped= with the partial answer; a restart
+  turns a leftover =streaming= row into =cut=; a partial snapshot is taken at
+  most every two seconds, so a crash restores the last partial.
+- The prompt gives the model the newest done exchanges, at most eight and
+  within a byte budget reserved from the context window; prior citations are
+  neutralised to =[cited earlier]=; a question with no keywords searches with
+  the previous question's; with no passages but a history the model is told
+  to answer from the conversation.
+- The browser names its conversation in the address as =?session=, restores
+  the transcript from the stored events (answers, citations, sources and
+  timings), starts and deletes conversations, and polls an unfinished turn
+  that another tab or a lost stream left =streaming=, bounded at 15 minutes.
+- The gateway tests prove the view and subject isolation and the gateway's
+  CSRF rule over the ask; the shell test drives the real page in Chromium.
+
+* Plan
+
+The design was chosen in an arena and synthesized in
+=/tmp/arena-agent-sessions/synthesis.md=; the base package is
+=/tmp/arena-agent-sessions/candidate-sonnet/design.md=. The load-bearing
+decisions:
+
+- *A separate =agent= schema*, not =activity=: chat is a different domain
+  from test campaigns, with its own profile, =conversation-record=, retained.
+- *One row per exchange*, not per message: the row is the browser's =Turn=
+  and the model's history entry, and the stored =retrieval=, =done= and
+  =failure= are the events the live stream sent, because the handler builds
+  one =agent_passages_event= and serialises it for both.
+- *A streamed writing POST*, admitted by an explicit codegen change: the
+  parser allows =:stream:= with =:writes:= on a POST and no =:response:=;
+  the router's catalogue records =stream= and admits it, while still
+  refusing a stream that is a tool or writes as another method. The
+  stateless =GET /v1/{environment}/agent?q== stays.
+- *The question on the worker, the answer off the io thread*: the handler's
+  short transaction locks the session, numbers the exchange and inserts it
+  =streaming=; the stream's terminal sink enqueues to a =turn_writer=, which
+  drains through the pool in short transactions. A failed terminal write
+  leaves the row =streaming=, and startup recovery cuts it.
+- *Done-only history*: a cut, stopped or failed partial never becomes a
+  premise; the SQL reads =status = 'done'= only. The window is 8 exchanges
+  and the context-reserve byte budget,
+  =min(24k, (context_tokens - max_answer_tokens) * 4 - system - user - slack)=
+  with =context_tokens= 65536.
+- *The view name, not a document, is the scoping anchor*: the live retrieval
+  uses the same =view_filter= as the search route, so current passages are
+  inside the caller's view, and the stored history is the caller's own.
+
+* Delivery order
+
+One branch, =feature/agent-sessions=, cut from =origin/main=, with one
+verifiable commit per unit:
+
+1. =2ca641c2= [db] The two entity models, =compass generate=, migration 7
+   with the generated DDL verbatim, the profile page, the schema and component
+   overviews, and the generated row codecs in CMake. Nothing behavioural.
+2. =ccf87819= [codegen] The streamed-POST change alone: parser, router gate,
+   catalogue =stream= flag, templates and tangled mustache, regenerated
+   routes, and the parser and router-gate tests.
+3. =f0eef5d7= [http] The session routes and the operation model; the query
+   layer with the triple in every statement; the terminal sink and writer
+   thread; startup recovery; the ask handler's question write; the stream's
+   partial snapshots and =stopped=; the isolation and lifecycle tests.
+4. =c56c1bff= [http] History, citation neutralisation, the context-reserve
+   budget, the follow-up retrieval fallback, the no-match-with-history
+   prompt, =agent_settings.context_tokens= 65536 and =start_command=.
+5. =408cec47= [web] Create, list, restore and delete sessions; =?session= in
+   the address; =turnsOf= rebuilding the =Turn[]= from the stored events;
+   StrictMode-safe restore; the bounded unfinished-turn poll; i18n; unit and
+   Playwright tests.
+6. This commit: the gateway view/subject isolation and CSRF tests, and the
+   task and story documents.
+
+* Measurements
+
+Measured on 2026-12-02, from a release build
+(=linux-clang-release-ninja=) in the worktree:
+
+| What | Result |
+|------+--------|
+| =compass.db.tests "[migrations]"= | 144 assertions in 5 cases, green: migration 7 builds the catalog =schema.sql= builds |
+| =compass.db.tests "agent_*"= | 42 assertions in 6 cases, green: both new row codecs round-trip and their schemas |
+| =compass.model.tests "[masd]"= | 106 assertions in 15 cases, green: the streamed POST parses, the streamed PUT and the named response are refused |
+| =compass.http.tests= | 385 cases, 9674 assertions, green: the session lifecycle, isolation, writer, prompt and sink, plus regenerated counts 21 read routes and 31 write/tool routes |
+| =@compass/pages= vitest | 241 tests in 11 files, green; =@compass/web= 3 tests |
+| =shell_test.sh= (real Chromium) | 40 Playwright tests, green, including session create, restore, history in the llama body, delete and an abandoned stream restored as stopped |
+| =gateway_test.sh= | 49 Playwright tests, green: a team session is invisible to the knowledge view and another subject; the knowledge view's transcript names no sprint page; the ask needs the gateway's =X-Ores-Request= and matching =Origin=; delete is 204 twice for its owner and 404 for another |
+| History budget | 65,536-token context, 400 max answer tokens and about 2,000 bytes of system and current user leave the 24,000-byte ceiling binding: 24,000 bytes of history |
+| Startup command | =llama-server … --ctx-size 65536 …= |
+
+* Open product calls
+
+Recorded, not decided, pending the product owner:
+
+- *Retention.* No expiry, with an explicit delete, is the default built; an
+  age or size policy would be a new migration and sweep.
+- *Auto-open.* The screen shows the list with a new-conversation control
+  rather than opening the last conversation; either is a small change.
+- *View drift.* A conversation is bound to the view name; if the definition
+  behind that name changes, old answers can name documents the new definition
+  excludes. A =view_digest= on the session, refused on restore when it
+  differs, is the optional hardening and is not built.
+- *Environment deletion.* The environment is a text name, so conversations
+  outlive it, as campaigns do; deleting them with it would need a reference.
+- *Abort and crash statuses.* The client leaving records =stopped= and a
+  crash records =cut=. Whether a person's abort should be distinguished from
+  a crash in the UI is not settled.
+- *Audit.* No =activity.action= row is written for create, delete or ask;
+  the session and turn rows are their own record. A delete tombstone or the
+  action rows would be migration churn for no read path today.
+- *Auto-title.* A conversation without a given title takes the first 80 code
+  points of its first question; renaming is not built.
+- *One ask at a time.* The UI aborts the previous ask; a server-enforced rule
+  could turn an abort race into a false 409, so it is not built.
+
+* Notes
+
+- The migration is unreleased, so the retained-table test skips the new
+  tables until a release includes them; that release pins migration 7's hash
+  and adds both tables to =released_retained=.
+- Prompt-cache reuse is a benefit, not a guarantee: the stored question is
+  bare (the passages are not stored), so reuse stops at the previous
+  exchange.
+- The writer's queue is bounded at 64 and drops with a count and a log line
+  that names the turn, never the text.
+
+* Related captures
+
+- [[id:A4FFB55D-43E3-4E2E-AA22-2503F0A49090][Talk to the compass agent in the browser]]: the stateless agent this task
+  makes session-aware.
+- [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]]: the story.
+- [[id:C1DC377F-4A1B-4131-B734-FE28DB63CF03][Serve the documents]]: the query layer and views the retrieval reuses.
+- [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]]: the operation
+  model and generated routes.
+
+* Result
+
+Built in six commits on =feature/agent-sessions=, each verified before the
+next, and pushed in a pull request that is not merged. Migration 7 builds
+the catalog =schema.sql= builds; the parser and router gates admit the
+streamed writing POST and refuse the shapes they should; the session
+isolation, lifecycle, writer and prompt tests pass; the web's unit, browser
+and gateway tests pass. The product owner's sign-off and the open product
+calls are outstanding.
+
