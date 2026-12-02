@@ -1,0 +1,391 @@
+:PROPERTIES:
+:ID: 3AD52FCF-9965-4AE9-834D-630242B403B6
+:END:
+#+title: compass.http.agent_sessions
+#+description: Codegen operation model for the compass agent's server-owned conversations: their create, list, read and delete routes, and the streamed question that writes an exchange.
+#+type: masd.codegen.operation
+#+component: http
+#+namespace: compass::http::messages
+#+entity_singular: agent_sessions
+#+brief: The conversations with the compass agent.
+#+filetags: :model:operation:http:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+A conversation belongs to the caller's environment, subject and view: a
+create, a list, a read, a delete and an ask name all three in their SQL, and
+a mismatch answers as an absent row does. The ask is a streamed =POST= that
+writes: it inserts the exchange before the stream opens, and the stream's
+terminal sink settles it after the answer. The stateless
+=GET /v1/{environment}/agent= stays for a question nothing records.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+#include "compass.http/messages/agent_protocol.hpp"
+#+end_src
+
+* Messages
+
+** create_agent_session_request
+:PROPERTIES:
+:tool:        create_agent_session
+:area:        documents
+:entity:      agent_session
+:writes:      true
+:summary:     Create a conversation with the compass agent
+:response:    create_agent_session_response
+:http_method: post
+:http_path:   /v1/{environment}/agent/sessions
+:caller:      subject
+:END:
+
+Makes a conversation in the caller's environment, subject and view. Its
+title is the given one, trimmed and at most 200 code points, else it is
+untitled until the first question names it.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+The environment the conversation belongs to.
+
+*** title
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:http_in:  body
+:required: false
+:END:
+
+The conversation's title; absent or blank leaves it until the first
+question.
+
+** create_agent_session_response
+
+*** session
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+The conversation's id.
+
+*** created_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+When the conversation was made, as UTC.
+
+** list_agent_sessions_request
+:PROPERTIES:
+:tool:        list_agent_sessions
+:area:        documents
+:entity:      agent_session
+:writes:      false
+:summary:     List the caller's conversations with the compass agent
+:response:    list_agent_sessions_response
+:http_method: get
+:http_path:   /v1/{environment}/agent/sessions
+:caller:      subject
+:END:
+
+The caller's conversations in an environment and view, most recently
+changed first.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+*** limit
+:PROPERTIES:
+:cpp_type:  std::uint32_t
+:default:   50
+:http_in:   query
+:END:
+
+At most 100.
+
+*** offset
+:PROPERTIES:
+:cpp_type:  std::uint32_t
+:default:   0
+:http_in:   query
+:END:
+
+** agent_session_summary
+
+One conversation in the list.
+
+*** session
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+*** title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The given title, else the first question's.
+
+*** created_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** updated_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+When the conversation last changed.
+
+*** turns
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default:  0
+:END:
+
+How many exchanges it holds.
+
+** list_agent_sessions_response
+
+*** sessions
+:PROPERTIES:
+:cpp_type: std::vector<agent_session_summary>
+:END:
+
+** get_agent_session_request
+:PROPERTIES:
+:tool:        get_agent_session
+:area:        documents
+:entity:      agent_session
+:writes:      false
+:summary:     Read a conversation with the compass agent
+:response:    get_agent_session_response
+:http_method: get
+:http_path:   /v1/{environment}/agent/sessions/{session}
+:caller:      subject
+:END:
+
+A conversation and its turns, oldest first, as they were stored: the
+retrieval event, the answer, and the done or failure event the stream sent.
+A conversation of another subject or view answers as absent.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+*** session
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:http_in:  path
+:END:
+
+** agent_turn
+
+One exchange of a conversation.
+
+*** id
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+The turn's id.
+
+*** ord
+:PROPERTIES:
+:cpp_type: std::int32_t
+:default:  0
+:END:
+
+Its place in the conversation, from 1.
+
+*** question
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** asked_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+When the question arrived, as UTC.
+
+*** retrieval
+:PROPERTIES:
+:cpp_type: agent_passages_event
+:END:
+
+The =passages= event the stream sent.
+
+*** answer
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The answer as stored: the whole one, or the last partial snapshot.
+
+*** status
+:PROPERTIES:
+:cpp_type: agent_turn_status
+:values:   streaming done failed stopped cut
+:END:
+
+=streaming= while the answer is written, then =done=, =failed=,
+=stopped= when the client left, or =cut= when neither settled it.
+
+*** done
+:PROPERTIES:
+:cpp_type: std::optional<agent_done_event>
+:END:
+
+The =done= event; absent unless the turn is done.
+
+*** failure
+:PROPERTIES:
+:cpp_type: std::optional<agent_failure_event>
+:END:
+
+The =failure= event; absent unless the turn failed.
+
+** get_agent_session_response
+
+*** session
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** title
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** created_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** updated_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** turns
+:PROPERTIES:
+:cpp_type: std::vector<agent_turn>
+:END:
+
+The exchanges, oldest first.
+
+** delete_agent_session_request
+:PROPERTIES:
+:tool:        delete_agent_session
+:area:        documents
+:entity:      agent_session
+:writes:      true
+:destructive: true
+:idempotent:  true
+:summary:     Delete a conversation with the compass agent
+:http_method: delete
+:http_path:   /v1/{environment}/agent/sessions/{session}
+:caller:      subject
+:END:
+
+Deletes a conversation and its turns. A conversation of another subject or
+view is not deleted, and answers as absent.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+*** session
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:http_in:  path
+:END:
+
+** agent_session_ask_request
+:PROPERTIES:
+:tool:        ask_agent_session
+:area:        documents
+:entity:      agent_session
+:writes:      true
+:stream:      true
+:summary:     Ask the compass agent in a conversation
+:http_method: post
+:http_path:   /v1/{environment}/agent/sessions/{session}/ask
+:caller:      subject
+:END:
+
+Asks a question in a conversation and answers it as the stateless route
+does, as server-sent events. The question is written as a =streaming= turn
+before the stream opens; the answer is written by the stream's terminal
+sink, off the connection's thread. A conversation of another subject or
+view answers as absent, and no stream opens.
+
+*** environment
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  path
+:END:
+
+*** session
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:http_in:  path
+:END:
+
+*** q
+:PROPERTIES:
+:cpp_type: std::string
+:http_in:  body
+:END:
+
+The question, at most 500 characters, counted as code points; an empty or
+longer one is refused as =invalid=.
+
+* Physical space
+
+| Address                | Enabled |
+|------------------------+---------|
+| =masd.cpp.http-routes= | true    |
+
+* Notes
+
+- =agent_session_ask_request= is the one streamed route that writes: the
+  router admits a stream that writes only on a =POST=, and the stream is no
+  MCP tool. The create, list, read and delete routes are ordinary tools.
+- =get_agent_session_response= rebuilds the browser's turn exactly: the
+  stored =retrieval=, =done= and =failure= are the events the live stream
+  sent, because the handler serializes one event object for both.
+
+* See also
+
+- [[id:127BE790-567D-48EC-B0FC-9376C002EB88][compass.http.agent]]: the stateless ask and the event messages.
+- [[id:277ECB9A-5B6A-4235-9207-D5EC3AB816C0][compass.http]], which lists the properties these models use.

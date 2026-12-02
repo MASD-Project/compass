@@ -30,6 +30,7 @@
 #include <string_view>
 #include <boost/asio/any_io_executor.hpp>
 #include <boost/asio/awaitable.hpp>
+#include "compass.http/agent/turn.hpp"
 #include "compass.http/domain/awaitable_body_source.hpp"
 #include "compass.http/messages/agent_protocol.hpp"
 #include "compass.http/ops/agent.hpp"
@@ -78,8 +79,14 @@ struct answer_options {
     bool names_server = true;
     /// How long the stream stays silent before a comment keeps it open.
     std::chrono::milliseconds heartbeat = std::chrono::seconds(15);
+    /// How often a growing answer is snapshotted while it streams.
+    std::chrono::milliseconds partial_every = std::chrono::seconds(2);
     /// Held for as long as the stream lives.
     stream_slot slot;
+    /// The turn this stream settles; 0 on the stateless ask.
+    std::int64_t turn = 0;
+    /// Where the stream records the turn; null on the stateless ask.
+    std::shared_ptr<turn_sink> sink;
 };
 
 /**
@@ -93,11 +100,15 @@ struct answer_options {
 class answer_stream final : public domain::awaitable_body_source {
 public:
     /**
+     * @param passages the metadata event sent as the stream's first frame
+     * and, on a session ask, stored with the turn: one object, so a restore
+     * cannot drift from the stream.
      * @param asked when the question arrived, which the times count from.
      */
     answer_stream(types::agent_settings server, ops::agent_retrieval found,
-                  std::string question, std::uint32_t retrieval_ms,
-                  std::chrono::steady_clock::time_point asked, answer_options options = {});
+                  messages::agent_passages_event passages, std::string question,
+                  std::chrono::steady_clock::time_point asked,
+                  answer_options options = {});
     ~answer_stream() override;
 
     boost::asio::awaitable<std::size_t> read(std::span<char> into) override;
@@ -114,8 +125,8 @@ private:
 
     types::agent_settings server_;
     ops::agent_retrieval found_;
+    messages::agent_passages_event passages_;
     std::string question_;
-    std::uint32_t retrieval_ms_;
     std::chrono::steady_clock::time_point asked_;
     answer_options options_;
     bool started_ = false;

@@ -20,6 +20,7 @@
 #include "compass.http/agent/llama.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <future>
 #include <optional>
 #include <mutex>
@@ -201,20 +202,26 @@ messages::agent_status_response shared_status::get() {
 struct answer_stream::exchange {
     exchange(const asio::any_io_executor& on, types::agent_settings s, std::string chat,
              std::size_t passages_given, std::chrono::steady_clock::time_point asked_at,
-             bool names)
+             bool names, std::int64_t turn_number, std::shared_ptr<turn_sink> record_to,
+             std::chrono::milliseconds snapshot_every)
         : events(on, 64)
         , stream(on)
         , server(std::move(s))
         , body(std::move(chat))
         , passages(passages_given)
         , asked(asked_at)
-        , names_server(names) {}
+        , names_server(names)
+        , turn(turn_number)
+        , sink(std::move(record_to))
+        , last_partial(asked_at)
+        , partial_every(snapshot_every) {}
 
     asio::awaitable<void> run();
     asio::awaitable<void> ask();
     void take_lines();
     void finish();
     void fail(agent_health code, std::string message);
+    void settle(turn_end end);
 
     // Here, not in the stream that emits it: the exchange outlives that stream.
     asio::cancellation_signal leaving;
@@ -227,6 +234,11 @@ struct answer_stream::exchange {
     std::size_t passages;
     std::chrono::steady_clock::time_point asked;
     bool names_server;
+    std::int64_t turn;
+    std::shared_ptr<turn_sink> sink;
+    std::chrono::steady_clock::time_point last_partial;
+    std::chrono::milliseconds partial_every;
+    std::atomic<bool> recorded{false};
     bool told_done = false;
     bool ended = false;
     std::string out;
@@ -235,31 +247,29 @@ struct answer_stream::exchange {
 };
 
 answer_stream::answer_stream(types::agent_settings server, ops::agent_retrieval found,
-                             std::string question, std::uint32_t retrieval_ms,
+                             messages::agent_passages_event passages, std::string question,
                              std::chrono::steady_clock::time_point asked, answer_options options)
     : server_(std::move(server))
     , found_(std::move(found))
+    , passages_(std::move(passages))
     , question_(std::move(question))
-    , retrieval_ms_(retrieval_ms)
     , asked_(asked)
     , options_(std::move(options)) {}
 
 answer_stream::~answer_stream() {
-    if (exchange_)
-        exchange_->leaving.emit(asio::cancellation_type::terminal);
+    if (!exchange_)
+        return;
+    exchange_->settle(turn_end::stopped);
+    exchange_->leaving.emit(asio::cancellation_type::terminal);
 }
 
 void answer_stream::start(const asio::any_io_executor& on) {
-    messages::agent_passages_event e;
-    e.queries = found_.queries;
-    e.retrieval_ms = retrieval_ms_;
-    for (const auto& p : found_.passages)
-        e.passages.push_back(p.given);
     out_ += ops::agent_event(
-        "passages", db::codec::wire_traits<messages::agent_passages_event>::write_json(e));
+        "passages", db::codec::wire_traits<messages::agent_passages_event>::write_json(passages_));
     exchange_ = std::make_shared<exchange>(
         on, server_, ops::agent_chat_body(ops::agent_prompt_for(question_, found_.passages)),
-        found_.passages.size(), asked_, options_.names_server);
+        found_.passages.size(), asked_, options_.names_server, options_.turn, options_.sink,
+        options_.partial_every);
     asio::co_spawn(
         on, [x = exchange_] { return x->run(); },
         asio::bind_cancellation_slot(exchange_->leaving.slot(), asio::detached));
@@ -417,9 +427,30 @@ void answer_stream::exchange::take_lines() {
         }
     }
     text.erase(0, start);
-    if (!ended && text.size() > line_limit)
+    if (ended)
+        return;
+    if (sink && !answer.empty()) {
+        const auto now = std::chrono::steady_clock::now();
+        if (now - last_partial >= partial_every) {
+            last_partial = now;
+            sink->record_partial(turn, answer);
+        }
+    }
+    if (text.size() > line_limit)
         fail(agent_health::failing, "llama-server at " + address(server) +
                                         " sent a line longer than compass reads.");
+}
+
+void answer_stream::exchange::settle(turn_end end) {
+    if (!sink || recorded.exchange(true))
+        return;
+    turn_record r;
+    r.turn = turn;
+    r.answer = answer;
+    r.end = end;
+    if (end == turn_end::done)
+        r.done = done;
+    sink->record(std::move(r));
 }
 
 void answer_stream::exchange::finish() {
@@ -430,6 +461,7 @@ void answer_stream::exchange::finish() {
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() -
                                                               asked)
             .count());
+    settle(turn_end::done);
     out += ops::agent_event(
         "done", db::codec::wire_traits<messages::agent_done_event>::write_json(done));
     ended = true;
@@ -439,6 +471,14 @@ void answer_stream::exchange::fail(agent_health code, std::string message) {
     messages::agent_failure_event e;
     e.code = code;
     e.message = names_server ? std::move(message) : failure_without_server(code);
+    if (sink && !recorded.exchange(true)) {
+        turn_record r;
+        r.turn = turn;
+        r.answer = answer;
+        r.end = turn_end::failed;
+        r.failure = e;
+        sink->record(std::move(r));
+    }
     out += ops::agent_event(
         "failure", db::codec::wire_traits<messages::agent_failure_event>::write_json(e));
     ended = true;

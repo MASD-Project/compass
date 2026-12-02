@@ -29,6 +29,7 @@
 #include <vector>
 #include "compass.db/io/connection.hpp"
 #include "compass.db/types/search.hpp"
+#include "compass.http/agent/turn_writer.hpp"
 #include "compass.http/domain/caller.hpp"
 #include "compass.http/domain/http_request.hpp"
 #include "compass.http/domain/http_response.hpp"
@@ -160,14 +161,18 @@ public:
     void add_read_routes(net::router& r);
 
     /**
-     * @brief Adds the compass agent's two routes to @p r: GET
+     * @brief Adds the compass agent's three routes to @p r: GET
      * /v1/{environment}/agent, which searches inside the caller's view,
      * hands the passages to llama-server and streams its answer as
-     * server-sent events, and GET /v1/agent, the model and whether its server
-     * answers. Neither changes anything, and the stream is no MCP tool. Only
-     * a caller who runs the service is told llama-server's address, what it
-     * said and the command that starts it; four streams are open at most,
-     * and one more is refused as busy.
+     * server-sent events; POST
+     * /v1/{environment}/agent/sessions/{session}/ask, the same answer in a
+     * session, whose question is written before the stream opens and whose
+     * answer the stream settles through the writer; and GET /v1/agent, the
+     * model and whether its server answers. Only a caller who runs the
+     * service is told llama-server's address, what it said and the command
+     * that starts it; four streams are open at most, and one more is refused
+     * as busy. The session ask writes, so the gateway's rule for a write
+     * covers it; neither stream is an MCP tool.
      */
     void add_agent_routes(net::router& r);
 
@@ -188,10 +193,10 @@ public:
     void add_openapi_routes(net::router& r) const;
 
     /**
-     * @brief Adds the six campaign write routes and
-     * POST /v1/{environment}/sync to @p r. A refused write answers
-     * invalid, not_found or conflict and writes nothing. The sync syncs
-     * only the environment of the service's checkout, and answers any
+     * @brief Adds the six campaign write routes, POST /v1/{environment}/sync
+     * and the session create and delete routes to @p r. A refused write
+     * answers invalid, not_found or conflict and writes nothing. The sync
+     * syncs only the environment of the service's checkout, and answers any
      * other, or every one when the service has no checkout, conflict:
      * another environment's files are in its own worktree, where
      * compass sync syncs it. The files the sync could not read are named
@@ -233,6 +238,12 @@ private:
     std::map<std::string, db::types::view_filter, std::less<>> views_;
     connection_pool& pool_;
     std::optional<environment_sync> sync_;
+    /**
+     * The one thread that settles the turns of the sessions. Declared last so
+     * it is destroyed first: it drains its queue and joins before the pool
+     * and the service's other state go, and it outlives every stream.
+     */
+    std::shared_ptr<agent::turn_writer> writer_;
 };
 
 /**

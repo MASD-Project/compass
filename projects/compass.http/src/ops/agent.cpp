@@ -248,6 +248,16 @@ agent_retrieval agent_retrieve(std::string_view question, const agent_search& se
     return out;
 }
 
+messages::agent_passages_event agent_passages_event_of(const agent_retrieval& found,
+                                                         std::uint32_t retrieval_ms) {
+    messages::agent_passages_event out;
+    out.queries = found.queries;
+    out.retrieval_ms = retrieval_ms;
+    for (const auto& p : found.passages)
+        out.passages.push_back(p.given);
+    return out;
+}
+
 agent_prompt agent_prompt_for(std::string_view question,
                               std::span<const agent_passage_text> passages) {
     if (passages.empty())

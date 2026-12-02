@@ -41,6 +41,7 @@
 #include "compass.platform/process/executable.hpp"
 #include "compass.platform/process/run_program.hpp"
 #include "compass.http/app/service.hpp"
+#include "compass.http/query/sessions.hpp"
 #include "compass.http/web/bundle.hpp"
 
 namespace compass::cli::app {
@@ -119,6 +120,12 @@ int run_serve(const types::invocation& i, std::ostream& out,
         s->service.version = COMPASS_VERSION;
 
         http::app::connection_pool pool(s->database);
+        const auto recovered = pool.write([](db::io::connection& c) {
+            return http::query::recover_agent_turns(c);
+        });
+        if (recovered > 0)
+            err << "compass: serve: settled " << recovered
+                << " agent turn(s) left streaming\n";
         http::app::service service(s->service, pool,
             environment_sync_of(i.checkout, *local, i.threads));
         http::net::router router;

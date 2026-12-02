@@ -70,9 +70,24 @@ TEST_CASE("the router's start-up gates accept every read route", "[serve][app]")
                              "get_version", "get_sprint_state", "get_sprint_charts",
                              "list_scenarios_to_test",
                              "get_work_item", "list_backlog", "get_run", "list_notes",
-                             "get_attachment", "get_scenario", "get_catalogue"})
+                             "get_attachment", "get_scenario", "get_catalogue",
+                             "list_agent_sessions", "get_agent_session"})
         CHECK_THAT(catalogue, ContainsSubstring(std::string("\"tool\":\"") + tool + "\""));
-    CHECK(r.routes().size() == 19);
+    CHECK(r.routes().size() == 21);
+}
+
+TEST_CASE("a streamed session ask is catalogued as a stream and no tool", "[serve][app]") {
+    net::router r;
+    app::service s(settings(), unreachable_pool());
+    s.add_agent_routes(r);
+    CHECK(r.uncatalogued().empty());
+    const auto catalogue = app::catalogue_json(r);
+    CHECK_THAT(catalogue, ContainsSubstring("\"tool\":\"ask_agent_session\""));
+    CHECK_THAT(catalogue, ContainsSubstring("\"stream\":true"));
+    CHECK_THAT(catalogue, ContainsSubstring("\"answers_no_tool\":true"));
+    CHECK_THAT(catalogue, ContainsSubstring("\"method\":\"POST\""));
+    CHECK_THAT(catalogue, ContainsSubstring("\"path\":\"/v1/{environment}/agent/sessions/"
+                                            "{session}/ask\""));
 }
 
 TEST_CASE("a request is admitted only with a view the service serves and "

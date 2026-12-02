@@ -30,6 +30,7 @@
 #include <utility>
 #include <boost/asio/ip/address.hpp>
 #include "compass.db/codec/json_document.hpp"
+#include "compass.db/codec/wire_traits_fwd.hpp"
 #include "compass.db/query/graph.hpp"
 #include "compass.db/query/scope.hpp"
 #include "compass.db/query/search.hpp"
@@ -44,8 +45,10 @@
 #include "compass.http/ops/views.hpp"
 #include "compass.http/query/convert.hpp"
 #include "compass.http/query/reads.hpp"
+#include "compass.http/query/sessions.hpp"
 #include "compass.http/query/writes.hpp"
 #include "compass.http/routes/agent_routes.hpp"
+#include "compass.http/routes/agent_sessions_routes.hpp"
 #include "compass.http/routes/campaign_writes_routes.hpp"
 #include "compass.http/routes/document_queries_routes.hpp"
 #include "compass.http/routes/testing_queries_routes.hpp"
@@ -225,7 +228,8 @@ service::service(types::settings s, connection_pool& pool,
                  std::optional<environment_sync> sync)
     : settings_(std::move(s))
     , pool_(pool)
-    , sync_(std::move(sync)) {
+    , sync_(std::move(sync))
+    , writer_(std::make_shared<agent::turn_writer>(pool_)) {
     auto views = ops::compile_views(settings_.views);
     if (!views)
         throw std::runtime_error(views.error());
@@ -277,13 +281,32 @@ void service::add_agent_routes(net::router& r) {
     namespace m = messages;
     using db::io::connection;
     const auto open = std::make_shared<std::atomic<unsigned>>(0);
-    routes::add_get_agent_answer(r, [this, open](const domain::caller& c,
-                                                 const m::agent_request& q) {
-        if (q.q.find_first_not_of(" \t\r\n") == std::string::npos)
+    const auto require_question = [](const std::string& text) {
+        if (text.find_first_not_of(" \t\r\n") == std::string::npos)
             throw refusal::invalid("The question is empty.");
-        if (code_points(q.q) > max_question)
+        if (code_points(text) > max_question)
             throw refusal::invalid("The question is longer than " +
                                    std::to_string(max_question) + " characters.");
+    };
+    const auto retrieve = [](connection& conn, const std::string& environment,
+                             const db::types::view_filter& view, std::string_view question) {
+        return ops::agent_retrieve(
+            question,
+            [&](const std::string& query) {
+                db::types::search_request s;
+                s.environment = environment;
+                s.q = query;
+                s.limit = 10;
+                return db::query::search(conn, view, s).hits;
+            },
+            [&](const db::types::search_hit& hit) {
+                return db::query::sections(conn, view, environment, hit.path);
+            });
+    };
+
+    routes::add_get_agent_answer(r, [this, open, require_question, retrieve](
+                                         const domain::caller& c, const m::agent_request& q) {
+        require_question(q.q);
         agent::answer_options options;
         options.names_server = runs_the_service(c);
         options.slot = take_stream_slot(open);
@@ -292,30 +315,64 @@ void service::add_agent_routes(net::router& r) {
         auto found = refusing([&] {
             return pool_.read([&](connection& conn) {
                 require_environment(conn, q.environment);
-                return ops::agent_retrieve(
-                    q.q,
-                    [&](const std::string& query) {
-                        db::types::search_request s;
-                        s.environment = q.environment;
-                        s.q = query;
-                        s.limit = 10;
-                        return db::query::search(conn, view, s).hits;
-                    },
-                    [&](const db::types::search_hit& hit) {
-                        return db::query::sections(conn, view, q.environment, hit.path);
-                    });
+                return retrieve(conn, q.environment, view, q.q);
             });
         });
         const auto retrieval_ms = static_cast<std::uint32_t>(
             std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now() - asked)
                 .count());
+        auto passages = ops::agent_passages_event_of(found, retrieval_ms);
         domain::http_response out;
         out.content_type = "text/event-stream";
         out.headers["Cache-Control"] = "no-cache";
         out.headers["X-Accel-Buffering"] = "no";
         out.body_awaitable = std::make_shared<agent::answer_stream>(
-            settings_.agent, std::move(found), q.q, retrieval_ms, asked, std::move(options));
+            settings_.agent, std::move(found), std::move(passages), q.q, asked,
+            std::move(options));
+        return out;
+    });
+    routes::add_ask_agent_session(r, [this, open, require_question, retrieve](
+                                          const domain::caller& c,
+                                          const m::agent_session_ask_request& q) {
+        require_question(q.q);
+        agent::answer_options options;
+        options.names_server = runs_the_service(c);
+        options.slot = take_stream_slot(open);
+        const auto asked = std::chrono::steady_clock::now();
+        const auto& view = view_of(c);
+        auto found = refusing([&] {
+            return pool_.read([&](connection& conn) {
+                require_environment(conn, q.environment);
+                if (!query::load_agent_session(conn, c, q.environment, q.session, 0))
+                    throw refusal::not_found("The caller has no conversation " +
+                                              std::to_string(q.session) + " in the environment " +
+                                              q.environment + ".");
+                return retrieve(conn, q.environment, view, q.q);
+            });
+        });
+        const auto retrieval_ms = static_cast<std::uint32_t>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - asked)
+                .count());
+        auto passages = ops::agent_passages_event_of(found, retrieval_ms);
+        const auto retrieval_json =
+            db::codec::wire_traits<m::agent_passages_event>::write_json(passages);
+        const auto begun = refusing([&] {
+            return pool_.write([&](connection& conn) {
+                return query::begin_agent_turn(conn, c, q.environment, q.session, q.q,
+                                               retrieval_json, settings_.agent.model);
+            });
+        });
+        options.turn = begun.turn;
+        options.sink = writer_;
+        domain::http_response out;
+        out.content_type = "text/event-stream";
+        out.headers["Cache-Control"] = "no-cache";
+        out.headers["X-Accel-Buffering"] = "no";
+        out.body_awaitable = std::make_shared<agent::answer_stream>(
+            settings_.agent, std::move(found), std::move(passages), q.q, asked,
+            std::move(options));
         return out;
     });
     const auto status = std::make_shared<agent::shared_status>(settings_.agent);
@@ -531,6 +588,27 @@ void service::add_read_routes(net::router& r) {
         });
     });
 
+    routes::add_list_agent_sessions(r, [this](const domain::caller& c,
+                                              const m::list_agent_sessions_request& q) {
+        within_ceiling(q.limit);
+        return refusing([&] {
+            return pool_.read(
+                [&](connection& conn) { return query::list_agent_sessions(conn, c, q); });
+        });
+    });
+    routes::add_get_agent_session(r, [this](const domain::caller& c,
+                                            const m::get_agent_session_request& q) {
+        return refusing([&] {
+            auto out = pool_.read(
+                [&](connection& conn) { return query::get_agent_session(conn, c, q); });
+            if (!out)
+                throw refusal::not_found("The caller has no conversation " +
+                                         std::to_string(q.session) + " in the environment " +
+                                         q.environment + ".");
+            return std::move(*out);
+        });
+    });
+
     auto catalogue = r.get("/v1/catalogue")
                          .summary("List the service's operations")
                          .description("Every route's declaration and input schema, in the "
@@ -633,6 +711,22 @@ void service::add_openapi_routes(net::router& r) const {
 
 void service::add_write_routes(net::router& r) {
     namespace m = messages;
+    routes::add_create_agent_session(r, [this](const domain::caller& c,
+                                               const m::create_agent_session_request& q) {
+        return refusing([&] {
+            return pool_.write([&](db::io::connection& conn) {
+                return query::create_agent_session(conn, c, q);
+            });
+        });
+    });
+    routes::add_delete_agent_session(r, [this](const domain::caller& c,
+                                               const m::delete_agent_session_request& q) {
+        refusing([&] {
+            pool_.write([&](db::io::connection& conn) {
+                query::delete_agent_session(conn, c, q);
+            });
+        });
+    });
     routes::add_start_run(r, [this](const domain::caller& c, const m::start_run_request& q) {
         return refusing([&] {
             return pool_.write([&](db::io::connection& conn) {

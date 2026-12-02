@@ -26,6 +26,7 @@ add_executable(${tests_target_name}
     mcp_conformance_tests.cpp
     mcp_endpoint_tests.cpp
     messages_agent_protocol_tests.cpp
+    messages_agent_sessions_protocol_tests.cpp
     messages_campaign_writes_protocol_tests.cpp
     messages_codec_tests.cpp
     messages_document_queries_protocol_tests.cpp
@@ -34,7 +35,9 @@ add_executable(${tests_target_name}
     openapi_document_tests.cpp
     ops_agent_tests.cpp
     query_reads_tests.cpp
+    query_sessions_tests.cpp
     query_writes_tests.cpp
+    turn_writer_tests.cpp
     web_bundle_tests.cpp)
 
 target_link_libraries(${tests_target_name}

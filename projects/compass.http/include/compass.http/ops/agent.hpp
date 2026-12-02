@@ -93,6 +93,24 @@ agent_section(std::span<const db::types::document_section> sections,
                                              const agent_sections& sections);
 
 /**
+ * @brief The metadata-only =passages= event the stream sends and the session
+ * stores, so a restore cannot drift from the live answer.
+ */
+[[nodiscard]] messages::agent_passages_event agent_passages_event_of(
+    const agent_retrieval& found, std::uint32_t retrieval_ms);
+
+/**
+ * @brief One exchange of a session, as the model's history gives it: the
+ * question as it was asked and the answer as it settled.
+ */
+struct agent_exchange {
+    std::string question;
+    std::string answer;
+
+    friend bool operator==(const agent_exchange&, const agent_exchange&) = default;
+};
+
+/**
  * @brief The chat the model answers: the system prompt, which tells the
  * model what knowledge and work history are, or, when there are no
  * passages, to tell the user no document matched; and the user's message,
