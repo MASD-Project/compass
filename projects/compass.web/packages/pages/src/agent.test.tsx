@@ -531,14 +531,44 @@ describe('the agent initial question', () => {
         `event: token\ndata: ${JSON.stringify({ text: 'The keeper' })}\n\n` +
         `event: done\ndata: ${JSON.stringify({ ...done, cited: [], dropped: [] })}\n\n`;
 
-    const fakeFetch: typeof fetch = (input) => {
+    const asks: { readonly url: string; readonly body: string }[] = [];
+
+    // The panel opens a conversation and asks the question in it, so AI mode's
+    // question is stored like any other. The status route answers ready; the
+    // sessions routes list nothing and make one; the ask streams one token
+    // and a done event, so the panel settles.
+    const fakeFetch: typeof fetch = (input, init) => {
         const url = String(input);
         if (url.endsWith('/agent')) {
             return Promise.resolve(new Response(JSON.stringify(status)));
         }
-        asked.push(url);
+        if (url.includes('/agent/sessions?')) {
+            asked.push(url);
+            return Promise.resolve(new Response(JSON.stringify({ sessions: [] })));
+        }
+        if (url.endsWith('/agent/sessions')) {
+            asked.push(url);
+            return Promise.resolve(
+                new Response(JSON.stringify({ session: 1, created_at: '2026-12-02T10:00:00Z' })),
+            );
+        }
+        if (url.endsWith('/ask')) {
+            asks.push({ url, body: String(init?.body ?? '') });
+            return Promise.resolve(
+                new Response(answerWire, { headers: { 'Content-Type': 'text/event-stream' } }),
+            );
+        }
         return Promise.resolve(
-            new Response(answerWire, { headers: { 'Content-Type': 'text/event-stream' } }),
+            new Response(
+                JSON.stringify({
+                    session: 1,
+                    environment: 'compass',
+                    title: '',
+                    created_at: '2026-12-02T10:00:00Z',
+                    updated_at: '2026-12-02T10:00:00Z',
+                    turns: [],
+                }),
+            ),
         );
     };
 
@@ -592,27 +622,31 @@ describe('the agent initial question', () => {
 
     afterEach(() => {
         asked.length = 0;
+        asks.length = 0;
         vi.unstubAllGlobals();
     });
 
-    it('asks the question the address names, and asks it once', async () => {
+    it('asks the question the address names, once, in a conversation it opens', async () => {
         vi.stubGlobal('fetch', fakeFetch);
         const mounted = await mount('/?q=What+does+the+log+say%3F');
-        expect(asked).toEqual(['/v1/compass/agent?q=What+does+the+log+say%3F']);
+        expect(asked).toContain('/v1/compass/agent/sessions');
+        expect(asks.map((a) => a.url)).toEqual(['/v1/compass/agent/sessions/1/ask']);
+        expect(JSON.parse(asks[0]?.body ?? '{}')).toEqual({ q: 'What does the log say?' });
         expect(mounted.container.textContent).toContain('What does the log say?');
         expect(mounted.container.textContent).toContain('The keeper');
 
         await act(async () => {
             await mounted.router.navigate('/?q=Another+question');
         });
-        expect(asked).toHaveLength(1);
+        expect(asks).toHaveLength(1);
         await unmount(mounted);
     });
 
     it('asks nothing when the address names no question', async () => {
         vi.stubGlobal('fetch', fakeFetch);
         const mounted = await mount('/agent');
-        expect(asked).toEqual([]);
+        expect(asks).toEqual([]);
+        expect(asked).not.toContain('/v1/compass/agent/sessions');
         expect(mounted.container.textContent).toContain(enFlat['agent.home']);
         await unmount(mounted);
     });
@@ -620,8 +654,7 @@ describe('the agent initial question', () => {
     it('cuts the question to the 500 characters compass.http takes', async () => {
         vi.stubGlobal('fetch', fakeFetch);
         const mounted = await mount(`/?q=${'a'.repeat(501)}`);
-        const question = new URL(asked[0] ?? '', 'http://test').searchParams.get('q');
-        expect(question).toBe('a'.repeat(500));
+        expect(JSON.parse(asks[0]?.body ?? '{}')).toEqual({ q: 'a'.repeat(500) });
         await unmount(mounted);
     });
 });
