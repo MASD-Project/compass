@@ -23,7 +23,8 @@
 # The end-to-end and install tests are shell scripts that run compass from the
 # build tree. Memcheck follows compass into those children but not the shell,
 # git and the other system programs the scripts start, whose allocations are
-# not compass's.
+# not compass's. The MCP conformance test runs npx, which runs Node from the
+# tool cache, so the skip list names the Node toolchain as well.
 #
 # A child a test forks and does not exec, as the store's concurrency test
 # does, holds a copy of every block the test allocated before the fork and
@@ -33,7 +34,7 @@
 #
 set(COMPASS_MEMCHECK_OPTIONS
     --trace-children=yes
-    --trace-children-skip=/usr/*,/bin/*
+    --trace-children-skip=/usr/*,/bin/*,*/bin/node,*/bin/nodejs,*/bin/npx
     --child-silent-after-fork=yes
     --quiet
     --tool=memcheck

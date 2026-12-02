@@ -2,17 +2,17 @@
 :ID: BA8872C3-92F2-4B36-A211-DF3ABE7A79CB
 :END:
 #+title: Task: Fix compass's memory defects
-#+description: Fix each finding the triage put on compass, starting with the uninitialised reads in compass.cpp and compass.crosscheck and the store and platform tests that fail under memcheck, each with a test that reproduces it.
+#+description: Fix each finding the triage put on compass, starting with the uninitialised reads in compass.cpp and compass.crosscheck, the store and platform tests that fail under memcheck, and the agent's status and stream tests that leak Boost.Asio's resolver results on gcc, each with a test that reproduces it.
 #+type: task
 #+level: s1
 #+filetags: :clear_the_valgrind_findings:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/keep-node-out-of-memcheck
+#+pr: 258
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-18
-#+updated: 2026-11-19
+#+updated: 2026-12-01
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -27,12 +27,12 @@ failed under memcheck on the nightly pass.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | DONE |
+| State        | STARTED |
 | Parent story | [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] |
-| Now          | Done: run_program and the racy-index test fixed. |
-| Waiting on   | Nothing.                               |
-| Next         | Nothing. |
-| Last touched | 2026-11-19 |
+| Now          | Verified on the 2026-12-01 nightly at =9d7a2f77=: the 11 agent analyses report 0 defects on both gcc and clang, and the 20 gcc leaks are gone. |
+| Waiting on   | The product owner's sign-off. |
+| Next         | The product owner's sign-off. |
+| Last touched | 2026-12-01 |
 
 * Acceptance
 
@@ -40,6 +40,8 @@ failed under memcheck on the nightly pass.
   memcheck.
 - =a modified file of the same size whose mtime is in the second the
   index was written is hashed= passes however slowly it runs.
+- The agent's status and stream tests report no leak on gcc or clang,
+  and a status that times out leaves no coroutine behind.
 
 * Plan
 
@@ -59,9 +61,22 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Valgrind defects, linux-gcc-debug nightly | 20 | CDash dynamic analysis, build 4676861 | b89d99d |
+| Valgrind defects, linux-clang-debug nightly | 0 | CDash dynamic analysis, build 4676882 | b89d99d |
+| Valgrind defects, linux-gcc-debug nightly | 0 | CDash dynamic analysis, build 4678038 | 9d7a2f7 |
+| Valgrind defects, linux-clang-debug nightly | 0 | CDash dynamic analysis, build 4678018 | 9d7a2f7 |
 
 * Notes
+
+The 20 gcc rows are one allocation repeated: Boost.Asio's
+=basic_resolver_results= shared_ptr, created in =resolve_query_op::do_complete=
+and reached from =compass::http::agent::status= and the test harness's
+=drain=. The agent settings host defaults to =127.0.0.1=, which needs no
+resolver. The connect path now parses the host as an IP address first and
+connects to the endpoint directly, and only a hostname goes through the
+resolver. The status timeout also cancels the coroutine and runs the
+io_context once more so the frame and its resolver state are released. The
+clang debug build never reported this allocation.
 
 * Test Scenarios
 
@@ -78,7 +93,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| (this branch) | Clear the valgrind findings |
+| [[https://github.com/MASD-Project/compass/pull/258][#258]] | [build] Clear the 2026-12-01 valgrind findings |
 
 * Review
 
@@ -97,3 +112,10 @@ child exits 127, so the test failed and its child reported 384 stacks.
 assumed git had written the index in the same second; on the nightly of
 2026-11-19 the two were a second apart. The test now gives the index
 file the entry's time. Both pass natively and under memcheck.
+
+A third finding on 2026-12-01: the agent tests leaked Boost.Asio's
+resolver results, 20 rows on the gcc debug build and none on clang. The
+agent host is an IP literal, so =connect= now parses it and connects
+without a resolver, and a status timeout cancels and drains its
+coroutine. Verified at =9d7a2f77=: the 11 agent analyses report 0 defects
+on gcc and clang.

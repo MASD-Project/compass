@@ -28,12 +28,12 @@ whatever is left that is compass's own.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | DONE |
+| State         | STARTED |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Done. The debug nightly of 2026-11-29 reports no defect on CDash for =linux-gcc-debug= and =linux-clang-debug=. |
-| Waiting on    | Nothing. |
-| Next          | Nothing. |
-| Last touched  | 2026-11-29 |
+| Now           | The debug nightly of 2026-12-01 at =9d7a2f77= reports 0 defects on CDash for =linux-gcc-debug= (build 4678038) and =linux-clang-debug= (build 4678018). The nightly run itself still fails on two main-side issues: GCC 16 =-Werror=maybe-uninitialized= in llama.cpp's connect and ask, and test 957's 300 ms assertion under valgrind. |
+| Waiting on    | The product owner's sign-off; the two main-side failures are a separate follow-up. |
+| Next          | The product owner's sign-off. |
+| Last touched  | 2026-12-01 |
 
 * Acceptance
 
@@ -49,9 +49,9 @@ whatever is left that is compass's own.
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:3BA44CE7-4575-4F7A-9E5D-AA01190E1A06][Port ORE Studio's suppressions]] | DONE | 2026-11-19 | 2026-11-19 | Bring over ORE Studio's valgrind suppression file, its memcheck options (--demangle, --gen-suppressions=all) and its suppression checker script, keeping each suppression that matches a library compass links and its reason. |
-| [[id:2A0E9B81-1427-401A-B4BA-8C3D97749F5E][Keep child processes out of memcheck]] | DONE | 2026-11-19 | 2026-11-19 | Stop the end-to-end and install tests reporting the shells, git and other programs they start as compass's leaks: trace only compass's own binaries, or suppress the rest with a reason. |
+| [[id:2A0E9B81-1427-401A-B4BA-8C3D97749F5E][Keep child processes out of memcheck]] | STARTED | 2026-11-19 | | Stop the end-to-end, install and MCP conformance tests reporting the shells, git, Node and other programs they start as compass's leaks: trace only compass's own binaries, or suppress the rest with a reason. |
 | [[id:E569C248-7645-40B7-9F02-D8BF0B791C20][Triage what remains]] | DONE | 2026-11-19 | 2026-11-19 | Classify every finding left after the suppressions as a compass defect or another library's, from the per-case memcheck results, and record each with its stack and verdict. |
-| [[id:BA8872C3-92F2-4B36-A211-DF3ABE7A79CB][Fix compass's memory defects]] | DONE | 2026-11-19 | 2026-11-19 | Fix each finding the triage put on compass, starting with the uninitialised reads in compass.cpp and compass.crosscheck and the store and platform tests that fail under memcheck, each with a test that reproduces it. |
+| [[id:BA8872C3-92F2-4B36-A211-DF3ABE7A79CB][Fix compass's memory defects]] | STARTED | 2026-11-19 | | Fix each finding the triage put on compass, starting with the uninitialised reads in compass.cpp and compass.crosscheck, the store and platform tests that fail under memcheck, and the agent's status and stream tests that leak Boost.Asio's resolver results on gcc, each with a test that reproduces it. |
 | [[id:24B1112E-7456-4DD6-80D0-971573FB4A80][Suppress the CI image's stripped dash]] | DONE | 2026-11-20 | 2026-11-20 | The nightly reported 237 potential leaks, all from the dash that runs the formatter tests' fake formatter: the CI image's dash has no symbols, so the dash suppressions, anchored on its function names, missed them. |
 
 * Baseline
