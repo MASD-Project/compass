@@ -350,17 +350,14 @@ describe("the agent's conversations", () => {
 
     it('creates a conversation with an empty body when it gives no title', async () => {
         const asked: { url: string; init: RequestInit | undefined }[] = [];
-        const client = createClient(
-            { httpBase: '/', onDenied: () => undefined },
-            (input, init) => {
-                asked.push({ url: String(input), init });
-                return Promise.resolve(
-                    new Response(JSON.stringify({ session: 7, created_at: 'at' }), {
-                        status: 200,
-                    }),
-                );
-            },
-        );
+        const client = createClient({ httpBase: '/', onDenied: () => undefined }, (input, init) => {
+            asked.push({ url: String(input), init });
+            return Promise.resolve(
+                new Response(JSON.stringify({ session: 7, created_at: 'at' }), {
+                    status: 200,
+                }),
+            );
+        });
         await expect(client.createAgentSession('compass')).resolves.toEqual({
             session: 7,
             created_at: 'at',
@@ -370,30 +367,27 @@ describe("the agent's conversations", () => {
         expect(asked[0]?.init?.body).toBe('{}');
     });
 
-    it('lists the caller\'s conversations with the page asked for', async () => {
+    it("lists the caller's conversations with the page asked for", async () => {
         const asked: string[] = [];
-        const client = createClient(
-            { httpBase: '/', onDenied: () => undefined },
-            (input) => {
-                asked.push(String(input));
-                return Promise.resolve(
-                    new Response(
-                        JSON.stringify({
-                            sessions: [
-                                {
-                                    session: 7,
-                                    title: 'The log',
-                                    created_at: 'a',
-                                    updated_at: 'b',
-                                    turns: 2,
-                                },
-                            ],
-                        }),
-                        { status: 200 },
-                    ),
-                );
-            },
-        );
+        const client = createClient({ httpBase: '/', onDenied: () => undefined }, (input) => {
+            asked.push(String(input));
+            return Promise.resolve(
+                new Response(
+                    JSON.stringify({
+                        sessions: [
+                            {
+                                session: 7,
+                                title: 'The log',
+                                created_at: 'a',
+                                updated_at: 'b',
+                                turns: 2,
+                            },
+                        ],
+                    }),
+                    { status: 200 },
+                ),
+            );
+        });
         await expect(client.listAgentSessions('compass', 10, 5)).resolves.toEqual([
             { session: 7, title: 'The log', created_at: 'a', updated_at: 'b', turns: 2 },
         ]);
@@ -414,21 +408,18 @@ describe("the agent's conversations", () => {
 
     it('asks in a conversation with a POST whose body holds the question', async () => {
         const asked: { url: string; init: RequestInit | undefined }[] = [];
-        const client = createClient(
-            { httpBase: '/', onDenied: () => undefined },
-            (input, init) => {
-                asked.push({ url: String(input), init });
-                return Promise.resolve(
-                    new Response(
-                        'event: token\ndata: {"text":"The weather"}\n\n' +
-                            'event: done\ndata: {"cited":[1],"dropped":[],"first_token_ms":1,' +
-                            '"total_ms":2,"prompt_tokens":3,"generated_tokens":4,' +
-                            '"tokens_per_second":5,"finish_reason":"stop"}\n\n',
-                        { status: 200 },
-                    ),
-                );
-            },
-        );
+        const client = createClient({ httpBase: '/', onDenied: () => undefined }, (input, init) => {
+            asked.push({ url: String(input), init });
+            return Promise.resolve(
+                new Response(
+                    'event: token\ndata: {"text":"The weather"}\n\n' +
+                        'event: done\ndata: {"cited":[1],"dropped":[],"first_token_ms":1,' +
+                        '"total_ms":2,"prompt_tokens":3,"generated_tokens":4,' +
+                        '"tokens_per_second":5,"finish_reason":"stop"}\n\n',
+                    { status: 200 },
+                ),
+            );
+        });
         const events = [];
         for await (const event of client.askAgentSession(
             'compass',

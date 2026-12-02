@@ -43,10 +43,7 @@ export function agentStatusKey(httpBase: string): readonly unknown[] {
     return ['compass', httpBase, 'agent'];
 }
 
-export function agentSessionsKey(
-    httpBase: string,
-    environment: string,
-): readonly unknown[] {
+export function agentSessionsKey(httpBase: string, environment: string): readonly unknown[] {
     return ['compass', httpBase, 'agent', 'sessions', environment];
 }
 
@@ -112,17 +109,12 @@ export function ConversationProvider({
     });
 
     const sessionQuery = useQuery({
-        queryKey: agentSessionKey(
-            httpBase,
-            opened.environment ?? '',
-            opened.session ?? 0,
-        ),
+        queryKey: agentSessionKey(httpBase, opened.environment ?? '', opened.session ?? 0),
         queryFn: () => client.getAgentSession(opened.environment!, opened.session!),
         // A conversation this provider streamed is never refetched under the
         // live turns: the terminal write is asynchronous, and a read of it
         // could race that write and restore a turn the person is watching.
-        enabled:
-            opened.environment !== null && opened.session !== null && owned !== opened.session,
+        enabled: opened.environment !== null && opened.session !== null && owned !== opened.session,
         retry: retryable,
         refetchInterval: (query) => {
             const data = query.state.data;
@@ -210,8 +202,7 @@ export function ConversationProvider({
                             id,
                             end: {
                                 kind: 'error',
-                                message:
-                                    error instanceof Error ? error.message : String(error),
+                                message: error instanceof Error ? error.message : String(error),
                             },
                         });
                         return;

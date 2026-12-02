@@ -101,9 +101,7 @@ export function stillStreaming(turn: AgentTurn, now: number = Date.now()): boole
 function endOf(turn: AgentTurn): TurnEnd {
     switch (turn.status) {
         case 'done':
-            return turn.done === null
-                ? { kind: 'cut' }
-                : { kind: 'done', done: turn.done };
+            return turn.done === null ? { kind: 'cut' } : { kind: 'done', done: turn.done };
         case 'failed':
             return turn.failure === null
                 ? { kind: 'cut' }

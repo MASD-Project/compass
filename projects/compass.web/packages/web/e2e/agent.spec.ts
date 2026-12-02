@@ -103,9 +103,9 @@ test('an answer streams with its citations, and a citation opens the document at
         (m) => m.role === 'user' && m.content === "What does the lighthouse keeper's log record?",
     );
     expect(first).toBeDefined();
-    expect(messages.some((m) => m.role === 'assistant' && m.content.includes('[cited earlier]'))).toBe(
-        true,
-    );
+    expect(
+        messages.some((m) => m.role === 'assistant' && m.content.includes('[cited earlier]')),
+    ).toBe(true);
 });
 
 test('a reload restores the conversation, and deleting it removes it', async ({ page }) => {
@@ -134,10 +134,7 @@ test('a reload restores the conversation, and deleting it removes it', async ({ 
     await expect(page.getByTestId('agent-turn')).toHaveCount(0);
 });
 
-test('an abandoned answer restores as stopped with its partial text', async ({
-    page,
-    request,
-}) => {
+test('an abandoned answer restores as stopped with its partial text', async ({ page, request }) => {
     expect((await request.post(`${STUB}/__slow`)).ok()).toBe(true);
     const environment = await environmentOf(page);
     await page.goto(`/${environment}/agent`);
@@ -151,9 +148,7 @@ test('an abandoned answer restores as stopped with its partial text', async ({
     await expect(restored.getByTestId('agent-status')).toContainText('Stopped', {
         timeout: 15_000,
     });
-    await expect(restored.getByTestId('agent-answer')).toContainText(
-        "The lighthouse keeper's log",
-    );
+    await expect(restored.getByTestId('agent-answer')).toContainText("The lighthouse keeper's log");
     await expect(restored.getByTestId('agent-failure')).toHaveCount(0);
     expect((await request.post(`${STUB}/__fast`)).ok()).toBe(true);
 });

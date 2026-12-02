@@ -836,9 +836,7 @@ test.describe("the agent's conversations", () => {
             sessions: { session: number }[];
         };
         expect(list.sessions.map((s) => s.session)).not.toContain(session);
-        expect(
-            (await write(reader, 'DELETE', v1(`agent/sessions/${session}`))).status(),
-        ).toBe(404);
+        expect((await write(reader, 'DELETE', v1(`agent/sessions/${session}`))).status()).toBe(404);
         expect(
             (
                 await write(reader, 'POST', v1(`agent/sessions/${session}/ask`), {
@@ -887,13 +885,9 @@ test.describe("the agent's conversations", () => {
     test('is deleted by its owner, twice, and gone from the list', async () => {
         const reader = await as('reader');
         const session = await made(reader, 'To delete');
-        expect(
-            (await write(reader, 'DELETE', v1(`agent/sessions/${session}`))).status(),
-        ).toBe(204);
+        expect((await write(reader, 'DELETE', v1(`agent/sessions/${session}`))).status()).toBe(204);
         expect((await reader.get(v1(`agent/sessions/${session}`))).status()).toBe(404);
-        expect(
-            (await write(reader, 'DELETE', v1(`agent/sessions/${session}`))).status(),
-        ).toBe(204);
+        expect((await write(reader, 'DELETE', v1(`agent/sessions/${session}`))).status()).toBe(204);
         const list = (await json(await reader.get(v1('agent/sessions')))) as {
             sessions: { session: number }[];
         };

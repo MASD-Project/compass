@@ -111,7 +111,10 @@ export function AgentPanel({
             data-testid="agent-panel"
         >
             <AgentHeader {...(onClose === undefined ? {} : { onClose })} />
-            <SessionBar environment={environment} {...(onSessionDeleted === undefined ? {} : { onDeleted: onSessionDeleted })} />
+            <SessionBar
+                environment={environment}
+                {...(onSessionDeleted === undefined ? {} : { onDeleted: onSessionDeleted })}
+            />
             {missing ? (
                 <p role="alert" className="text-sm text-down" data-testid="agent-session-missing">
                     {t('agent.sessions.missing')}

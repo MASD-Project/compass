@@ -706,9 +706,7 @@ describe('a restored conversation', () => {
     it('polls a streaming turn until it settles or is too old to be alive', () => {
         const fresh = storedSession.turns[4]!;
         expect(stillStreaming(fresh)).toBe(true);
-        expect(stillStreaming(fresh, Date.parse(fresh.asked_at) + UNFINISHED_MS + 1)).toBe(
-            false,
-        );
+        expect(stillStreaming(fresh, Date.parse(fresh.asked_at) + UNFINISHED_MS + 1)).toBe(false);
         expect(stillStreaming(storedSession.turns[0]!)).toBe(false);
     });
 });

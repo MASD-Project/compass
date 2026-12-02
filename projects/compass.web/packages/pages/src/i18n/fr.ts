@@ -476,7 +476,7 @@ const fr: Catalogue = {
             delete: 'Supprimer la conversation',
             confirmDelete: 'Supprimer cette conversation et ses échanges ?',
             missing:
-                "Cette conversation ne vous est pas accessible dans cette vue. Choisissez-en une autre ou commencez-en une nouvelle.",
+                'Cette conversation ne vous est pas accessible dans cette vue. Choisissez-en une autre ou commencez-en une nouvelle.',
             failed: "compass.http n'a pas répondu pour la conversation : {reason}",
         },
         statusReading: "Lecture de l'état de l'agent…",
