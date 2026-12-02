@@ -38,7 +38,7 @@ same triple. Sign-off by the product owner is pending.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and verified in ten units, in #262, awaiting review and the product owner's sign-off. The last four units are the turn's reasoning column, thinking and its context fields, the sessions panel, and these documents. Nothing is merged. |
+| Now          | Built and verified in ten units, in #262, awaiting review and the product owner's sign-off. The last four units are the turn's reasoning column, thinking and its context fields, the sessions panel, and these documents. Migration 8 lets a development database that applied the earlier shape of migration 7 keep its conversation. Nothing is merged. |
 | Waiting on   | The product owner's sign-off, and the answer to the open product calls below. |
 | Next         | Review the pull request; then the product owner's calls on retention and audit. |
 | Last touched | 2026-12-02                             |
@@ -237,7 +237,7 @@ Measured on 2026-12-02, from a release build
 
 | What | Result |
 |------+--------|
-| =compass.db.tests "[migrations]"= | 144 assertions in 5 cases, green: migration 7 builds the catalog =schema.sql= builds, with the =thought= column |
+| =compass.db.tests "[migrations]"= | 144 assertions in 5 cases, green: migrations 7 and 8 build the catalog =schema.sql= builds; 8 adds the =thought= column only where the earlier shape of 7 ran |
 | =compass.db.tests "agent_*"= | 44 assertions in 6 cases, green: both row codecs round-trip and their schemas, the turn's =thought= included |
 | =compass.db.tests= (full) | 1288 assertions in 174 cases, green |
 | =compass.model.tests "[masd]"= | 106 assertions in 15 cases, green: the streamed POST parses, the streamed PUT and the named response are refused |
@@ -279,10 +279,16 @@ Recorded, not decided, pending the product owner:
 
 * Notes
 
-- The migration is unreleased, so the retained-table test skips the new
-  tables until a release includes them; that release pins migration 7's hash
-  and adds both tables to =released_retained=. The =thought= column was added
-  to migration 7 in this slice, before any release, so it is not migration 8.
+- The migrations are unreleased, so the retained-table test skips the new
+  tables until a release includes them; that release pins migration 7's and
+  migration 8's hashes and adds both tables to =released_retained=.
+- Migration 7 builds the =thought= column for a fresh database, and migration
+  8 adds it only where an earlier shape of migration 7 was already applied,
+  as a development database was. =ADD COLUMN IF NOT EXISTS= makes it a no-op
+  on every fresh database, and the migrated catalog still equals =schema.sql='s.
+- An answer stored before the context fields existed restores with zeros in
+  them and shows no context meter; the model gives each field a default of 0,
+  and the web schema reads a missing field the same way.
 - Prompt-cache reuse is a benefit, not a guarantee: the stored question is
   bare (the passages are not stored), so reuse stops at the previous
   exchange.
@@ -314,7 +320,10 @@ Recorded, not decided, pending the product owner:
 
 Built in ten units and four verification fixes on
 =feature/agent-sessions=, each verified before the next, and pushed in #262,
-which is not merged. Migration 7 builds the catalog =schema.sql= builds; the
+which is not merged. Migrations 7 and 8 build the catalog =schema.sql= builds;
+migration 8 moved the development database from 7 to 8 without losing its
+conversation, which the sessions panel then restored in Chromium, its old
+answer reading zero for the context fields and showing no thinking block; the
 parser and router gates admit the streamed writing POST and refuse the shapes
 they should; the session isolation, lifecycle, writer and prompt tests pass;
 thinking streams as its own event and restores with the turn; the context

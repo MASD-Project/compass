@@ -413,6 +413,34 @@ describe("the agent's conversations", () => {
         expect(session.turns[1]?.done).toBeNull();
     });
 
+    it('restores an answer stored before answers carried the context', async () => {
+        const old = {
+            ...storedSession,
+            turns: [
+                {
+                    ...storedTurn,
+                    done: {
+                        cited: [1],
+                        dropped: [],
+                        first_token_ms: 10,
+                        total_ms: 20,
+                        prompt_tokens: 30,
+                        generated_tokens: 4,
+                        tokens_per_second: 5,
+                        finish_reason: 'stop',
+                    },
+                },
+            ],
+        };
+        const client = createClient(
+            { httpBase: '/', onDenied: () => undefined },
+            answering(200, old),
+        );
+        const session = await client.getAgentSession('compass', 7);
+        expect(session.turns[0]?.done?.context_tokens).toBe(0);
+        expect(session.turns[0]?.done?.dropped_turns).toBe(0);
+    });
+
     it('asks in a conversation with a POST whose body holds the question', async () => {
         const asked: { url: string; init: RequestInit | undefined }[] = [];
         const client = createClient({ httpBase: '/', onDenied: () => undefined }, (input, init) => {

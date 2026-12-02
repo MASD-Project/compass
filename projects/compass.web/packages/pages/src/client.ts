@@ -371,11 +371,13 @@ export const doneEventSchema = z.object({
     generated_tokens: count,
     tokens_per_second: z.number().nonnegative(),
     finish_reason: z.string(),
-    context_tokens: count,
-    history_budget: count,
-    history_turns: count,
-    history_bytes: count,
-    dropped_turns: count,
+    // A turn stored before compass measured the context has no context
+    // fields; they read as zero and the panel shows no meter for it.
+    context_tokens: count.default(0),
+    history_budget: count.default(0),
+    history_turns: count.default(0),
+    history_bytes: count.default(0),
+    dropped_turns: count.default(0),
 });
 
 export const failureEventSchema = z.object({

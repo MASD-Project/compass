@@ -363,6 +363,13 @@ CREATE TABLE agent.agent_turn (
 CREATE INDEX agent_turn_streaming ON agent.agent_turn (session_id) WHERE status = 'streaming';
 )sql";
 
+// A database that applied migration 7 before it kept the model's reasoning
+// gains the column; a fresh one has it already, so this changes nothing
+// there. The conversations already recorded stay as they are.
+constexpr std::string_view agent_sessions_thought = R"sql(
+ALTER TABLE agent.agent_turn ADD COLUMN IF NOT EXISTS thought text NOT NULL DEFAULT '';
+)sql";
+
 constexpr std::array all{
     migration{1, "the corpus, test and activity schemas", create_schemas},
     migration{2, "the document state and sprint for search", search_columns},
@@ -371,6 +378,8 @@ constexpr std::array all{
     migration{5, "the clearing of a step's outcome", clear_step_result},
     migration{6, "the layout of the link graph", link_graph_layout},
     migration{7, "the agent's conversations and their turns", agent_sessions},
+    migration{8, "the agent turn's thought, for a database that applied the "
+        "earlier shape of migration 7", agent_sessions_thought},
 };
 
 }
