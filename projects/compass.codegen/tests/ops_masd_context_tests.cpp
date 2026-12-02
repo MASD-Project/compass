@@ -653,6 +653,7 @@ TEST_CASE("a streamed route's handler answers the response itself and it is "
     CHECK_THAT(impl, ContainsSubstring(
         "        .input<compass::http::messages::agent_request>()\n"
         "        .no_tool()\n"
+        "        .stream()\n"
         "        .handler("));
     CHECK(impl.find("tool_call") == std::string::npos);
     CHECK(impl.find(".response<") == std::string::npos);
