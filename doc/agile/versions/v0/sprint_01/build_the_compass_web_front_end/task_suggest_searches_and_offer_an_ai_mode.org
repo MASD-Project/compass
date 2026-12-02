@@ -1,0 +1,80 @@
+:PROPERTIES:
+:ID: D7A2C472-466E-42AB-AF5D-3D21FC46BBC2
+:END:
+#+title: Task: Suggest searches and offer an AI mode
+#+description: Keep the search landing page's box in place while the person types, suggest the closest documents under it, and hand the typed query to the agent from an AI mode.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch: feature/search-suggestions
+#+pr: https://github.com/MASD-Project/compass/pull/259
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person typing on the search landing page keeps the box where it is, and a
+combo box under it offers the closest documents as the search would rank
+them. Enter runs the query or opens the chosen document. An AI mode at the
+right of the box hands the query to the agent screen, which asks it there.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | The landing page keeps its box centered and writes no address while the person types. The combo box, its keyboard, Enter and the AI mode are built, and their tests pass. |
+| Waiting on   | Nothing. |
+| Next         | The product owner's sign-off. |
+| Last touched | 2026-12-01 |
+
+* Acceptance
+
+- On =/{environment}/search= with no =q=, typing changes no address and the box stays in the middle of the screen.
+- After a short pause, a combo box under the box lists the closest documents from =GET /v1/{environment}/search=, one row a document, at most six, each with its title, type and path.
+- The first row is the typed query. Arrow Up and Arrow Down move the active row, Enter runs the query or opens the chosen document, Escape closes the list, and a click opens a document.
+- Enter on the query goes to =?q=...= with page 1; the results page keeps its behavior, with the box at the top and the address following the typed query.
+- An AI mode at the right of the box opens =/{environment}/agent?q=...=, and the agent asks that question once as the screen mounts. With no query it opens the agent screen without a question.
+- Every new string is in the English, French and Portuguese catalogues.
+
+* Plan
+
+The landing page keeps its draft in =SearchScreen.tsx=, where it also owns
+the debounced suggestion query and the keyboard. =search.ts= holds the key
+and the limit. =AgentPanel.tsx= takes the address's question and asks it
+through the existing =ask=. The pages package and the Playwright search spec
+test the behaviour, and the task records the browser check as evidence.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| compass.web's unit tests | 232 in =@compass/pages= and 3 in =@compass/web=, passing | =npm test= in =projects/compass.web= | =b8b90bb2= |
+| compass.web's shell tests | 42 Playwright tests pass, 9 of them the search spec | =COMPASS_WEB_CHROME=/opt/google/chrome/chrome COMPASS_WEB_SCREENSHOTS=<evidence> bash projects/compass.web/scripts/shell_test.sh <publish/bin/compass>=, with the built =packages/web/dist= in =share/compass/web=| =b8b90bb2= |
+| The landing page in Chrome | Typed =lighthouse keeper=: the address stayed =/{environment}/search=, the box did not move, the list showed the query row and Hello with its type and path. The shell's 375 px test passes. | [[file:evidence/suggest_searches/search_suggestions.png][search_suggestions.png]] | =b8b90bb2= |
+
+* Notes
+
+- The landing page's draft is local component state. The address is the single source for a submitted search, and typing on the landing page writes none.
+- The suggestions are a =useQuery= keyed by =suggestionsKey= with a limit of 6 and aborted through the query's signal. =byDocument= groups sections so a document appears once, at its best section.
+- The active row is an index into the suggestion list, and =-1= is the query row.
+- The AI mode is a link carrying the typed query. =AgentScreen= reads it and passes it to =AgentPanel=, which asks once on mount with the existing =ask=. The question is cut to the 500 code points compass.http takes, and the ask waits one tick so StrictMode's simulated unmount cannot abort it.
+- The typing, suggestions, keyboard and Enter flow is covered in =packages/web/e2e/search.spec.ts= against a real =compass serve=. The page's markup and the ask-once guard are covered in =packages/pages= with vitest.
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/MASD-Project/compass/pull/259][#259]] | [web] Suggest documents as the search is typed, and add AI mode |
+
+* Result
+
+Open. The product owner's sign-off closes it.

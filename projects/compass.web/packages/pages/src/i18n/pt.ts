@@ -61,6 +61,8 @@ const pt: Catalogue = {
     },
     search: {
         label: 'Pesquisar os documentos',
+        aiMode: 'Modo IA',
+        suggestions: 'Sugestões de documentos',
         hint: 'Escreva palavras, "uma frase", or, ou -uma palavra a excluir.',
         count: {
             one: '{count} secção corresponde',

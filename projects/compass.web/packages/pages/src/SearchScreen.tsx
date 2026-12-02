@@ -20,7 +20,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
     CompassRequestError,
     retryable,
@@ -40,14 +40,20 @@ import {
     searchKey,
     SINGLE_FILTERS,
     snippetParts,
+    suggestionsKey,
+    SUGGESTION_LIMIT,
     withFilter,
     writeSearch,
+    type DocumentHits,
     type SearchAddress,
     type SingleFilter,
 } from './search.js';
 
 /** How long typing pauses before the search follows it. */
 const TYPING_PAUSE_MS = 200;
+
+/** How long typing pauses before the landing page asks for suggestions. */
+const SUGGESTION_PAUSE_MS = 200;
 
 /**
  * How a change of the search reaches the address. `push` adds a history entry,
@@ -71,14 +77,22 @@ const FACET_OF: Readonly<Record<SingleFilter, keyof Omit<FacetsResponse, 'docume
 /**
  * The search screen signed off in the shell prototype: one query box in the
  * style of a web search engine, the documents below it closest first, each with
- * the section that matched. The address holds the query, the filters and the
- * page, so a search is a link; the results follow the box as the person types.
+ * the section that matched. The address holds a search, so a search is a link.
+ * The landing page keeps the box centered while the person types and suggests
+ * documents under it; a submitted search moves the box to the top and the
+ * results follow the address.
  */
 export function SearchScreen({ environment }: { readonly environment: string }): ReactNode {
     const { t } = useTranslation();
+    const { inputs, client } = useCompass();
+    const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const search = readSearch(params);
+    const home = search.q.trim() === '';
     const [draft, setDraft] = useState(search.q);
+    const [suggestionQuery, setSuggestionQuery] = useState('');
+    const [active, setActive] = useState(-1);
+    const [listOpen, setListOpen] = useState(true);
     const typed = useRef(search.q);
     const written = useRef<string | null>(null);
     const typingEntry = useRef(false);
@@ -111,8 +125,10 @@ export function SearchScreen({ environment }: { readonly environment: string }):
         }
     }, [search.q]);
 
+    // A submitted search follows the box as the person types. The landing page
+    // has no search in its address, so typing there writes none.
     useEffect(() => {
-        if (draft === search.q) {
+        if (home || draft === search.q) {
             return undefined;
         }
         const timer = setTimeout(() => {
@@ -121,45 +137,176 @@ export function SearchScreen({ environment }: { readonly environment: string }):
         return () => {
             clearTimeout(timer);
         };
-    }, [draft, params]);
+    }, [draft, params, home]);
+
+    // The landing page asks for suggestions after a pause in typing, so a word
+    // being typed is not sent letter by letter.
+    useEffect(() => {
+        if (!home) {
+            setSuggestionQuery('');
+            return undefined;
+        }
+        const query = draft.trim();
+        if (query === '') {
+            setSuggestionQuery('');
+            return undefined;
+        }
+        const timer = setTimeout(() => {
+            setSuggestionQuery(query);
+        }, SUGGESTION_PAUSE_MS);
+        return () => {
+            clearTimeout(timer);
+        };
+    }, [draft, home]);
+
+    // A new list starts at the query row.
+    useEffect(() => {
+        setActive(-1);
+    }, [suggestionQuery]);
+
+    const suggestions = useQuery({
+        queryKey: suggestionsKey(inputs.httpBase, environment, suggestionQuery),
+        queryFn: ({ signal }) =>
+            client.search(
+                {
+                    environment,
+                    q: suggestionQuery,
+                    filter: { tags: [] },
+                    limit: SUGGESTION_LIMIT,
+                    offset: 0,
+                },
+                signal,
+            ),
+        enabled: home && suggestionQuery !== '',
+        placeholderData: keepPreviousData,
+        retry: retryable,
+    });
+    const documents = byDocument(suggestions.data?.hits ?? []).slice(0, SUGGESTION_LIMIT);
+    const showSuggestions = home && listOpen && suggestionQuery !== '';
+    const activeId =
+        active >= 0 && active < documents.length
+            ? `search-suggestion-${active}`
+            : 'search-suggestion-query';
+
+    const openDocument = (hit: SearchHit): void => {
+        if (hit.org_id === '') {
+            return;
+        }
+        navigate(
+            inputs.linkTo({
+                environment,
+                screen: 'documents',
+                document: hit.org_id,
+                ...(hit.anchor === '' ? {} : { anchor: hit.anchor }),
+            }),
+        );
+    };
+
+    const question = draft.trim();
+    const agentBase = inputs.linkTo({ environment, screen: 'agent' });
+    const agentAddress =
+        question === '' ? agentBase : `${agentBase}?${new URLSearchParams({ q: question })}`;
 
     const box = (
-        <form
-            role="search"
-            className="flex w-full max-w-160 items-center gap-2 rounded-full border border-line bg-surface-raised px-4 py-2 focus-within:border-accent-line focus-within:shadow-glow"
-            onSubmit={(event) => {
-                event.preventDefault();
-                go({ ...search, q: draft, page: 1 }, 'push');
-            }}
-        >
-            <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                className="size-4.5 flex-none fill-none stroke-ink-faint"
-                strokeWidth={2}
-            >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-4-4" />
-            </svg>
-            <input
-                type="search"
-                name="q"
-                value={draft}
-                aria-label={t('search.label')}
-                placeholder={t('search.label')}
-                autoFocus
-                autoComplete="off"
-                className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-faint"
-                onChange={(event) => {
-                    setDraft(event.target.value);
+        <div className="relative w-full max-w-160 min-w-0">
+            <form
+                role="search"
+                className="flex w-full items-center gap-2 rounded-full border border-line bg-surface-raised px-4 py-2 focus-within:border-accent-line focus-within:shadow-glow"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    if (home && draft.trim() === '') {
+                        return;
+                    }
+                    go({ ...search, q: draft, page: 1 }, 'push');
                 }}
-            />
-        </form>
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="size-4.5 flex-none fill-none stroke-ink-faint"
+                    strokeWidth={2}
+                >
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-4-4" />
+                </svg>
+                <input
+                    type="search"
+                    name="q"
+                    value={draft}
+                    role="combobox"
+                    aria-label={t('search.label')}
+                    aria-autocomplete="list"
+                    aria-expanded={showSuggestions}
+                    {...(showSuggestions
+                        ? {
+                              'aria-controls': 'search-suggestions',
+                              'aria-activedescendant': activeId,
+                          }
+                        : {})}
+                    placeholder={t('search.label')}
+                    autoFocus
+                    autoComplete="off"
+                    className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-faint"
+                    onChange={(event) => {
+                        setDraft(event.target.value);
+                        setListOpen(true);
+                        setActive(-1);
+                    }}
+                    onKeyDown={(event) => {
+                        if (!showSuggestions) {
+                            return;
+                        }
+                        switch (event.key) {
+                            case 'ArrowDown':
+                                event.preventDefault();
+                                setActive((current) => Math.min(documents.length - 1, current + 1));
+                                break;
+                            case 'ArrowUp':
+                                event.preventDefault();
+                                setActive((current) => Math.max(-1, current - 1));
+                                break;
+                            case 'Escape':
+                                event.preventDefault();
+                                setListOpen(false);
+                                setActive(-1);
+                                break;
+                            case 'Enter': {
+                                const hit = active >= 0 ? documents[active]?.best : undefined;
+                                if (hit !== undefined && hit.org_id !== '') {
+                                    event.preventDefault();
+                                    openDocument(hit);
+                                }
+                                break;
+                            }
+                        }
+                    }}
+                />
+                <Link
+                    to={agentAddress}
+                    data-testid="ai-mode"
+                    className="flex flex-none items-center gap-1 rounded-full border border-line px-3 py-1 text-xs text-ink-muted hover:border-accent-line hover:text-ink"
+                >
+                    {t('search.aiMode')}
+                    <span aria-hidden="true">→</span>
+                </Link>
+            </form>
+            {showSuggestions ? (
+                <SuggestionList
+                    query={draft}
+                    documents={documents}
+                    active={active}
+                    onOpen={openDocument}
+                />
+            ) : null}
+        </div>
     );
 
-    if (search.q.trim() === '') {
+    if (home) {
         return (
-            <div className="grid justify-items-center gap-5 pt-[12vh]" data-testid="search-home">
+            <div
+                className="grid w-full grid-cols-1 justify-items-center gap-5 pt-[12vh]"
+                data-testid="search-home"
+            >
                 <div className="text-4xl font-bold tracking-tight">
                     com<span className="text-accent">pass</span>
                 </div>
@@ -170,11 +317,89 @@ export function SearchScreen({ environment }: { readonly environment: string }):
     }
 
     return (
-        <div className="grid max-w-184 gap-4">
+        <div className="grid max-w-184 grid-cols-1 gap-4">
             {box}
             <Facets environment={environment} search={search} go={go} />
             <Results environment={environment} search={search} go={go} />
         </div>
+    );
+}
+
+/**
+ * The combo box under the landing page's query box: first the typed query,
+ * which runs as a search, then the closest documents, one row a document. The
+ * active row is an index into @p documents, and -1 is the query row.
+ */
+export function SuggestionList({
+    query,
+    documents,
+    active,
+    onOpen,
+}: {
+    readonly query: string;
+    readonly documents: readonly DocumentHits[];
+    readonly active: number;
+    readonly onOpen: (hit: SearchHit) => void;
+}): ReactNode {
+    const { t } = useTranslation();
+    const row = (isActive: boolean): string =>
+        'flex cursor-pointer items-center gap-3 px-4 py-2 text-sm ' +
+        (isActive
+            ? 'bg-surface-hover text-ink'
+            : 'text-ink-muted hover:bg-surface-hover hover:text-ink');
+    return (
+        <ul
+            id="search-suggestions"
+            role="listbox"
+            aria-label={t('search.suggestions')}
+            data-testid="suggestions"
+            className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-tile border border-line bg-surface-raised py-1 shadow-glow"
+        >
+            <li
+                id="search-suggestion-query"
+                role="option"
+                aria-selected={active === -1}
+                className={row(active === -1)}
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="size-4 flex-none fill-none stroke-ink-faint"
+                    strokeWidth={2}
+                >
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-4-4" />
+                </svg>
+                <span className="truncate">{query}</span>
+            </li>
+            {documents.map(({ best }, i) => (
+                <li
+                    id={`search-suggestion-${i}`}
+                    key={best.path}
+                    role="option"
+                    aria-selected={active === i}
+                    aria-disabled={best.org_id === '' ? true : undefined}
+                    title={best.org_id === '' ? t('search.noId') : undefined}
+                    className={row(active === i)}
+                    onMouseDown={(event) => {
+                        event.preventDefault();
+                    }}
+                    onClick={() => {
+                        onOpen(best);
+                    }}
+                >
+                    <span className="grid min-w-0 flex-1 gap-0.5">
+                        <span className="truncate text-[15px] text-ink">{best.title}</span>
+                        <span className="flex min-w-0 items-center gap-2 text-xs text-ink-faint">
+                            <span className="shrink-0 rounded-chip border border-line px-1.5 text-micro font-semibold uppercase tracking-label">
+                                {best.type}
+                            </span>
+                            <span className="truncate font-mono">{best.path}</span>
+                        </span>
+                    </span>
+                </li>
+            ))}
+        </ul>
     );
 }
 
