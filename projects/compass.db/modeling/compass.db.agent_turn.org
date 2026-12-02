@@ -86,9 +86,22 @@ transcript names documents, never their text.
 :default:  ''
 :END:
 
-The answer as it has streamed so far. Every two seconds while it streams,
-a snapshot replaces it, so a crash restores the last partial rather than an
-empty cut. A terminal write replaces it with the whole answer.
+The answer as it has streamed so far, without the model's reasoning. Every
+two seconds while it streams, a snapshot replaces it, so a crash restores
+the last partial rather than an empty cut. A terminal write replaces it with
+the whole answer.
+
+** thought
+:PROPERTIES:
+:type:     text
+:default:  ''
+:END:
+
+The model's reasoning as it has streamed so far, kept for the panel's
+collapsed =Thinking= element and never sent back to the model. It is
+snapshotted with the answer, so a restore shows the reasoning the person
+saw while the answer streamed, and it is empty when the model reasoned
+nothing or the server did not stream its reasoning.
 
 ** status
 :PROPERTIES:

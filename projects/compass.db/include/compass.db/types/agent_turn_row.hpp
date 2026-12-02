@@ -82,6 +82,7 @@ struct agent_turn_row {
     std::chrono::sys_time<std::chrono::microseconds> asked_at;
     std::string retrieval;
     std::string answer;
+    std::string thought;
     agent_turn_status status = agent_turn_status::streaming;
     std::optional<std::string> done;
     std::optional<std::string> failure;

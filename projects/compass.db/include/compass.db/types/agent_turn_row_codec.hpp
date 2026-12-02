@@ -52,6 +52,7 @@ namespace compass::db::types {
         ::compass::db::codec::field{"asked_at", &agent_turn_row::asked_at},
         ::compass::db::codec::field{"retrieval", &agent_turn_row::retrieval},
         ::compass::db::codec::field{"answer", &agent_turn_row::answer},
+        ::compass::db::codec::field{"thought", &agent_turn_row::thought},
         ::compass::db::codec::field{"status", &agent_turn_row::status},
         ::compass::db::codec::field{"done", &agent_turn_row::done},
         ::compass::db::codec::field{"failure", &agent_turn_row::failure},

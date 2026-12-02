@@ -266,6 +266,7 @@ CREATE TABLE agent.agent_turn (
     asked_at timestamptz NOT NULL,
     retrieval jsonb NOT NULL,
     answer text NOT NULL DEFAULT '',
+    thought text NOT NULL DEFAULT '',
     status text NOT NULL DEFAULT 'streaming' CHECK (status IN ('streaming', 'done', 'failed', 'stopped', 'cut')),
     done jsonb,
     failure jsonb,
