@@ -65,6 +65,8 @@ interface Opened {
 }
 
 interface ConversationValue {
+    /** The environment the open conversation belongs to; null until one is made or restored. */
+    readonly environment: string | null;
     /** The conversation open in this provider; null until one is made or restored. */
     readonly session: number | null;
     /** The caller's conversations in the open environment, most recent first. */
@@ -300,6 +302,7 @@ export function ConversationProvider({
 
     const value = useMemo(
         () => ({
+            environment: opened.environment,
             session: opened.session,
             sessions: sessions.data ?? [],
             turns,
@@ -308,7 +311,7 @@ export function ConversationProvider({
             open,
             remove,
         }),
-        [opened.session, sessions.data, turns, missing, ask, open, remove],
+        [opened.environment, opened.session, sessions.data, turns, missing, ask, open, remove],
     );
     return <ConversationContext value={value}>{children}</ConversationContext>;
 }

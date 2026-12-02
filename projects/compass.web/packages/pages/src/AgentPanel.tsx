@@ -73,7 +73,7 @@ export function AgentPanel({
     readonly onSessionDeleted?: () => void;
 }): ReactNode {
     const { t } = useTranslation();
-    const { turns, ask, missing } = useConversation();
+    const { turns, ask, missing, environment: openEnvironment, open } = useConversation();
     const [draft, setDraft] = useState('');
     const started = useRef(false);
 
@@ -94,6 +94,15 @@ export function AgentPanel({
             clearTimeout(timer);
         };
     }, [ask, environment, initialQuestion]);
+
+    // The panel belongs to the screen's environment. Opening it beside a
+    // screen of another environment lists that environment's conversations
+    // and leaves the one open before, which belongs to the other.
+    useEffect(() => {
+        if (openEnvironment !== environment) {
+            open(environment, null);
+        }
+    }, [environment, openEnvironment, open]);
 
     return (
         <section
