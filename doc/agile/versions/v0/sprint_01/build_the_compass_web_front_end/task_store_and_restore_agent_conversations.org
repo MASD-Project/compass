@@ -129,11 +129,15 @@ verifiable commit per unit:
 6. This commit: the gateway view/subject isolation and CSRF tests, and the
    task and story documents.
 
-Two fixes came from the final pass. =c468f4cf= updated the codegen context
-test that pinned the streamed route's old output; it now expects
+Four fixes came from the final passes. =c468f4cf= updated the codegen
+context test that pinned the streamed route's old output; it now expects
 =.no_tool()= and =.stream()=. =58505488= made the writer wake every waiter:
 the writer and a flush share one condition variable, so a =notify_one= after
-enqueueing could wake the flush and leave the writer asleep.
+enqueueing could wake the flush and leave the writer asleep. =56870961=
+pinned the ten messages in the CI struct check and taught the binding check
+=agent_turn_status= and the two subject-scoped reads. =f970a5ae= made the
+panel open on the screen's environment, so the session list is the right
+one before the first question.
 
 * Measurements
 
@@ -152,6 +156,7 @@ Measured on 2026-12-02, from a release build
 | History budget | 65,536-token context, 400 max answer tokens and about 2,000 bytes of system and current user leave the 24,000-byte ceiling binding: 24,000 bytes of history |
 | Startup command | =llama-server … --ctx-size 65536 …= |
 | CI model checks | =service_model_struct_check.py= and =service_model_binding_check.py= pass: the ten new messages are pinned, =agent_turn_status= is known, and the two subject-scoped reads are named |
+| Final-head rerun | =compass.db.tests= migrations 144 assertions in 5 cases and codecs 42 in 6; =compass.model.tests= 106 in 15; =compass.codegen.tests= 1957 in 185; =compass.cli.tests= 2754 in 266; =compass.http.tests= 9674 in 385; pages vitest 241; shell test 40; gateway test 49; both model scripts exit 0 |
 
 * Open product calls
 
@@ -200,7 +205,7 @@ Recorded, not decided, pending the product owner:
 
 * Result
 
-Built in six units and two verification fixes on
+Built in six units and four verification fixes on
 =feature/agent-sessions=, each verified before the next, and pushed in #262,
 which is not merged. Migration 7 builds
 the catalog =schema.sql= builds; the parser and router gates admit the
