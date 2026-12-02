@@ -20,6 +20,7 @@
 #ifndef COMPASS_HTTP_OPS_AGENT_HPP
 #define COMPASS_HTTP_OPS_AGENT_HPP
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -88,9 +89,15 @@ agent_section(std::span<const db::types::document_section> sections,
  * of one keyword left out, then of two; the clauses' hits interleaved best
  * first; one passage per section, at most five. A question costs at most
  * twelve searches however long it is, shared evenly between its clauses.
+ *
+ * A follow-up such as "and why?" has no keywords of its own; its search
+ * then uses @p previous_question, the last question asked in the session,
+ * so it continues the topic rather than searching nothing. A question that
+ * has keywords searches with them alone.
  */
 [[nodiscard]] agent_retrieval agent_retrieve(std::string_view question, const agent_search& search,
-                                             const agent_sections& sections);
+                                             const agent_sections& sections,
+                                             std::string_view previous_question = {});
 
 /**
  * @brief The metadata-only =passages= event the stream sends and the session
@@ -110,21 +117,66 @@ struct agent_exchange {
     friend bool operator==(const agent_exchange&, const agent_exchange&) = default;
 };
 
+/// One message of the chat the model answers.
+struct agent_message {
+    std::string role;
+    std::string content;
+
+    friend bool operator==(const agent_message&, const agent_message&) = default;
+};
+
+/**
+ * @brief @p answer with every citation group replaced by "[cited earlier]":
+ * a stored answer's numbers name the passages of its own exchange, which the
+ * current one does not give, so they must not count as citations of it.
+ * "[cited earlier]" itself is no citation the model can make.
+ */
+[[nodiscard]] std::string neutralise_citations(std::string_view answer);
+
+/**
+ * @brief The newest exchanges, oldest first, that fit the model's history:
+ * at most @p max_turns, and at most @p max_chars bytes of question and
+ * neutralised answer. An exchange that does not fit drops it and every
+ * older one; an answerless exchange is left out, since it gives the model
+ * nothing. The window keeps whole exchanges, never half of one.
+ */
+[[nodiscard]] std::vector<agent_exchange> agent_history_window(
+    std::span<const agent_exchange> turns, std::size_t max_turns = 8,
+    std::size_t max_chars = 24000);
+
+/**
+ * @brief The bytes of history a context of @p context_tokens leaves after
+ * @p prompt_bytes of system and current user message, @p max_answer_tokens
+ * of answer and @p slack of headroom, at four bytes a token; at most the
+ * 24,000-byte ceiling.
+ */
+[[nodiscard]] std::size_t agent_history_budget(std::uint32_t context_tokens,
+                                               std::size_t prompt_bytes,
+                                               std::uint32_t max_answer_tokens = 400,
+                                               std::size_t slack = 1024);
+
 /**
  * @brief The chat the model answers: the system prompt, which tells the
  * model what knowledge and work history are, or, when there are no
- * passages, to tell the user no document matched; and the user's message,
- * the numbered passages, each labelled, then the question. When every
- * passage is work history, the message asks the answer to begin by saying
- * so.
+ * passages, to tell the user no document matched; the session's prior
+ * exchanges, oldest first; and the user's message, the numbered passages,
+ * each labelled, then the question. When every passage is work history, the
+ * message asks the answer to begin by saying so.
+ *
+ * The messages are append-only across a session, so llama-server's prompt
+ * cache may reuse the shared prefix. A stored question is bare, without its
+ * passages, so reuse stops at the previous exchange rather than including
+ * the current one.
  */
 struct agent_prompt {
     std::string system;
+    std::vector<agent_message> history;
     std::string user;
 };
 
-[[nodiscard]] agent_prompt agent_prompt_for(std::string_view question,
-                                            std::span<const agent_passage_text> passages);
+[[nodiscard]] agent_prompt agent_prompt_for(
+    std::string_view question, std::span<const agent_passage_text> passages,
+    std::span<const agent_exchange> history = {});
 
 /**
  * @brief The body of llama-server's /v1/chat/completions request for

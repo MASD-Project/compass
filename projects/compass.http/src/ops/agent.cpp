@@ -70,6 +70,13 @@ constexpr std::string_view no_match_rules =
     "sentences, that no compass document matched their question, and suggest asking with "
     "other words. Do not answer the question from your own knowledge and cite nothing.";
 
+constexpr std::string_view no_match_history_rules =
+    "You answer questions about the compass repository's documents. compass searched its "
+    "documents for the user's question and no document matched. If the conversation above "
+    "already answers the question, answer it from the conversation and cite nothing; "
+    "otherwise tell the user, in one or two sentences, that no compass document matched "
+    "and suggest asking with other words. Do not answer from your own knowledge.";
+
 std::string lower(std::string_view text) {
     std::string out(text);
     std::ranges::transform(out, out.begin(), [](unsigned char c) { return std::tolower(c); });
@@ -202,10 +209,15 @@ std::optional<document_section> agent_section(std::span<const document_section> 
 }
 
 agent_retrieval agent_retrieve(std::string_view question, const agent_search& search,
-                               const agent_sections& sections) {
+                               const agent_sections& sections,
+                               std::string_view previous_question) {
     agent_retrieval out;
     std::vector<std::vector<search_hit>> ranked;
-    const auto clauses = agent_clauses(question);
+    auto searched = std::string(question);
+    if (agent_keywords(searched).empty() &&
+        !agent_keywords(previous_question).empty())
+        searched = std::string(previous_question);
+    const auto clauses = agent_clauses(searched);
     for (const auto& clause : clauses)
         ranked.push_back(
             search_relaxed(clause, search, max_queries / clauses.size(), out.queries));
@@ -258,10 +270,60 @@ messages::agent_passages_event agent_passages_event_of(const agent_retrieval& fo
     return out;
 }
 
+std::string neutralise_citations(std::string_view answer) {
+    static const std::regex group(R"(\[(\d+(?:\s*,\s*\d+)*)\])");
+    return std::regex_replace(std::string(answer), group, "[cited earlier]");
+}
+
+std::vector<agent_exchange> agent_history_window(std::span<const agent_exchange> turns,
+                                                 std::size_t max_turns,
+                                                 std::size_t max_chars) {
+    std::vector<agent_exchange> out;
+    std::size_t bytes = 0;
+    for (auto it = turns.rbegin(); it != turns.rend() && out.size() < max_turns; ++it) {
+        const auto answer = neutralise_citations(it->answer);
+        if (answer.empty())
+            continue;
+        const auto size = it->question.size() + answer.size();
+        if (out.empty() ? size > max_chars : bytes + size > max_chars)
+            break;
+        out.push_back({it->question, answer});
+        bytes += size;
+    }
+    std::ranges::reverse(out);
+    return out;
+}
+
+std::size_t agent_history_budget(std::uint32_t context_tokens, std::size_t prompt_bytes,
+                                 std::uint32_t max_answer_tokens, std::size_t slack) {
+    constexpr std::size_t bytes_per_token = 4;
+    constexpr std::size_t ceiling = 24000;
+    if (context_tokens <= max_answer_tokens)
+        return 0;
+    const auto room =
+        static_cast<std::size_t>(context_tokens - max_answer_tokens) * bytes_per_token;
+    if (room <= prompt_bytes + slack)
+        return 0;
+    return std::min(ceiling, room - prompt_bytes - slack);
+}
+
 agent_prompt agent_prompt_for(std::string_view question,
-                              std::span<const agent_passage_text> passages) {
+                              std::span<const agent_passage_text> passages,
+                              std::span<const agent_exchange> history) {
+    agent_prompt out;
     if (passages.empty())
-        return {std::string(no_match_rules), "Question: " + std::string(question)};
+        out.system = history.empty() ? std::string(no_match_rules)
+                                     : std::string(no_match_history_rules);
+    else
+        out.system = knowledge_rules;
+    for (const auto& e : history) {
+        out.history.push_back({"user", e.question});
+        out.history.push_back({"assistant", neutralise_citations(e.answer)});
+    }
+    if (passages.empty()) {
+        out.user = "Question: " + std::string(question);
+        return out;
+    }
     std::string user = "Passages:\n\n";
     for (const auto& p : passages)
         user += "[" + std::to_string(p.given.number) + "] " + label(p.given) + "\n" + p.text +
@@ -273,7 +335,8 @@ agent_prompt agent_prompt_for(std::string_view question,
         user += "Every passage is work history, so begin your answer with \"From the work "
                 "history:\".\n\n";
     user += "Question: " + std::string(question);
-    return {std::string(knowledge_rules), std::move(user)};
+    out.user = std::move(user);
+    return out;
 }
 
 std::string agent_chat_body(const agent_prompt& prompt) {
@@ -283,6 +346,11 @@ std::string agent_chat_body(const agent_prompt& prompt) {
     auto system = messages.push_object();
     system.set("role", "system");
     system.set("content", prompt.system);
+    for (const auto& m : prompt.history) {
+        auto message = messages.push_object();
+        message.set("role", m.role);
+        message.set("content", m.content);
+    }
     auto user = messages.push_object();
     user.set("role", "user");
     user.set("content", prompt.user);

@@ -152,7 +152,8 @@ asio::awaitable<messages::agent_status_response> check(types::agent_settings s) 
 
 std::string start_command(const types::agent_settings& s) {
     return "llama-server --model " + s.model + " --host " + s.host + " --port " +
-           std::to_string(s.port) + " --ctx-size 8192 --jinja --no-ui";
+           std::to_string(s.port) + " --ctx-size " + std::to_string(s.context_tokens) +
+           " --jinja --no-ui";
 }
 
 messages::agent_status_response status(const types::agent_settings& s) {
@@ -248,11 +249,13 @@ struct answer_stream::exchange {
 
 answer_stream::answer_stream(types::agent_settings server, ops::agent_retrieval found,
                              messages::agent_passages_event passages, std::string question,
+                             std::vector<ops::agent_exchange> history,
                              std::chrono::steady_clock::time_point asked, answer_options options)
     : server_(std::move(server))
     , found_(std::move(found))
     , passages_(std::move(passages))
     , question_(std::move(question))
+    , history_(std::move(history))
     , asked_(asked)
     , options_(std::move(options)) {}
 
@@ -267,7 +270,8 @@ void answer_stream::start(const asio::any_io_executor& on) {
     out_ += ops::agent_event(
         "passages", db::codec::wire_traits<messages::agent_passages_event>::write_json(passages_));
     exchange_ = std::make_shared<exchange>(
-        on, server_, ops::agent_chat_body(ops::agent_prompt_for(question_, found_.passages)),
+        on, server_,
+        ops::agent_chat_body(ops::agent_prompt_for(question_, found_.passages, history_)),
         found_.passages.size(), asked_, options_.names_server, options_.turn, options_.sink,
         options_.partial_every);
     asio::co_spawn(

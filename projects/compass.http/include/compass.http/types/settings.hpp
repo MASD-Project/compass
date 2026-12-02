@@ -45,6 +45,11 @@ struct agent_settings {
     std::string host = "127.0.0.1";
     std::uint16_t port = 8081;
     std::string model = "~/.local/share/compass/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf";
+    /**
+     * The model's context window in tokens, as llama-server is started with
+     * it. The history budget keeps the prompt well inside it.
+     */
+    std::uint32_t context_tokens = 65536;
 };
 
 /**

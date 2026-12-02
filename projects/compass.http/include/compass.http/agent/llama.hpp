@@ -28,6 +28,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 #include <boost/asio/any_io_executor.hpp>
 #include <boost/asio/awaitable.hpp>
 #include "compass.http/agent/turn.hpp"
@@ -103,10 +104,12 @@ public:
      * @param passages the metadata event sent as the stream's first frame
      * and, on a session ask, stored with the turn: one object, so a restore
      * cannot drift from the stream.
+     * @param history the session's settled exchanges, oldest first.
      * @param asked when the question arrived, which the times count from.
      */
     answer_stream(types::agent_settings server, ops::agent_retrieval found,
                   messages::agent_passages_event passages, std::string question,
+                  std::vector<ops::agent_exchange> history,
                   std::chrono::steady_clock::time_point asked,
                   answer_options options = {});
     ~answer_stream() override;
@@ -127,6 +130,7 @@ private:
     ops::agent_retrieval found_;
     messages::agent_passages_event passages_;
     std::string question_;
+    std::vector<ops::agent_exchange> history_;
     std::chrono::steady_clock::time_point asked_;
     answer_options options_;
     bool started_ = false;

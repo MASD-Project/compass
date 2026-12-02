@@ -281,6 +281,7 @@ void service::add_agent_routes(net::router& r) {
     namespace m = messages;
     using db::io::connection;
     const auto open = std::make_shared<std::atomic<unsigned>>(0);
+    constexpr std::size_t history_turns = 8;
     const auto require_question = [](const std::string& text) {
         if (text.find_first_not_of(" \t\r\n") == std::string::npos)
             throw refusal::invalid("The question is empty.");
@@ -289,7 +290,8 @@ void service::add_agent_routes(net::router& r) {
                                    std::to_string(max_question) + " characters.");
     };
     const auto retrieve = [](connection& conn, const std::string& environment,
-                             const db::types::view_filter& view, std::string_view question) {
+                             const db::types::view_filter& view, std::string_view question,
+                             std::string_view previous) {
         return ops::agent_retrieve(
             question,
             [&](const std::string& query) {
@@ -301,7 +303,8 @@ void service::add_agent_routes(net::router& r) {
             },
             [&](const db::types::search_hit& hit) {
                 return db::query::sections(conn, view, environment, hit.path);
-            });
+            },
+            previous);
     };
 
     routes::add_get_agent_answer(r, [this, open, require_question, retrieve](
@@ -315,7 +318,7 @@ void service::add_agent_routes(net::router& r) {
         auto found = refusing([&] {
             return pool_.read([&](connection& conn) {
                 require_environment(conn, q.environment);
-                return retrieve(conn, q.environment, view, q.q);
+                return retrieve(conn, q.environment, view, q.q, {});
             });
         });
         const auto retrieval_ms = static_cast<std::uint32_t>(
@@ -328,8 +331,8 @@ void service::add_agent_routes(net::router& r) {
         out.headers["Cache-Control"] = "no-cache";
         out.headers["X-Accel-Buffering"] = "no";
         out.body_awaitable = std::make_shared<agent::answer_stream>(
-            settings_.agent, std::move(found), std::move(passages), q.q, asked,
-            std::move(options));
+            settings_.agent, std::move(found), std::move(passages), q.q, std::vector<ops::agent_exchange>{},
+            asked, std::move(options));
         return out;
     });
     routes::add_ask_agent_session(r, [this, open, require_question, retrieve](
@@ -341,14 +344,19 @@ void service::add_agent_routes(net::router& r) {
         options.slot = take_stream_slot(open);
         const auto asked = std::chrono::steady_clock::now();
         const auto& view = view_of(c);
+        std::vector<ops::agent_exchange> history;
         auto found = refusing([&] {
             return pool_.read([&](connection& conn) {
                 require_environment(conn, q.environment);
-                if (!query::load_agent_session(conn, c, q.environment, q.session, 0))
+                auto state = query::load_agent_session(conn, c, q.environment, q.session,
+                                                       history_turns);
+                if (!state)
                     throw refusal::not_found("The caller has no conversation " +
                                               std::to_string(q.session) + " in the environment " +
                                               q.environment + ".");
-                return retrieve(conn, q.environment, view, q.q);
+                auto found = retrieve(conn, q.environment, view, q.q, state->last_question);
+                history = std::move(state->history);
+                return found;
             });
         });
         const auto retrieval_ms = static_cast<std::uint32_t>(
@@ -364,6 +372,10 @@ void service::add_agent_routes(net::router& r) {
                                                retrieval_json, settings_.agent.model);
             });
         });
+        const auto current = ops::agent_prompt_for(q.q, found.passages);
+        const auto budget = ops::agent_history_budget(
+            settings_.agent.context_tokens, current.system.size() + current.user.size());
+        auto window = ops::agent_history_window(history, history_turns, budget);
         options.turn = begun.turn;
         options.sink = writer_;
         domain::http_response out;
@@ -371,7 +383,7 @@ void service::add_agent_routes(net::router& r) {
         out.headers["Cache-Control"] = "no-cache";
         out.headers["X-Accel-Buffering"] = "no";
         out.body_awaitable = std::make_shared<agent::answer_stream>(
-            settings_.agent, std::move(found), std::move(passages), q.q, asked,
+            settings_.agent, std::move(found), std::move(passages), q.q, std::move(window), asked,
             std::move(options));
         return out;
     });
