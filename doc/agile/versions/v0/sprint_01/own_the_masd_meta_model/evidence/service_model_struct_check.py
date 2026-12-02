@@ -54,6 +54,13 @@ NEW = {
     "agent_request", "agent_status_request", "agent_status_response",
     "agent_passage", "agent_passages_event", "agent_token_event",
     "agent_done_event", "agent_failure_event",
+    # The agent's conversations; the query layer of compass.http owns them,
+    # and compass.db has no conversation.
+    "create_agent_session_request", "create_agent_session_response",
+    "list_agent_sessions_request", "agent_session_summary",
+    "list_agent_sessions_response", "get_agent_session_request", "agent_turn",
+    "get_agent_session_response", "delete_agent_session_request",
+    "agent_session_ask_request",
 }
 
 UNMODELLED = {

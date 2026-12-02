@@ -98,6 +98,11 @@ decisions:
 - *The view name, not a document, is the scoping anchor*: the live retrieval
   uses the same =view_filter= as the search route, so current passages are
   inside the caller's view, and the stored history is the caller's own.
+- *A conversation's reads name the subject.* The meta-model's binding rule
+  was reads by view and writes by subject. A conversation also belongs to a
+  person, so =list_agent_sessions= and =get_agent_session= name the subject;
+  the binding check learns the two tools, and every SQL statement filters by
+  the triple.
 
 * Delivery order
 
@@ -146,6 +151,7 @@ Measured on 2026-12-02, from a release build
 | =gateway_test.sh= | 49 Playwright tests, green: a team session is invisible to the knowledge view and another subject; the knowledge view's transcript names no sprint page; the ask needs the gateway's =X-Ores-Request= and matching =Origin=; delete is 204 twice for its owner and 404 for another |
 | History budget | 65,536-token context, 400 max answer tokens and about 2,000 bytes of system and current user leave the 24,000-byte ceiling binding: 24,000 bytes of history |
 | Startup command | =llama-server … --ctx-size 65536 …= |
+| CI model checks | =service_model_struct_check.py= and =service_model_binding_check.py= pass: the ten new messages are pinned, =agent_turn_status= is known, and the two subject-scoped reads are named |
 
 * Open product calls
 
