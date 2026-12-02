@@ -313,6 +313,7 @@ void service::add_agent_routes(net::router& r) {
         agent::answer_options options;
         options.names_server = runs_the_service(c);
         options.slot = take_stream_slot(open);
+        options.context.context_tokens = settings_.agent.context_tokens;
         const auto asked = std::chrono::steady_clock::now();
         const auto& view = view_of(c);
         auto found = refusing([&] {
@@ -345,6 +346,7 @@ void service::add_agent_routes(net::router& r) {
         const auto asked = std::chrono::steady_clock::now();
         const auto& view = view_of(c);
         std::vector<ops::agent_exchange> history;
+        std::uint32_t done_turns = 0;
         auto found = refusing([&] {
             return pool_.read([&](connection& conn) {
                 require_environment(conn, q.environment);
@@ -356,6 +358,7 @@ void service::add_agent_routes(net::router& r) {
                                               q.environment + ".");
                 auto found = retrieve(conn, q.environment, view, q.q, state->last_question);
                 history = std::move(state->history);
+                done_turns = state->done_turns;
                 return found;
             });
         });
@@ -376,6 +379,12 @@ void service::add_agent_routes(net::router& r) {
         const auto budget = ops::agent_history_budget(
             settings_.agent.context_tokens, current.system.size() + current.user.size());
         auto window = ops::agent_history_window(history, history_turns, budget);
+        const auto kept = static_cast<std::uint32_t>(window.size());
+        options.context.context_tokens = settings_.agent.context_tokens;
+        options.context.history_budget = static_cast<std::uint32_t>(budget);
+        options.context.history_turns = kept;
+        options.context.history_bytes = ops::agent_history_bytes(window);
+        options.context.dropped_turns = done_turns > kept ? done_turns - kept : 0;
         options.turn = begun.turn;
         options.sink = writer_;
         domain::http_response out;

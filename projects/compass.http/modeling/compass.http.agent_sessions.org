@@ -240,6 +240,15 @@ The =passages= event the stream sent.
 
 The answer as stored: the whole one, or the last partial snapshot.
 
+*** thought
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The model's reasoning as stored with the answer: the whole of it, or the
+last partial snapshot. The panel shows it collapsed under =Thinking=; it is
+never sent back to the model.
+
 *** status
 :PROPERTIES:
 :cpp_type: agent_turn_status

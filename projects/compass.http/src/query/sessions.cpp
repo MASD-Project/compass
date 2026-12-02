@@ -195,7 +195,7 @@ std::optional<messages::get_agent_session_response> get_agent_session(
     out.updated_at = std::string(session.value(0, 4));
     const auto turns = c.exec(
         "SELECT id, ord, question, " + utc("asked_at") +
-            ", retrieval::text, answer, status, done::text, failure::text\n"
+            ", retrieval::text, answer, thought, status, done::text, failure::text\n"
             "FROM agent.agent_turn\n"
             "WHERE session_id = $1::bigint\n"
             "ORDER BY ord",
@@ -210,14 +210,15 @@ std::optional<messages::get_agent_session_response> get_agent_session(
         t.retrieval = read_event<messages::agent_passages_event>(
             turns.value(row, 4), "retrieval", t.id);
         t.answer = std::string(turns.value(row, 5));
-        t.status = messages::agent_turn_status_of(turns.value(row, 6))
+        t.thought = std::string(turns.value(row, 6));
+        t.status = messages::agent_turn_status_of(turns.value(row, 7))
                        .value_or(messages::agent_turn_status::streaming);
-        if (!turns.is_null(row, 7))
-            t.done = read_event<messages::agent_done_event>(
-                turns.value(row, 7), "done event", t.id);
         if (!turns.is_null(row, 8))
+            t.done = read_event<messages::agent_done_event>(
+                turns.value(row, 8), "done event", t.id);
+        if (!turns.is_null(row, 9))
             t.failure = read_event<messages::agent_failure_event>(
-                turns.value(row, 8), "failure event", t.id);
+                turns.value(row, 9), "failure event", t.id);
         out.turns.push_back(std::move(t));
     }
     return out;
@@ -272,6 +273,13 @@ std::optional<agent_session_state> load_agent_session(
         {number(session)});
     if (last.rows() > 0)
         out.last_question = std::string(last.value(0, 0));
+    const auto done = c.exec(
+        "SELECT count(*) FROM agent.agent_turn\n"
+        "WHERE session_id = $1::bigint AND status = 'done'",
+        {number(session)});
+    if (done.rows() > 0)
+        std::from_chars(done.value(0, 0).data(), done.value(0, 0).data() + done.value(0, 0).size(),
+                        out.done_turns);
     return out;
 }
 
@@ -311,12 +319,13 @@ agent_begin_turn begin_agent_turn(io::connection& c, const domain::caller& who,
     return out;
 }
 
-void save_agent_partial(io::connection& c, std::int64_t turn, std::string_view answer) {
+void save_agent_partial(io::connection& c, std::int64_t turn, std::string_view answer,
+                        std::string_view thought) {
     io::transaction tx(c);
     c.exec("UPDATE agent.agent_turn\n"
-           "SET answer = $2, updated_at = now()\n"
+           "SET answer = $2, thought = $3, updated_at = now()\n"
            "WHERE id = $1::bigint AND status = 'streaming'",
-           {number(turn), std::string(answer)});
+           {number(turn), std::string(answer), std::string(thought)});
     tx.commit();
 }
 
@@ -329,10 +338,10 @@ void finish_agent_turn(io::connection& c, const agent::turn_record& r) {
         failure = db::codec::wire_traits<messages::agent_failure_event>::write_json(*r.failure);
     io::transaction tx(c);
     c.exec("UPDATE agent.agent_turn\n"
-           "SET answer = $2, status = $3, done = $4::jsonb, failure = $5::jsonb,\n"
+           "SET answer = $2, thought = $3, status = $4, done = $5::jsonb, failure = $6::jsonb,\n"
            "    updated_at = now()\n"
            "WHERE id = $1::bigint AND status = 'streaming'",
-           {number(r.turn), r.answer, status_of(r.end), done, failure});
+           {number(r.turn), r.answer, r.thought, status_of(r.end), done, failure});
     tx.commit();
 }
 

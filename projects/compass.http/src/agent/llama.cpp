@@ -115,6 +115,7 @@ asio::awaitable<messages::agent_status_response> check(types::agent_settings s) 
     out.model = file_name(s.model);
     out.server = address(s);
     out.start = start_command(s);
+    out.context_tokens = s.context_tokens;
     beast::tcp_stream stream(co_await asio::this_coro::executor);
     if (const auto failed = co_await connect(stream, s)) {
         out.health = agent_health::not_running;
@@ -179,6 +180,7 @@ messages::agent_status_response status(const types::agent_settings& s) {
     out.model = file_name(s.model);
     out.server = address(s);
     out.start = start_command(s);
+    out.context_tokens = s.context_tokens;
     out.health = agent_health::failing;
     out.detail = "llama-server at " + out.server + " did not answer within three seconds.";
     return out;
@@ -204,7 +206,7 @@ struct answer_stream::exchange {
     exchange(const asio::any_io_executor& on, types::agent_settings s, std::string chat,
              std::size_t passages_given, std::chrono::steady_clock::time_point asked_at,
              bool names, std::int64_t turn_number, std::shared_ptr<turn_sink> record_to,
-             std::chrono::milliseconds snapshot_every)
+             std::chrono::milliseconds snapshot_every, ops::agent_context_usage usage)
         : events(on, 64)
         , stream(on)
         , server(std::move(s))
@@ -215,7 +217,8 @@ struct answer_stream::exchange {
         , turn(turn_number)
         , sink(std::move(record_to))
         , last_partial(asked_at)
-        , partial_every(snapshot_every) {}
+        , partial_every(snapshot_every)
+        , context(usage) {}
 
     asio::awaitable<void> run();
     asio::awaitable<void> ask();
@@ -239,11 +242,13 @@ struct answer_stream::exchange {
     std::shared_ptr<turn_sink> sink;
     std::chrono::steady_clock::time_point last_partial;
     std::chrono::milliseconds partial_every;
+    ops::agent_context_usage context;
     std::atomic<bool> recorded{false};
     bool told_done = false;
     bool ended = false;
     std::string out;
     std::string answer;
+    std::string thought;
     messages::agent_done_event done;
 };
 
@@ -273,7 +278,7 @@ void answer_stream::start(const asio::any_io_executor& on) {
         on, server_,
         ops::agent_chat_body(ops::agent_prompt_for(question_, found_.passages, history_)),
         found_.passages.size(), asked_, options_.names_server, options_.turn, options_.sink,
-        options_.partial_every);
+        options_.partial_every, options_.context);
     asio::co_spawn(
         on, [x = exchange_] { return x->run(); },
         asio::bind_cancellation_slot(exchange_->leaving.slot(), asio::detached));
@@ -407,16 +412,33 @@ void answer_stream::exchange::take_lines() {
             break;
         }
         const auto choice = root.member("choices").element(0);
-        if (const auto piece = choice.member("delta").member("content").text();
-            piece && !piece->empty()) {
+        const auto delta = choice.member("delta");
+        // llama-server names the reasoning delta reasoning_content under its
+        // reasoning format; some builds name it reasoning.
+        if (const auto reasoning = delta.member("reasoning_content").text();
+            reasoning && !reasoning->empty()) {
+            thought += *reasoning;
+            messages::agent_thought_event e;
+            e.text = std::string(*reasoning);
+            out += ops::agent_event(
+                "thought", db::codec::wire_traits<messages::agent_thought_event>::write_json(e));
+        } else if (const auto legacy_reasoning = delta.member("reasoning").text();
+                   legacy_reasoning && !legacy_reasoning->empty()) {
+            thought += *legacy_reasoning;
+            messages::agent_thought_event e;
+            e.text = std::string(*legacy_reasoning);
+            out += ops::agent_event(
+                "thought", db::codec::wire_traits<messages::agent_thought_event>::write_json(e));
+        } else if (const auto content = delta.member("content").text();
+                   content && !content->empty()) {
             if (answer.empty())
                 done.first_token_ms = static_cast<std::uint32_t>(
                     std::chrono::duration_cast<std::chrono::milliseconds>(
                         std::chrono::steady_clock::now() - asked)
                         .count());
-            answer += *piece;
+            answer += *content;
             messages::agent_token_event e;
-            e.text = std::string(*piece);
+            e.text = std::string(*content);
             out += ops::agent_event(
                 "token", db::codec::wire_traits<messages::agent_token_event>::write_json(e));
         }
@@ -429,15 +451,23 @@ void answer_stream::exchange::take_lines() {
                 static_cast<std::uint32_t>(timings.member("predicted_n").integer().value_or(0));
             done.tokens_per_second = timings.member("predicted_per_second").real().value_or(0);
         }
+        // The usage chunk carries the whole prompt's length; timings.prompt_n
+        // counts only the tokens this request evaluated after a cache reuse.
+        if (const auto usage = root.member("usage"); usage.exists()) {
+            if (const auto tokens = usage.member("prompt_tokens").integer())
+                done.prompt_tokens = static_cast<std::uint32_t>(*tokens);
+            if (const auto tokens = usage.member("completion_tokens").integer())
+                done.generated_tokens = static_cast<std::uint32_t>(*tokens);
+        }
     }
     text.erase(0, start);
     if (ended)
         return;
-    if (sink && !answer.empty()) {
+    if (sink && (!answer.empty() || !thought.empty())) {
         const auto now = std::chrono::steady_clock::now();
         if (now - last_partial >= partial_every) {
             last_partial = now;
-            sink->record_partial(turn, answer);
+            sink->record_partial(turn, answer, thought);
         }
     }
     if (text.size() > line_limit)
@@ -451,6 +481,7 @@ void answer_stream::exchange::settle(turn_end end) {
     turn_record r;
     r.turn = turn;
     r.answer = answer;
+    r.thought = thought;
     r.end = end;
     if (end == turn_end::done)
         r.done = done;
@@ -465,6 +496,11 @@ void answer_stream::exchange::finish() {
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() -
                                                               asked)
             .count());
+    done.context_tokens = context.context_tokens;
+    done.history_budget = context.history_budget;
+    done.history_turns = context.history_turns;
+    done.history_bytes = context.history_bytes;
+    done.dropped_turns = context.dropped_turns;
     settle(turn_end::done);
     out += ops::agent_event(
         "done", db::codec::wire_traits<messages::agent_done_event>::write_json(done));
@@ -479,6 +515,7 @@ void answer_stream::exchange::fail(agent_health code, std::string message) {
         turn_record r;
         r.turn = turn;
         r.answer = answer;
+        r.thought = thought;
         r.end = turn_end::failed;
         r.failure = e;
         sink->record(std::move(r));

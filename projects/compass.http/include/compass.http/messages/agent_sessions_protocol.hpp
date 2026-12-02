@@ -209,6 +209,7 @@ struct agent_turn {
     std::string asked_at;
     agent_passages_event retrieval;
     std::string answer;
+    std::string thought;
     agent_turn_status status{};
     std::optional<agent_done_event> done;
     std::optional<agent_failure_event> failure;
@@ -228,6 +229,7 @@ struct agent_turn {
         ::compass::db::codec::field{"asked_at", &agent_turn::asked_at},
         ::compass::db::codec::field{"retrieval", &agent_turn::retrieval},
         ::compass::db::codec::field{"answer", &agent_turn::answer},
+        ::compass::db::codec::field{"thought", &agent_turn::thought},
         ::compass::db::codec::field{"status", &agent_turn::status},
         ::compass::db::codec::field{"done", &agent_turn::done},
         ::compass::db::codec::field{"failure", &agent_turn::failure},

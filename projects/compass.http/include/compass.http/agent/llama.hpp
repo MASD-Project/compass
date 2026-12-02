@@ -88,15 +88,18 @@ struct answer_options {
     std::int64_t turn = 0;
     /// Where the stream records the turn; null on the stateless ask.
     std::shared_ptr<turn_sink> sink;
+    /// What the answer's prompt holds, for the done event's context indicator.
+    ops::agent_context_usage context;
 };
 
 /**
  * @brief The agent's answer as server-sent events, produced as it is read:
- * the passages, then llama-server's answer a piece at a time as it streams
- * it, then the citations, or a failure when the server cannot answer. While
- * the model is silent, a comment line every heartbeat keeps a proxy from
- * closing the stream. The connection to llama-server lives as long as the
- * stream, so a client that goes away ends the model's work too.
+ * the passages, then llama-server's reasoning and answer a piece at a time
+ * as it streams them, then the citations and context usage, or a failure
+ * when the server cannot answer. While the model is silent, a comment line
+ * every heartbeat keeps a proxy from closing the stream. The connection to
+ * llama-server lives as long as the stream, so a client that goes away ends
+ * the model's work too.
  */
 class answer_stream final : public domain::awaitable_body_source {
 public:

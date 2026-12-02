@@ -28,6 +28,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
@@ -92,13 +93,14 @@ struct recording_sink final : agent::turn_sink {
         const std::lock_guard lock(mutex);
         terminals.push_back(std::move(r));
     }
-    void record_partial(std::int64_t turn, std::string answer) noexcept override {
+    void record_partial(std::int64_t turn, std::string answer,
+                        std::string thought) noexcept override {
         const std::lock_guard lock(mutex);
-        partials.emplace_back(turn, std::move(answer));
+        partials.push_back({turn, std::move(answer), std::move(thought)});
     }
     std::mutex mutex;
     std::vector<agent::turn_record> terminals;
-    std::vector<std::pair<std::int64_t, std::string>> partials;
+    std::vector<std::tuple<std::int64_t, std::string, std::string>> partials;
 };
 
 }
@@ -126,8 +128,8 @@ TEST_CASE("the agent streams the passages, the model's answer a piece at a time,
     CHECK(done->root().member("cited").element(0).integer() == 1);
     CHECK(done->root().member("cited").size() == 1);
     CHECK(done->root().member("dropped").element(0).integer() == 7);
-    CHECK(done->root().member("prompt_tokens").integer() == 120);
-    CHECK(done->root().member("generated_tokens").integer() == 12);
+    CHECK(done->root().member("prompt_tokens").integer() == 1234);
+    CHECK(done->root().member("generated_tokens").integer() == 56);
     CHECK(done->root().member("finish_reason").text() == "stop");
     CHECK(done->root().member("first_token_ms").integer() > 0);
 
@@ -135,6 +137,52 @@ TEST_CASE("the agent streams the passages, the model's answer a piece at a time,
     REQUIRE(asked);
     CHECK_THAT(std::string(asked->root().member("messages").element(1).member("content").text_or()),
                ContainsSubstring("[1] (knowledge) Hello › The log"));
+}
+
+TEST_CASE("the agent streams the model's reasoning as thought events and settles it "
+          "with the answer",
+          "[agent][llama]") {
+    llama_stub stub(llama_stub::mode::ready, {"The log records the weather [1]."},
+                    {"First,", " I think."});
+    const auto found = one_passage();
+    auto sink = std::make_shared<recording_sink>();
+    agent::answer_options options;
+    options.turn = 7;
+    options.sink = sink;
+    options.context.context_tokens = 65536;
+    options.context.history_budget = 24000;
+    options.context.history_turns = 2;
+    options.context.history_bytes = 317;
+    options.context.dropped_turns = 3;
+    agent::answer_stream s(stub.settings(), found, event_of(found, 3),
+                           "What does the keeper's log record?", {},
+                           std::chrono::steady_clock::now(), options);
+    const auto events = drain(s);
+    REQUIRE(events.size() == 5);
+    CHECK(events[0].name == "passages");
+    CHECK(events[1].name == "thought");
+    CHECK(events[1].data == R"({"text":"First,"})");
+    CHECK(events[2].name == "thought");
+    CHECK(events[2].data == R"({"text":" I think."})");
+    CHECK(events[3].name == "token");
+    CHECK(events[4].name == "done");
+    const auto done = json_document::parse(events[4].data);
+    REQUIRE(done);
+    CHECK(done->root().member("context_tokens").integer() == 65536);
+    CHECK(done->root().member("history_budget").integer() == 24000);
+    CHECK(done->root().member("history_turns").integer() == 2);
+    CHECK(done->root().member("history_bytes").integer() == 317);
+    CHECK(done->root().member("dropped_turns").integer() == 3);
+
+    REQUIRE(sink->terminals.size() == 1);
+    CHECK(sink->terminals.front().turn == 7);
+    CHECK(sink->terminals.front().answer == "The log records the weather [1].");
+    CHECK(sink->terminals.front().thought == "First, I think.");
+
+    const auto asked = json_document::parse(stub.last_body());
+    REQUIRE(asked);
+    CHECK(asked->root().member("max_tokens").integer() == ops::answer_token_cap);
+    CHECK(asked->root().member("chat_template_kwargs").member("enable_thinking").flag() == true);
 }
 
 TEST_CASE("with no passages the agent still asks the model, which is told no document "
@@ -655,9 +703,10 @@ TEST_CASE("a growing answer is snapshotted while it streams", "[agent][llama][si
     REQUIRE(sink->terminals.size() == 1);
     const auto& done = sink->terminals.front();
     CHECK(done.end == agent::turn_end::done);
-    for (const auto& [turn, answer] : sink->partials) {
+    for (const auto& [turn, answer, thinking] : sink->partials) {
         CHECK(turn == 12);
         CHECK_FALSE(answer.empty());
+        CHECK(thinking.empty());
         CHECK(done.answer.starts_with(answer));
     }
 }

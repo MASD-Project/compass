@@ -97,15 +97,22 @@ query::agent_begin_turn ask(db::io::connection& c, const domain::caller& who,
                                    json_of(passages()), "qwen.gguf");
 }
 
-agent::turn_record done_record(std::int64_t turn, std::string answer) {
+agent::turn_record done_record(std::int64_t turn, std::string answer,
+                               std::string thought = {}) {
     agent::turn_record r;
     r.turn = turn;
     r.answer = std::move(answer);
+    r.thought = std::move(thought);
     r.end = agent::turn_end::done;
     messages::agent_done_event d;
     d.cited = {1};
     d.total_ms = 42;
     d.finish_reason = "stop";
+    d.context_tokens = 65536;
+    d.history_budget = 24000;
+    d.history_turns = 1;
+    d.history_bytes = 42;
+    d.dropped_turns = 2;
     r.done = d;
     return r;
 }
@@ -121,7 +128,7 @@ TEST_CASE("a session is created, listed, read and deleted within its triple",
     const auto titled = new_session(c, ana, "  Given title  ");
     static_cast<void>(query::begin_agent_turn(c, ana, "main", first, "How do I build?",
                                               json_of(passages()), "qwen.gguf"));
-    query::finish_agent_turn(c, done_record(1, "With cmake [1]."));
+    query::finish_agent_turn(c, done_record(1, "With cmake [1].", "Build it first."));
 
     messages::list_agent_sessions_request list;
     list.environment = "main";
@@ -147,10 +154,16 @@ TEST_CASE("a session is created, listed, read and deleted within its triple",
     CHECK(read->turns[0].ord == 1);
     CHECK(read->turns[0].question == "How do I build?");
     CHECK(read->turns[0].answer == "With cmake [1].");
+    CHECK(read->turns[0].thought == "Build it first.");
     CHECK(read->turns[0].status == messages::agent_turn_status::done);
     CHECK(read->turns[0].retrieval == passages());
     REQUIRE(read->turns[0].done);
     CHECK(read->turns[0].done->cited == std::vector<std::uint32_t>{1});
+    CHECK(read->turns[0].done->context_tokens == 65536);
+    CHECK(read->turns[0].done->history_budget == 24000);
+    CHECK(read->turns[0].done->history_turns == 1);
+    CHECK(read->turns[0].done->history_bytes == 42);
+    CHECK(read->turns[0].done->dropped_turns == 2);
     CHECK_FALSE(read->turns[0].failure);
 
     messages::delete_agent_session_request del;
@@ -236,7 +249,7 @@ TEST_CASE("a partial answer is visible while streaming, and the terminal record 
     const auto session = new_session(c, ana);
     const auto began = ask(c, ana, session, "Q?");
 
-    query::save_agent_partial(c, began.turn, "Half");
+    query::save_agent_partial(c, began.turn, "Half", "Thinking");
     messages::get_agent_session_request get;
     get.environment = "main";
     get.session = session;
@@ -245,9 +258,10 @@ TEST_CASE("a partial answer is visible while streaming, and the terminal record 
     REQUIRE(read->turns.size() == 1);
     CHECK(read->turns[0].status == messages::agent_turn_status::streaming);
     CHECK(read->turns[0].answer == "Half");
+    CHECK(read->turns[0].thought == "Thinking");
 
     query::finish_agent_turn(c, done_record(began.turn, "Whole [1]."));
-    query::save_agent_partial(c, began.turn, "late");
+    query::save_agent_partial(c, began.turn, "late", "");
     query::finish_agent_turn(c, done_record(began.turn, "later"));
     read = query::get_agent_session(c, ana, get);
     REQUIRE(read);
@@ -331,6 +345,13 @@ TEST_CASE("history holds only done exchanges, oldest first, and the last questio
     CHECK(state->history[1].question == "Three?");
     CHECK(state->history[1].answer == "Answer three [2].");
     CHECK(state->last_question == "Three?");
+    CHECK(state->done_turns == 2);
+
+    const auto newest = query::load_agent_session(c, ana, "main", session, 1);
+    REQUIRE(newest);
+    REQUIRE(newest->history.size() == 1);
+    CHECK(newest->history[0].question == "Three?");
+    CHECK(newest->done_turns == 2);
 }
 
 TEST_CASE("a stored event that is not the one compass wrote is an error", "[http][sessions]") {

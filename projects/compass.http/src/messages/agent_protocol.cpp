@@ -77,6 +77,14 @@ compass::http::messages::agent_token_event wire_traits<compass::http::messages::
     return object::read_json<compass::http::messages::agent_token_event>(text);
 }
 
+std::string wire_traits<compass::http::messages::agent_thought_event>::write_json(const compass::http::messages::agent_thought_event& v) {
+    return object::write_json(v);
+}
+
+compass::http::messages::agent_thought_event wire_traits<compass::http::messages::agent_thought_event>::read_json(std::string_view text) {
+    return object::read_json<compass::http::messages::agent_thought_event>(text);
+}
+
 std::string wire_traits<compass::http::messages::agent_done_event>::write_json(const compass::http::messages::agent_done_event& v) {
     return object::write_json(v);
 }

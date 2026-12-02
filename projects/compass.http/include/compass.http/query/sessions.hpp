@@ -53,6 +53,9 @@ struct agent_session_state {
     std::string title;
     std::vector<ops::agent_exchange> history;
     std::string last_question;
+    /// Every done exchange the session holds, including those the history
+    /// window does not carry.
+    std::uint32_t done_turns = 0;
 };
 
 /// The turn an ask opened: its row and its place in the session.
@@ -98,9 +101,10 @@ void delete_agent_session(db::io::connection& c, const domain::caller& who,
     std::int64_t session, std::string_view question, std::string_view retrieval_json,
     std::string_view model);
 
-/// Replaces the answer of a streaming turn with the snapshot taken so far.
+/// Replaces the answer and reasoning of a streaming turn with the snapshot
+/// taken so far.
 void save_agent_partial(db::io::connection& c, std::int64_t turn,
-                        std::string_view answer);
+                        std::string_view answer, std::string_view thought);
 
 /**
  * @brief Settles a streaming turn with its answer and end. A turn already

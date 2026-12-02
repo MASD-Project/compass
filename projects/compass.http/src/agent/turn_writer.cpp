@@ -63,11 +63,13 @@ void turn_writer::record(turn_record r) noexcept {
     push(std::move(q));
 }
 
-void turn_writer::record_partial(std::int64_t turn, std::string answer) noexcept {
+void turn_writer::record_partial(std::int64_t turn, std::string answer,
+                                 std::string thought) noexcept {
     queued_turn q;
     q.what = queued_turn::kind::partial;
     q.turn = turn;
     q.answer = std::move(answer);
+    q.thought = std::move(thought);
     push(std::move(q));
 }
 
@@ -101,7 +103,7 @@ void turn_writer::run(std::stop_token stop) {
                 });
             else
                 pool_.write([&q](db::io::connection& c) {
-                    query::save_agent_partial(c, q.turn, q.answer);
+                    query::save_agent_partial(c, q.turn, q.answer, q.thought);
                 });
         } catch (const std::exception& e) {
             if (log_)

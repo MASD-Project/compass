@@ -72,10 +72,12 @@ std::int64_t new_turn(db::io::connection& c, const std::string& question) {
         .turn;
 }
 
-agent::turn_record done_record(std::int64_t turn, std::string answer) {
+agent::turn_record done_record(std::int64_t turn, std::string answer,
+                               std::string thought = {}) {
     agent::turn_record r;
     r.turn = turn;
     r.answer = std::move(answer);
+    r.thought = std::move(thought);
     r.end = agent::turn_end::done;
     messages::agent_done_event d;
     d.cited = {1};
@@ -94,13 +96,16 @@ TEST_CASE("the writer settles a turn through the pool and waits when asked to fl
 
     app::connection_pool pool(conninfo);
     agent::turn_writer writer(pool);
-    writer.record(done_record(turn, "Answer [1]."));
+    writer.record(done_record(turn, "Answer [1].", "I thought [first]."));
     writer.flush();
     CHECK(writer.dropped() == 0);
 
-    CHECK(c.exec("SELECT status, answer FROM agent.agent_turn WHERE id = $1::bigint",
-                 {std::to_string(turn)})
-              .value(0, 0) == "done");
+    const auto settled = c.exec(
+        "SELECT status, answer, thought FROM agent.agent_turn WHERE id = $1::bigint",
+        {std::to_string(turn)});
+    CHECK(settled.value(0, 0) == "done");
+    CHECK(settled.value(0, 1) == "Answer [1].");
+    CHECK(settled.value(0, 2) == "I thought [first].");
 }
 
 TEST_CASE("a partial settles while streaming, and the terminal record replaces it",
@@ -111,21 +116,23 @@ TEST_CASE("a partial settles while streaming, and the terminal record replaces i
 
     app::connection_pool pool(conninfo);
     agent::turn_writer writer(pool);
-    writer.record_partial(turn, "Half");
+    writer.record_partial(turn, "Half", "Thinking");
     writer.flush();
     const auto streaming = c.exec(
-        "SELECT status, answer FROM agent.agent_turn WHERE id = $1::bigint",
+        "SELECT status, answer, thought FROM agent.agent_turn WHERE id = $1::bigint",
         {std::to_string(turn)});
     CHECK(streaming.value(0, 0) == "streaming");
     CHECK(streaming.value(0, 1) == "Half");
+    CHECK(streaming.value(0, 2) == "Thinking");
 
-    writer.record(done_record(turn, "Whole [1]."));
+    writer.record(done_record(turn, "Whole [1].", "Thought it through."));
     writer.flush();
     const auto done = c.exec(
-        "SELECT status, answer FROM agent.agent_turn WHERE id = $1::bigint",
+        "SELECT status, answer, thought FROM agent.agent_turn WHERE id = $1::bigint",
         {std::to_string(turn)});
     CHECK(done.value(0, 0) == "done");
     CHECK(done.value(0, 1) == "Whole [1].");
+    CHECK(done.value(0, 2) == "Thought it through.");
 }
 
 TEST_CASE("the writer drains what it holds when it stops", "[http][writer]") {

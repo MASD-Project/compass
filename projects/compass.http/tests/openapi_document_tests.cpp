@@ -376,8 +376,9 @@ TEST_CASE("the OpenAPI document says the agent answers server-sent events and na
                                     .member("get")
                                     .member("description")
                                     .text_or());
-    for (const auto* named : {"text/event-stream", "agent_passages_event", "agent_token_event",
-                              "agent_done_event", "agent_failure_event", "503"})
+    for (const auto* named : {"text/event-stream", "agent_passages_event", "agent_thought_event",
+                              "agent_token_event", "agent_done_event", "agent_failure_event",
+                              "503"})
         CHECK_THAT(described, Catch::Matchers::ContainsSubstring(named));
 }
 

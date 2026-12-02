@@ -46,6 +46,7 @@ struct queued_turn {
     turn_record record;
     std::int64_t turn = 0;
     std::string answer;
+    std::string thought;
 };
 
 /**
@@ -68,7 +69,8 @@ public:
     turn_writer& operator=(const turn_writer&) = delete;
 
     void record(turn_record r) noexcept override;
-    void record_partial(std::int64_t turn, std::string answer) noexcept override;
+    void record_partial(std::int64_t turn, std::string answer,
+                        std::string thought) noexcept override;
 
     /// Waits until nothing is queued or being written; a test seam.
     void flush();

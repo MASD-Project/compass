@@ -126,6 +126,30 @@ struct agent_message {
 };
 
 /**
+ * @brief The most tokens one answer may generate, reasoning included. The
+ * prompt asks for at most five sentences, so the cap leaves room for a
+ * thinking model's reasoning before it writes them.
+ */
+inline constexpr std::uint32_t answer_token_cap = 4096;
+
+/**
+ * @brief What one answer's prompt and completion used, for the panel's
+ * context indicator. The first five fields describe the model's window and
+ * the earlier exchanges the prompt held; =prompt_tokens= and
+ * =generated_tokens= arrive in the =done= event from llama-server's own
+ * timings.
+ */
+struct agent_context_usage {
+    std::uint32_t context_tokens = 0;
+    std::uint32_t history_budget = 0;
+    std::uint32_t history_turns = 0;
+    std::uint32_t history_bytes = 0;
+    std::uint32_t dropped_turns = 0;
+
+    friend bool operator==(const agent_context_usage&, const agent_context_usage&) = default;
+};
+
+/**
  * @brief @p answer with every citation group replaced by "[cited earlier]":
  * a stored answer's numbers name the passages of its own exchange, which the
  * current one does not give, so they must not count as citations of it.
@@ -145,6 +169,13 @@ struct agent_message {
     std::size_t max_chars = 24000);
 
 /**
+ * @brief The bytes @p exchanges take as history: their questions and
+ * neutralised answers, which is what @ref agent_history_window counted
+ * against its budget.
+ */
+[[nodiscard]] std::uint32_t agent_history_bytes(std::span<const agent_exchange> exchanges);
+
+/**
  * @brief The bytes of history a context of @p context_tokens leaves after
  * @p prompt_bytes of system and current user message, @p max_answer_tokens
  * of answer and @p slack of headroom, at four bytes a token; at most the
@@ -152,7 +183,8 @@ struct agent_message {
  */
 [[nodiscard]] std::size_t agent_history_budget(std::uint32_t context_tokens,
                                                std::size_t prompt_bytes,
-                                               std::uint32_t max_answer_tokens = 400,
+                                               std::uint32_t max_answer_tokens =
+                                                   answer_token_cap,
                                                std::size_t slack = 1024);
 
 /**
@@ -180,8 +212,8 @@ struct agent_prompt {
 
 /**
  * @brief The body of llama-server's /v1/chat/completions request for
- * @p prompt: streamed, with the prototype's sampling and at most 400
- * tokens.
+ * @p prompt: streamed, with thinking on, the prototype's sampling and at
+ * most @ref answer_token_cap tokens.
  */
 [[nodiscard]] std::string agent_chat_body(const agent_prompt& prompt);
 

@@ -34,12 +34,14 @@ namespace compass::http::agent {
 enum class turn_end { done, failed, stopped };
 
 /**
- * @brief The terminal record of one exchange: its turn, the answer as it
- * ended, how it ended, and the event the stream sent with it.
+ * @brief The terminal record of one exchange: its turn, the answer and the
+ * model's reasoning as they ended, how it ended, and the event the stream
+ * sent with it.
  */
 struct turn_record {
     std::int64_t turn = 0;
     std::string answer;
+    std::string thought;
     turn_end end = turn_end::stopped;
     std::optional<messages::agent_done_event> done;
     std::optional<messages::agent_failure_event> failure;
@@ -53,7 +55,8 @@ class turn_sink {
 public:
     virtual ~turn_sink() = default;
     virtual void record(turn_record r) noexcept = 0;
-    virtual void record_partial(std::int64_t turn, std::string answer) noexcept = 0;
+    virtual void record_partial(std::int64_t turn, std::string answer,
+                                std::string thought) noexcept = 0;
 };
 
 }

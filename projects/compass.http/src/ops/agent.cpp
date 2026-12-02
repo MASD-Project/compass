@@ -294,6 +294,13 @@ std::vector<agent_exchange> agent_history_window(std::span<const agent_exchange>
     return out;
 }
 
+std::uint32_t agent_history_bytes(std::span<const agent_exchange> exchanges) {
+    std::uint32_t bytes = 0;
+    for (const auto& e : exchanges)
+        bytes += static_cast<std::uint32_t>(e.question.size() + e.answer.size());
+    return bytes;
+}
+
 std::size_t agent_history_budget(std::uint32_t context_tokens, std::size_t prompt_bytes,
                                  std::uint32_t max_answer_tokens, std::size_t slack) {
     constexpr std::size_t bytes_per_token = 4;
@@ -355,12 +362,13 @@ std::string agent_chat_body(const agent_prompt& prompt) {
     user.set("role", "user");
     user.set("content", prompt.user);
     root.set("stream", true);
+    root.add_object("stream_options").set("include_usage", true);
     root.set("temperature", 0.1);
     root.set("top_k", std::int64_t{50});
     root.set("repeat_penalty", 1.1);
     root.set("seed", std::int64_t{42});
-    root.set("max_tokens", std::int64_t{400});
-    root.add_object("chat_template_kwargs").set("enable_thinking", false);
+    root.set("max_tokens", static_cast<std::int64_t>(answer_token_cap));
+    root.add_object("chat_template_kwargs").set("enable_thinking", true);
     return doc.write();
 }
 

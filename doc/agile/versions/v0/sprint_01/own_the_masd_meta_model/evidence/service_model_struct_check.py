@@ -53,7 +53,7 @@ NEW = {
     # The agent's messages; compass.db has no agent.
     "agent_request", "agent_status_request", "agent_status_response",
     "agent_passage", "agent_passages_event", "agent_token_event",
-    "agent_done_event", "agent_failure_event",
+    "agent_thought_event", "agent_done_event", "agent_failure_event",
     # The agent's conversations; the query layer of compass.http owns them,
     # and compass.db has no conversation.
     "create_agent_session_request", "create_agent_session_response",

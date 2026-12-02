@@ -228,7 +228,9 @@ TEST_CASE("with no passages the model is still asked, told to say no document ma
     REQUIRE(body);
     const auto root = body->root();
     CHECK(root.member("stream").flag() == true);
-    CHECK(root.member("max_tokens").integer() == 400);
+    CHECK(root.member("max_tokens").integer() == ops::answer_token_cap);
+    CHECK(root.member("chat_template_kwargs").member("enable_thinking").flag() == true);
+    CHECK(root.member("stream_options").member("include_usage").flag() == true);
     CHECK(root.member("messages").element(0).member("role").text() == "system");
     CHECK(root.member("messages").element(1).member("content").text() ==
           "Question: how do i build qwen");
@@ -286,9 +288,14 @@ TEST_CASE("the history keeps the newest exchanges that fit both caps, whole",
 TEST_CASE("the history budget is the context less the answer, prompt and slack",
           "[agent][ops]") {
     CHECK(ops::agent_history_budget(65536, 2000) == 24000);
-    CHECK(ops::agent_history_budget(4000, 2000) == (4000 - 400) * 4 - 2000 - 1024);
+    CHECK(ops::agent_history_budget(8000, 2000) ==
+          (8000 - ops::answer_token_cap) * 4 - 2000 - 1024);
+    CHECK(ops::agent_history_budget(8000, 2000, 400) == 24000);
     CHECK(ops::agent_history_budget(1000, 2000) == 0);
-    CHECK(ops::agent_history_budget(400, 0) == 0);
+    CHECK(ops::agent_history_budget(ops::answer_token_cap, 0) == 0);
+
+    const std::vector<ops::agent_exchange> exchanges{{"q1", "an answer"}, {"q2", "another"}};
+    CHECK(ops::agent_history_bytes(exchanges) == 2 + 9 + 2 + 7);
 }
 
 TEST_CASE("the prompt appends the session's exchanges before the current question",
