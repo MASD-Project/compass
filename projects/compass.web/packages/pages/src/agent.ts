@@ -18,7 +18,15 @@
  *
  */
 
-import type { AgentEvent, DoneEvent, FailureEvent, Passage, PassagesEvent } from './client.js';
+import type {
+    AgentEvent,
+    AgentTurn,
+    DoneEvent,
+    FailureEvent,
+    GetAgentSessionResponse,
+    Passage,
+    PassagesEvent,
+} from './client.js';
 import type { Translator } from './i18n/translate.js';
 
 export type TurnEnd =
@@ -41,7 +49,8 @@ export interface Turn {
 export type ConversationAction =
     | { readonly type: 'ask'; readonly turn: Turn }
     | { readonly type: 'event'; readonly id: number; readonly event: AgentEvent }
-    | { readonly type: 'end'; readonly id: number; readonly end: TurnEnd };
+    | { readonly type: 'end'; readonly id: number; readonly end: TurnEnd }
+    | { readonly type: 'restore'; readonly turns: readonly Turn[] };
 
 function applyEvent(turn: Turn, event: AgentEvent): Turn {
     switch (event.event) {
@@ -60,6 +69,9 @@ export function conversationReducer(
     turns: readonly Turn[],
     action: ConversationAction,
 ): readonly Turn[] {
+    if (action.type === 'restore') {
+        return action.turns;
+    }
     if (action.type === 'ask') {
         return [...turns, action.turn];
     }
@@ -71,6 +83,55 @@ export function conversationReducer(
             ? applyEvent(turn, action.event)
             : { ...turn, end: action.end };
     });
+}
+
+/** How long a stored stream may stay streaming before it is shown as cut. */
+export const UNFINISHED_MS = 15 * 60 * 1000;
+
+/**
+ * Whether a stored turn still streams an answer another tab or a just-closed
+ * stream wrote: the session query polls while one does, and treats one older
+ * than @p now less UNFINISHED_MS as cut, so a lost answer does not poll for
+ * ever.
+ */
+export function stillStreaming(turn: AgentTurn, now: number = Date.now()): boolean {
+    return turn.status === 'streaming' && now - Date.parse(turn.asked_at) < UNFINISHED_MS;
+}
+
+function endOf(turn: AgentTurn): TurnEnd {
+    switch (turn.status) {
+        case 'done':
+            return turn.done === null
+                ? { kind: 'cut' }
+                : { kind: 'done', done: turn.done };
+        case 'failed':
+            return turn.failure === null
+                ? { kind: 'cut' }
+                : { kind: 'failure', failure: turn.failure };
+        case 'stopped':
+            return { kind: 'stopped' };
+        case 'cut':
+        case 'streaming':
+            return { kind: 'cut' };
+    }
+}
+
+/**
+ * The browser's turns of a stored conversation: each stored exchange rebuilt
+ * as it streamed, because =retrieval=, =done= and =failure= are the events
+ * the live stream sent. A streaming row shows as cut; the caller polls until
+ * it settles.
+ */
+export function turnsOf(session: GetAgentSessionResponse): Turn[] {
+    return session.turns.map((turn) => ({
+        id: turn.id,
+        environment: session.environment,
+        question: turn.question,
+        asked: Date.parse(turn.asked_at),
+        retrieval: turn.retrieval,
+        text: turn.answer,
+        end: endOf(turn),
+    }));
 }
 
 const QUESTION_LIMIT = 500;

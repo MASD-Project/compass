@@ -58,6 +58,7 @@ test('an answer streams with its citations, and a citation opens the document at
         "The lighthouse keeper's log records the weather",
     );
     await expect(turn.getByTestId('agent-status')).toContainText('Answered in');
+    await expect(page).toHaveURL(new RegExp(`/${environment}/agent\\?session=\\d+$`));
 
     const asked = await (await request.get(`${STUB}/__last`)).json();
     expect(JSON.stringify(asked)).toContain("the lighthouse keeper's log records the weather");
@@ -95,6 +96,66 @@ test('an answer streams with its citations, and a citation opens the document at
     await expect(page.getByTestId('agent-turn').first()).toContainText(
         "What does the lighthouse keeper's log record?",
     );
+
+    const with_history = await (await request.get(`${STUB}/__last`)).json();
+    const messages = with_history.messages as { role: string; content: string }[];
+    const first = messages.find(
+        (m) => m.role === 'user' && m.content === "What does the lighthouse keeper's log record?",
+    );
+    expect(first).toBeDefined();
+    expect(messages.some((m) => m.role === 'assistant' && m.content.includes('[cited earlier]'))).toBe(
+        true,
+    );
+});
+
+test('a reload restores the conversation, and deleting it removes it', async ({ page }) => {
+    const environment = await environmentOf(page);
+    await page.goto(`/${environment}/agent`);
+    await ask(page, "What does the lighthouse keeper's log record?");
+    const turn = page.getByTestId('agent-turn').last();
+    await expect(turn.getByTestId('agent-status')).toContainText('Answered in');
+    const saved = page.url();
+    expect(saved).toMatch(/\?session=\d+$/);
+
+    await page.reload();
+    const restored = page.getByTestId('agent-turn').last();
+    await expect(restored.getByTestId('agent-answer')).toContainText(
+        "The lighthouse keeper's log records the weather",
+    );
+    await expect(restored.getByTestId('agent-source')).toHaveCount(1);
+    await expect(restored.getByTestId('agent-times')).toContainText('first token after');
+
+    page.on('dialog', (dialog) => void dialog.accept());
+    await page.getByRole('button', { name: 'Delete conversation' }).click();
+    await expect(page).toHaveURL(`/${environment}/agent`);
+    await expect(page.getByTestId('agent-turn')).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByTestId('agent-turn')).toHaveCount(0);
+});
+
+test('an abandoned answer restores as stopped with its partial text', async ({
+    page,
+    request,
+}) => {
+    expect((await request.post(`${STUB}/__slow`)).ok()).toBe(true);
+    const environment = await environmentOf(page);
+    await page.goto(`/${environment}/agent`);
+    await ask(page, "What does the lighthouse keeper's log record?");
+    const turn = page.getByTestId('agent-turn').last();
+    await expect(turn.getByTestId('agent-answer')).toContainText("The lighthouse keeper's log");
+    await expect(page).toHaveURL(new RegExp(`/${environment}/agent\\?session=\\d+$`));
+
+    await page.reload();
+    const restored = page.getByTestId('agent-turn').last();
+    await expect(restored.getByTestId('agent-status')).toContainText('Stopped', {
+        timeout: 15_000,
+    });
+    await expect(restored.getByTestId('agent-answer')).toContainText(
+        "The lighthouse keeper's log",
+    );
+    await expect(restored.getByTestId('agent-failure')).toHaveCount(0);
+    expect((await request.post(`${STUB}/__fast`)).ok()).toBe(true);
 });
 
 test('the agent beside another screen keeps its conversation as the person moves', async ({

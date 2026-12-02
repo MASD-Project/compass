@@ -464,6 +464,17 @@ const pt: Catalogue = {
         question: 'Perguntar ao agente do compass',
         ask: 'Perguntar',
         close: 'Fechar o agente do compass',
+        sessions: {
+            label: 'Conversa',
+            none: 'Nenhuma conversa',
+            create: 'Nova conversa',
+            untitled: 'Conversa sem título',
+            delete: 'Eliminar conversa',
+            confirmDelete: 'Eliminar esta conversa e os seus turnos?',
+            missing:
+                'Esta conversa não está disponível para si nesta vista. Escolha outra ou comece uma nova.',
+            failed: 'O compass.http não respondeu sobre a conversa: {reason}',
+        },
         statusReading: 'A ler o estado do agente…',
         statusFailed: 'O compass.http não respondeu com o estado do agente: {reason}',
         statusUnreadable:

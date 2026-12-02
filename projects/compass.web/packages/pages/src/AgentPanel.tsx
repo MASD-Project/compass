@@ -20,7 +20,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
     answerBlocks,
     citedPassage,
@@ -44,6 +44,7 @@ import {
 import { useCompass } from './context.js';
 import { agentStatusKey, useConversation } from './conversation.js';
 import { useTranslation } from './i18n/Provider.js';
+import { linkTo } from './pages.js';
 
 const STATUS_POLL_MS = 5000;
 
@@ -63,14 +64,16 @@ export function AgentPanel({
     initialQuestion,
     onClose,
     onFollow,
+    onSessionDeleted,
 }: {
     readonly environment: string;
     readonly initialQuestion?: string;
     readonly onClose?: () => void;
     readonly onFollow?: () => void;
+    readonly onSessionDeleted?: () => void;
 }): ReactNode {
     const { t } = useTranslation();
-    const { turns, ask } = useConversation();
+    const { turns, ask, missing } = useConversation();
     const [draft, setDraft] = useState('');
     const started = useRef(false);
 
@@ -99,6 +102,12 @@ export function AgentPanel({
             data-testid="agent-panel"
         >
             <AgentHeader {...(onClose === undefined ? {} : { onClose })} />
+            <SessionBar environment={environment} {...(onSessionDeleted === undefined ? {} : { onDeleted: onSessionDeleted })} />
+            {missing ? (
+                <p role="alert" className="text-sm text-down" data-testid="agent-session-missing">
+                    {t('agent.sessions.missing')}
+                </p>
+            ) : null}
             {turns.length === 0 ? (
                 <p className="text-sm text-ink-muted">{t('agent.home')}</p>
             ) : (
@@ -146,6 +155,121 @@ export function AgentPanel({
                 </form>
             </div>
         </section>
+    );
+}
+
+/**
+ * The conversations a person may open, and the controls that make a new one
+ * or delete the open one. A conversation created here becomes the provider's
+ * selection; the Agent screen puts it in the address, and a host's shell
+ * shows it beside its screen.
+ */
+function SessionBar({
+    environment,
+    onDeleted,
+}: {
+    readonly environment: string;
+    readonly onDeleted?: () => void;
+}): ReactNode {
+    const { t, language } = useTranslation();
+    const { client } = useCompass();
+    const { session, sessions, open, remove } = useConversation();
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const created = async () => {
+        setBusy(true);
+        setError(null);
+        try {
+            const made = await client.createAgentSession(environment);
+            open(environment, made.session);
+        } catch (failure) {
+            setError(
+                t('agent.sessions.failed', {
+                    reason: failure instanceof Error ? failure.message : String(failure),
+                }),
+            );
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const deleted = async () => {
+        if (session === null || !globalThis.confirm(t('agent.sessions.confirmDelete'))) {
+            return;
+        }
+        setBusy(true);
+        setError(null);
+        try {
+            await remove();
+            onDeleted?.();
+        } catch (failure) {
+            setError(
+                t('agent.sessions.failed', {
+                    reason: failure instanceof Error ? failure.message : String(failure),
+                }),
+            );
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const when = (iso: string): string => {
+        const at = new Date(iso);
+        return Number.isNaN(at.getTime())
+            ? iso
+            : new Intl.DateTimeFormat(language, {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+              }).format(at);
+    };
+
+    return (
+        <div className="grid gap-2" data-testid="agent-sessions">
+            <div className="flex flex-wrap items-center gap-2">
+                <label className="text-xs text-ink-muted" htmlFor="agent-session">
+                    {t('agent.sessions.label')}
+                </label>
+                <select
+                    id="agent-session"
+                    className="min-w-0 flex-1 rounded-md border border-line bg-surface-raised px-2 py-1 text-sm"
+                    value={session ?? ''}
+                    onChange={(event) => {
+                        const value = event.target.value;
+                        open(environment, value === '' ? null : Number(value));
+                    }}
+                >
+                    <option value="">{t('agent.sessions.none')}</option>
+                    {sessions.map((s) => (
+                        <option key={s.session} value={s.session}>
+                            {s.title === '' ? t('agent.sessions.untitled') : s.title} —{' '}
+                            {when(s.updated_at)}
+                        </option>
+                    ))}
+                </select>
+                <button
+                    type="button"
+                    disabled={busy}
+                    className="rounded-chip border border-accent-line bg-accent-dim px-3 py-1 text-accent-bright"
+                    onClick={() => void created()}
+                >
+                    {t('agent.sessions.create')}
+                </button>
+                <button
+                    type="button"
+                    disabled={busy || session === null}
+                    className="rounded-chip border border-line px-3 py-1 text-ink-muted hover:text-ink"
+                    onClick={() => void deleted()}
+                >
+                    {t('agent.sessions.delete')}
+                </button>
+            </div>
+            {error === null ? null : (
+                <p role="alert" className="text-xs text-down">
+                    {error}
+                </p>
+            )}
+        </div>
     );
 }
 
@@ -665,14 +789,45 @@ function Given({ retrieval }: { readonly retrieval: PassagesEvent }): ReactNode 
 }
 
 /**
- * The Agent screen: the panel at the width of a reading column, asking the
- * question the address names, as AI mode leaves it.
+ * The Agent screen: the panel at the width of a reading column, its
+ * conversation in the address as ?session=, so a reload restores it. Opening
+ * the address restores that conversation; a conversation made in the panel is
+ * put there; a conversation deleted leaves the address without one.
  */
 export function AgentScreen({ environment }: { readonly environment: string }): ReactNode {
     const [params] = useSearchParams();
+    const navigate = useNavigate();
+    const { session, open } = useConversation();
+    const wanted = sessionOf(params.get('session'));
+
+    useEffect(() => {
+        open(environment, wanted);
+    }, [environment, wanted, open]);
+
+    useEffect(() => {
+        if (session !== null && session !== wanted) {
+            navigate(linkTo({ environment, screen: 'agent', session }), { replace: true });
+        }
+    }, [session, wanted, environment, navigate]);
+
     return (
         <div className="max-w-3xl">
-            <AgentPanel environment={environment} initialQuestion={params.get('q') ?? ''} />
+            <AgentPanel
+                environment={environment}
+                initialQuestion={params.get('q') ?? ''}
+                onSessionDeleted={() =>
+                    navigate(linkTo({ environment, screen: 'agent' }), { replace: true })
+                }
+            />
         </div>
     );
+}
+
+/** The session an address names, a positive integer, or none for anything else. */
+function sessionOf(value: string | null): number | null {
+    if (value === null || !/^\d+$/.test(value)) {
+        return null;
+    }
+    const session = Number(value);
+    return Number.isSafeInteger(session) && session > 0 ? session : null;
 }

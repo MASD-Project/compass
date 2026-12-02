@@ -457,6 +457,17 @@ export const en: Catalogue = {
         question: 'Ask the compass agent',
         ask: 'Ask',
         close: 'Close the compass agent',
+        sessions: {
+            label: 'Conversation',
+            none: 'No conversation',
+            create: 'New conversation',
+            untitled: 'Untitled conversation',
+            delete: 'Delete conversation',
+            confirmDelete: 'Delete this conversation and its turns?',
+            missing:
+                'This conversation is not available to you in this view. Choose another, or start a new one.',
+            failed: 'compass.http did not answer the conversation: {reason}',
+        },
         statusReading: "Reading the agent's status…",
         statusFailed: "compass.http did not answer the agent's status: {reason}",
         statusUnreadable:

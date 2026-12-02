@@ -60,12 +60,16 @@ export function compassRoutes(): RouteObject[] {
  * The address of a place in compassRoutes(), from where the host mounts them:
  * /{environment}/{screen}, for a document /{environment}/docs/{id}#{anchor},
  * by its :ID:, never its path, for a sprint other than the present one
- * /{environment}/{screen}?sprint={id}, and for a scenario
- * /{environment}/scenarios/{id}?tab={tab}&run={run}. A host that mounts the
+ * /{environment}/{screen}?sprint={id}, for a scenario
+ * /{environment}/scenarios/{id}?tab={tab}&run={run}, and for a conversation
+ * with the agent /{environment}/agent?session={id}. A host that mounts the
  * pages under a path of its own puts that path in front.
  */
 export function linkTo(place: Place): string {
     const environment = `/${encodeURIComponent(place.environment)}`;
+    if ('session' in place) {
+        return `${environment}/agent?${new URLSearchParams({ session: String(place.session) })}`;
+    }
     if ('document' in place) {
         const anchor = place.anchor === undefined ? '' : `#${encodeURIComponent(place.anchor)}`;
         return `${environment}/docs/${encodeURIComponent(place.document)}${anchor}`;

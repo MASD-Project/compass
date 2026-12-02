@@ -33,6 +33,9 @@ import {
     conversationReducer,
     sources,
     statusText,
+    stillStreaming,
+    turnsOf,
+    UNFINISHED_MS,
     type Turn,
 } from './agent.js';
 import { AgentPanel, AgentScreen, TurnView } from './AgentPanel.js';
@@ -43,6 +46,7 @@ import {
     type AgentStatus,
     type CompassInputs,
     type DoneEvent,
+    type GetAgentSessionResponse,
     type Passage,
 } from './client.js';
 import { CompassPagesProvider } from './context.js';
@@ -587,5 +591,124 @@ describe('the agent panel', () => {
         expect(drawPanel({ ...status, health: 'failing', detail: 'out of memory' })).toContain(
             'llama-server at 127.0.0.1:8081 is failing: out of memory',
         );
+    });
+
+    it('shows the conversations and the controls that make or delete one', () => {
+        const html = drawPanel(status);
+        expect(html).toContain(enFlat['agent.sessions.label']);
+        expect(html).toContain(enFlat['agent.sessions.create']);
+        expect(html).toContain(enFlat['agent.sessions.delete']);
+        expect(html).toContain('data-testid="agent-sessions"');
+    });
+});
+
+const storedSession: GetAgentSessionResponse = {
+    session: 7,
+    environment: 'compass',
+    title: 'The log',
+    created_at: '2026-12-02T09:00:00Z',
+    updated_at: '2026-12-02T10:00:01Z',
+    turns: [
+        {
+            id: 1,
+            ord: 1,
+            question: 'Done?',
+            asked_at: '2026-12-02T10:00:00Z',
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            answer: 'A [1].',
+            status: 'done',
+            done,
+            failure: null,
+        },
+        {
+            id: 2,
+            ord: 2,
+            question: 'Failed?',
+            asked_at: '2026-12-02T10:00:01Z',
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            answer: '',
+            status: 'failed',
+            done: null,
+            failure: { code: 'not_running', message: 'not running' },
+        },
+        {
+            id: 3,
+            ord: 3,
+            question: 'Stopped?',
+            asked_at: '2026-12-02T10:00:02Z',
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            answer: 'Half',
+            status: 'stopped',
+            done: null,
+            failure: null,
+        },
+        {
+            id: 4,
+            ord: 4,
+            question: 'Cut?',
+            asked_at: '2026-12-02T10:00:03Z',
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            answer: '',
+            status: 'cut',
+            done: null,
+            failure: null,
+        },
+        {
+            id: 5,
+            ord: 5,
+            question: 'Streaming?',
+            asked_at: new Date().toISOString(),
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            answer: 'Half',
+            status: 'streaming',
+            done: null,
+            failure: null,
+        },
+    ],
+};
+
+describe('a restored conversation', () => {
+    it('rebuilds each turn from the stored events and status', () => {
+        const turns = turnsOf(storedSession);
+        expect(turns.map((turn) => turn.end?.kind)).toEqual([
+            'done',
+            'failure',
+            'stopped',
+            'cut',
+            'cut',
+        ]);
+        expect(turns[0]?.retrieval?.retrieval_ms).toBe(1);
+        expect(turns[0]?.end).toEqual({ kind: 'done', done });
+        expect(turns[1]?.end).toEqual({
+            kind: 'failure',
+            failure: { code: 'not_running', message: 'not running' },
+        });
+        expect(turns[2]?.text).toBe('Half');
+        expect(turns[0]?.asked).toBe(Date.parse('2026-12-02T10:00:00Z'));
+        expect(turns[0]?.environment).toBe('compass');
+        expect(turns[0]?.id).toBe(1);
+    });
+
+    it('replaces the turns rather than appending them, so a StrictMode double restore is one copy', () => {
+        const restored = conversationReducer([asked], {
+            type: 'restore',
+            turns: turnsOf(storedSession),
+        });
+        expect(restored).toHaveLength(5);
+        const twice = conversationReducer(restored, {
+            type: 'restore',
+            turns: turnsOf(storedSession),
+        });
+        expect(twice).toHaveLength(5);
+        expect(twice).toEqual(restored);
+    });
+
+    it('polls a streaming turn until it settles or is too old to be alive', () => {
+        const fresh = storedSession.turns[4]!;
+        expect(stillStreaming(fresh)).toBe(true);
+        expect(stillStreaming(fresh, Date.parse(fresh.asked_at) + UNFINISHED_MS + 1)).toBe(
+            false,
+        );
+        expect(stillStreaming(storedSession.turns[0]!)).toBe(false);
     });
 });
