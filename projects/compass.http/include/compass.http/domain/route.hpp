@@ -147,6 +147,16 @@ struct route_catalogue final {
      */
     bool answers_no_tool = false;
     /**
+     * @brief True when the route streams its answer instead of answering a
+     * JSON document, such as the agent's question.
+     *
+     * Only a route that answers no tool may state it. A stream that writes is
+     * a command the catalogue records, and only a POST may do so: a GET that
+     * wrote would be invisible to the catalogue and to the hold that keeps an
+     * agent's writes for its person.
+     */
+    bool stream = false;
+    /**
      * @brief On a route that writes: the call may replace or remove what an
      * earlier call wrote. MCP's destructiveHint.
      */

@@ -66,6 +66,7 @@ void add_{{tool}}(net::router& r, {{tool}}_handler h) {
 {{/has_response}}
 {{#stream}}
         .no_tool()
+        .stream()
 {{/stream}}
 {{^stream}}
         .tool_call([h](const domain::caller& c, std::string_view arguments) {

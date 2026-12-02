@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-29
+#+updated: 2026-12-02
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -36,7 +36,10 @@ destructive and idempotent are compass's own, MCP's =destructiveHint= and
 own: the route's tool as MCP's =tools/call= reaches it, which calls the same
 handler as the route. route_catalogue::answers_no_tool is compass's own: a
 read such as =GET /openapi.json= that serves the API's description and is no
-MCP tool.
+MCP tool. route_catalogue::stream is compass's own: a route whose handler
+answers the response itself, streamed as it is produced. A stream answers no
+tool; one that writes, as the agent's session ask does, is a POST the
+catalogue records.
 
 * Context
 
@@ -181,6 +184,16 @@ struct route_catalogue final {
      * the hold that MCP's tools are held in.
      */
     bool answers_no_tool = false;
+    /**
+     * @brief True when the route streams its answer instead of answering a
+     * JSON document, such as the agent's question.
+     *
+     * Only a route that answers no tool may state it. A stream that writes is
+     * a command the catalogue records, and only a POST may do so: a GET that
+     * wrote would be invisible to the catalogue and to the hold that keeps an
+     * agent's writes for its person.
+     */
+    bool stream = false;
     /**
      * @brief On a route that writes: the call may replace or remove what an
      * earlier call wrote. MCP's destructiveHint.

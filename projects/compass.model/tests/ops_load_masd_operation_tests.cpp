@@ -39,7 +39,8 @@ constexpr std::string_view component_path =
  */
 std::string operation(std::string_view header, std::string_view request,
     std::string_view environment, std::string_view reply,
-    std::string_view plain = ":cpp_type: std::string\n") {
+    std::string_view plain = ":cpp_type: std::string\n",
+    bool names_response = true) {
     return std::string(R"org(#+title: compass.http.notes
 #+type: masd.codegen.operation
 #+component: http
@@ -55,8 +56,8 @@ std::string operation(std::string_view header, std::string_view request,
 
 ** reply_request
 :PROPERTIES:
-:response:    reply_response
-)org" + std::string(request) + R"org(:END:
+)org" + (names_response ? ":response:    reply_response\n" : "") +
+        std::string(request) + R"org(:END:
 
 *** environment
 :PROPERTIES:
@@ -91,6 +92,10 @@ constexpr std::string_view routed_get =
     ":http_method: get\n:http_path:   /v1/{environment}/reply\n"
     ":tool:        read_reply\n:area:        qa\n:entity:      note\n"
     ":summary:     Read a reply\n:caller:      view\n";
+constexpr std::string_view routed_put =
+    ":http_method: put\n:http_path:   /v1/{environment}/reply\n"
+    ":tool:        replace_reply\n:area:        qa\n:entity:      note\n"
+    ":writes:      true\n:summary:     Replace a reply\n:caller:      subject\n";
 constexpr std::string_view path_field =
     ":cpp_type: std::string\n:http_in:  path\n";
 constexpr std::string_view body_field =
@@ -152,6 +157,18 @@ TEST_CASE("a masd.codegen.operation model reads its messages and where a "
     CHECK(response.http_method.empty());
     REQUIRE(response.fields.size() == 1);
     CHECK(response.fields[0].http_in == types::http_in::none);
+}
+
+TEST_CASE("a streamed POST that writes is a route the model allows",
+    "[ops][load][masd]") {
+    const auto c = with(operation(namespace_line, std::string(routed) +
+        ":stream: true\n", path_field, body_field, ":cpp_type: std::string\n", false));
+    REQUIRE(c.load_error(operation_path).empty());
+    const auto m = c.masd_operation(operation_path);
+    REQUIRE(m.messages.size() == 2);
+    CHECK(m.messages[0].route.stream);
+    CHECK(m.messages[0].route.writes);
+    CHECK(m.messages[0].response.empty());
 }
 
 TEST_CASE("an operation model that says what the format does not have is "
@@ -223,13 +240,13 @@ TEST_CASE("an operation model that says what the format does not have is "
     SECTION("a stream that names a response") {
         refused(operation(namespace_line, std::string(routed_get) +
             ":stream: true\n", path_field, path_field),
-            "reply_request streams, so it writes nothing and names no "
-            ":response:");
+            "reply_request streams, so it names no :response:");
     }
-    SECTION("a stream that writes") {
-        refused(operation(namespace_line, std::string(routed) +
-            ":stream: true\n", path_field, body_field),
-            "reply_request streams, so it writes nothing");
+    SECTION("a stream that writes, and is not a POST") {
+        refused(operation(namespace_line, std::string(routed_put) +
+            ":stream: true\n", path_field, body_field,
+            ":cpp_type: std::string\n", false),
+            "reply_request streams and writes, which only a POST may do");
     }
     SECTION("a flag that is not true or false") {
         refused(operation(namespace_line, std::string(routed) +

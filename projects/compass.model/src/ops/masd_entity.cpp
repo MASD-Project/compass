@@ -460,9 +460,12 @@ void check_route(const types::masd_message& m) {
             ":area:, :entity: and :summary:");
     if (m.http_method == "get" && r.writes)
         throw model_error(m.name + " is a GET that writes");
-    if (r.stream && (r.writes || !m.response.empty()))
-        throw model_error(m.name + " streams, so it writes nothing and names "
-            "no :response:; its handler answers the stream itself");
+    if (r.stream && !m.response.empty())
+        throw model_error(m.name + " streams, so it names no :response:; "
+            "its handler answers the stream itself");
+    if (r.stream && r.writes && m.http_method != "post")
+        throw model_error(m.name + " streams and writes, which only a POST "
+            "may do");
 }
 
 }

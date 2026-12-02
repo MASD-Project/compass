@@ -52,6 +52,7 @@ void add_get_agent_answer(net::router& r, get_agent_answer_handler h) {
         .query_param("q", "string", "", true, "The question, at most 500 characters, counted as code points; an empty or longer one is refused as invalid.")
         .input<compass::http::messages::agent_request>()
         .no_tool()
+        .stream()
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_get_agent_answer(req)); }));

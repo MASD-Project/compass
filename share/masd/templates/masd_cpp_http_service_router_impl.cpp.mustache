@@ -132,6 +132,11 @@ route_builder& route_builder::no_tool() {
     return *this;
 }
 
+route_builder& route_builder::stream() {
+    catalogue_.stream = true;
+    return *this;
+}
+
 route_builder& route_builder::destructive() {
     catalogue_.destructive = true;
     return *this;
@@ -370,7 +375,13 @@ std::vector<std::string> router::uncatalogued() const {
                           route.catalogue.tool);
         if (route.catalogue.answers_no_tool && route.tool_call)
             out.push_back(name + " states that it answers no tool, and also a tool call");
-        if (route.catalogue.answers_no_tool && (changes || route.catalogue.writes))
+        if (route.catalogue.stream && !route.catalogue.answers_no_tool)
+            out.push_back(name + " states that it streams, and answers a tool call");
+        if (route.catalogue.stream && route.catalogue.answers_no_tool &&
+            (changes || route.catalogue.writes) && route.method != domain::http_method::post)
+            out.push_back(name + " streams and writes, and only a POST stream may write");
+        if (route.catalogue.answers_no_tool && !route.catalogue.stream &&
+            (changes || route.catalogue.writes))
             out.push_back(name + " states that it answers no tool, and it writes or its "
                                  "method changes something");
         // A tool names one operation, so two routes may not share one.

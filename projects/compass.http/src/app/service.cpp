@@ -742,6 +742,7 @@ std::string catalogue_json(const net::router& r) {
         item.set("idempotent", c.idempotent);
         item.set("transport", c.transport);
         item.set("answers_no_tool", c.answers_no_tool);
+        item.set("stream", c.stream);
         item.set("takes_no_body", c.takes_no_body);
         item.set("summary", c.summary);
         item.set("description", c.description);
