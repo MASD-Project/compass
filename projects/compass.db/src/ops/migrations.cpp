@@ -324,6 +324,44 @@ CREATE TABLE corpus.position (
 );
 )sql";
 
+// The conversations with the agent and their turns, in a schema apart from
+// the test campaigns: a transcript is kept for its own sake, not as activity
+// that tested the product, and a session outlives its environment.
+constexpr std::string_view agent_sessions = R"sql(
+CREATE SCHEMA agent;
+
+CREATE TABLE agent.agent_session (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    environment text NOT NULL,
+    subject text NOT NULL,
+    actor text,
+    view_name text NOT NULL,
+    title text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX agent_session_owner ON agent.agent_session (environment, subject, view_name, updated_at);
+
+CREATE TABLE agent.agent_turn (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    session_id bigint NOT NULL REFERENCES agent.agent_session ON DELETE CASCADE,
+    ord integer NOT NULL,
+    question text NOT NULL,
+    asked_at timestamptz NOT NULL,
+    retrieval jsonb NOT NULL,
+    answer text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'streaming' CHECK (status IN ('streaming', 'done', 'failed', 'stopped', 'cut')),
+    done jsonb,
+    failure jsonb,
+    model text NOT NULL,
+    actor text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (session_id, ord)
+);
+CREATE INDEX agent_turn_streaming ON agent.agent_turn (session_id) WHERE status = 'streaming';
+)sql";
+
 constexpr std::array all{
     migration{1, "the corpus, test and activity schemas", create_schemas},
     migration{2, "the document state and sprint for search", search_columns},
@@ -331,6 +369,7 @@ constexpr std::array all{
     migration{4, "the word count of each section for search", section_words},
     migration{5, "the clearing of a step's outcome", clear_step_result},
     migration{6, "the layout of the link graph", link_graph_layout},
+    migration{7, "the agent's conversations and their turns", agent_sessions},
 };
 
 }

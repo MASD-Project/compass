@@ -1,0 +1,130 @@
+:PROPERTIES:
+:ID: BE684A24-5B70-4BF6-9779-415345C2C987
+:END:
+#+title: compass.db.agent_session
+#+description: Codegen entity model for agent.agent_session: one conversation of the compass agent, owned by a caller's environment, subject and view.
+#+type: masd.codegen.entity
+#+component: db
+#+filetags: :model:entity:database:
+#+brief: One conversation of the compass agent.
+#+entity_singular: agent_session
+#+entity_plural: agent_sessions
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+One row per conversation. A session belongs to the environment, subject and
+view name of the caller that made it, and a restore requires all three. The
+environment is text, not a reference to =corpus.environment=, so a session
+outlives its environment, as a campaign does. The turns of the session are
+=agent.agent_turn=.
+
+* Flags
+:PROPERTIES:
+:product:    compass
+:component:  db
+:schema:     agent
+:profile:    conversation-record
+:END:
+
+The profile =conversation-record= fixes =retained=: the transcript exists
+nowhere else, so a model change that drops or retypes one of its columns
+needs a migration in the same pull request.
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:         bigint
+:primary_key:  true
+:key_kind:     identity
+:END:
+
+The session's identity. =GENERATED ALWAYS AS IDENTITY=: read back, never
+written.
+
+** environment
+:PROPERTIES:
+:type:  text
+:END:
+
+The name of the environment the session belongs to. It is text, not a
+reference to =corpus.environment=, so a session outlives its environment.
+
+** subject
+:PROPERTIES:
+:type:  text
+:END:
+
+The =Compass-Subject= of the caller that made the session.
+
+** actor
+:PROPERTIES:
+:type:      text
+:nullable:  true
+:END:
+
+The =Compass-Actor= of the caller, when the gateway named one: the agent
+that acted for the subject.
+
+** view_name
+:PROPERTIES:
+:type:  text
+:END:
+
+The name of the caller's view. Ownership is the triple environment, subject
+and view name, enforced by every query that reads, asks into or deletes the
+session.
+
+** title
+:PROPERTIES:
+:type:      text
+:nullable:  true
+:END:
+
+The session's title: what the create route was given, else the first 80
+code points of its first question. NULL until the first question titles it.
+
+** created_at
+:PROPERTIES:
+:type:        timestamptz
+:default:     now()
+:written_by:  database
+:END:
+
+When the session was made. The database writes it.
+
+** updated_at
+:PROPERTIES:
+:type:        timestamptz
+:default:     now()
+:END:
+
+When the session last changed: a turn or its answer. Every write sets it.
+
+* SQL
+
+** Indexes
+
+The caller's sessions, most recently changed first.
+
+| name  | columns                                   | unique | where | using | opclass |
+|-------+-------------------------------------------+--------+-------+-------+---------|
+| owner | environment, subject, view_name, updated_at | false |       |       |         |
+
+* C++
+
+The generated row is =compass::db::types::agent_session_row= of
+=compass.db/types/agent_session_row.hpp=. The profile leaves the COPY writer
+off: the service writes the table with its own SQL.
+
+* Notes
+
+The =agent= schema is new in migration 7, apart from the =activity= schema
+whose rows are test campaigns: a conversation is a different domain from
+what people did to test the product.
+
+* See also
+
+- [[id:4906B02A-7BDE-485D-9F1C-B2F8DA49DCF7][compass.db.agent_turn]]: the exchanges of the session.
+- [[id:493B7D68-516E-4430-B4CE-688C6FBE1271][compass.db]]: the component overview, which lists every model.
+- [[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]]: the features, key kinds and profiles these models use.

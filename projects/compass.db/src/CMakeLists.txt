@@ -43,6 +43,8 @@ add_library(${lib_target_name}
     query/search.cpp
     query/testing.cpp
     types/action_row_codec.cpp
+    types/agent_session_row_codec.cpp
+    types/agent_turn_row_codec.cpp
     types/attached_row_codec.cpp
     types/attachment_row_codec.cpp
     types/campaign_row_codec.cpp

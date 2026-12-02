@@ -1,0 +1,202 @@
+:PROPERTIES:
+:ID: 4906B02A-7BDE-485D-9F1C-B2F8DA49DCF7
+:END:
+#+title: compass.db.agent_turn
+#+description: Codegen entity model for agent.agent_turn: one exchange of a conversation with the compass agent, its question, the passages it was given and the answer it gave.
+#+type: masd.codegen.entity
+#+component: db
+#+filetags: :model:entity:database:
+#+brief: One exchange of a conversation with the compass agent.
+#+entity_singular: agent_turn
+#+entity_plural: agent_turns
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+One row per exchange, not per message: the question and the answer are
+columns of one row. The row is the browser's turn and the model's history
+entry. Passage text is never stored; =retrieval= holds the metadata-only
+=agent_passages_event= the stream sent, so a restore rebuilds citations and
+timings exactly as they were.
+
+* Flags
+:PROPERTIES:
+:product:    compass
+:component:  db
+:schema:     agent
+:profile:    conversation-record
+:END:
+
+The profile =conversation-record= fixes =retained=: the transcript exists
+nowhere else, so a model change that drops or retypes one of its columns
+needs a migration in the same pull request.
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:         bigint
+:primary_key:  true
+:key_kind:     identity
+:END:
+
+The turn's identity. =GENERATED ALWAYS AS IDENTITY=: read back, never
+written.
+
+** session_id
+:PROPERTIES:
+:type:  bigint
+:END:
+
+The session the exchange belongs to.
+
+** ord
+:PROPERTIES:
+:type:  integer
+:END:
+
+The exchange's place in its session, from 1. A session's questions are
+numbered under the lock the ask takes on the session row.
+
+** question
+:PROPERTIES:
+:type:  text
+:END:
+
+What the caller asked, as given.
+
+** asked_at
+:PROPERTIES:
+:type:  timestamptz
+:END:
+
+When the question arrived at the service.
+
+** retrieval
+:PROPERTIES:
+:type:  jsonb
+:END:
+
+The =agent_passages_event= the stream sent: the searches, the passages'
+metadata and the retrieval time. The passages' text stays out: a stored
+transcript names documents, never their text.
+
+** answer
+:PROPERTIES:
+:type:     text
+:default:  ''
+:END:
+
+The answer as it has streamed so far. Every two seconds while it streams,
+a snapshot replaces it, so a crash restores the last partial rather than an
+empty cut. A terminal write replaces it with the whole answer.
+
+** status
+:PROPERTIES:
+:type:     text
+:values:   streaming done failed stopped cut
+:default:  'streaming'
+:END:
+
+How the exchange ended: =streaming= while the answer is written, =done= when
+the model ended it, =failed= when llama-server could not answer, =stopped=
+when the client went away, and =cut= for a row neither the stream nor the
+client settled, as when the service stopped mid-answer. Startup recovery
+turns every leftover =streaming= row into =cut=.
+
+** done
+:PROPERTIES:
+:type:      jsonb
+:nullable:  true
+:END:
+
+The =agent_done_event= the stream sent, with the citations and timings;
+NULL unless =status= is =done=.
+
+** failure
+:PROPERTIES:
+:type:      jsonb
+:nullable:  true
+:END:
+
+The =agent_failure_event= the stream sent, with the health code and the
+message; NULL unless =status= is =failed=.
+
+** model
+:PROPERTIES:
+:type:  text
+:END:
+
+The model file the answer came from, as the settings named it when the
+question arrived.
+
+** actor
+:PROPERTIES:
+:type:      text
+:nullable:  true
+:END:
+
+The =Compass-Actor= of the caller that asked, when the gateway named one.
+
+** created_at
+:PROPERTIES:
+:type:        timestamptz
+:default:     now()
+:written_by:  database
+:END:
+
+When the row was written. The database writes it.
+
+** updated_at
+:PROPERTIES:
+:type:        timestamptz
+:default:     now()
+:END:
+
+When the row last changed: a partial snapshot or the terminal write.
+
+* Foreign keys
+
+** session_id
+:PROPERTIES:
+:references:  agent.agent_session
+:on_delete:   cascade
+:END:
+
+Deleting a session deletes its turns.
+
+* SQL
+
+** Unique
+
+A session numbers its exchanges once.
+
+| columns          |
+|------------------|
+| session_id, ord  |
+
+** Indexes
+
+The rows a restart has to settle.
+
+| name      | columns    | unique | where                | using | opclass |
+|-----------+------------+--------+----------------------+-------+---------|
+| streaming | session_id | false  | status = 'streaming' |       |         |
+
+* C++
+
+The generated row is =compass::db::types::agent_turn_row= of
+=compass.db/types/agent_turn_row.hpp=, with =agent_turn_status= from its
+=:values:=. The profile leaves the COPY writer off: the service writes the
+table with its own SQL.
+
+* Notes
+
+The unique constraint is a table constraint, =agent_turn_session_id_ord_key=,
+not a unique index, so a restore may rely on =ON CONFLICT= and the generated
+catalog matches migration 7's.
+
+* See also
+
+- [[id:BE684A24-5B70-4BF6-9779-415345C2C987][compass.db.agent_session]]: the conversation the exchange belongs to.
+- [[id:493B7D68-516E-4430-B4CE-688C6FBE1271][compass.db]]: the component overview, which lists every model.
+- [[id:7FD52505-1436-4925-A1DE-4A3EC88F0133][Investigation: How compass generates itself]]: the features, key kinds and profiles these models use.

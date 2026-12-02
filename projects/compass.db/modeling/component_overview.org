@@ -322,6 +322,13 @@ of =share/masd=:
 - =include/compass.db/io/<entity>_copy.hpp= and =src/io/<entity>_copy.cpp=,
   the COPY writer of each table a sync stages in bulk.
 
+The =agent= schema is the conversations with the agent, modelled by
+[[id:BE684A24-5B70-4BF6-9779-415345C2C987][compass.db.agent_session]] and
+[[id:4906B02A-7BDE-485D-9F1C-B2F8DA49DCF7][compass.db.agent_turn]]. Their
+profile =conversation-record= marks them retained: the transcript exists
+nowhere else, so a change to either needs a migration. The environment is
+text, as in =activity.campaign=, so a session outlives its environment.
+
 The migrations of =src/ops/migrations.cpp= stay hand-written and frozen once
 released. The aggregates =corpus_document= and =test_scenario=, and every
 query, stay hand-written.
