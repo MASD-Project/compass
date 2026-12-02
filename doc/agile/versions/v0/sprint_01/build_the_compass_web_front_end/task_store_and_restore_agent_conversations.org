@@ -38,7 +38,7 @@ same triple. Sign-off by the product owner is pending.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and verified in eight units, in #262, awaiting review and the product owner's sign-off. The last two units are the sessions panel, the model's thinking and the context indicator. Nothing is merged. |
+| Now          | Built and verified in ten units, in #262, awaiting review and the product owner's sign-off. The last four units are the turn's reasoning column, thinking and its context fields, the sessions panel, and these documents. Nothing is merged. |
 | Waiting on   | The product owner's sign-off, and the answer to the open product calls below. |
 | Next         | Review the pull request; then the product owner's calls on retention and audit. |
 | Last touched | 2026-12-02                             |
@@ -172,15 +172,17 @@ verifiable commit per unit:
 6. =f970a5ae= [web] The gateway view/subject isolation and CSRF tests, and
    the task and story documents, with the panel opening on the screen's
    environment.
-7. [http] Thinking on and its event: =enable_thinking=true=, the
+7. =7e874de2= [db] The turn's =thought= column: the entity model, the
+   generated row codec, the schema, and migration 7 with the column verbatim.
+8. =da5eb477= [http] Thinking on and its event: =enable_thinking=true=, the
    =reasoning_content= delta parsed as =agent_thought_event=, the reasoning
-   stored with the turn, the 4,096-token cap, and the =done= event's context
-   fields; the models, the generated protocol, the migration DDL and the
-   tests that pin them.
-8. [web] The sessions panel, the collapsed =Thinking= element and the context
-   indicator, with their i18n, unit tests and Playwright tests.
-9. [agile] This document: the slice's decisions, the compaction decision, and
-   the final verification.
+   stored with the turn, the 4,096-token cap, the =stream_options= usage
+   request, and the =done= event's context fields; the models, the generated
+   protocol, and the tests that pin them.
+9. =9b3a23fd= [web] The sessions panel, the collapsed =Thinking= element and
+   the context indicator, with their i18n, unit tests and Playwright tests.
+10. =15427cb0= [agile] This document: the slice's decisions, the compaction
+    decision, and the final verification.
 
 Four fixes came from the final passes. =c468f4cf= updated the codegen
 context test that pinned the streamed route's old output; it now expects
@@ -310,7 +312,7 @@ Recorded, not decided, pending the product owner:
 
 * Result
 
-Built in eight units and four verification fixes on
+Built in ten units and four verification fixes on
 =feature/agent-sessions=, each verified before the next, and pushed in #262,
 which is not merged. Migration 7 builds the catalog =schema.sql= builds; the
 parser and router gates admit the streamed writing POST and refuse the shapes
