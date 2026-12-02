@@ -44,7 +44,10 @@ void turn_writer::push(queued_turn q) noexcept {
         const std::lock_guard lock(mutex_);
         if (queue_.size() < max_queued) {
             queue_.push_back(std::move(q));
-            ready_.notify_one();
+            // Both the writer and a flush wait here: notify_one could wake the
+            // flush, which has nothing to do while the queue is not empty,
+            // and leave the writer asleep.
+            ready_.notify_all();
             return;
         }
         dropped_.fetch_add(1, std::memory_order_relaxed);
