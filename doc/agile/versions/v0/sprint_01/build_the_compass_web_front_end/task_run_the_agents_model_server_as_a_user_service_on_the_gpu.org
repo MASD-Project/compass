@@ -8,7 +8,7 @@
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
 #+owner: marco
 #+branch: feature/llama-gpu-systemd
-#+pr:
+#+pr: 261
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
@@ -103,7 +103,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| (this branch) | [systemd] Run the agent's llama-server as a GPU user service |
+| [[https://github.com/MASD-Project/compass/pull/261][#261]] | [systemd] Run the agent's llama-server as a GPU user service |
 
 * Review
 
