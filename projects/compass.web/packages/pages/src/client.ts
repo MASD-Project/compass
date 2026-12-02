@@ -93,6 +93,7 @@ export const documentSummarySchema = z.object({
     path: z.string(),
     tags: z.array(z.string()),
     updated: z.string(),
+    excerpt: z.string(),
 });
 
 /** The document a link opens, as compass.http resolved it under the caller's view. */

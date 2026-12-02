@@ -54,6 +54,7 @@ const story: DocumentResponse = {
         path: 'doc/agile/story_keep_the_light.org',
         tags: ['lamp'],
         updated: '2026-11-30',
+        excerpt: 'The lamp is lit at dusk, and the keeper writes it down.',
     },
     body: [
         ':PROPERTIES:',
@@ -322,6 +323,7 @@ describe('the documents screen', () => {
         );
         expect(html).toContain('52 documents, by path');
         expect(html).toMatch(/href="\/compass\/docs\/STORY-1"[^>]*>Story: Keep the light<\/a>/);
+        expect(html).toContain('The lamp is lit at dusk, and the keeper writes it down.');
         expect(html).not.toMatch(/href="[^"]*no_id/);
         expect(html).toContain('Page 2 of 2');
     });

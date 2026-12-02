@@ -715,6 +715,7 @@ export function OrgFragment({
                 path: '',
                 tags: [],
                 updated: '',
+                excerpt: '',
             },
             body: org,
             anchors: [],

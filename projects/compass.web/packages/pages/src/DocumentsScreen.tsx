@@ -135,6 +135,9 @@ export function DocumentsScreen({ environment }: { readonly environment: string 
                                     {d.title === '' ? d.path : d.title}
                                 </Link>
                             )}
+                            {d.excerpt === '' ? null : (
+                                <p className="line-clamp-2 text-xs text-ink-muted">{d.excerpt}</p>
+                            )}
                         </li>
                     ))}
                 </ul>

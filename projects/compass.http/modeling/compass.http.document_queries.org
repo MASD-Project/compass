@@ -484,6 +484,14 @@ The document's path in the environment.
 
 The document's =#+updated:=.
 
+*** excerpt
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The first lines of the document's body, clipped for a list. Empty when the
+document has no body text.
+
 ** list_documents_request
 :PROPERTIES:
 :tool:        list_documents
