@@ -2,7 +2,7 @@
 :ID: CE6EDA24-65B9-4D57-96F8-640DDE04324B
 :END:
 #+title: Task: Store and restore the agent's conversations
-#+description: Make the compass agent's conversations server-owned: two retained tables in a new agent schema, a session ask that writes the question before it streams and settles the answer off the io thread, history and follow-up retrieval in the prompt, and a browser that opens, restores and deletes a conversation by its id.
+#+description: Make the compass agent's conversations server-owned: two retained tables in a new agent schema, a session ask that writes the question before it streams and settles the answer off the io thread, history and follow-up retrieval in the prompt, a Gemini-style sessions panel, the model's thinking streamed and shown collapsed, a context indicator from llama-server's own token counts, and a browser that opens, restores and deletes a conversation by its id.
 #+type: task
 #+level: s1
 #+filetags: :build_the_compass_web_front_end:sprint_01:v0:
@@ -23,7 +23,10 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 A conversation with the compass agent belongs to the service, not to the
 browser tab. A reload, a second tab and a later visit open the same
 transcript, and the follow-up question is answered with the conversation
-before it as context, so "and why?" means something.
+before it as context, so "and why?" means something. The screen keeps the
+conversations in a right-hand panel, shows the model's thinking collapsed
+as modern agent UIs do, and says what the last answer used of the model's
+context window and what the history window left out.
 
 The product direction is server-owned sessions: a conversation belongs to
 the caller's environment, subject and view, and restoring it requires the
@@ -35,7 +38,7 @@ same triple. Sign-off by the product owner is pending.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
-| Now          | Built and verified in six units, in #262, awaiting review and the product owner's sign-off. Nothing is merged. |
+| Now          | Built and verified in eight units, in #262, awaiting review and the product owner's sign-off. The last two units are the sessions panel, the model's thinking and the context indicator. Nothing is merged. |
 | Waiting on   | The product owner's sign-off, and the answer to the open product calls below. |
 | Next         | Review the pull request; then the product owner's calls on retention and audit. |
 | Last touched | 2026-12-02                             |
@@ -64,6 +67,21 @@ same triple. Sign-off by the product owner is pending.
   the transcript from the stored events (answers, citations, sources and
   timings), starts and deletes conversations, and polls an unfinished turn
   that another tab or a lost stream left =streaming=, bounded at 15 minutes.
+- The Agent screen draws the conversations as a right-hand panel, as
+  Gemini's sidebar: a new-conversation control at the top, the caller's
+  conversations with the open one highlighted, and a delete for it. At phone
+  width the panel stacks above the transcript; the host's side panel keeps
+  the compact conversation bar.
+- Thinking is on: the chat body sets =enable_thinking=true=, llama-server's
+  =reasoning_content= delta is parsed as =agent_thought_event=, and the turn
+  stores the reasoning with its answer. The panel shows it in a collapsed
+  =Thinking= element, a one-line summary while it thinks and after it
+  settles, which opens to the whole reasoning. The completion cap is 4,096
+  tokens, reasoning included.
+- The context indicator shows the model's 65,536-token window, the last
+  answered turn's prompt and generated tokens as llama-server counted them,
+  the bytes of history the prompt kept of the 24,000-byte budget, and how
+  many older done turns the window left out.
 - The gateway tests prove the view and subject isolation and the gateway's
   CSRF rule over the ask; the shell test drives the real page in Chromium.
 
@@ -103,6 +121,31 @@ decisions:
   person, so =list_agent_sessions= and =get_agent_session= name the subject;
   the binding check learns the two tools, and every SQL statement filters by
   the triple.
+- *Thinking is a stream, not a second answer.* The request turns
+  =enable_thinking= on and compass parses llama-server's =reasoning_content=
+  delta (and a build's bare =reasoning=) into =agent_thought_event=. The
+  reasoning is stored with the turn so a restore shows what the person saw,
+  but it never enters the model's history: only questions and answers are
+  premises. The completion cap rises from 400 to 4,096 tokens, because the
+  old cap would be spent on the reasoning and truncate the answer.
+- *The sessions panel is the right-hand sidebar.* New conversation, the
+  caller's conversations, the open one highlighted, and its delete; the
+  compact bar stays for the host's side panel, and the panel stacks above
+  the transcript below =lg=. The address still carries =?session=.
+- *The context indicator measures, it does not estimate.* The =done= event
+  carries =context_tokens= (the setting), =history_budget= (the
+  context-reserve byte budget), =history_turns=, =history_bytes= and
+  =dropped_turns= (the session's done exchanges the window left out). The
+  panel pairs them with llama-server's own =prompt_tokens= and
+  =generated_tokens= for that turn, so a person sees what the last answer
+  used and what the window left behind.
+- *Compaction is the history window, deliberately.* The newest eight done
+  exchanges within the context-reserve byte budget are the compaction:
+  older exchanges are dropped whole, never cut mid-exchange, and the
+  indicator names how many were dropped. A model-written session summary is
+  designed in the Compaction decision section below and deferred;
+  =--context-shift= is not used because it truncates server-side without
+  compass or the person seeing what was lost.
 
 * Delivery order
 
@@ -126,8 +169,18 @@ verifiable commit per unit:
    the address; =turnsOf= rebuilding the =Turn[]= from the stored events;
    StrictMode-safe restore; the bounded unfinished-turn poll; i18n; unit and
    Playwright tests.
-6. This commit: the gateway view/subject isolation and CSRF tests, and the
-   task and story documents.
+6. =f970a5ae= [web] The gateway view/subject isolation and CSRF tests, and
+   the task and story documents, with the panel opening on the screen's
+   environment.
+7. [http] Thinking on and its event: =enable_thinking=true=, the
+   =reasoning_content= delta parsed as =agent_thought_event=, the reasoning
+   stored with the turn, the 4,096-token cap, and the =done= event's context
+   fields; the models, the generated protocol, the migration DDL and the
+   tests that pin them.
+8. [web] The sessions panel, the collapsed =Thinking= element and the context
+   indicator, with their i18n, unit tests and Playwright tests.
+9. [agile] This document: the slice's decisions, the compaction decision, and
+   the final verification.
 
 Four fixes came from the final passes. =c468f4cf= updated the codegen
 context test that pinned the streamed route's old output; it now expects
@@ -139,6 +192,42 @@ pinned the ten messages in the CI struct check and taught the binding check
 panel open on the screen's environment, so the session list is the right
 one before the first question.
 
+* Compaction decision
+
+The product owner asked for the very basic compaction in this slice. The
+history window is that compaction: the newest eight done exchanges, within
+the context-reserve byte budget, dropping whole exchanges oldest first. No
+model-written summary is built, and the context indicator names how many
+older done turns the window left out.
+
+The model-written summary is designed and deferred for four reasons:
+
+- *A second inference call on the ask path.* On the handler's worker it
+  would hold the request for seconds; as a prelude to the stream it emits
+  nothing while the model writes; off the path it needs a second writer
+  or queue with its own lifecycle.
+- *Session state and a race.* It needs =agent_session.summary= and
+  =summary_ord=, the highest done turn folded in, plus a monotonic update so
+  two tabs cannot move a summary backwards.
+- *A failure policy.* A summary that fails must not fail the question; the
+  prompt would fall back to the window it has and the next ask would retry.
+- *Prompt-cache cost.* The summary changes the system prefix whenever a
+  turn ages out, weakening the cache reuse the append-only prompt has today.
+
+The design to build when it is wanted: when a done exchange falls out of
+the window and its ord is above =summary_ord=, summarise the stored summary
+plus that exchange with a non-streaming completion (thinking off, about 512
+tokens) before building the answer's chat body, in the same stream so no
+worker blocks. Write it through the turn sink as
+=save_agent_session_summary= with =WHERE summary_ord < $new=, prepend it to
+the system prompt as a labelled summary, and on failure continue with the
+old summary. The indicator already shows dropped turns, so the loss is
+visible until then.
+
+=--context-shift= was rejected: it truncates server-side, can cut a
+half-written exchange, and neither compass nor the person can say what was
+lost. The window drops whole exchanges and the indicator counts them.
+
 * Measurements
 
 Measured on 2026-12-02, from a release build
@@ -146,17 +235,20 @@ Measured on 2026-12-02, from a release build
 
 | What | Result |
 |------+--------|
-| =compass.db.tests "[migrations]"= | 144 assertions in 5 cases, green: migration 7 builds the catalog =schema.sql= builds |
-| =compass.db.tests "agent_*"= | 42 assertions in 6 cases, green: both new row codecs round-trip and their schemas |
+| =compass.db.tests "[migrations]"= | 144 assertions in 5 cases, green: migration 7 builds the catalog =schema.sql= builds, with the =thought= column |
+| =compass.db.tests "agent_*"= | 44 assertions in 6 cases, green: both row codecs round-trip and their schemas, the turn's =thought= included |
+| =compass.db.tests= (full) | 1288 assertions in 174 cases, green |
 | =compass.model.tests "[masd]"= | 106 assertions in 15 cases, green: the streamed POST parses, the streamed PUT and the named response are refused |
-| =compass.http.tests= | 385 cases, 9674 assertions, green: the session lifecycle, isolation, writer, prompt and sink, plus regenerated counts 21 read routes and 31 write/tool routes |
-| =@compass/pages= vitest | 241 tests in 11 files, green; =@compass/web= 3 tests |
-| =shell_test.sh= (real Chromium) | 40 Playwright tests, green, including session create, restore, history in the llama body, delete and an abandoned stream restored as stopped |
+| =compass.http.tests= | 388 cases, 9804 assertions, green: thinking and its sink, the context fields, the session lifecycle, isolation, writer, prompt and sink, plus regenerated counts 21 read routes and 31 write/tool routes |
+| =@compass/pages= vitest | 246 tests in 11 files, green; =@compass/web= 3 tests |
+| =shell_test.sh= (real Chromium) | 41 Playwright tests, green, including the sessions panel, the thinking element, the context indicator, session create, restore, history in the llama body, delete and an abandoned stream restored as stopped |
 | =gateway_test.sh= | 49 Playwright tests, green: a team session is invisible to the knowledge view and another subject; the knowledge view's transcript names no sprint page; the ask needs the gateway's =X-Ores-Request= and matching =Origin=; delete is 204 twice for its owner and 404 for another |
-| History budget | 65,536-token context, 400 max answer tokens and about 2,000 bytes of system and current user leave the 24,000-byte ceiling binding: 24,000 bytes of history |
-| Startup command | =llama-server … --ctx-size 65536 …= |
-| CI model checks | =service_model_struct_check.py= and =service_model_binding_check.py= pass: the ten new messages are pinned, =agent_turn_status= is known, and the two subject-scoped reads are named |
-| Final-head rerun | =compass.db.tests= migrations 144 assertions in 5 cases and codecs 42 in 6; =compass.model.tests= 106 in 15; =compass.codegen.tests= 1957 in 185; =compass.cli.tests= 2754 in 266; =compass.http.tests= 9674 in 385; pages vitest 241; shell test 40; gateway test 49; both model scripts exit 0 |
+| History budget | 65,536-token context, 4,096 max answer tokens (reasoning included) and about 2,000 bytes of system and current user leave the 24,000-byte ceiling binding: 24,000 bytes of history |
+| Completion cap | 4,096 tokens per answer, reasoning included; the old 400 would be spent thinking and truncate the answer |
+| Startup command | =llama-server --model … --ctx-size 65536 … --reasoning auto …= |
+| Real model pass | Qwen3.5-9B at =127.0.0.1:8081=: a real Chromium session on a throwaway cluster answered "How do I run compass serve?" after a 43 s thought, with 668 prompt and 2,338 generated tokens (reasoning included), so 3,006 used of 65,536 and 62,530 left; the Thinking element was collapsed, opened to the whole reasoning, and the panel made, restored and deleted conversations at 390 px with no horizontal overflow |
+| CI model checks | =service_model_struct_check.py= and =service_model_binding_check.py= pass: 105 messages are pinned, =agent_thought_event= included, =agent_turn_status= is known, and the two subject-scoped reads are named |
+| Final-head rerun | =compass.db.tests= migrations 144 assertions in 5 cases and codecs 44 in 6; =compass.model.tests= 106 in 15; =compass.http.tests= 9804 in 388; pages vitest 246; shell test 41; gateway test 49; both model scripts exit 0. Earlier heads also ran =compass.codegen.tests= 1957 in 185 and =compass.cli.tests= 2754 in 266. |
 
 * Open product calls
 
@@ -187,12 +279,25 @@ Recorded, not decided, pending the product owner:
 
 - The migration is unreleased, so the retained-table test skips the new
   tables until a release includes them; that release pins migration 7's hash
-  and adds both tables to =released_retained=.
+  and adds both tables to =released_retained=. The =thought= column was added
+  to migration 7 in this slice, before any release, so it is not migration 8.
 - Prompt-cache reuse is a benefit, not a guarantee: the stored question is
   bare (the passages are not stored), so reuse stops at the previous
   exchange.
 - The writer's queue is bounded at 64 and drops with a count and a log line
   that names the turn, never the text.
+- llama-server is run with =--reasoning auto=; its stream names the
+  reasoning delta =reasoning_content=. compass also reads a bare
+  =reasoning= delta, which some builds use. The reasoning is display only:
+  the history prompt keeps questions and answers, never thoughts.
+- The completion cap is 4,096 tokens, counting the reasoning and the answer
+  together. The history budget reserves the same 4,096 tokens when it
+  computes the byte ceiling, so the byte budget is unchanged at 24,000.
+- The context indicator's prompt and generated counts come from
+  llama-server's usage chunk; the request asks for it with
+  =stream_options.include_usage=. The timings' =prompt_n= is only what the
+  request evaluated after a cache reuse, so it is the fallback, not the
+  prompt's length.
 
 * Related captures
 
@@ -205,12 +310,15 @@ Recorded, not decided, pending the product owner:
 
 * Result
 
-Built in six units and four verification fixes on
+Built in eight units and four verification fixes on
 =feature/agent-sessions=, each verified before the next, and pushed in #262,
-which is not merged. Migration 7 builds
-the catalog =schema.sql= builds; the parser and router gates admit the
-streamed writing POST and refuse the shapes they should; the session
-isolation, lifecycle, writer and prompt tests pass; the web's unit, browser
-and gateway tests pass. The product owner's sign-off and the open product
-calls are outstanding.
+which is not merged. Migration 7 builds the catalog =schema.sql= builds; the
+parser and router gates admit the streamed writing POST and refuse the shapes
+they should; the session isolation, lifecycle, writer and prompt tests pass;
+thinking streams as its own event and restores with the turn; the context
+indicator reports llama-server's own counts and the turns the history window
+left out; the sessions panel makes, restores and deletes conversations in a
+real Chromium; the web's unit, shell and gateway tests pass. The compaction
+is the history window, with the model-written summary designed and deferred.
+The product owner's sign-off and the open product calls are outstanding.
 
