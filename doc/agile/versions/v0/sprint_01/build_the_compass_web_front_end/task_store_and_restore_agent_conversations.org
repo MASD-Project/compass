@@ -124,6 +124,12 @@ verifiable commit per unit:
 6. This commit: the gateway view/subject isolation and CSRF tests, and the
    task and story documents.
 
+Two fixes came from the final pass. =c468f4cf= updated the codegen context
+test that pinned the streamed route's old output; it now expects
+=.no_tool()= and =.stream()=. =58505488= made the writer wake every waiter:
+the writer and a flush share one condition variable, so a =notify_one= after
+enqueueing could wake the flush and leave the writer asleep.
+
 * Measurements
 
 Measured on 2026-12-02, from a release build
@@ -188,8 +194,9 @@ Recorded, not decided, pending the product owner:
 
 * Result
 
-Built in six commits on =feature/agent-sessions=, each verified before the
-next, and pushed in #262, which is not merged. Migration 7 builds
+Built in six units and two verification fixes on
+=feature/agent-sessions=, each verified before the next, and pushed in #262,
+which is not merged. Migration 7 builds
 the catalog =schema.sql= builds; the parser and router gates admit the
 streamed writing POST and refuse the shapes they should; the session
 isolation, lifecycle, writer and prompt tests pass; the web's unit, browser
