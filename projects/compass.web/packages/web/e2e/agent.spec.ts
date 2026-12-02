@@ -44,6 +44,32 @@ test('the Agent screen names the model and says llama-server is ready', async ({
     await expect(panel.getByTestId('agent-health-detail')).toHaveCount(0);
 });
 
+test('the sessions panel makes, switches and deletes conversations', async ({ page }) => {
+    const environment = await environmentOf(page);
+    await page.goto(`/${environment}/agent`);
+    const panel = page.getByTestId('agent-sessions');
+    await expect(panel.getByTestId('agent-sessions-empty')).toBeVisible();
+
+    await panel.getByTestId('agent-session-new').click();
+    await expect(page).toHaveURL(new RegExp(`/${environment}/agent\\?session=\\d+$`));
+    const rows = panel.getByTestId('agent-session');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute('data-selected', '');
+
+    await panel.getByTestId('agent-session-new').click();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toHaveAttribute('data-selected', '');
+
+    await rows.last().click();
+    await expect(rows.last()).toHaveAttribute('data-selected', '');
+    await expect(rows.first()).not.toHaveAttribute('data-selected');
+
+    page.on('dialog', (dialog) => void dialog.accept());
+    await panel.getByTestId('agent-session-delete').click();
+    await expect(page).toHaveURL(`/${environment}/agent`);
+    await expect(rows).toHaveCount(1);
+});
+
 test('an answer streams with its citations, and a citation opens the document at its heading', async ({
     page,
     request,
@@ -59,6 +85,21 @@ test('an answer streams with its citations, and a citation opens the document at
     );
     await expect(turn.getByTestId('agent-status')).toContainText('Answered in');
     await expect(page).toHaveURL(new RegExp(`/${environment}/agent\\?session=\\d+$`));
+
+    const thinking = turn.getByTestId('agent-thinking');
+    await expect(thinking).toBeVisible();
+    await expect(thinking.locator('summary')).toContainText(/Thought for .* s/);
+    await expect(thinking).not.toHaveAttribute('open');
+    await thinking.locator('summary').click();
+    await expect(thinking.getByTestId('agent-thought')).toContainText(
+        'I look for the lighthouse keeper.',
+    );
+
+    const context = page.getByTestId('agent-context');
+    await expect(context.getByTestId('agent-context-window')).toContainText('token window');
+    await expect(context.getByTestId('agent-context-last')).toContainText('Last answer used');
+    await expect(context.getByTestId('agent-context-detail')).toContainText('reasoning included');
+    await expect(context.getByTestId('agent-context-history')).toContainText('History kept');
 
     const asked = await (await request.get(`${STUB}/__last`)).json();
     expect(JSON.stringify(asked)).toContain("the lighthouse keeper's log records the weather");
@@ -124,6 +165,9 @@ test('a reload restores the conversation, and deleting it removes it', async ({ 
     );
     await expect(restored.getByTestId('agent-source')).toHaveCount(1);
     await expect(restored.getByTestId('agent-times')).toContainText('first token after');
+    await expect(restored.getByTestId('agent-thinking').locator('summary')).toContainText(
+        /Thought for .* s/,
+    );
 
     page.on('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'Delete conversation' }).click();

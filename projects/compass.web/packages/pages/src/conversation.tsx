@@ -73,6 +73,8 @@ interface ConversationValue {
     readonly missing: boolean;
     readonly ask: (environment: string, question: string) => void;
     readonly open: (environment: string, session: number | null) => void;
+    /** Makes and opens an empty conversation. */
+    readonly create: (environment: string) => Promise<void>;
     /** Deletes the open conversation and starts a new, empty one. */
     readonly remove: () => Promise<void>;
 }
@@ -194,6 +196,7 @@ export function ConversationProvider({
                                 asked: Date.now(),
                                 retrieval: null,
                                 text: '',
+                                thought: '',
                                 end: null,
                             },
                         });
@@ -227,6 +230,7 @@ export function ConversationProvider({
                         asked: Date.now(),
                         retrieval: null,
                         text: '',
+                        thought: '',
                         end: null,
                     },
                 });
@@ -270,6 +274,17 @@ export function ConversationProvider({
         [client, httpBase, queries],
     );
 
+    const create = useCallback(
+        async (environment: string) => {
+            const made = await client.createAgentSession(environment);
+            open(environment, made.session);
+            await queries.invalidateQueries({
+                queryKey: agentSessionsKey(httpBase, environment),
+            });
+        },
+        [client, httpBase, open, queries],
+    );
+
     const remove = useCallback(async () => {
         const { environment, session } = current.current;
         if (environment === null || session === null) {
@@ -300,9 +315,20 @@ export function ConversationProvider({
             missing,
             ask,
             open,
+            create,
             remove,
         }),
-        [opened.environment, opened.session, sessions.data, turns, missing, ask, open, remove],
+        [
+            opened.environment,
+            opened.session,
+            sessions.data,
+            turns,
+            missing,
+            ask,
+            open,
+            create,
+            remove,
+        ],
     );
     return <ConversationContext value={value}>{children}</ConversationContext>;
 }

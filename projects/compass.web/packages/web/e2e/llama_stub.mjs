@@ -29,6 +29,7 @@ const CITING = [
     ' the oil burnt and the hours the lamp was lit [1].',
     ' It also keeps the tides [7].',
 ];
+const THINKING = ['I look for', ' the lighthouse keeper.'];
 const NO_MATCH = [
     'No compass document matched',
     ' the question, so I cannot answer it',
@@ -85,11 +86,22 @@ async function complete(request, response) {
     });
     const send = (chunk) => response.write(`data: ${JSON.stringify(chunk)}\n\n`);
     await wait(firstTokenMs);
+    for (const piece of THINKING) {
+        send({
+            choices: [{ index: 0, delta: { reasoning_content: piece }, finish_reason: null }],
+        });
+        await wait(betweenMs);
+    }
     for (const piece of pieces) {
         send({ choices: [{ index: 0, delta: { content: piece }, finish_reason: null }] });
         await wait(betweenMs);
     }
     send({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], timings });
+    send({
+        choices: [],
+        usage: { prompt_tokens: 668, completion_tokens: 12, total_tokens: 680 },
+        timings,
+    });
     response.end('data: [DONE]\n\n');
 }
 

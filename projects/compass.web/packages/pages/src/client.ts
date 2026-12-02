@@ -337,6 +337,7 @@ export const agentStatusSchema = z.object({
     health: z.enum(AGENT_HEALTHS),
     detail: z.string(),
     start: z.string(),
+    context_tokens: count,
 });
 
 export const passageSchema = z.object({
@@ -358,6 +359,9 @@ export const passagesEventSchema = z.object({
 
 export const tokenEventSchema = z.object({ text: z.string() });
 
+/** The model's reasoning, as llama-server streams it before the answer. */
+export const thoughtEventSchema = z.object({ text: z.string() });
+
 export const doneEventSchema = z.object({
     cited: z.array(z.number().int()),
     dropped: z.array(z.number().int()),
@@ -367,6 +371,11 @@ export const doneEventSchema = z.object({
     generated_tokens: count,
     tokens_per_second: z.number().nonnegative(),
     finish_reason: z.string(),
+    context_tokens: count,
+    history_budget: count,
+    history_turns: count,
+    history_bytes: count,
+    dropped_turns: count,
 });
 
 export const failureEventSchema = z.object({
@@ -377,6 +386,7 @@ export const failureEventSchema = z.object({
 /** An event of an answer, by the name its server-sent frame gives it. */
 export const agentEventSchema = z.discriminatedUnion('event', [
     z.object({ event: z.literal('passages'), data: passagesEventSchema }),
+    z.object({ event: z.literal('thought'), data: thoughtEventSchema }),
     z.object({ event: z.literal('token'), data: tokenEventSchema }),
     z.object({ event: z.literal('done'), data: doneEventSchema }),
     z.object({ event: z.literal('failure'), data: failureEventSchema }),
@@ -427,6 +437,7 @@ export const agentTurnSchema = z.object({
     asked_at: z.string(),
     retrieval: passagesEventSchema,
     answer: z.string(),
+    thought: z.string(),
     status: agentTurnStatusSchema,
     done: doneEventSchema.nullable(),
     failure: failureEventSchema.nullable(),

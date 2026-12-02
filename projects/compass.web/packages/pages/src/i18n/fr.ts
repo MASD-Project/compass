@@ -469,8 +469,10 @@ const fr: Catalogue = {
         ask: 'Demander',
         close: "Fermer l'agent de compass",
         sessions: {
+            title: 'Conversations',
             label: 'Conversation',
             none: 'Aucune conversation',
+            empty: 'Aucune conversation pour l’instant.',
             create: 'Nouvelle conversation',
             untitled: 'Conversation sans titre',
             delete: 'Supprimer la conversation',
@@ -479,6 +481,27 @@ const fr: Catalogue = {
                 'Cette conversation ne vous est pas accessible dans cette vue. Choisissez-en une autre ou commencez-en une nouvelle.',
             failed: "compass.http n'a pas répondu pour la conversation : {reason}",
         },
+        context: {
+            title: 'Contexte',
+            window: 'fenêtre de {tokens} tokens',
+            none: 'La première réponse montrera ce qu’elle utilise.',
+            last: 'La dernière réponse a utilisé {used} tokens ; {left} restants.',
+            lastDetail: '{prompt} de prompt et {generated} générés, raisonnement compris.',
+            history: {
+                one: 'L’historique a gardé {count} échange, {used} sur {budget} octets.',
+                other: 'L’historique a gardé {count} échanges, {used} sur {budget} octets.',
+            },
+            dropped: {
+                one: '{count} échange antérieur n’a pas été envoyé ; la fenêtre garde les huit plus récents dans le budget d’octets.',
+                other: '{count} échanges antérieurs n’ont pas été envoyés ; la fenêtre garde les huit plus récents dans le budget d’octets.',
+            },
+            measure:
+                'Les comptes sont ceux de llama-server pour la dernière réponse, comparés à la fenêtre du modèle. La fenêtre d’historique est la compaction : les échanges plus anciens sont abandonnés, pas résumés.',
+        },
+        thinkingStatus: 'Réflexion · {seconds} s',
+        thinking: 'Réflexion…',
+        thought: 'Réflexion de {seconds} s',
+        thoughts: 'Réflexions',
         statusReading: "Lecture de l'état de l'agent…",
         statusFailed: "compass.http n'a pas répondu avec l'état de l'agent : {reason}",
         statusUnreadable:

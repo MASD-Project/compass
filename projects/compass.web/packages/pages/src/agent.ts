@@ -43,6 +43,7 @@ export interface Turn {
     readonly asked: number;
     readonly retrieval: PassagesEvent | null;
     readonly text: string;
+    readonly thought: string;
     readonly end: TurnEnd | null;
 }
 
@@ -56,6 +57,8 @@ function applyEvent(turn: Turn, event: AgentEvent): Turn {
     switch (event.event) {
         case 'passages':
             return { ...turn, retrieval: event.data };
+        case 'thought':
+            return { ...turn, thought: turn.thought + event.data.text };
         case 'token':
             return { ...turn, text: turn.text + event.data.text };
         case 'done':
@@ -128,8 +131,52 @@ export function turnsOf(session: GetAgentSessionResponse): Turn[] {
         asked: Date.parse(turn.asked_at),
         retrieval: turn.retrieval,
         text: turn.answer,
+        thought: turn.thought,
         end: endOf(turn),
     }));
+}
+
+/**
+ * What the conversation's last answered turn used, from llama-server's own
+ * timings: the prompt it read and everything it generated, reasoning
+ * included, against the model's context window; and the earlier exchanges
+ * that turn's prompt kept, of the session's done exchanges, and the ones the
+ * history window left out.
+ */
+export interface ContextUsage {
+    readonly context_tokens: number;
+    readonly prompt_tokens: number;
+    readonly generated_tokens: number;
+    readonly used_tokens: number;
+    readonly left_tokens: number;
+    readonly history_budget: number;
+    readonly history_turns: number;
+    readonly history_bytes: number;
+    readonly dropped_turns: number;
+}
+
+/** The context the last answered turn used, or null before one. */
+export function contextUsageOf(turns: readonly Turn[]): ContextUsage | null {
+    for (let i = turns.length - 1; i >= 0; --i) {
+        const end = turns[i]?.end;
+        if (end?.kind !== 'done' || end.done.context_tokens === 0) {
+            continue;
+        }
+        const done = end.done;
+        const used = done.prompt_tokens + done.generated_tokens;
+        return {
+            context_tokens: done.context_tokens,
+            prompt_tokens: done.prompt_tokens,
+            generated_tokens: done.generated_tokens,
+            used_tokens: used,
+            left_tokens: Math.max(0, done.context_tokens - used),
+            history_budget: done.history_budget,
+            history_turns: done.history_turns,
+            history_bytes: done.history_bytes,
+            dropped_turns: done.dropped_turns,
+        };
+    }
+    return null;
 }
 
 const QUESTION_LIMIT = 500;
@@ -255,6 +302,9 @@ export function statusText(
     }
     if (turn.text !== '') {
         return t('agent.writing');
+    }
+    if (turn.thought !== '') {
+        return t('agent.thinkingStatus', { seconds });
     }
     if (turn.retrieval === null) {
         return t('agent.searching', { seconds });

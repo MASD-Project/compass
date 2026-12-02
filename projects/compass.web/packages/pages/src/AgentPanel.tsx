@@ -25,9 +25,11 @@ import {
     answerBlocks,
     citedPassage,
     clipQuestion,
+    contextUsageOf,
     formatSeconds,
     sources,
     statusText,
+    type ContextUsage,
     type Inline,
     type Turn,
     type TurnEnd,
@@ -36,6 +38,7 @@ import {
     CompassRequestError,
     retryable,
     UNREADABLE,
+    type AgentSessionSummary,
     type AgentStatus,
     type DoneEvent,
     type Passage,
@@ -53,24 +56,26 @@ const TICK_MS = 100;
 /**
  * The compass agent, as the agent panel prototype signed off: its model and
  * the health of its llama-server, the conversation so far, oldest first, and
- * a box for the next question. The Agent screen draws it at the width of the
- * screen and a host's shell beside any screen; both show the one conversation.
+ * a box for the next question. The Agent screen draws it beside a sessions
+ * panel; a host's shell draws it alone with a compact conversation bar.
  * @p onClose, when given, draws a button that closes the panel,
  * @p onFollow is called when the person follows a link to a document, and
  * @p initialQuestion, when given, is asked once as the panel mounts.
+ * @p sessionsBar draws the compact bar that names, makes and deletes a
+ * conversation; the Agent screen turns it off for its sessions panel.
  */
 export function AgentPanel({
     environment,
     initialQuestion,
     onClose,
     onFollow,
-    onSessionDeleted,
+    sessionsBar = true,
 }: {
     readonly environment: string;
     readonly initialQuestion?: string;
     readonly onClose?: () => void;
     readonly onFollow?: () => void;
-    readonly onSessionDeleted?: () => void;
+    readonly sessionsBar?: boolean;
 }): ReactNode {
     const { t } = useTranslation();
     const { turns, ask, missing, environment: openEnvironment, open } = useConversation();
@@ -111,10 +116,7 @@ export function AgentPanel({
             data-testid="agent-panel"
         >
             <AgentHeader {...(onClose === undefined ? {} : { onClose })} />
-            <SessionBar
-                environment={environment}
-                {...(onSessionDeleted === undefined ? {} : { onDeleted: onSessionDeleted })}
-            />
+            {sessionsBar ? <SessionBar environment={environment} /> : null}
             {missing ? (
                 <p role="alert" className="text-sm text-down" data-testid="agent-session-missing">
                     {t('agent.sessions.missing')}
@@ -170,22 +172,25 @@ export function AgentPanel({
     );
 }
 
+function whenLabel(language: string, iso: string): string {
+    const at = new Date(iso);
+    return Number.isNaN(at.getTime())
+        ? iso
+        : new Intl.DateTimeFormat(language, {
+              dateStyle: 'short',
+              timeStyle: 'short',
+          }).format(at);
+}
+
 /**
- * The conversations a person may open, and the controls that make a new one
- * or delete the open one. A conversation created here becomes the provider's
- * selection; the Agent screen puts it in the address, and a host's shell
- * shows it beside its screen.
+ * The compact conversation bar a host's shell and a phone use: a select of
+ * the caller's conversations and controls that make a new one or delete the
+ * open one. The Agent screen replaces it with the sessions panel at the
+ * width that fits one.
  */
-function SessionBar({
-    environment,
-    onDeleted,
-}: {
-    readonly environment: string;
-    readonly onDeleted?: () => void;
-}): ReactNode {
+function SessionBar({ environment }: { readonly environment: string }): ReactNode {
     const { t, language } = useTranslation();
-    const { client } = useCompass();
-    const { session, sessions, open, remove } = useConversation();
+    const { session, sessions, open, create, remove } = useConversation();
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
@@ -193,8 +198,7 @@ function SessionBar({
         setBusy(true);
         setError(null);
         try {
-            const made = await client.createAgentSession(environment);
-            open(environment, made.session);
+            await create(environment);
         } catch (failure) {
             setError(
                 t('agent.sessions.failed', {
@@ -214,7 +218,6 @@ function SessionBar({
         setError(null);
         try {
             await remove();
-            onDeleted?.();
         } catch (failure) {
             setError(
                 t('agent.sessions.failed', {
@@ -226,15 +229,7 @@ function SessionBar({
         }
     };
 
-    const when = (iso: string): string => {
-        const at = new Date(iso);
-        return Number.isNaN(at.getTime())
-            ? iso
-            : new Intl.DateTimeFormat(language, {
-                  dateStyle: 'short',
-                  timeStyle: 'short',
-              }).format(at);
-    };
+    const when = (iso: string): string => whenLabel(language, iso);
 
     return (
         <div className="grid gap-2" data-testid="agent-sessions">
@@ -447,12 +442,50 @@ export function TurnView({
                 {turn.question}
             </p>
             <TurnStatus turn={turn} />
+            <Thinking turn={turn} />
             {turn.text === '' ? null : <Answer turn={turn} {...follow} />}
             {turn.end === null ? null : <Ending turn={turn} end={turn.end} {...follow} />}
             {turn.end !== null && turn.retrieval !== null ? (
                 <Given retrieval={turn.retrieval} />
             ) : null}
         </li>
+    );
+}
+
+/**
+ * The model's reasoning, collapsed: a one-line summary while it thinks and
+ * after it settles, which opens to the whole reasoning. It is never part of
+ * the answer and never cites anything.
+ */
+function Thinking({ turn }: { readonly turn: Turn }): ReactNode {
+    const { t, language } = useTranslation();
+    if (turn.thought === '') {
+        return null;
+    }
+    const live = turn.end === null && turn.text === '';
+    const summary = live
+        ? t('agent.thinking')
+        : turn.end?.kind === 'done'
+          ? t('agent.thought', {
+                seconds: formatSeconds(turn.end.done.first_token_ms, language),
+            })
+          : t('agent.thoughts');
+    return (
+        <details
+            className="border-l-2 border-line pl-3 text-xs text-ink-muted"
+            data-testid="agent-thinking"
+            data-live={live ? '' : undefined}
+        >
+            <summary className="cursor-pointer select-none">
+                <span className={live ? 'animate-pulse' : undefined}>{summary}</span>
+            </summary>
+            <div
+                className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] text-ink-faint"
+                data-testid="agent-thought"
+            >
+                {turn.thought}
+            </div>
+        </details>
     );
 }
 
@@ -801,10 +834,250 @@ function Given({ retrieval }: { readonly retrieval: PassagesEvent }): ReactNode 
 }
 
 /**
- * The Agent screen: the panel at the width of a reading column, its
- * conversation in the address as ?session=, so a reload restores it. Opening
- * the address restores that conversation; a conversation made in the panel is
- * put there; a conversation deleted leaves the address without one.
+ * The conversations panel beside the Agent screen, as Gemini's sidebar: a
+ * new-conversation control at the top, the caller's conversations with the
+ * open one highlighted, a delete for it, and what the last answer used of
+ * the model's context. At phone width it stacks above the transcript.
+ */
+export function SessionsPanel({
+    environment,
+    onDeleted,
+}: {
+    readonly environment: string;
+    readonly onDeleted?: () => void;
+}): ReactNode {
+    const { t, language } = useTranslation();
+    const { inputs, client } = useCompass();
+    const { session, sessions, turns, open, create, remove } = useConversation();
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const status = useQuery({
+        queryKey: agentStatusKey(inputs.httpBase),
+        queryFn: client.agent,
+        retry: retryable,
+        refetchInterval: (query) => (query.state.data?.health === 'ready' ? false : STATUS_POLL_MS),
+    });
+    const usage = contextUsageOf(turns);
+    const contextTokens = usage?.context_tokens ?? status.data?.context_tokens ?? 0;
+
+    const created = async () => {
+        setBusy(true);
+        setError(null);
+        try {
+            await create(environment);
+        } catch (failure) {
+            setError(
+                t('agent.sessions.failed', {
+                    reason: failure instanceof Error ? failure.message : String(failure),
+                }),
+            );
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const deleted = async () => {
+        if (session === null || !globalThis.confirm(t('agent.sessions.confirmDelete'))) {
+            return;
+        }
+        setBusy(true);
+        setError(null);
+        try {
+            await remove();
+            onDeleted?.();
+        } catch (failure) {
+            setError(
+                t('agent.sessions.failed', {
+                    reason: failure instanceof Error ? failure.message : String(failure),
+                }),
+            );
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <aside
+            className="grid content-start gap-3 xl:sticky xl:top-[calc(var(--shell-header,0px)+1.5rem)]"
+            aria-label={t('agent.sessions.title')}
+            data-testid="agent-sessions"
+        >
+            <h2 className="text-micro font-semibold uppercase tracking-label text-ink-faint">
+                {t('agent.sessions.title')}
+            </h2>
+            <button
+                type="button"
+                disabled={busy}
+                className="flex items-center gap-2 rounded-tile border border-line bg-surface-raised px-3 py-2 text-sm text-ink hover:border-accent-line hover:text-accent-bright"
+                data-testid="agent-session-new"
+                onClick={() => void created()}
+            >
+                <span aria-hidden="true" className="text-base leading-none">
+                    +
+                </span>
+                {t('agent.sessions.create')}
+            </button>
+            <ul
+                className="grid max-h-56 gap-0.5 overflow-y-auto xl:max-h-[calc(100vh-24rem)]"
+                data-testid="agent-session-list"
+            >
+                {sessions.map((summary) => (
+                    <SessionRow
+                        key={summary.session}
+                        summary={summary}
+                        selected={summary.session === session}
+                        language={language}
+                        onOpen={() => {
+                            open(environment, summary.session);
+                        }}
+                        {...(summary.session === session
+                            ? { onDelete: () => void deleted(), busy }
+                            : {})}
+                    />
+                ))}
+            </ul>
+            {sessions.length === 0 ? (
+                <p className="text-xs text-ink-faint" data-testid="agent-sessions-empty">
+                    {t('agent.sessions.empty')}
+                </p>
+            ) : null}
+            {error === null ? null : (
+                <p role="alert" className="text-xs text-down">
+                    {error}
+                </p>
+            )}
+            <ContextPanel usage={usage} contextTokens={contextTokens} />
+        </aside>
+    );
+}
+
+function SessionRow({
+    summary,
+    selected,
+    language,
+    onOpen,
+    onDelete,
+    busy = false,
+}: {
+    readonly summary: AgentSessionSummary;
+    readonly selected: boolean;
+    readonly language: string;
+    readonly onOpen: () => void;
+    readonly onDelete?: () => void;
+    readonly busy?: boolean;
+}): ReactNode {
+    const { t } = useTranslation();
+    return (
+        <li className="flex min-w-0 items-center gap-1">
+            <button
+                type="button"
+                className={
+                    'flex min-w-0 flex-1 items-baseline gap-2 rounded-chip border px-2 py-1.5 text-left text-sm ' +
+                    (selected
+                        ? 'border-accent-line bg-accent-dim text-accent-bright'
+                        : 'border-transparent text-ink-muted hover:bg-surface-overlay hover:text-ink')
+                }
+                aria-current={selected ? 'true' : undefined}
+                data-testid="agent-session"
+                data-selected={selected ? '' : undefined}
+                onClick={onOpen}
+            >
+                <span className="min-w-0 flex-1 truncate">
+                    {summary.title === '' ? t('agent.sessions.untitled') : summary.title}
+                </span>
+                <span className="shrink-0 font-mono text-[10px] text-ink-faint">
+                    {whenLabel(language, summary.updated_at)}
+                </span>
+            </button>
+            {onDelete === undefined ? null : (
+                <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={t('agent.sessions.delete')}
+                    title={t('agent.sessions.delete')}
+                    className="shrink-0 rounded-chip px-1.5 py-1 text-ink-faint hover:bg-surface-overlay hover:text-down"
+                    data-testid="agent-session-delete"
+                    onClick={onDelete}
+                >
+                    ×
+                </button>
+            )}
+        </li>
+    );
+}
+
+/**
+ * What the conversation's last answer used and what it left, from
+ * llama-server's own token counts and the server's history budget. The
+ * history window is the compaction: it keeps the newest eight done turns
+ * within the byte budget and drops the rest, and the panel says how many
+ * were dropped.
+ */
+function ContextPanel({
+    usage,
+    contextTokens,
+}: {
+    readonly usage: ContextUsage | null;
+    readonly contextTokens: number;
+}): ReactNode {
+    const { t, language, plural } = useTranslation();
+    const number = (value: number) => new Intl.NumberFormat(language).format(value);
+    if (contextTokens === 0 && usage === null) {
+        return null;
+    }
+    return (
+        <section
+            className="grid gap-1 border-t border-line pt-3 text-xs text-ink-muted"
+            data-testid="agent-context"
+        >
+            <h2 className="text-micro font-semibold uppercase tracking-label text-ink-faint">
+                {t('agent.context.title')}
+            </h2>
+            <p data-testid="agent-context-window">
+                {t('agent.context.window', { tokens: number(contextTokens) })}
+            </p>
+            {usage === null ? (
+                <p className="text-ink-faint">{t('agent.context.none')}</p>
+            ) : (
+                <>
+                    <p data-testid="agent-context-last">
+                        {t('agent.context.last', {
+                            used: number(usage.used_tokens),
+                            left: number(usage.left_tokens),
+                        })}
+                    </p>
+                    <p className="text-ink-faint" data-testid="agent-context-detail">
+                        {t('agent.context.lastDetail', {
+                            prompt: number(usage.prompt_tokens),
+                            generated: number(usage.generated_tokens),
+                        })}
+                    </p>
+                    {usage.history_budget === 0 ? null : (
+                        <p data-testid="agent-context-history">
+                            {plural('agent.context.history', usage.history_turns, {
+                                used: number(usage.history_bytes),
+                                budget: number(usage.history_budget),
+                            })}
+                        </p>
+                    )}
+                    {usage.dropped_turns === 0 ? null : (
+                        <p className="text-warn" data-testid="agent-context-dropped">
+                            {plural('agent.context.dropped', usage.dropped_turns)}
+                        </p>
+                    )}
+                </>
+            )}
+            <p className="text-ink-faint">{t('agent.context.measure')}</p>
+        </section>
+    );
+}
+
+/**
+ * The Agent screen: the panel at the width of a reading column and the
+ * sessions panel beside it, its conversation in the address as ?session=, so
+ * a reload restores it. Opening the address restores that conversation; a
+ * conversation made in the panel is put there; a conversation deleted leaves
+ * the address without one.
  */
 export function AgentScreen({ environment }: { readonly environment: string }): ReactNode {
     const [params] = useSearchParams();
@@ -823,14 +1096,22 @@ export function AgentScreen({ environment }: { readonly environment: string }): 
     }, [session, wanted, environment, navigate]);
 
     return (
-        <div className="max-w-3xl">
-            <AgentPanel
-                environment={environment}
-                initialQuestion={params.get('q') ?? ''}
-                onSessionDeleted={() =>
-                    navigate(linkTo({ environment, screen: 'agent' }), { replace: true })
-                }
-            />
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+            <div className="order-2 min-w-0 lg:order-1 xl:max-w-3xl">
+                <AgentPanel
+                    environment={environment}
+                    initialQuestion={params.get('q') ?? ''}
+                    sessionsBar={false}
+                />
+            </div>
+            <div className="order-1 lg:order-2">
+                <SessionsPanel
+                    environment={environment}
+                    onDeleted={() =>
+                        navigate(linkTo({ environment, screen: 'agent' }), { replace: true })
+                    }
+                />
+            </div>
         </div>
     );
 }

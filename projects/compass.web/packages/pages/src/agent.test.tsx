@@ -30,6 +30,7 @@ import {
     answerBlocks,
     citedPassage,
     clipQuestion,
+    contextUsageOf,
     conversationReducer,
     sources,
     statusText,
@@ -38,7 +39,7 @@ import {
     UNFINISHED_MS,
     type Turn,
 } from './agent.js';
-import { AgentPanel, AgentScreen, TurnView } from './AgentPanel.js';
+import { AgentPanel, AgentScreen, SessionsPanel, TurnView } from './AgentPanel.js';
 import {
     createClient,
     createFrameReader,
@@ -87,6 +88,11 @@ const done: DoneEvent = {
     generated_tokens: 40,
     tokens_per_second: 4.9,
     finish_reason: 'stop',
+    context_tokens: 65536,
+    history_budget: 24000,
+    history_turns: 2,
+    history_bytes: 317,
+    dropped_turns: 3,
 };
 
 const asked: Turn = {
@@ -96,6 +102,7 @@ const asked: Turn = {
     asked: 0,
     retrieval: null,
     text: '',
+    thought: '',
     end: null,
 };
 
@@ -111,6 +118,7 @@ const passages = (...given: Passage[]): AgentEvent => ({
     data: { queries: ['keeper log'], passages: given, retrieval_ms: 12 },
 });
 const token = (text: string): AgentEvent => ({ event: 'token', data: { text } });
+const thought = (text: string): AgentEvent => ({ event: 'thought', data: { text } });
 
 describe('the frame reader', () => {
     it('reads a frame split across reads, at any byte', () => {
@@ -355,6 +363,15 @@ describe('the status line', () => {
         ).toBe('Answered in 20 s');
     });
 
+    it('says it thinks while only the reasoning has arrived', () => {
+        expect(statusText(play(passages(hello), thought('I think')), 3000, english)).toBe(
+            'Thinking · 3.0 s',
+        );
+        expect(
+            statusText(play(passages(hello), thought('I think'), token('The')), 3000, english),
+        ).toBe('Writing');
+    });
+
     it('is gone once the answer failed, which says why instead', () => {
         const failed = play(passages(hello), {
             event: 'failure',
@@ -443,12 +460,66 @@ describe('the chips of an answer', () => {
     });
 });
 
+describe('the model thinking', () => {
+    it('shows the reasoning in a collapsed element, summarised while it thinks', () => {
+        const live = play(passages(hello), thought('I check the log.'));
+        const liveHtml = draw(<TurnView turn={live} />);
+        expect(liveHtml).toContain('data-testid="agent-thinking"');
+        expect(liveHtml).toContain('data-live');
+        expect(liveHtml).toContain(enFlat['agent.thinking']);
+        expect(liveHtml).toContain('I check the log.');
+        expect(liveHtml).not.toContain(' open=');
+
+        const doneTurn = play(passages(hello), thought('I check the log.'), token('The log.'));
+        const doneHtml = draw(<TurnView turn={doneTurn} />);
+        expect(doneHtml).toContain('I check the log.');
+        expect(doneHtml).not.toContain(enFlat['agent.thinking']);
+    });
+
+    it('measures the context from the last answered turn, dropped turns included', () => {
+        const turn = play(passages(hello), thought('I check.'), token('The log [1].'), {
+            event: 'done',
+            data: done,
+        });
+        expect(contextUsageOf([turn])).toEqual({
+            context_tokens: 65536,
+            prompt_tokens: 600,
+            generated_tokens: 40,
+            used_tokens: 640,
+            left_tokens: 64896,
+            history_budget: 24000,
+            history_turns: 2,
+            history_bytes: 317,
+            dropped_turns: 3,
+        });
+        expect(contextUsageOf([asked])).toBeNull();
+    });
+
+    it('shows the context indicator with its window, use and dropped turns', () => {
+        const html = draw(<SessionsPanel environment="compass" />, status);
+        expect(html).toContain('data-testid="agent-context"');
+        expect(html).toContain('65,536 token window');
+        expect(html).toContain(enFlat['agent.context.none']);
+        expect(html).toContain(enFlat['agent.context.measure']);
+    });
+
+    it('writes the history count into the plural message', () => {
+        expect(english.plural('agent.context.history', 2, { used: '10', budget: '20' })).toBe(
+            'History kept 2 turns, 10 of 20 bytes.',
+        );
+        expect(english.plural('agent.context.history', 1, { used: '10', budget: '20' })).toBe(
+            'History kept 1 turn, 10 of 20 bytes.',
+        );
+    });
+});
+
 const status: AgentStatus = {
     model: 'Qwen2.5-7B-Instruct-Q4_K_M.gguf',
     server: '127.0.0.1:8081',
     health: 'ready',
     detail: '',
     start: 'llama-server --model qwen.gguf --host 127.0.0.1 --port 8081',
+    context_tokens: 65536,
 };
 
 describe('the agent initial question', () => {
@@ -616,6 +687,7 @@ const storedSession: GetAgentSessionResponse = {
             asked_at: '2026-12-02T10:00:00Z',
             retrieval: { queries: [], passages: [], retrieval_ms: 1 },
             answer: 'A [1].',
+            thought: 'I thought about it.',
             status: 'done',
             done,
             failure: null,
@@ -626,6 +698,7 @@ const storedSession: GetAgentSessionResponse = {
             question: 'Failed?',
             asked_at: '2026-12-02T10:00:01Z',
             retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            thought: '',
             answer: '',
             status: 'failed',
             done: null,
@@ -637,6 +710,7 @@ const storedSession: GetAgentSessionResponse = {
             question: 'Stopped?',
             asked_at: '2026-12-02T10:00:02Z',
             retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            thought: '',
             answer: 'Half',
             status: 'stopped',
             done: null,
@@ -648,6 +722,7 @@ const storedSession: GetAgentSessionResponse = {
             question: 'Cut?',
             asked_at: '2026-12-02T10:00:03Z',
             retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            thought: '',
             answer: '',
             status: 'cut',
             done: null,
@@ -659,6 +734,7 @@ const storedSession: GetAgentSessionResponse = {
             question: 'Streaming?',
             asked_at: new Date().toISOString(),
             retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            thought: '',
             answer: 'Half',
             status: 'streaming',
             done: null,
@@ -678,6 +754,7 @@ describe('a restored conversation', () => {
             'cut',
         ]);
         expect(turns[0]?.retrieval?.retrieval_ms).toBe(1);
+        expect(turns[0]?.thought).toBe('I thought about it.');
         expect(turns[0]?.end).toEqual({ kind: 'done', done });
         expect(turns[1]?.end).toEqual({
             kind: 'failure',

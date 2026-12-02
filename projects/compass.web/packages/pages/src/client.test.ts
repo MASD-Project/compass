@@ -313,6 +313,7 @@ describe("the agent's conversations", () => {
         asked_at: '2026-12-02T10:00:00Z',
         retrieval: { queries: ['log'], passages: [], retrieval_ms: 3 },
         answer: 'The weather [1].',
+        thought: 'The log names the weather.',
         status: 'done',
         done: {
             cited: [1],
@@ -323,6 +324,11 @@ describe("the agent's conversations", () => {
             generated_tokens: 4,
             tokens_per_second: 5,
             finish_reason: 'stop',
+            context_tokens: 65536,
+            history_budget: 24000,
+            history_turns: 1,
+            history_bytes: 42,
+            dropped_turns: 2,
         },
         failure: null,
     };
@@ -341,6 +347,7 @@ describe("the agent's conversations", () => {
                 asked_at: '2026-12-02T10:01:00Z',
                 retrieval: { queries: [], passages: [], retrieval_ms: 1 },
                 answer: '',
+                thought: '',
                 status: 'cut',
                 done: null,
                 failure: null,
@@ -412,10 +419,13 @@ describe("the agent's conversations", () => {
             asked.push({ url: String(input), init });
             return Promise.resolve(
                 new Response(
-                    'event: token\ndata: {"text":"The weather"}\n\n' +
+                    'event: thought\ndata: {"text":"The log names the weather."}\n\n' +
+                        'event: token\ndata: {"text":"The weather"}\n\n' +
                         'event: done\ndata: {"cited":[1],"dropped":[],"first_token_ms":1,' +
                         '"total_ms":2,"prompt_tokens":3,"generated_tokens":4,' +
-                        '"tokens_per_second":5,"finish_reason":"stop"}\n\n',
+                        '"tokens_per_second":5,"finish_reason":"stop",' +
+                        '"context_tokens":65536,"history_budget":24000,' +
+                        '"history_turns":1,"history_bytes":42,"dropped_turns":0}\n\n',
                     { status: 200 },
                 ),
             );
@@ -432,7 +442,7 @@ describe("the agent's conversations", () => {
         expect(asked[0]?.url).toBe('/v1/compass/agent/sessions/7/ask');
         expect(asked[0]?.init?.method).toBe('POST');
         expect(asked[0]?.init?.body).toBe('{"q":"and why?"}');
-        expect(events).toEqual(['token', 'done']);
+        expect(events).toEqual(['thought', 'token', 'done']);
     });
 
     it('surfaces a 404 for a conversation of another caller as the refusal it is', async () => {

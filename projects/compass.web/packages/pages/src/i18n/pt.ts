@@ -465,8 +465,10 @@ const pt: Catalogue = {
         ask: 'Perguntar',
         close: 'Fechar o agente do compass',
         sessions: {
+            title: 'Conversas',
             label: 'Conversa',
             none: 'Nenhuma conversa',
+            empty: 'Ainda não há conversas.',
             create: 'Nova conversa',
             untitled: 'Conversa sem título',
             delete: 'Eliminar conversa',
@@ -475,6 +477,27 @@ const pt: Catalogue = {
                 'Esta conversa não está disponível para si nesta vista. Escolha outra ou comece uma nova.',
             failed: 'O compass.http não respondeu sobre a conversa: {reason}',
         },
+        context: {
+            title: 'Contexto',
+            window: 'janela de {tokens} tokens',
+            none: 'A primeira resposta mostra o que utiliza.',
+            last: 'A última resposta usou {used} tokens; {left} restantes.',
+            lastDetail: '{prompt} de prompt e {generated} gerados, incluindo o raciocínio.',
+            history: {
+                one: 'O histórico guardou {count} turno, {used} de {budget} bytes.',
+                other: 'O histórico guardou {count} turnos, {used} de {budget} bytes.',
+            },
+            dropped: {
+                one: '{count} turno anterior não foi enviado; a janela guarda os oito mais recentes dentro do orçamento de bytes.',
+                other: '{count} turnos anteriores não foram enviados; a janela guarda os oito mais recentes dentro do orçamento de bytes.',
+            },
+            measure:
+                'As contagens são as do llama-server para a última resposta, face à janela do modelo. A janela de histórico é a compactação: os turnos mais antigos são descartados, não resumidos.',
+        },
+        thinkingStatus: 'A pensar · {seconds} s',
+        thinking: 'A pensar…',
+        thought: 'Pensou durante {seconds} s',
+        thoughts: 'Raciocínio',
         statusReading: 'A ler o estado do agente…',
         statusFailed: 'O compass.http não respondeu com o estado do agente: {reason}',
         statusUnreadable:
