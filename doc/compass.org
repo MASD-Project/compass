@@ -38,6 +38,7 @@ projects/
 2. [[id:8A9A460F-8024-4890-B091-C0D02FD84218][System model]] --- layers and components.
 3. [[id:8A0E6F32-C4BC-4667-88E8-7F80CA25437C][Component architecture]] --- layout rules.
 4. [[id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23][Version 0]] --- what we are working on now.
+5. [[id:DC058C8E-79D4-4AA4-A131-CA5AA435EFB4][Compass web features]] --- what compass.web can do.
 
 * Upstream
 ORE Studio lives at =~/Development/OreStudio=. Its =doc/compass.org=,
