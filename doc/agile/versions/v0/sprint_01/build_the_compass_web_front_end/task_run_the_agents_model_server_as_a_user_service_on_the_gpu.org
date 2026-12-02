@@ -50,6 +50,23 @@ take the machine down. The unit lives in this project, as ORE Studio's do.
 - The measurements: the VRAM used, the first-token time and the tokens a
   second.
 
+* Plan
+
+1. Build llama.cpp v1.1.0 from source with CUDA enabled and the compute
+   capability of the RTX 2080 Ti, so the model runs on the GPU rather than
+   the CPU.
+2. Download Qwen3.5-9B at Q6_K and check it against its SHA-256, recorded in
+   =systemd/README.org= with the build and download commands.
+3. Write =systemd/units/llama-server.service= following ORE Studio's unit
+   pattern: tracked in this project, =Restart=always=, a =MemoryMax= and
+   =MemorySwapMax=, and an =ExecStartPost= that waits for =/health=.
+4. Point =.compass.org= at the new model and address, link the unit with
+   =systemctl --user link=, enable it, and allow it to start at boot with
+   linger.
+5. Verify the unit is active and enabled, measure the VRAM, the first-token
+   time and the generation rate, and ask the agent a question through the
+   service.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
