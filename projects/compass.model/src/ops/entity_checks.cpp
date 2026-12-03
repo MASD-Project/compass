@@ -121,6 +121,21 @@ void resolve_domain_group_fields(load_context& c, value_id de) {
 
 void validate_entity(load_context& c, value_id de) {
     auto& b = c.b;
+    // An entity's repository block names its types and services; the :name_*:
+    // family is the junction's, and copying it leaves every entity_* the
+    // templates read empty. Both families are real, and neither was refused.
+    const auto repository = b.find(de, "repository");
+    if (!repository.is_none()) {
+        for (const auto key : {"name_singular_short", "name_short",
+                 "name_singular_words", "name_words"}) {
+            if (b.find(repository, key).is_none())
+                continue;
+            throw model_error("states :" + std::string(key) + ":, which a "
+                "junction reads; an entity reads :entity_singular_short:, "
+                ":entity_plural_short:, :entity_singular_words: and "
+                ":entity_plural_words:");
+        }
+    }
     for (const auto key : {"schema", "product", "component",
         "subcomponent"}) {
         if (std::string_view(key) == "subcomponent" &&

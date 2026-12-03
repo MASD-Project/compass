@@ -171,6 +171,20 @@ void load_junction(load_context& c, value_id root) {
         set_properties(b, b.object(j, "sql"), o, flags);
     if (const auto repo = section(o, document, "Repository"); !repo.is_none())
         set_properties(b, b.object(j, "repository"), o, repo);
+    // A junction's templates read the :name_*: family. The :entity_*: one is
+    // the entity's, and the mapping below overwrites it with the junction's
+    // own name, so a stated :entity_*: would look honoured and render empty.
+    const auto repository = b.find(j, "repository");
+    if (!repository.is_none()) {
+        for (const auto key : {"entity_singular_short", "entity_plural_short",
+                 "entity_singular_words", "entity_plural_words"}) {
+            if (b.find(repository, key).is_none())
+                continue;
+            throw model_error("states :" + std::string(key) + ":, which an "
+                "entity reads; a junction reads :name_singular_short:, "
+                ":name_short:, :name_singular_words: and :name_words:");
+        }
+    }
 
     const auto cpp = section(o, document, "C++");
     if (const auto flags = section(o, cpp, "Flags"); !flags.is_none())
@@ -196,6 +210,14 @@ void load_junction(load_context& c, value_id root) {
             entity_names(b, j);
         }
     }
+    // The domain table template names the loop variable from the junction,
+    // and a junction has no default for it, so a missing Conventions section
+    // renders a loop with no name.
+    const auto iterator = b.find(cpp_out, "iterator_var");
+    if (!cpp.is_none() && (iterator.is_none() || !truthy(b, iterator)))
+        throw model_error("a junction's C++ templates read ** Conventions "
+            ":iterator_var:, and the model states none; declare "
+            "** Conventions with :iterator_var: <letter>");
     if (truthy(b, cpp_out))
         b.set_copy(j, "cpp", cpp_out);
 
