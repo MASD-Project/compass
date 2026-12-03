@@ -87,6 +87,25 @@ ENTITY_ORG_KNOBS = (
     "presentation_has_parent_scoping",
 )
 
+def scaffold_names_for(kind, slug, plural):
+    """The names a scaffolded entity or junction states in its C++ sections.
+
+    The C++ templates read long and short names and a loop variable. A
+    scaffold that leaves them empty renders empty interpolations, which is a
+    compile error in the generated code, so they are derived from the slug.
+    """
+    if kind not in ("entity_org", "junction"):
+        return {}
+    letters = [w[0] for w in slug.split("_") if w][:2]
+    return {
+        "singular_short": slug,
+        "plural_short": plural,
+        "singular_words": slug.replace("_", " "),
+        "plural_words": plural.replace("_", " "),
+        "iterator_var": "".join(letters) or "e",
+    }
+
+
 ENTITY_ORG_SHAPE_PRESETS = {
     # ores.refdata.country.org: text natural key, no hierarchy, few knobs.
     "simple-text-key": {
@@ -654,6 +673,8 @@ def main(argv=None):
         entity_plural = ""
         has_tenant_id = ""
 
+    scaffold_names = scaffold_names_for(args.type, args.slug, entity_plural)
+
     # entity_org knobs: --shape preset, then per-knob --entity-<knob>
     # overrides, then a false default for anything neither set.
     entity_org_knobs = {}
@@ -780,6 +801,11 @@ def main(argv=None):
         "entity_plural": entity_plural,
         "entity_title": entity_title,
         "name_title": name_title,
+        "singular_short": scaffold_names.get("singular_short", ""),
+        "plural_short": scaffold_names.get("plural_short", ""),
+        "singular_words": scaffold_names.get("singular_words", ""),
+        "plural_words": scaffold_names.get("plural_words", ""),
+        "iterator_var": scaffold_names.get("iterator_var", ""),
         "has_tenant_id": has_tenant_id,
         "lookup_has_coding_scheme": args.entity_has_coding_scheme,
         "lookup_has_image_id": args.entity_has_image_id,
