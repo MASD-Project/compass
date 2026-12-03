@@ -1,0 +1,139 @@
+:PROPERTIES:
+:ID: 78C7C6CA-F9A1-43E5-89D8-E0D4BD8BDC69
+:END:
+#+title: Task: Run the agent's model server as a user service on the GPU
+#+description: Build llama.cpp v1.1.0 with CUDA for the 2080 Ti, run Qwen3.5-9B at Q6_K wholly on the GPU with a 65536-token context, and track a systemd user unit in the project that follows ORE Studio's unit pattern.
+#+type: task
+#+level: s1
+#+filetags: :build_the_compass_web_front_end:sprint_01:v0:
+#+owner: marco
+#+branch: feature/llama-gpu-systemd
+#+pr: 261
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The compass agent's model server runs on the GPU as a user service: the
+current Qwen model, a 64k context, and a service that restarts and cannot
+take the machine down. The unit lives in this project, as ORE Studio's do.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED |
+| Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
+| Now          | Verified on 2026-12-02: the unit is active and enabled, the model is 8,020 MiB on the GPU with a 65,536-token context, the agent's first token is 750 ms, and 114 tokens generate at 56.7 a second. |
+| Waiting on   | The product owner's sign-off. |
+| Next         | The product owner's sign-off. |
+| Last touched | 2026-12-02 |
+
+* Acceptance
+
+- llama.cpp v1.1.0 is built with CUDA for compute capability 7.5 and runs
+  on the RTX 2080 Ti.
+- Qwen3.5-9B at Q6_K is downloaded, checked against its SHA-256 and
+  loaded wholly on the GPU with a 65536-token context and a quantised KV
+  cache.
+- =systemd/units/llama-server.service= is tracked in this project,
+  enabled as a user unit, restarts on failure, caps the host memory and
+  waits for =/health= before it is up.
+- =.compass.org= names the new model, and the compass agent answers
+  through the service.
+- The measurements: the VRAM used, the first-token time and the tokens a
+  second.
+
+* Plan
+
+1. Build llama.cpp v1.1.0 from source with CUDA enabled and the compute
+   capability of the RTX 2080 Ti, so the model runs on the GPU rather than
+   the CPU.
+2. Download Qwen3.5-9B at Q6_K and check it against its SHA-256, recorded in
+   =systemd/README.org= with the build and download commands.
+3. Write =systemd/units/llama-server.service= following ORE Studio's unit
+   pattern: tracked in this project, =Restart=always=, a =MemoryMax= and
+   =MemorySwapMax=, and an =ExecStartPost= that waits for =/health=.
+4. Point =.compass.org= at the new model and address, link the unit with
+   =systemctl --user link=, enable it, and allow it to start at boot with
+   linger.
+5. Verify the unit is active and enabled, measure the VRAM, the first-token
+   time and the generation rate, and ask the agent a question through the
+   service.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Model resident on the GPU | 8,020 MiB | =nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv= | e7e7bfd4 |
+| Context | 65,536 tokens | =curl -s http://127.0.0.1:8081/props= | e7e7bfd4 |
+| Prompt processing | 250.8 tokens/s | =curl -s http://127.0.0.1:8081/v1/chat/completions= | e7e7bfd4 |
+| Generation, short completion | 56.0 tokens/s | =curl -s http://127.0.0.1:8081/v1/chat/completions= | e7e7bfd4 |
+| Agent first token | 750 ms | =curl -sN 'http://127.0.0.1:8080/v1/compass/agent?q=what%20is%20compass'= | e7e7bfd4 |
+| Agent generation | 114 tokens at 56.7 tokens/s, 2.74 s | =curl -sN 'http://127.0.0.1:8080/v1/compass/agent?q=what%20is%20compass'= | e7e7bfd4 |
+| Host memory of the unit | 423 MB, capped at 12G | =systemctl --user status llama-server.service= | e7e7bfd4 |
+
+* Notes
+
+The model is Qwen3.5-9B at Q6_K, SHA-256
+=91898433cf5ce0a8f45516a4cc3e9343b6e01d052d01f684309098c66a326c59=,
+7,458,301,152 bytes, from
+=https://huggingface.co/unsloth/Qwen3.5-9B-GGUF=. The Qwen3.8 family's open
+model is 27B and does not fit the 11 GiB card without offloading layers to
+the CPU, which costs the speed the GPU is for; the 9B is the largest current
+model that fits wholly. Its hybrid attention keeps the KV cache small, which
+is what makes the 64k context fit beside the Q6 weights.
+
+The server is llama.cpp v1.1.0, built with CUDA 13.5 for compute capability
+7.5, at =~/.local/opt/llama.cpp/v1.1.0=. The unit and its install, check and
+prerequisite commands are in =systemd/README.org=. It follows ORE Studio's
+unit pattern: tracked in the project, =Restart=always=, =MemoryMax= and
+=MemorySwapMax= from ORE's systemd resource plan, and an =ExecStartPost=
+that waits for the health endpoint.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/MASD-Project/compass/pull/261][#261]] | [systemd] Run the agent's llama-server as a GPU user service |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The unit is installed, enabled and running: llama.cpp v1.1.0 with CUDA on
+the RTX 2080 Ti, Qwen3.5-9B at Q6_K wholly on the card, a 65,536-token
+context, quantised KV, flash attention and reasoning off. The model takes
+8,020 MiB of the 10,830 MiB free. The agent answers through the unit: its
+first token is 750 ms and 114 tokens generate at 56.7 a second, citing
+passages 1 to 4, where the CPU build took 18 to 33 seconds to its first
+token. The unit's host memory is 423 MB under a 12G cap.
