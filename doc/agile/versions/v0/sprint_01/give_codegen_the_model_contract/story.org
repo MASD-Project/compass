@@ -33,9 +33,9 @@ and one silently ignored default.
 |---------------+----------------------------------------|
 | State         | STARTED |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Started: the model contract validation is done and in review in #264; the scaffolds and the template declarations remain. |
+| Now           | Started: the model contract validation is in review in #264 and the scaffolds are done in #265; the template declarations remain. |
 | Waiting on    | Nothing. |
-| Next          | Review #264, then make the scaffolds state their values. |
+| Next          | Review #264 and #265, then let templates declare the variables they need. |
 | Last touched  | 2026-12-03 |
 
 * Acceptance
@@ -61,7 +61,7 @@ and one silently ignored default.
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:538E0CDF-929E-41FD-AE7A-DC556DC50963][Refuse a model that omits its contract]] | DONE | 2026-12-03 | 2026-12-03 | Validate in compass.model the sections and repository property family each model type's templates read, naming the model and the fix before any file is written. |
-| [[id:9B805B68-E34F-43CF-BBF8-F5E2858B0B54][Make the model scaffolds state their values]] | BACKLOG | | | Fill the entity and junction scaffolds' sections from the model's name and columns, so a scaffolded model cannot render empty interpolations. |
+| [[id:9B805B68-E34F-43CF-BBF8-F5E2858B0B54][Make the model scaffolds state their values]] | DONE | 2026-12-03 | 2026-12-03 | Fill the entity and junction scaffolds' C++ name properties and loop variable from the model's slug, so a scaffolded model cannot render empty interpolations. |
 | [[id:5F80BB0C-AC1D-4C4F-B660-8A8FE4FB813D][Let templates declare the variables they need]] | BACKLOG | | | Let a template declare the variables it cannot render without, and refuse to write when one is absent, naming the template and the variable. |
 
 * Decisions

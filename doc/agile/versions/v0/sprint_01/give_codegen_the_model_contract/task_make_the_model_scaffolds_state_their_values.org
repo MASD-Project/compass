@@ -2,13 +2,13 @@
 :ID: 9B805B68-E34F-43CF-BBF8-F5E2858B0B54
 :END:
 #+title: Task: Make the model scaffolds state their values
-#+description: Fill the entity and junction scaffolds' sections from the model's name and columns, so a scaffolded model cannot render empty interpolations.
+#+description: Fill the entity and junction scaffolds' C++ name properties and loop variable from the model's slug, so a scaffolded model cannot render empty interpolations.
 #+type: task
 #+level: s1
 #+filetags: :give_codegen_the_model_contract:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/make-the-model-scaffolds-state-their-values
+#+pr: 265
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
@@ -26,22 +26,39 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:0D43BBF9-C7E9-4A41-BFF2-CC15D6F0AEDA][Story: Give codegen the model contract]] |
-| Now          | Not yet started.                       |
+| Now          | Done: both scaffolds derive their names and loop variable from the slug, and the rendered models state them. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-03                               |
+| Next         | The template declarations. |
+| Last touched | 2026-12-03 |
 
 * Acceptance
 
--
+- The entity scaffold states =:entity_singular_short:=,
+  =:entity_plural_short:=, =:entity_singular_words:= and
+  =:entity_plural_words:= derived from the slug, and a non-empty
+  =:iterator_var:=.
+- The junction scaffold states =:name_singular_short:=, =:name_short:=,
+  =:name_singular_words:= and =:name_words:=, and a non-empty
+  =:iterator_var:=.
+- Rendering either template with the scaffold's variables leaves no name
+  property empty.
+- A single-word slug keeps a one-letter loop variable, as ORE Studio's own
+  models do.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Read =doc_generate.py=, which already computes =slug= and
+   =entity_plural=, and the two templates, which state the properties with
+   no value.
+2. Derive the four names and the loop variable in a function,
+   =scaffold_names_for=, so the rule is one place and testable: long names
+   are the slug with underscores as spaces, and the loop variable is the
+   first letters of its words, at most two, or =e=.
+3. Interpolate them in both templates.
+4. Test the function and render both templates, asserting every name and
+   the loop variable come out non-empty.
 
 * Measurements
 
@@ -55,9 +72,34 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Scaffold tests | 9 passed | =venv/bin/python -m pytest projects/compass.legacy/tests/test_scaffold_names.py -q= | this branch |
+| Rendered entity names | widget_tag / widget_tags / widget tag / widget tags / wt | =compass.sh add entity_org --slug widget_tag ...= then grep the file | this branch |
+| Rendered junction names | widget_tag_link / widget_tag_links / widget tag link / widget tag links / wt | same, with =add junction= | this branch |
 
 * Notes
+
+- The review found the junction's `#+name_singular_words:` keyword still
+  empty: the loader reads it, and an empty value is still found, so the
+  singular words could reduce to the last word. It now carries the slug's
+  words.
+- A slug whose words start with a digit, or that is not lower_snake_case at
+  all, yields C++ identifiers that do not compile. The generator refuses it,
+  naming the rule.
+- The plural was the slug plus =s=, so =policy= became =policys=. The last
+  word is inflected now (=policies=, =boxes=, =statuses=), and
+  =--entity-plural= still overrides. The rule covers regular English
+  endings, not irregular words.
+- The tests now call the generator's =main= into a temporary directory as
+  well as rendering the templates, so a variable the generator fails to
+  pass is caught.
+
+- ORE Studio carries its own copy of this generator and templates at
+  =projects/ores.codegen/=. This fixes compass's copy, which is the one the
+  retirement story migrates ORE onto; ORE's copy needs the same change when
+  that happens, and the task records it rather than editing another
+  repository.
+- The scaffolds cannot state Table display rows, since a new model has no
+  columns yet. That gap is the template declarations' to report.
 
 * Test Scenarios
 
@@ -83,3 +125,9 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Both scaffolds state their names and loop variable, derived from the slug.
+Nine tests cover the derivation and the plural rules, render both templates,
+refuse an invalid slug, and run the generator end to end. Rendering the real
+generator for =widget_tag= gives the values above; =policy= gives the
+plural =policies=.
