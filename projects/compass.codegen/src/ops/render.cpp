@@ -357,7 +357,14 @@ private:
 
 void render(std::string& out, const types::compiled_template& t,
     std::span<const value_ref> stack, const render_options& options) {
-    renderer(options).run(out, t, stack);
+    std::vector<std::string_view> required(options.required.begin(),
+        options.required.end());
+    for (const auto& name : t.required)
+        if (std::ranges::find(required, name) == required.end())
+            required.emplace_back(name);
+    render_options merged = options;
+    merged.required = required;
+    renderer(merged).run(out, t, stack);
 }
 
 void render(std::string& out, const types::compiled_template& t,

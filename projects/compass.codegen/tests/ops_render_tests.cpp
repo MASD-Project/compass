@@ -95,3 +95,31 @@ TEST_CASE("a standalone tag takes its indent and its CRLF line end",
     "[codegen][render]") {
     CHECK(render("\t{{#a}}\r\n.\n  {{/a}}\n", R"({"a": 1})") == ".\n");
 }
+
+/*
+ * A template states the variables it cannot render without beside itself,
+ * so a context that lost one fails here rather than writing an empty
+ * interpolation into the output.
+ */
+TEST_CASE("a declared variable nothing holds is refused", "[codegen][render]") {
+    model::types::model_tables t;
+    model::ops::builder b(t);
+    const auto context = model::io::read_json(b, R"({"x": "v"})");
+    const auto compiled = codegen::ops::compile(
+        "{{! required: x y }}\n{{x}} {{y}}");
+    CHECK(compiled.required == std::vector<std::string>{"x", "y"});
+
+    std::string out;
+    try {
+        codegen::ops::render(out, compiled, t, context);
+        FAIL("rendering with y absent was expected to throw");
+    } catch (const std::runtime_error& e) {
+        CHECK(std::string(e.what()).find("nothing holds y") !=
+            std::string::npos);
+    }
+}
+
+TEST_CASE("a declared variable that is held renders as before",
+    "[codegen][render]") {
+    CHECK(render("{{! required: x }}\n{{x}}", R"({"x": "v"})") == "v");
+}

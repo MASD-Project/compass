@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 #include "compass.org/types/column.hpp"
 #include "compass.org/types/handle.hpp"
 
@@ -61,6 +62,13 @@ enum class node_kind : std::uint8_t {
  */
 struct compiled_template {
     std::string source;
+
+    /**
+     * @brief The names the template declares it cannot render without, from
+     * its =required:= comment. A name nothing holds is an error rather than
+     * an empty interpolation.
+     */
+    std::vector<std::string> required;
     column<node_id, node_kind> kinds;
     column<node_id, std::uint32_t> firsts;
     column<node_id, std::uint32_t> sizes;
