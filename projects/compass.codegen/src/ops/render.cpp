@@ -303,8 +303,17 @@ private:
             line_start = c == '\n';
         }
         const auto t = compile(std::move(indented));
+        const auto caller_required = options_.required;
+        std::vector<std::string_view> partial_required(caller_required.begin(),
+            caller_required.end());
+        for (const auto& declared : t.required)
+            if (std::ranges::find(partial_required, declared) ==
+                partial_required.end())
+                partial_required.emplace_back(declared);
+        options_.required = partial_required;
         walk(out, t, node_id{0},
             node_id{static_cast<std::uint32_t>(t.size())});
+        options_.required = caller_required;
     }
 
     void walk(std::string& out, const types::compiled_template& t,
@@ -348,7 +357,7 @@ private:
         }
     }
 
-    const render_options& options_;
+    render_options options_;
     std::vector<value_ref> stack_;
     std::string scratch_;
 };

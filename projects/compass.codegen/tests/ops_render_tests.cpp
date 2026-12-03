@@ -19,7 +19,11 @@
  */
 #include "compass.codegen/ops/render.hpp"
 
+#include <optional>
+#include <stdexcept>
 #include <string>
+#include <string_view>
+#include <vector>
 #include <catch2/catch_test_macros.hpp>
 #include "compass.codegen/ops/compile.hpp"
 #include "compass.model/io/json.hpp"
@@ -97,9 +101,10 @@ TEST_CASE("a standalone tag takes its indent and its CRLF line end",
 }
 
 /*
- * A template states the variables it cannot render without beside itself,
- * so a context that lost one fails here rather than writing an empty
- * interpolation into the output.
+ * A template states the variables it cannot render without in a comment
+ * beside itself, so a context that lost one fails here rather than writing
+ * an empty interpolation into the output. The declaration covers the whole
+ * template, but it is only checked where the template writes the name.
  */
 TEST_CASE("a declared variable nothing holds is refused", "[codegen][render]") {
     model::types::model_tables t;
@@ -121,5 +126,69 @@ TEST_CASE("a declared variable nothing holds is refused", "[codegen][render]") {
 
 TEST_CASE("a declared variable that is held renders as before",
     "[codegen][render]") {
-    CHECK(render("{{! required: x }}\n{{x}}", R"({"x": "v"})") == "v");
+    const auto compiled = codegen::ops::compile("{{! required: x }}\n{{x}}");
+    CHECK(compiled.required == std::vector<std::string>{"x"});
+    std::string out;
+    model::types::model_tables t;
+    model::ops::builder b(t);
+    codegen::ops::render(out, compiled, t,
+        model::io::read_json(b, R"({"x": "v"})"));
+    CHECK(out == "v");
+}
+
+TEST_CASE("a declaration inside a false section is not checked",
+    "[codegen][render]") {
+    CHECK(render("{{#off}}{{! required: y }}{{y}}{{/off}}", "{}") == "");
+}
+
+TEST_CASE("a declaration is read through the template's own delimiters",
+    "[codegen][render]") {
+    const auto compiled = codegen::ops::compile(
+        "{{=<% %>=}}<%! required: x %>[<%x%>]");
+    CHECK(compiled.required == std::vector<std::string>{"x"});
+    model::types::model_tables t;
+    model::ops::builder b(t);
+    std::string out;
+    try {
+        codegen::ops::render(out, compiled, t, model::io::read_json(b, "{}"));
+        FAIL("rendering with x absent was expected to throw");
+    } catch (const std::runtime_error& e) {
+        CHECK(std::string(e.what()).find("nothing holds x") !=
+            std::string::npos);
+    }
+}
+
+TEST_CASE("a mustache comment after a delimiter change is text",
+    "[codegen][render]") {
+    CHECK(render("{{=<% %>=}}{{! required: x }}", "{}") ==
+        "{{! required: x }}");
+}
+
+TEST_CASE("a declaration may be written with spaces around its sigil",
+    "[codegen][render]") {
+    const auto compiled = codegen::ops::compile("{{ ! required: x }}{{x}}");
+    CHECK(compiled.required == std::vector<std::string>{"x"});
+}
+
+TEST_CASE("a partial's declaration is checked where the partial renders",
+    "[codegen][render]") {
+    model::types::model_tables t;
+    model::ops::builder b(t);
+    const auto context = model::io::read_json(b, "{}");
+    static constexpr std::string_view source = "{{! required: y }}[{{y}}]";
+    codegen::ops::render_options options;
+    options.partials = [](std::string_view name)
+        -> std::optional<std::string_view> {
+        return name == "p" ? std::optional<std::string_view>{source}
+                           : std::nullopt;
+    };
+    std::string out;
+    try {
+        codegen::ops::render(out, codegen::ops::compile("{{>p}}"), t, context,
+            options);
+        FAIL("rendering a partial with y absent was expected to throw");
+    } catch (const std::runtime_error& e) {
+        CHECK(std::string(e.what()).find("nothing holds y") !=
+            std::string::npos);
+    }
 }

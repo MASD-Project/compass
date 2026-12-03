@@ -201,6 +201,35 @@ public:
         return id;
     }
 
+    /**
+     * @brief Records the names a =required:= comment declares.
+     *
+     * The scanner hands over the comment's body, so a comment is whatever
+     * the template's active delimiters make one, and the declaration is
+     * read only from it.
+     */
+    void declared(std::string_view key) {
+        constexpr std::string_view prefix = "required:";
+        while (!key.empty() && is_space(key.front()))
+            key.remove_prefix(1);
+        while (!key.empty() && is_space(key.back()))
+            key.remove_suffix(1);
+        if (!key.starts_with(prefix))
+            return;
+        key.remove_prefix(prefix.size());
+        std::size_t first = 0;
+        while (first < key.size()) {
+            while (first < key.size() && is_space(key[first]))
+                ++first;
+            auto last = first;
+            while (last < key.size() && !is_space(key[last]))
+                ++last;
+            if (last > first)
+                t_.required.emplace_back(key.substr(first, last - first));
+            first = last;
+        }
+    }
+
     void run() {
         const std::string_view s = t_.source;
         scanner scan(s);
@@ -247,6 +276,7 @@ public:
                 break;
             }
             case '!':
+                declared(key);
                 break;
             case '=': {
                 auto parts = split_whitespace(key);
@@ -284,51 +314,8 @@ private:
 
 }
 
-/**
- * @brief The names each =required:= comment of @p source declares.
- *
- * A template states the variables it cannot render without in a comment,
- * ={{! required: name ... }}=, so the requirement sits beside the template
- * that reads it. Names are split on whitespace.
- */
-std::vector<std::string> required_names(std::string_view source) {
-    std::vector<std::string> out;
-    constexpr std::string_view open = "{{!";
-    constexpr std::string_view close = "}}";
-    constexpr std::string_view prefix = "required:";
-    std::size_t at = 0;
-    while ((at = source.find(open, at)) != std::string_view::npos) {
-        const auto body_at = at + open.size();
-        const auto end = source.find(close, body_at);
-        if (end == std::string_view::npos)
-            break;
-        std::string_view body = source.substr(body_at, end - body_at);
-        while (!body.empty() && is_space(body.front()))
-            body.remove_prefix(1);
-        while (!body.empty() && is_space(body.back()))
-            body.remove_suffix(1);
-        if (body.starts_with(prefix)) {
-            body.remove_prefix(prefix.size());
-            std::size_t first = 0;
-            while (first < body.size()) {
-                while (first < body.size() && is_space(body[first]))
-                    ++first;
-                auto last = first;
-                while (last < body.size() && !is_space(body[last]))
-                    ++last;
-                if (last > first)
-                    out.emplace_back(body.substr(first, last - first));
-                first = last;
-            }
-        }
-        at = end + close.size();
-    }
-    return out;
-}
-
 types::compiled_template compile(std::string source) {
     types::compiled_template t;
-    t.required = required_names(source);
     t.source = std::move(source);
     compiler(t).run();
     return t;

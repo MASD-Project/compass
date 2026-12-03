@@ -44,8 +44,9 @@ only way to declare a requirement.
 - Rendering fails when a declared name resolves to nothing, with the
   message that already names the field and its C++ type, prefixed by
   =codegen: <template>:=.
-- A declared name is checked only where the template renders it, so a
-  declaration inside a section is checked when the section is true.
+- A declared name is checked where the template writes it: one written only
+  inside a false section is never checked. The declaration itself covers the
+  whole template.
 - The names a caller states in the options keep working, so the existing
   =ts_type= requirement is unchanged.
 
@@ -65,10 +66,24 @@ only way to declare a requirement.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| =compass.codegen.tests= | 1960 assertions in 187 cases | =compass.codegen.tests= | this branch |
+| =compass.codegen.tests= | 1968 assertions in 193 cases | =compass.codegen.tests= | this branch |
 | Templates declaring a name | 0 | =grep -rn '{{! required:' share/masd/templates= | this branch |
 
 * Notes
+
+- The review found the declaration parser reading raw text beside the
+  compiled template, which ignored delimiter changes: every MASD template
+  changes its delimiters on the second line, so a comment after that line
+  was text, and literal text that looked like one was read as a declaration.
+  Declarations are now recorded by the compiler from the comment the scanner
+  finds, so the active delimiters decide what is one, including the spaced
+  ={{ ! ... }}= form.
+- A partial's declarations were compiled and dropped. Each partial now
+  merges its own names for the walk it renders under.
+- The declaration is template-wide, not attached to a section. Attaching it
+  would need per-section state for an artificial case; the rule is that a
+  name is checked where the template writes it, so a name written only in a
+  false section is never checked.
 
 - No compass template declares a name yet. Its templates are tangled from
   the org sources beside them, so a declaration is an edit to the org
@@ -104,7 +119,10 @@ via its "Verifies task" field.
 
 * Result
 
-The mechanism is in =compile=, =compiled_template= and =render=, with three
-tests: a missing declared name is refused, a held one renders, and the
-declaration is parsed. The repo's own generation is unchanged, since no
-template declares a name yet.
+The mechanism is in =compile=, =compiled_template= and =render=, with seven
+tests: a missing declared name is refused, a held one renders and its list
+asserted, a declaration inside a false section is not checked, a declaration
+through changed delimiters is read, a mustache comment after a delimiter
+change stays text, the spaced sigil parses, and a partial's own declaration
+is checked. The repo's own generation is unchanged, since no template
+declares a name yet.

@@ -66,7 +66,9 @@ struct compiled_template {
     /**
      * @brief The names the template declares it cannot render without, from
      * its =required:= comment. A name nothing holds is an error rather than
-     * an empty interpolation.
+     * an empty interpolation. The declaration covers the whole template; it
+     * is checked wherever the template writes the name, so one written only
+     * inside a false section is never checked.
      */
     std::vector<std::string> required;
     column<node_id, node_kind> kinds;
