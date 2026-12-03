@@ -201,6 +201,35 @@ public:
         return id;
     }
 
+    /**
+     * @brief Records the names a =required:= comment declares.
+     *
+     * The scanner hands over the comment's body, so a comment is whatever
+     * the template's active delimiters make one, and the declaration is
+     * read only from it.
+     */
+    void declared(std::string_view key) {
+        constexpr std::string_view prefix = "required:";
+        while (!key.empty() && is_space(key.front()))
+            key.remove_prefix(1);
+        while (!key.empty() && is_space(key.back()))
+            key.remove_suffix(1);
+        if (!key.starts_with(prefix))
+            return;
+        key.remove_prefix(prefix.size());
+        std::size_t first = 0;
+        while (first < key.size()) {
+            while (first < key.size() && is_space(key[first]))
+                ++first;
+            auto last = first;
+            while (last < key.size() && !is_space(key[last]))
+                ++last;
+            if (last > first)
+                t_.required.emplace_back(key.substr(first, last - first));
+            first = last;
+        }
+    }
+
     void run() {
         const std::string_view s = t_.source;
         scanner scan(s);
@@ -247,6 +276,7 @@ public:
                 break;
             }
             case '!':
+                declared(key);
                 break;
             case '=': {
                 auto parts = split_whitespace(key);

@@ -303,8 +303,17 @@ private:
             line_start = c == '\n';
         }
         const auto t = compile(std::move(indented));
+        const auto caller_required = options_.required;
+        std::vector<std::string_view> partial_required(caller_required.begin(),
+            caller_required.end());
+        for (const auto& declared : t.required)
+            if (std::ranges::find(partial_required, declared) ==
+                partial_required.end())
+                partial_required.emplace_back(declared);
+        options_.required = partial_required;
         walk(out, t, node_id{0},
             node_id{static_cast<std::uint32_t>(t.size())});
+        options_.required = caller_required;
     }
 
     void walk(std::string& out, const types::compiled_template& t,
@@ -348,7 +357,7 @@ private:
         }
     }
 
-    const render_options& options_;
+    render_options options_;
     std::vector<value_ref> stack_;
     std::string scratch_;
 };
@@ -357,7 +366,14 @@ private:
 
 void render(std::string& out, const types::compiled_template& t,
     std::span<const value_ref> stack, const render_options& options) {
-    renderer(options).run(out, t, stack);
+    std::vector<std::string_view> required(options.required.begin(),
+        options.required.end());
+    for (const auto& name : t.required)
+        if (std::ranges::find(required, name) == required.end())
+            required.emplace_back(name);
+    render_options merged = options;
+    merged.required = required;
+    renderer(merged).run(out, t, stack);
 }
 
 void render(std::string& out, const types::compiled_template& t,
