@@ -1,0 +1,68 @@
+:PROPERTIES:
+:ID: 95000A27-983D-4D19-A9A4-78DDF39763C1
+:END:
+#+title: Codegen renders empty template variables without a word
+#+description: A model that omits a section a C++ template needs renders empty interpolations, and the build fails inside a generated file marked do not edit.
+#+type: capture
+#+level: cross
+#+filetags: :codegen:ux:capture:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A model can omit a section that a C++ template needs, and generation writes
+the result without complaining: the mustache interpolation renders empty, so
+the output holds `for (const auto& : v)` or `response.` where a name belongs.
+The author then meets a C++ syntax error inside a file stamped
+=AUTO-GENERATED FILE - DO NOT EDIT MANUALLY=, with nothing naming the model
+section that was missing.
+
+* Why
+
+A handover report from the =ores_dev_merry_newton= environment (2026-12-02)
+recorded three such failures while adding one entity and one junction to
+=ores.dq=, each costing a full build cycle: a junction with no
+=** Conventions :iterator_var:= renders a nameless loop; a model with no
+=** Table display= renders a table that compiles but shows no columns; and an
+entity whose =* Repository= uses the junction's =:name_*:= properties renders
+empty interpolations. A fourth, quieter failure was =:default_value:= being
+ignored where =:default:= is honoured, so SQL silently lost a default.
+
+The property-name split is clean by type but enforced nowhere (600 models use
+=:entity_singular_short:=, 30 use =:name_singular_short:=, none use both).
+The guide an author is pointed at,
+=doc/knowledge/architecture/from_an_entity_model_to_a_published_row.org=,
+does not cover the C++ sections, and =codegen_patterns.org= frames them as
+features rather than requirements.
+
+The report's recommendations, in its order:
+
+1. Fail generation when a required template variable renders empty, naming
+   the model and the section that would supply it.
+2. A model scaffolder that copies a working sibling with its sections and
+   renames the columns.
+3. A =model_sections= check codec: per model type, the sections that must
+   exist, which also enforces the =:entity_*:= / =:name_*:= split.
+4. =clang++ -fsyntax-only= over changed generated files in the check phase.
+5. Document the required sections where an author starts, not only the
+   feature framing.
+6. Small correctness fixes: honour or reject =:default_value:=, and default
+   the junction iterator variable so a missing =** Conventions= is cosmetic.
+
+* References
+
+- The handover report, held outside this repository at
+  =~/Development/OreStudio/ores_dev_merry_newton/tmp/compass_codegen_model_ux_report.md=,
+  on branch =feature/refuse-an-install-without-acceptance=.
+- The author's guide:
+  =doc/knowledge/architecture/from_an_entity_model_to_a_published_row.org=.
+- =codegen_patterns.org= in ORE Studio, which frames the sections as features.
+
+* See also
+
+- The existing check codes that caught the missing handlers, permissions and
+  policies on the same work: =handler_permissions=, =rls_coverage=,
+  =handler_registrars= and =event_registrars=.
