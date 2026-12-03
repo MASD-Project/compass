@@ -44,13 +44,12 @@ constexpr std::size_t max_clauses = 3;
 constexpr std::array<std::string_view, 7> weak_headings{
     "see also", "prs", "review", "test scenarios", "measurements", "result", "status"};
 
-constexpr std::array<std::string_view, 60> stop_words{
+constexpr std::array<std::string_view, 58> stop_words{
     "a", "about", "an", "and", "are", "as", "at", "be", "by", "can", "could", "do", "does",
     "for", "from", "has", "have", "how", "i", "in", "is", "it", "its", "me", "my", "of",
     "on", "or", "our", "should", "so", "that", "the", "their", "them", "then", "there",
     "these", "they", "this", "to", "use", "used", "uses", "using", "was", "we", "what",
-    "when", "where", "which", "who", "why", "will", "with", "would", "you", "your",
-    "compass", "compass's"};
+    "when", "where", "which", "who", "why", "will", "with", "would", "you", "your"};
 
 constexpr std::string_view knowledge_rules =
     "You answer questions about the compass repository's documents. Answer only from the "

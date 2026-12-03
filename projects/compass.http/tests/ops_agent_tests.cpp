@@ -74,12 +74,28 @@ ops::agent_passage_text passage(std::uint32_t n, std::string kind_title,
 TEST_CASE("the agent searches the question's words, less its function words",
           "[agent][ops]") {
     CHECK(ops::agent_keywords("How do I register compass's MCP server with Claude Code?") ==
-          strings{"register", "mcp", "server", "claude", "code"});
+          strings{"register", "compass", "mcp", "server", "claude", "code"});
     CHECK(ops::agent_keywords("Why are C++ builds capped at -j2?") ==
           strings{"c++", "builds", "capped", "j2"});
     CHECK(ops::agent_keywords("Does compass.http serve HTML, html?") ==
           strings{"compass.http", "serve", "html"});
     CHECK(ops::agent_keywords("how do i").empty());
+}
+
+TEST_CASE("a question about compass itself searches for compass", "[agent][ops]") {
+    std::vector<std::string> asked;
+    const auto search = [&](const std::string& q) {
+        asked.push_back(q);
+        if (q != "compass")
+            return std::vector<search_hit>{};
+        return std::vector{hit("C", {"Answer"}, 1.0)};
+    };
+    const auto sections = [](const search_hit& h) {
+        return std::vector{section(h.heading_path, long_text)};
+    };
+    const auto found = ops::agent_retrieve("what is compass", search, sections);
+    CHECK(asked == strings{"compass"});
+    REQUIRE(found.passages.size() == 1);
 }
 
 TEST_CASE("a compound question is searched a clause at a time", "[agent][ops]") {
