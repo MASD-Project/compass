@@ -170,6 +170,13 @@ inline constexpr std::string_view graph_fact = "graph";
     const generation_settings& s);
 
 /**
+ * @brief What a model that did not load reports: its path, then why, so a
+ * failure names the file the reader edits.
+ */
+[[nodiscard]] std::string model_failure(std::string_view path,
+    std::string_view why);
+
+/**
  * @brief Plans into @p plan the outputs of every model of
  * prepare_generation, each with its context, in order. An output that a
  * later model names again is rendered from the later context, as the

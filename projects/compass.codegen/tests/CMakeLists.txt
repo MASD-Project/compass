@@ -51,6 +51,7 @@ add_executable(${tests_target_name}
     ops_entity_supply_tests.cpp
     ops_entity_surfaces_tests.cpp
     ops_entity_typescript_tests.cpp
+    ops_generate_tests.cpp
     ops_library_tests.cpp
     ops_masd_context_tests.cpp
     ops_model_contexts_tests.cpp

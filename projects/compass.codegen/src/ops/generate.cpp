@@ -609,7 +609,7 @@ model_plan plan_model(mops::builder& b, value_id library,
     const auto id = mops::load_model(b, *doc, *type, find, docs.lister(),
         cache, &out.error);
     if (!out.error.empty()) {
-        out.error = std::string(path) + ": " + out.error;
+        out.error = model_failure(path, out.error);
         return out;
     }
     const auto root = b.tables().models.roots[id];
@@ -642,7 +642,7 @@ model_plan plan_model(mops::builder& b, value_id library,
             built = {masd_context(b, library, *doc, *type, docs, entities,
                 g.settings, cache), value_id::none()};
         } catch (const mops::model_error& e) {
-            out.error = std::string(path) + ": " + e.what();
+            out.error = model_failure(path, e.what());
             return out;
         }
     } else {
@@ -802,6 +802,10 @@ generation prepare_generation(const checkout_reader& reader,
     publish_facts(g.facts, g.entities);
     publish_facts(g.facts, g.registry);
     return g;
+}
+
+std::string model_failure(std::string_view path, std::string_view why) {
+    return std::string(path) + ": " + std::string(why);
 }
 
 void plan_generation(generation_plan& plan, const checkout_reader& reader,

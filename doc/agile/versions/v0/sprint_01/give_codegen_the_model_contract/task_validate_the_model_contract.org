@@ -45,6 +45,11 @@ refusal replaces the compiler error inside a generated file.
 - An entity whose =* Repository= states any of =:name_singular_short:=,
   =:name_short:=, =:name_singular_words:= or =:name_words:= is refused with
   the =:entity_*= family it reads instead.
+- A junction whose =* Repository= states any of =:entity_singular_short:=,
+  =:entity_plural_short:=, =:entity_singular_words:= or
+  =:entity_plural_words:= is refused with the =:name_*= family it reads,
+  because the loader would overwrite the stated value with the junction's
+  own name.
 - Both refusals carry the model's path, because =plan_model= prefixes it,
   and reach =compass generate= and =compass check= alike, since both run the
   codegen unit.
@@ -74,15 +79,25 @@ refusal replaces the compiler error inside a generated file.
 | ORE Studio junctions | 30 | =grep -rl '^#+type: ores.codegen.junction' projects --include=*.org \| wc -l= | ab23149fde |
 | Entities using =:name_*:= | 0 | same grep per family on each model | ab23149fde |
 | Junctions lacking =:iterator_var:= | 0 | per-model grep in the C++ section | ab23149fde |
+| Junctions using the =:entity_*:= family in =* Repository= | 0 | per-model script over the Repository block | ab23149fde |
 | Entities with =* C++= and no =** Repository= | 12 | per-model script over the C++ block | ab23149fde |
 | Entities whose Repository lacks the short names | 3 | same script | ab23149fde |
 | Entities with no =* C++= | 5 | same script | ab23149fde |
 | Entities with no Table display rows | 154 | same script, counting table rows | ab23149fde |
 | Junctions with no Table display rows | 1 | same script | ab23149fde |
-| =compass.model.tests= | 153 assertions in 44 cases | =compass.model.tests= | this branch |
-| =compass.codegen.tests= | 1957 assertions in 185 cases | =compass.codegen.tests= | this branch |
+| =compass.model.tests= | 167 assertions in 45 cases | =compass.model.tests= | this branch |
+| =compass.codegen.tests= | 1958 assertions in 186 cases | =compass.codegen.tests= | this branch |
 
 * Notes
+
+- The review found the reverse family unchecked: a junction that states
+  =:entity_*:= loaded, and the loader overwrote the value with the
+  junction's own name, leaving the templates that read =:name_*:= empty.
+  ORE Studio states none (0 of 30 junctions), so the refusal costs no
+  migration. Both tests now walk all four keys of each family.
+- The path prefix a failure carries was untested. It is now a named helper,
+  =model_failure=, used at both sites and covered by a test, so a change to
+  the prefix cannot pass unnoticed.
 
 - *Why the two rules and not the others.* The measured gaps are not uniform:
   0 entities use the junction family and 0 junctions lack the iterator, so

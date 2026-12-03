@@ -496,7 +496,12 @@ TEST_CASE("an entity naming its repository with the junction family is "
     "refused, naming the family it reads", "[model][entity]") {
     compass::model::tests::checkout c;
     c.add_modeling_documents();
-    c.add("projects/ores.demo/modeling/ores.demo.widget_sibling.org", R"org(#+title: ores.demo.widget_sibling
+    for (const auto key : {"name_singular_short", "name_short",
+             "name_singular_words", "name_words"}) {
+        const std::string path =
+            "projects/ores.demo/modeling/ores.demo.widget_" + std::string(key) +
+            ".org";
+        c.add(path, "#+title: ores.demo.widget_" + std::string(key) + R"org(
 #+type: ores.codegen.entity
 #+brief: A widget.
 #+entity_singular: widget_sibling
@@ -524,13 +529,13 @@ TEST_CASE("an entity naming its repository with the junction family is "
 
 ** Repository
 :PROPERTIES:
-:name_singular_short: widget
-:name_short:          widgets
+)org" + ":" + key + R"org(: value
 :END:
 )org");
 
-    const auto error = c.load_error(
-        "projects/ores.demo/modeling/ores.demo.widget_sibling.org");
-    CHECK(error.find(":name_singular_short:") != std::string::npos);
-    CHECK(error.find(":entity_singular_short:") != std::string::npos);
+        const auto error = c.load_error(path);
+        INFO(path);
+        CHECK(error.find(":" + std::string(key) + ":") != std::string::npos);
+        CHECK(error.find(":entity_singular_short:") != std::string::npos);
+    }
 }

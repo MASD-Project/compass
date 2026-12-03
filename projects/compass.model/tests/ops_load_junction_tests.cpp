@@ -228,3 +228,58 @@ TEST_CASE("a junction with no Conventions is refused, naming the section",
     CHECK(error.find("** Conventions") != std::string::npos);
     CHECK(error.find(":iterator_var:") != std::string::npos);
 }
+
+/*
+ * A junction's templates read the :name_*: family. A stated :entity_*: is
+ * the entity's, and the loader would overwrite it with the junction's own
+ * name, leaving the templates that read :name_*: empty.
+ */
+TEST_CASE("a junction naming its repository with the entity family is "
+    "refused, naming the family it reads", "[model][junction]") {
+    compass::model::tests::checkout c;
+    c.add_modeling_documents();
+    for (const auto key : {"entity_singular_short", "entity_plural_short",
+             "entity_singular_words", "entity_plural_words"}) {
+        const std::string path = "projects/ores.demo/modeling/ores.demo.tag_" +
+            std::string(key) + ".org";
+        c.add(path, std::string(R"org(#+title: ores.demo.tag_junction
+#+type: ores.codegen.junction
+#+product: ores
+#+schema: public
+#+component: demo
+#+name: tags
+#+name_singular: tag
+
+* Left
+:PROPERTIES:
+:column:   widget_id
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:END:
+
+* Right
+:PROPERTIES:
+:column:   tag_code
+:type:     text
+:cpp_type: std::string
+:END:
+
+* Repository
+:PROPERTIES:
+)org") + ":" + key + R"org(: value
+:END:
+
+* C++
+
+** Conventions
+:PROPERTIES:
+:iterator_var: t
+:END:
+)org");
+
+        const auto error = c.load_error(path);
+        INFO(path);
+        CHECK(error.find(":" + std::string(key) + ":") != std::string::npos);
+        CHECK(error.find(":name_singular_short:") != std::string::npos);
+    }
+}
