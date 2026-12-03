@@ -16,7 +16,9 @@ import pystache
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from doc_generate import scaffold_names_for  # noqa: E402
+import pytest  # noqa: E402
+
+from doc_generate import main, pluralize, scaffold_names_for  # noqa: E402
 
 TEMPLATES = ROOT / "library" / "templates"
 
@@ -83,3 +85,40 @@ def test_both_scaffolds_state_a_loop_variable():
     for template in ("doc_entity_org.org.mustache", "doc_junction.org.mustache"):
         values = properties(render(template, NAMES), ["iterator_var"])
         assert values == {"iterator_var": "wt"}
+
+
+def test_plurals_inflect_the_last_word():
+    assert pluralize("widget_tag") == "widget_tags"
+    assert pluralize("licence") == "licences"
+    assert pluralize("policy") == "policies"
+    assert pluralize("box") == "boxes"
+    assert pluralize("class") == "classes"
+    assert pluralize("status") == "statuses"
+
+
+def test_an_invalid_slug_is_refused_with_the_fix():
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--type", "entity_org", "--slug", "2fa_widget", "--component", "demo",
+              "--parent-dir", "/tmp", "--title", "Probe",
+              "--description", "Probe."])
+    assert "lower_snake_case" in str(exit_info.value)
+
+
+def write(tmp_path, kind, slug):
+    assert main(["--type", kind, "--slug", slug, "--component", "demo",
+                 "--parent-dir", str(tmp_path), "--title", slug,
+                 "--description", "Probe."]) == 0
+    return next(tmp_path.glob(f"*{slug}*.org")).read_text()
+
+
+def test_the_generator_wires_the_entity_names_end_to_end(tmp_path):
+    rendered = write(tmp_path, "entity_org", "widget_tag")
+    assert "\n:entity_singular_short: widget_tag\n" in rendered
+    assert "\n:entity_plural_short:   widget_tags\n" in rendered
+
+
+def test_the_generator_wires_the_junction_names_end_to_end(tmp_path):
+    rendered = write(tmp_path, "junction", "widget_tag")
+    assert "\n#+name_singular_words: widget tag\n" in rendered
+    assert "\n:name_singular_short: widget_tag\n" in rendered
+    assert "\n:iterator_var: wt\n" in rendered

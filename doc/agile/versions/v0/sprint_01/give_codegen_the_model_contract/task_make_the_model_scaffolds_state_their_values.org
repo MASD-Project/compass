@@ -72,11 +72,26 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Scaffold tests | 5 passed | =venv/bin/python -m pytest projects/compass.legacy/tests/test_scaffold_names.py -q= | this branch |
+| Scaffold tests | 9 passed | =venv/bin/python -m pytest projects/compass.legacy/tests/test_scaffold_names.py -q= | this branch |
 | Rendered entity names | widget_tag / widget_tags / widget tag / widget tags / wt | =compass.sh add entity_org --slug widget_tag ...= then grep the file | this branch |
 | Rendered junction names | widget_tag_link / widget_tag_links / widget tag link / widget tag links / wt | same, with =add junction= | this branch |
 
 * Notes
+
+- The review found the junction's `#+name_singular_words:` keyword still
+  empty: the loader reads it, and an empty value is still found, so the
+  singular words could reduce to the last word. It now carries the slug's
+  words.
+- A slug whose words start with a digit, or that is not lower_snake_case at
+  all, yields C++ identifiers that do not compile. The generator refuses it,
+  naming the rule.
+- The plural was the slug plus =s=, so =policy= became =policys=. The last
+  word is inflected now (=policies=, =boxes=, =statuses=), and
+  =--entity-plural= still overrides. The rule covers regular English
+  endings, not irregular words.
+- The tests now call the generator's =main= into a temporary directory as
+  well as rendering the templates, so a variable the generator fails to
+  pass is caught.
 
 - ORE Studio carries its own copy of this generator and templates at
   =projects/ores.codegen/=. This fixes compass's copy, which is the one the
@@ -112,5 +127,7 @@ via its "Verifies task" field.
 * Result
 
 Both scaffolds state their names and loop variable, derived from the slug.
-Five tests cover the derivation and render both templates; rendering the
-real generator for =widget_tag= and =widget_tag_link= gives the values above.
+Nine tests cover the derivation and the plural rules, render both templates,
+refuse an invalid slug, and run the generator end to end. Rendering the real
+generator for =widget_tag= gives the values above; =policy= gives the
+plural =policies=.
