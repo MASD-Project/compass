@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: 0D43BBF9-C7E9-4A41-BFF2-CC15D6F0AEDA
+:END:
+#+title: Story: Give codegen the model contract
+#+description: Refuse, with a message naming the fix, a model that omits a section or property its templates need, so a new model cannot generate C++ that does not compile.
+#+type: story
+#+level: s2
+#+filetags: :codegen:models:ux:sprint_01:v0:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A model that omits a section or property its templates read fails at
+generation, before any file is written, with a message naming the model, the
+section and the fix. Today such a model generates C++ in which the mustache
+interpolation rendered empty, and the first cue is a compiler error inside a
+file stamped =AUTO-GENERATED FILE - DO NOT EDIT MANUALLY=.
+
+The contract comes from
+[[id:95000A27-983D-4D19-A9A4-78DDF39763C1][Codegen renders empty template
+variables without a word]], a handover from =ores_dev_merry_newton=, where
+adding one entity and one junction produced three separate compile failures
+and one silently ignored default.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED |
+| Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
+| Now           | Started: the model contract validation is done and in review in #264; the scaffolds and the template declarations remain. |
+| Waiting on    | Nothing. |
+| Next          | Review #264, then make the scaffolds state their values. |
+| Last touched  | 2026-12-03 |
+
+* Acceptance
+
+- A model that omits a section its templates need is refused at generation,
+  with the model's path and a message naming the section and the property
+  that supplies it; no file is written for it.
+- A model that uses the other family's repository properties (an entity's
+  =:name_singular_short:=, a junction's =:entity_singular_short:=) is
+  refused, naming the family the model type reads.
+- The model scaffolds emit the sections they already list with values
+  derived from the model's name and columns, not empty property values.
+- The forward rule: a template can declare the variables it cannot render
+  without, and rendering refuses when one is absent, naming the template and
+  the variable.
+- The checks and generation both surface the refusal; =compass check= reports
+  it as a failure naming the model, not a crash with no cause.
+- Measurements: the number of entity and junction models that state each
+  required section, taken in the ORE Studio checkout, before and after.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:538E0CDF-929E-41FD-AE7A-DC556DC50963][Refuse a model that omits its contract]] | DONE | 2026-12-03 | 2026-12-03 | Validate in compass.model the sections and repository property family each model type's templates read, naming the model and the fix before any file is written. |
+| [[id:9B805B68-E34F-43CF-BBF8-F5E2858B0B54][Make the model scaffolds state their values]] | BACKLOG | | | Fill the entity and junction scaffolds' sections from the model's name and columns, so a scaffolded model cannot render empty interpolations. |
+| [[id:5F80BB0C-AC1D-4C4F-B660-8A8FE4FB813D][Let templates declare the variables they need]] | BACKLOG | | | Let a template declare the variables it cannot render without, and refuse to write when one is absent, naming the template and the variable. |
+
+* Decisions
+
+- *Validation lives in =compass.model=, not in a documentation codec.*
+  =validate_entity= already refuses a model that states no primary key or a
+  column with no type, and =plan_model= prefixes the model path to its
+  message. A section check next to it runs wherever models are loaded,
+  generation and check alike, without new diagnostic plumbing.
+- *The junction iterator variable is validated, not defaulted.* A default
+  would make the output compile while hiding the missing =** Conventions=,
+  which is the opposite of a cue.
+- *A compiler in the check phase is out of scope.* compass parses C++ itself
+  and does not shell out to a compiler in the hot path; the refusal at
+  generation removes the defect before a compiler could see it.
+
+* Out of scope
+
+- =clang++ -fsyntax-only= over generated files (the report's R4).
+- The author's guide in ORE Studio (the report's R5); the message is the cue
+  this story ships.
+- Generating the model from a database schema or an OpenAPI document.

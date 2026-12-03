@@ -1,0 +1,130 @@
+:PROPERTIES:
+:ID: 538E0CDF-929E-41FD-AE7A-DC556DC50963
+:END:
+#+title: Task: Refuse a model that omits its contract
+#+description: Validate in compass.model the sections and repository property family each model type's templates read, naming the model and the fix before any file is written.
+#+type: task
+#+level: s1
+#+filetags: :give_codegen_the_model_contract:sprint_01:v0:
+#+owner: marco
+#+branch: feature/give-codegen-the-model-contract
+#+pr: 264
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D43BBF9-C7E9-4A41-BFF2-CC15D6F0AEDA][Story: Give codegen the model contract]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A junction that states no =** Conventions :iterator_var:=, and an entity
+that names its =* Repository= with the junction's =:name_*= properties, are
+refused when the model loads, with a message naming the section or property
+family to declare. Both generate C++ that does not compile today, and the
+refusal replaces the compiler error inside a generated file.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE |
+| Parent story | [[id:0D43BBF9-C7E9-4A41-BFF2-CC15D6F0AEDA][Story: Give codegen the model contract]] |
+| Now          | Done: both refusals are in compass.model and measured against ORE Studio before enforcing them. |
+| Waiting on   | Nothing. |
+| Next         | The scaffolds, then the template declarations. |
+| Last touched | 2026-12-03 |
+
+* Acceptance
+
+- A junction whose =* C++= section states no non-empty =:iterator_var:= is
+  refused at load with =a junction's C++ templates read ** Conventions
+  :iterator_var: ... declare ** Conventions with :iterator_var: <letter>=.
+- An entity whose =* Repository= states any of =:name_singular_short:=,
+  =:name_short:=, =:name_singular_words:= or =:name_words:= is refused with
+  the =:entity_*= family it reads instead.
+- Both refusals carry the model's path, because =plan_model= prefixes it,
+  and reach =compass generate= and =compass check= alike, since both run the
+  codegen unit.
+- No model in ORE Studio is refused; the two rules are measured against the
+  checkout before they are enforced.
+
+* Plan
+
+1. Read the two loaders: =validate_entity= in =entity_checks.cpp=, which
+   already refuses a model with no primary key, and =load_junction= in
+   =junction.cpp=, which stores the C++ section after parsing it.
+2. Enforce the junction's iterator variable when the model states a =* C++=
+   section at all, since the section can parse empty and =cpp_out= is then
+   not truthy; a check gated on =cpp_out= would miss the report's case.
+3. Enforce the entity's repository family in =validate_entity=, where all
+   sections are already parsed.
+4. Measure both rules against ORE Studio before merging, so a refusal cannot
+   break a checkout that generates today.
+5. Update the junction fixture to state =** Conventions= and add one negative
+   test for each refusal, asserting the message names the fix.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| ORE Studio entities | 618 | =grep -rl '^#+type: ores.codegen.entity' projects --include=*.org \| wc -l= | ab23149fde |
+| ORE Studio junctions | 30 | =grep -rl '^#+type: ores.codegen.junction' projects --include=*.org \| wc -l= | ab23149fde |
+| Entities using =:name_*:= | 0 | same grep per family on each model | ab23149fde |
+| Junctions lacking =:iterator_var:= | 0 | per-model grep in the C++ section | ab23149fde |
+| Entities with =* C++= and no =** Repository= | 12 | per-model script over the C++ block | ab23149fde |
+| Entities whose Repository lacks the short names | 3 | same script | ab23149fde |
+| Entities with no =* C++= | 5 | same script | ab23149fde |
+| Entities with no Table display rows | 154 | same script, counting table rows | ab23149fde |
+| Junctions with no Table display rows | 1 | same script | ab23149fde |
+| =compass.model.tests= | 153 assertions in 44 cases | =compass.model.tests= | this branch |
+| =compass.codegen.tests= | 1957 assertions in 185 cases | =compass.codegen.tests= | this branch |
+
+* Notes
+
+- *Why the two rules and not the others.* The measured gaps are not uniform:
+  0 entities use the junction family and 0 junctions lack the iterator, so
+  those refusals cost no migration and remove two compile failures outright.
+  Fifteen entities lack a full Repository and 155 models lack Table display
+  rows, so enforcing those would refuse a checkout that builds today; they
+  belong to the template declarations, where the requirement is declared by
+  the template that reads it.
+- *Why the junction check does not gate on =cpp_out=.* A junction that
+  states =* C++= with no sections leaves =cpp_out= empty and untruthy, so a
+  check written after =b.set_copy(j, "cpp", cpp_out)= never fires. The gate
+  is the presence of the =* C++= section itself.
+- The entity check walks the repository object rather than the file, so a
+  property in a =* Repository= table row is not seen; the loader stores only
+  drawer properties there.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| 264 | Give codegen the model contract |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Both refusals are in =compass.model=, with a negative test each and the
+junction fixture corrected to state its =** Conventions=. =compass.model= and
+=compass.codegen= pass, and the repo's own =compass diff= writes only the
+generated document index, as it did before.

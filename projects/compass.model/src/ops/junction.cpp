@@ -196,6 +196,14 @@ void load_junction(load_context& c, value_id root) {
             entity_names(b, j);
         }
     }
+    // The domain table template names the loop variable from the junction,
+    // and a junction has no default for it, so a missing Conventions section
+    // renders a loop with no name.
+    const auto iterator = b.find(cpp_out, "iterator_var");
+    if (!cpp.is_none() && (iterator.is_none() || !truthy(b, iterator)))
+        throw model_error("a junction's C++ templates read ** Conventions "
+            ":iterator_var:, and the model states none; declare "
+            "** Conventions with :iterator_var: <letter>");
     if (truthy(b, cpp_out))
         b.set_copy(j, "cpp", cpp_out);
 

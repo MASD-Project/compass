@@ -485,3 +485,52 @@ TEST_CASE("a nullable bare time of day needs a default value",
         ":default_value: ores::platform::time::time_of_day{}\n"));
     CHECK(loads("std::optional<ores::platform::time::time_of_day>", ""));
 }
+
+/*
+ * An entity reads the :entity_*: repository family; :name_*: is the
+ * junction's. Using the wrong one leaves every name the templates read
+ * empty, and the generated service holds "response." where a method name
+ * belongs.
+ */
+TEST_CASE("an entity naming its repository with the junction family is "
+    "refused, naming the family it reads", "[model][entity]") {
+    compass::model::tests::checkout c;
+    c.add_modeling_documents();
+    c.add("projects/ores.demo/modeling/ores.demo.widget_sibling.org", R"org(#+title: ores.demo.widget_sibling
+#+type: ores.codegen.entity
+#+brief: A widget.
+#+entity_singular: widget_sibling
+#+entity_plural: widget_siblings
+
+* Flags
+:PROPERTIES:
+:schema:    public
+:product:   ores
+:component: demo
+:subcomponent: api
+:profile:   simple-lookup
+:END:
+
+* Columns
+
+** code
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:primary_key: true
+:END:
+
+* C++
+
+** Repository
+:PROPERTIES:
+:name_singular_short: widget
+:name_short:          widgets
+:END:
+)org");
+
+    const auto error = c.load_error(
+        "projects/ores.demo/modeling/ores.demo.widget_sibling.org");
+    CHECK(error.find(":name_singular_short:") != std::string::npos);
+    CHECK(error.find(":entity_singular_short:") != std::string::npos);
+}
