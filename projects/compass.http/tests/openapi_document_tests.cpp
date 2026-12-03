@@ -376,8 +376,9 @@ TEST_CASE("the OpenAPI document says the agent answers server-sent events and na
                                     .member("get")
                                     .member("description")
                                     .text_or());
-    for (const auto* named : {"text/event-stream", "agent_passages_event", "agent_token_event",
-                              "agent_done_event", "agent_failure_event", "503"})
+    for (const auto* named : {"text/event-stream", "agent_passages_event", "agent_thought_event",
+                              "agent_token_event", "agent_done_event", "agent_failure_event",
+                              "503"})
         CHECK_THAT(described, Catch::Matchers::ContainsSubstring(named));
 }
 
@@ -516,6 +517,48 @@ TEST_CASE("the gates refuse a route that answers no tool and writes or answers a
                                           "tool call"));
     CHECK_THAT(refused, ContainsSubstring("GET /z states that it answers no tool, and it "
                                           "writes or its method changes something"));
+}
+
+TEST_CASE("the gates admit a streamed POST that writes, and refuse a stream that is "
+          "a tool or writes otherwise",
+          "[serve][openapi]") {
+    const auto handler = [](const domain::http_request&) {
+        return net::ready(domain::http_response::json("{}"));
+    };
+    net::router ok;
+    ok.add_route(ok.post("/ask")
+                     .catalogue("ask_agent", "documents", "agent", true)
+                     .json_body()
+                     .no_tool()
+                     .stream()
+                     .caller(domain::caller_need::subject)
+                     .handler(handler)
+                     .build());
+    CHECK(ok.uncatalogued().empty());
+    const domain::http_request req;
+    CHECK(mcp::route_tools(ok).list(req).empty());
+
+    net::router tool_stream;
+    tool_stream.add_route(tool_stream.get("/stream")
+                              .catalogue("get_stream", "documents", "agent", false)
+                              .stream()
+                              .tool_call([](const domain::caller&, std::string_view) { return "{}"; })
+                              .caller(domain::caller_need::view)
+                              .handler(handler)
+                              .build());
+    net::router wrong_method;
+    wrong_method.add_route(wrong_method.put("/ask")
+                               .catalogue("replace_agent", "documents", "agent", true)
+                               .json_body()
+                               .no_tool()
+                               .stream()
+                               .caller(domain::caller_need::subject)
+                               .handler(handler)
+                               .build());
+    CHECK_THAT(joined(tool_stream.uncatalogued()),
+               ContainsSubstring("states that it streams, and answers a tool call"));
+    CHECK_THAT(joined(wrong_method.uncatalogued()),
+               ContainsSubstring("streams and writes, and only a POST stream may write"));
 }
 
 TEST_CASE("compass serves its OpenAPI document and Swagger UI with no network",

@@ -30,12 +30,16 @@ import {
     answerBlocks,
     citedPassage,
     clipQuestion,
+    contextUsageOf,
     conversationReducer,
     sources,
     statusText,
+    stillStreaming,
+    turnsOf,
+    UNFINISHED_MS,
     type Turn,
 } from './agent.js';
-import { AgentPanel, AgentScreen, TurnView } from './AgentPanel.js';
+import { AgentPanel, AgentScreen, SessionsPanel, TurnView } from './AgentPanel.js';
 import {
     createClient,
     createFrameReader,
@@ -43,6 +47,7 @@ import {
     type AgentStatus,
     type CompassInputs,
     type DoneEvent,
+    type GetAgentSessionResponse,
     type Passage,
 } from './client.js';
 import { CompassPagesProvider } from './context.js';
@@ -83,6 +88,11 @@ const done: DoneEvent = {
     generated_tokens: 40,
     tokens_per_second: 4.9,
     finish_reason: 'stop',
+    context_tokens: 65536,
+    history_budget: 24000,
+    history_turns: 2,
+    history_bytes: 317,
+    dropped_turns: 3,
 };
 
 const asked: Turn = {
@@ -92,6 +102,7 @@ const asked: Turn = {
     asked: 0,
     retrieval: null,
     text: '',
+    thought: '',
     end: null,
 };
 
@@ -107,6 +118,7 @@ const passages = (...given: Passage[]): AgentEvent => ({
     data: { queries: ['keeper log'], passages: given, retrieval_ms: 12 },
 });
 const token = (text: string): AgentEvent => ({ event: 'token', data: { text } });
+const thought = (text: string): AgentEvent => ({ event: 'thought', data: { text } });
 
 describe('the frame reader', () => {
     it('reads a frame split across reads, at any byte', () => {
@@ -351,6 +363,15 @@ describe('the status line', () => {
         ).toBe('Answered in 20 s');
     });
 
+    it('says it thinks while only the reasoning has arrived', () => {
+        expect(statusText(play(passages(hello), thought('I think')), 3000, english)).toBe(
+            'Thinking · 3.0 s',
+        );
+        expect(
+            statusText(play(passages(hello), thought('I think'), token('The')), 3000, english),
+        ).toBe('Writing');
+    });
+
     it('is gone once the answer failed, which says why instead', () => {
         const failed = play(passages(hello), {
             event: 'failure',
@@ -439,12 +460,66 @@ describe('the chips of an answer', () => {
     });
 });
 
+describe('the model thinking', () => {
+    it('shows the reasoning in a collapsed element, summarised while it thinks', () => {
+        const live = play(passages(hello), thought('I check the log.'));
+        const liveHtml = draw(<TurnView turn={live} />);
+        expect(liveHtml).toContain('data-testid="agent-thinking"');
+        expect(liveHtml).toContain('data-live');
+        expect(liveHtml).toContain(enFlat['agent.thinking']);
+        expect(liveHtml).toContain('I check the log.');
+        expect(liveHtml).not.toContain(' open=');
+
+        const doneTurn = play(passages(hello), thought('I check the log.'), token('The log.'));
+        const doneHtml = draw(<TurnView turn={doneTurn} />);
+        expect(doneHtml).toContain('I check the log.');
+        expect(doneHtml).not.toContain(enFlat['agent.thinking']);
+    });
+
+    it('measures the context from the last answered turn, dropped turns included', () => {
+        const turn = play(passages(hello), thought('I check.'), token('The log [1].'), {
+            event: 'done',
+            data: done,
+        });
+        expect(contextUsageOf([turn])).toEqual({
+            context_tokens: 65536,
+            prompt_tokens: 600,
+            generated_tokens: 40,
+            used_tokens: 640,
+            left_tokens: 64896,
+            history_budget: 24000,
+            history_turns: 2,
+            history_bytes: 317,
+            dropped_turns: 3,
+        });
+        expect(contextUsageOf([asked])).toBeNull();
+    });
+
+    it('shows the context indicator with its window, use and dropped turns', () => {
+        const html = draw(<SessionsPanel environment="compass" />, status);
+        expect(html).toContain('data-testid="agent-context"');
+        expect(html).toContain('65,536 token window');
+        expect(html).toContain(enFlat['agent.context.none']);
+        expect(html).toContain(enFlat['agent.context.measure']);
+    });
+
+    it('writes the history count into the plural message', () => {
+        expect(english.plural('agent.context.history', 2, { used: '10', budget: '20' })).toBe(
+            'History kept 2 turns, 10 of 20 bytes.',
+        );
+        expect(english.plural('agent.context.history', 1, { used: '10', budget: '20' })).toBe(
+            'History kept 1 turn, 10 of 20 bytes.',
+        );
+    });
+});
+
 const status: AgentStatus = {
     model: 'Qwen2.5-7B-Instruct-Q4_K_M.gguf',
     server: '127.0.0.1:8081',
     health: 'ready',
     detail: '',
     start: 'llama-server --model qwen.gguf --host 127.0.0.1 --port 8081',
+    context_tokens: 65536,
 };
 
 describe('the agent initial question', () => {
@@ -456,14 +531,44 @@ describe('the agent initial question', () => {
         `event: token\ndata: ${JSON.stringify({ text: 'The keeper' })}\n\n` +
         `event: done\ndata: ${JSON.stringify({ ...done, cited: [], dropped: [] })}\n\n`;
 
-    const fakeFetch: typeof fetch = (input) => {
+    const asks: { readonly url: string; readonly body: string }[] = [];
+
+    // The panel opens a conversation and asks the question in it, so AI mode's
+    // question is stored like any other. The status route answers ready; the
+    // sessions routes list nothing and make one; the ask streams one token
+    // and a done event, so the panel settles.
+    const fakeFetch: typeof fetch = (input, init) => {
         const url = String(input);
         if (url.endsWith('/agent')) {
             return Promise.resolve(new Response(JSON.stringify(status)));
         }
-        asked.push(url);
+        if (url.includes('/agent/sessions?')) {
+            asked.push(url);
+            return Promise.resolve(new Response(JSON.stringify({ sessions: [] })));
+        }
+        if (url.endsWith('/agent/sessions')) {
+            asked.push(url);
+            return Promise.resolve(
+                new Response(JSON.stringify({ session: 1, created_at: '2026-12-02T10:00:00Z' })),
+            );
+        }
+        if (url.endsWith('/ask')) {
+            asks.push({ url, body: String(init?.body ?? '') });
+            return Promise.resolve(
+                new Response(answerWire, { headers: { 'Content-Type': 'text/event-stream' } }),
+            );
+        }
         return Promise.resolve(
-            new Response(answerWire, { headers: { 'Content-Type': 'text/event-stream' } }),
+            new Response(
+                JSON.stringify({
+                    session: 1,
+                    environment: 'compass',
+                    title: '',
+                    created_at: '2026-12-02T10:00:00Z',
+                    updated_at: '2026-12-02T10:00:00Z',
+                    turns: [],
+                }),
+            ),
         );
     };
 
@@ -517,27 +622,31 @@ describe('the agent initial question', () => {
 
     afterEach(() => {
         asked.length = 0;
+        asks.length = 0;
         vi.unstubAllGlobals();
     });
 
-    it('asks the question the address names, and asks it once', async () => {
+    it('asks the question the address names, once, in a conversation it opens', async () => {
         vi.stubGlobal('fetch', fakeFetch);
         const mounted = await mount('/?q=What+does+the+log+say%3F');
-        expect(asked).toEqual(['/v1/compass/agent?q=What+does+the+log+say%3F']);
+        expect(asked).toContain('/v1/compass/agent/sessions');
+        expect(asks.map((a) => a.url)).toEqual(['/v1/compass/agent/sessions/1/ask']);
+        expect(JSON.parse(asks[0]?.body ?? '{}')).toEqual({ q: 'What does the log say?' });
         expect(mounted.container.textContent).toContain('What does the log say?');
         expect(mounted.container.textContent).toContain('The keeper');
 
         await act(async () => {
             await mounted.router.navigate('/?q=Another+question');
         });
-        expect(asked).toHaveLength(1);
+        expect(asks).toHaveLength(1);
         await unmount(mounted);
     });
 
     it('asks nothing when the address names no question', async () => {
         vi.stubGlobal('fetch', fakeFetch);
         const mounted = await mount('/agent');
-        expect(asked).toEqual([]);
+        expect(asks).toEqual([]);
+        expect(asked).not.toContain('/v1/compass/agent/sessions');
         expect(mounted.container.textContent).toContain(enFlat['agent.home']);
         await unmount(mounted);
     });
@@ -545,8 +654,7 @@ describe('the agent initial question', () => {
     it('cuts the question to the 500 characters compass.http takes', async () => {
         vi.stubGlobal('fetch', fakeFetch);
         const mounted = await mount(`/?q=${'a'.repeat(501)}`);
-        const question = new URL(asked[0] ?? '', 'http://test').searchParams.get('q');
-        expect(question).toBe('a'.repeat(500));
+        expect(JSON.parse(asks[0]?.body ?? '{}')).toEqual({ q: 'a'.repeat(500) });
         await unmount(mounted);
     });
 });
@@ -587,5 +695,128 @@ describe('the agent panel', () => {
         expect(drawPanel({ ...status, health: 'failing', detail: 'out of memory' })).toContain(
             'llama-server at 127.0.0.1:8081 is failing: out of memory',
         );
+    });
+
+    it('shows the conversations and the controls that make or delete one', () => {
+        const html = drawPanel(status);
+        expect(html).toContain(enFlat['agent.sessions.label']);
+        expect(html).toContain(enFlat['agent.sessions.create']);
+        expect(html).toContain(enFlat['agent.sessions.delete']);
+        expect(html).toContain('data-testid="agent-sessions"');
+    });
+});
+
+const storedSession: GetAgentSessionResponse = {
+    session: 7,
+    environment: 'compass',
+    title: 'The log',
+    created_at: '2026-12-02T09:00:00Z',
+    updated_at: '2026-12-02T10:00:01Z',
+    turns: [
+        {
+            id: 1,
+            ord: 1,
+            question: 'Done?',
+            asked_at: '2026-12-02T10:00:00Z',
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            answer: 'A [1].',
+            thought: 'I thought about it.',
+            status: 'done',
+            done,
+            failure: null,
+        },
+        {
+            id: 2,
+            ord: 2,
+            question: 'Failed?',
+            asked_at: '2026-12-02T10:00:01Z',
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            thought: '',
+            answer: '',
+            status: 'failed',
+            done: null,
+            failure: { code: 'not_running', message: 'not running' },
+        },
+        {
+            id: 3,
+            ord: 3,
+            question: 'Stopped?',
+            asked_at: '2026-12-02T10:00:02Z',
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            thought: '',
+            answer: 'Half',
+            status: 'stopped',
+            done: null,
+            failure: null,
+        },
+        {
+            id: 4,
+            ord: 4,
+            question: 'Cut?',
+            asked_at: '2026-12-02T10:00:03Z',
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            thought: '',
+            answer: '',
+            status: 'cut',
+            done: null,
+            failure: null,
+        },
+        {
+            id: 5,
+            ord: 5,
+            question: 'Streaming?',
+            asked_at: new Date().toISOString(),
+            retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+            thought: '',
+            answer: 'Half',
+            status: 'streaming',
+            done: null,
+            failure: null,
+        },
+    ],
+};
+
+describe('a restored conversation', () => {
+    it('rebuilds each turn from the stored events and status', () => {
+        const turns = turnsOf(storedSession);
+        expect(turns.map((turn) => turn.end?.kind)).toEqual([
+            'done',
+            'failure',
+            'stopped',
+            'cut',
+            'cut',
+        ]);
+        expect(turns[0]?.retrieval?.retrieval_ms).toBe(1);
+        expect(turns[0]?.thought).toBe('I thought about it.');
+        expect(turns[0]?.end).toEqual({ kind: 'done', done });
+        expect(turns[1]?.end).toEqual({
+            kind: 'failure',
+            failure: { code: 'not_running', message: 'not running' },
+        });
+        expect(turns[2]?.text).toBe('Half');
+        expect(turns[0]?.asked).toBe(Date.parse('2026-12-02T10:00:00Z'));
+        expect(turns[0]?.environment).toBe('compass');
+        expect(turns[0]?.id).toBe(1);
+    });
+
+    it('replaces the turns rather than appending them, so a StrictMode double restore is one copy', () => {
+        const restored = conversationReducer([asked], {
+            type: 'restore',
+            turns: turnsOf(storedSession),
+        });
+        expect(restored).toHaveLength(5);
+        const twice = conversationReducer(restored, {
+            type: 'restore',
+            turns: turnsOf(storedSession),
+        });
+        expect(twice).toHaveLength(5);
+        expect(twice).toEqual(restored);
+    });
+
+    it('polls a streaming turn until it settles or is too old to be alive', () => {
+        const fresh = storedSession.turns[4]!;
+        expect(stillStreaming(fresh)).toBe(true);
+        expect(stillStreaming(fresh, Date.parse(fresh.asked_at) + UNFINISHED_MS + 1)).toBe(false);
+        expect(stillStreaming(storedSession.turns[0]!)).toBe(false);
     });
 });

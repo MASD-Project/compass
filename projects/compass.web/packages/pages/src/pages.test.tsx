@@ -301,6 +301,13 @@ describe("the pages' addresses", () => {
         );
     });
 
+    it('name a conversation with the agent in the query', () => {
+        expect(linkTo({ environment: 'compass', screen: 'agent', session: 7 })).toBe(
+            '/compass/agent?session=7',
+        );
+        expect(linkTo({ environment: 'compass', screen: 'agent' })).toBe('/compass/agent');
+    });
+
     it('open a scenario by its :ID:, with the view of it and the run it shows', () => {
         expect(linkTo({ environment: 'compass', screen: 'testing', scenario: 'SC 1' })).toBe(
             '/compass/scenarios/SC%201',

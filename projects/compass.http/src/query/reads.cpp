@@ -48,7 +48,10 @@ using db::query::statement;
 constexpr std::string_view summary_columns =
     "coalesce(d.org_id, ''), coalesce(d.title, ''), coalesce(d.type, ''), "
     "coalesce(d.description, ''), p.path, array_to_string(d.tags, E'\\x1f'), "
-    "coalesce(d.updated, '')";
+    "coalesce(d.updated, ''), "
+    "coalesce(left(btrim(regexp_replace((SELECT s.text FROM corpus.section s "
+    "WHERE s.hash = d.hash AND s.text <> '' ORDER BY s.ord LIMIT 1), "
+    "'\\[\\[[^]]*\\]\\[([^]]*)\\]\\]', '\\1', 'g')), 320), '')";
 
 std::vector<std::string> split_units(std::string_view joined) {
     std::vector<std::string> out;
@@ -73,6 +76,7 @@ messages::document_summary summary_at(const result& r, std::size_t row, std::siz
     s.path = r.value(row, first + 4);
     s.tags = split_units(r.value(row, first + 5));
     s.updated = r.value(row, first + 6);
+    s.excerpt = r.value(row, first + 7);
     return s;
 }
 
@@ -467,8 +471,8 @@ std::optional<document_source> read_document(db::io::connection& c,
         return std::nullopt;
     document_source out;
     out.summary = summary_at(found, 0, 0);
-    out.source = found.value(0, 7);
-    out.hash = found.value(0, 8);
+    out.source = found.value(0, 8);
+    out.hash = found.value(0, 9);
     out.synced_at = e.synced_at;
     out.environment_id = e.id;
 
@@ -611,7 +615,7 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
     statement holders;
     std::unordered_set<std::string> hashes;
     for (std::size_t row = 0; row < rows.rows(); ++row)
-        hashes.emplace(rows.value(row, 9));
+        hashes.emplace(rows.value(row, 10));
     std::string in;
     for (const auto& hash : hashes)
         in += (in.empty() ? "decode(" : ", decode(") + holders.bind(hash) + ", 'hex')";
@@ -639,22 +643,22 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
     for (std::size_t row = 0; row < rows.rows(); ++row) {
         messages::backlink b;
         b.document = summary_at(rows, row, 0);
-        b.anchor = rows.value(row, 7);
-        b.text = rows.value(row, 8);
-        const std::string hash(rows.value(row, 9));
+        b.anchor = rows.value(row, 8);
+        b.text = rows.value(row, 9);
+        const std::string hash(rows.value(row, 10));
         if (hash != parsed) {
             parsed = hash;
             source = sources[hash];
             tables = {};
             compass::ingest::org::parse(source, tables);
         }
-        const auto heading = to_number<int>(rows.value(row, 11));
+        const auto heading = to_number<int>(rows.value(row, 12));
         if (heading >= 0)
             b.headings = heading_path(outlines[hash], static_cast<std::size_t>(heading));
         const auto t = ot::view(tables);
-        const auto ord = to_number<std::uint32_t>(rows.value(row, 10));
+        const auto ord = to_number<std::uint32_t>(rows.value(row, 11));
         if (ord < t.links.size() &&
-            t.links.paths[ot::link_id{ord}].of(source) == rows.value(row, 12))
+            t.links.paths[ot::link_id{ord}].of(source) == rows.value(row, 13))
             b.excerpt = excerpt_of(source, t, link_range(t, ot::link_id{ord}));
         out.backlinks.push_back(std::move(b));
     }

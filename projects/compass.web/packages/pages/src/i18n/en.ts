@@ -457,6 +457,40 @@ export const en: Catalogue = {
         question: 'Ask the compass agent',
         ask: 'Ask',
         close: 'Close the compass agent',
+        sessions: {
+            title: 'Conversations',
+            label: 'Conversation',
+            none: 'No conversation',
+            empty: 'No conversations yet.',
+            create: 'New conversation',
+            untitled: 'Untitled conversation',
+            delete: 'Delete conversation',
+            confirmDelete: 'Delete this conversation and its turns?',
+            missing:
+                'This conversation is not available to you in this view. Choose another, or start a new one.',
+            failed: 'compass.http did not answer the conversation: {reason}',
+        },
+        context: {
+            title: 'Context',
+            window: '{tokens} token window',
+            none: 'The first answer shows what it uses.',
+            last: 'Last answer used {used} tokens; {left} left.',
+            lastDetail: '{prompt} prompt and {generated} generated, reasoning included.',
+            history: {
+                one: 'History kept {count} turn, {used} of {budget} bytes.',
+                other: 'History kept {count} turns, {used} of {budget} bytes.',
+            },
+            dropped: {
+                one: '{count} earlier turn was not sent; the window keeps the newest eight within the byte budget.',
+                other: '{count} earlier turns were not sent; the window keeps the newest eight within the byte budget.',
+            },
+            measure:
+                'Counts are llama-server’s own for the last answered turn, against the model’s window. The history window is the compaction: older turns are dropped, not summarised.',
+        },
+        thinkingStatus: 'Thinking · {seconds} s',
+        thinking: 'Thinking…',
+        thought: 'Thought for {seconds} s',
+        thoughts: 'Thoughts',
         statusReading: "Reading the agent's status…",
         statusFailed: "compass.http did not answer the agent's status: {reason}",
         statusUnreadable:

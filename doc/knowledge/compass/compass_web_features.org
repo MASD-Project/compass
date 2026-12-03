@@ -1,0 +1,117 @@
+:PROPERTIES:
+:ID: DC058C8E-79D4-4AA4-A131-CA5AA435EFB4
+:END:
+#+title: Compass web features
+#+description: What compass.web can do: search, documents, the sprint and its testing, the graph, and the agent, per environment.
+#+type: knowledge
+#+level: cross
+#+filetags: :compass:web:features:knowledge:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+compass.web is the browser front end of [[id:B69989F6-19E1-430D-AC6D-B2416E4C433F][compass]]. For one synced
+environment of the repository it searches the documents, reads them, shows
+the sprint and its testing, draws the document link graph, and answers
+questions with a local model. It reads only compass.http, compass's C++
+server, and =compass serve= serves it on its own or inside ORE Studio's web
+through the gateway. Every page names the environment it shows: one window
+onto one environment, with no page mixing two.
+
+* Detail
+
+** Search
+
+Search runs as you type over the environment's documents and their sections.
+Each result names the kind of page it is — knowledge, or the history of the
+work — with the document's title and path and a snippet holding the matched
+terms. Facets narrow the results by type, tags, state, sprint, level and
+audience. Opening a result opens the document at the heading that matched.
+
+** Documents
+
+The Documents screen lists every document of the environment by path, a page
+at a time, filtered by type. Each entry shows its type, path and title, and
+the first lines of its body, so a page of the list can be skimmed without
+opening anything. The title opens the document by its =:ID:=.
+
+The document view renders the org in the browser; the server never sends
+HTML. Headings carry stable anchors, and an =id:= link opens the linked
+document at the anchored heading. A link the caller's view does not hold is
+marked unresolved rather than followed. The view also lists the document's
+images, the documents it links to, and the documents that link to it, each
+backlink with the heading path the link sits under. Documents are read-only.
+
+** The sprint
+
+The Sprint screen draws the environment's present or an earlier sprint as a
+kanban board: its stories and their tasks by state, with each story's task
+counts, scenarios and open notes. It also opens the backlog and the story and
+task views, where a work item's state, branch, pull request, blocked-on
+reason and test scenarios are shown.
+
+The sprint charts show velocity, as stories done in each sprint of the
+environment; a burn-up of tasks done on each day against the sprint's scope;
+tasks done per day, with days after today outlined; and every task of the
+sprint by state. Where the story tables and the task pages disagree on a
+task, the charts name the disagreement and leave the task out rather than
+invent a value.
+
+** Testing
+
+The Testing screen lists what the sprint needs tested: its scenarios, the
+task each verifies, and the last run. A scenario runs step by step in the
+browser, and the runner records each step's outcome and notes and takes
+screenshots pasted or dropped into the page, all through compass.http. The
+recorded campaigns are exported back into their stories' folders with
+=compass test export=.
+
+** The graph
+
+The Graph screen draws the environment's =:ID:= links in WebGL. Documents are
+coloured by type and sized by inbound links, or uniformly; search highlights
+the matches; clicking a document centres a local graph of one or more hops
+around it. Overlays mark the orphans, the dead ends, and the documents with
+an =id:= link that no document of the environment holds.
+
+** The agent
+
+The Agent screen asks questions about the environment's documents and
+answers them with a local llama.cpp model, streamed as it writes. The answer
+cites the passages it used with numbered references that open the document at
+the cited heading; the passages it searched for and handed the model are
+listed under the answer, with the query. When the passages do not answer the
+question, the agent says so rather than answer from its own knowledge.
+
+The agent's conversations are server-owned. A conversation belongs to the
+caller's environment, subject and view; the sessions panel creates, lists,
+restores and deletes them, and a reload brings back the transcript. A
+restored turn brings back its passages, answer, citations, timings and
+thinking.
+
+While the model thinks, the panel says so; once the answer starts, the
+reasoning folds into a collapsed =Thought for N s= element that opens to the
+whole thought. The context indicator reports the last answer's prompt and
+generated tokens, reasoning included, against the model's context window, the
+bytes of earlier exchanges the prompt kept of its budget, and how many older
+done turns the history window left out. The history is the compaction: the
+newest eight done exchanges within a byte budget, dropped whole and oldest
+first, so what the model no longer sees is counted rather than hidden.
+
+** Environments and views
+
+Every address names an environment, and the picker lists every environment
+the service holds, with the time of its last sync and its document count. All
+six screens read only that environment. The server filters every read by the
+caller's environment, subject and view: run alone, compass has no sign-in and
+local callers use the team view; behind ORE Studio's gateway, the caller's
+session supplies the subject and view, and a knowledge view sees only what
+its definition admits.
+
+** Running it
+
+=compass serve= serves compass.web at the root, beside compass's HTTP, MCP
+and OpenAPI routes. The same build can be mounted in ORE Studio's web as a
+package on the host's session. The interface speaks English, Portuguese and
+French, follows the browser's preferred language, and has light and dark
+themes. The address of a developer's instance is in the
+[[id:5B271351-399A-4BD7-A096-E5DF1EDAD8F5][Developer Guide]].

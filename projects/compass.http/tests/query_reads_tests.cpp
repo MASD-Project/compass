@@ -1111,7 +1111,9 @@ TEST_CASE("only a caller who runs the service is told where llama-server is and 
     const auto knowledge = a.get("/v1/agent", "knowledge");
     CHECK_THAT(knowledge.body, ContainsSubstring(R"("health":"not_running")"));
     CHECK_THAT(knowledge.body, ContainsSubstring(R"("model":"qwen.gguf")"));
-    CHECK_THAT(knowledge.body, ContainsSubstring(R"("server":"","health":"not_running","detail":"","start":"")"));
+    CHECK_THAT(knowledge.body,
+               ContainsSubstring(
+                   R"("server":"","context_tokens":65536,"health":"not_running","detail":"","start":"")"));
     CHECK(knowledge.body.find("/secret") == std::string::npos);
     CHECK(knowledge.body.find("127.0.0.1") == std::string::npos);
 

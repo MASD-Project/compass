@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-29
+#+updated: 2026-12-02
 
 This page is an archetype of the [[id:58BCC011-F984-4DAA-B054-F3692C529F38][masd.cpp.http-service]] facet:
 one file of the HTTP route runtime, rendered into the component that switches
@@ -165,6 +165,12 @@ public:
      * @brief States that the route is no MCP tool, so it answers no tool call.
      */
     route_builder& no_tool();
+
+    /**
+     * @brief States that the route streams its answer, so it answers no tool
+     * and may write only as a POST.
+     */
+    route_builder& stream();
 
     /**
      * @brief States that the route's write may replace or remove what an

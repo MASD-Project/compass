@@ -217,6 +217,19 @@ describe('every request of the client', () => {
             for await (const event of c.askAgent('compass', 'how?', new AbortController().signal))
                 void event;
         },
+        askAgentSession: async (c) => {
+            for await (const event of c.askAgentSession(
+                'compass',
+                7,
+                'how?',
+                new AbortController().signal,
+            ))
+                void event;
+        },
+        createAgentSession: (c) => c.createAgentSession('compass', 'Title'),
+        listAgentSessions: (c) => c.listAgentSessions('compass'),
+        getAgentSession: (c) => c.getAgentSession('compass', 7),
+        deleteAgentSession: (c) => c.deleteAgentSession('compass', 7),
         environments: (c) => c.environments(),
         search: (c) =>
             c.search({
@@ -290,4 +303,184 @@ describe('every request of the client', () => {
             expect(headers.get('x-ores-request')).toBe('1');
         },
     );
+});
+
+describe("the agent's conversations", () => {
+    const storedTurn = {
+        id: 1,
+        ord: 1,
+        question: 'What does the log record?',
+        asked_at: '2026-12-02T10:00:00Z',
+        retrieval: { queries: ['log'], passages: [], retrieval_ms: 3 },
+        answer: 'The weather [1].',
+        thought: 'The log names the weather.',
+        status: 'done',
+        done: {
+            cited: [1],
+            dropped: [],
+            first_token_ms: 10,
+            total_ms: 20,
+            prompt_tokens: 30,
+            generated_tokens: 4,
+            tokens_per_second: 5,
+            finish_reason: 'stop',
+            context_tokens: 65536,
+            history_budget: 24000,
+            history_turns: 1,
+            history_bytes: 42,
+            dropped_turns: 2,
+        },
+        failure: null,
+    };
+    const storedSession = {
+        session: 7,
+        environment: 'compass',
+        title: 'The log',
+        created_at: '2026-12-02T09:00:00Z',
+        updated_at: '2026-12-02T10:00:01Z',
+        turns: [
+            storedTurn,
+            {
+                id: 2,
+                ord: 2,
+                question: 'And why?',
+                asked_at: '2026-12-02T10:01:00Z',
+                retrieval: { queries: [], passages: [], retrieval_ms: 1 },
+                answer: '',
+                thought: '',
+                status: 'cut',
+                done: null,
+                failure: null,
+            },
+        ],
+    };
+
+    it('creates a conversation with an empty body when it gives no title', async () => {
+        const asked: { url: string; init: RequestInit | undefined }[] = [];
+        const client = createClient({ httpBase: '/', onDenied: () => undefined }, (input, init) => {
+            asked.push({ url: String(input), init });
+            return Promise.resolve(
+                new Response(JSON.stringify({ session: 7, created_at: 'at' }), {
+                    status: 200,
+                }),
+            );
+        });
+        await expect(client.createAgentSession('compass')).resolves.toEqual({
+            session: 7,
+            created_at: 'at',
+        });
+        expect(asked[0]?.url).toBe('/v1/compass/agent/sessions');
+        expect(asked[0]?.init?.method).toBe('POST');
+        expect(asked[0]?.init?.body).toBe('{}');
+    });
+
+    it("lists the caller's conversations with the page asked for", async () => {
+        const asked: string[] = [];
+        const client = createClient({ httpBase: '/', onDenied: () => undefined }, (input) => {
+            asked.push(String(input));
+            return Promise.resolve(
+                new Response(
+                    JSON.stringify({
+                        sessions: [
+                            {
+                                session: 7,
+                                title: 'The log',
+                                created_at: 'a',
+                                updated_at: 'b',
+                                turns: 2,
+                            },
+                        ],
+                    }),
+                    { status: 200 },
+                ),
+            );
+        });
+        await expect(client.listAgentSessions('compass', 10, 5)).resolves.toEqual([
+            { session: 7, title: 'The log', created_at: 'a', updated_at: 'b', turns: 2 },
+        ]);
+        expect(asked).toEqual(['/v1/compass/agent/sessions?limit=10&offset=5']);
+    });
+
+    it('reads a conversation with the stored events of each turn', async () => {
+        const client = createClient(
+            { httpBase: '/', onDenied: () => undefined },
+            answering(200, storedSession),
+        );
+        const session = await client.getAgentSession('compass', 7);
+        expect(session.turns[0]?.retrieval.retrieval_ms).toBe(3);
+        expect(session.turns[0]?.done?.cited).toEqual([1]);
+        expect(session.turns[1]?.status).toBe('cut');
+        expect(session.turns[1]?.done).toBeNull();
+    });
+
+    it('restores an answer stored before answers carried the context', async () => {
+        const old = {
+            ...storedSession,
+            turns: [
+                {
+                    ...storedTurn,
+                    done: {
+                        cited: [1],
+                        dropped: [],
+                        first_token_ms: 10,
+                        total_ms: 20,
+                        prompt_tokens: 30,
+                        generated_tokens: 4,
+                        tokens_per_second: 5,
+                        finish_reason: 'stop',
+                    },
+                },
+            ],
+        };
+        const client = createClient(
+            { httpBase: '/', onDenied: () => undefined },
+            answering(200, old),
+        );
+        const session = await client.getAgentSession('compass', 7);
+        expect(session.turns[0]?.done?.context_tokens).toBe(0);
+        expect(session.turns[0]?.done?.dropped_turns).toBe(0);
+    });
+
+    it('asks in a conversation with a POST whose body holds the question', async () => {
+        const asked: { url: string; init: RequestInit | undefined }[] = [];
+        const client = createClient({ httpBase: '/', onDenied: () => undefined }, (input, init) => {
+            asked.push({ url: String(input), init });
+            return Promise.resolve(
+                new Response(
+                    'event: thought\ndata: {"text":"The log names the weather."}\n\n' +
+                        'event: token\ndata: {"text":"The weather"}\n\n' +
+                        'event: done\ndata: {"cited":[1],"dropped":[],"first_token_ms":1,' +
+                        '"total_ms":2,"prompt_tokens":3,"generated_tokens":4,' +
+                        '"tokens_per_second":5,"finish_reason":"stop",' +
+                        '"context_tokens":65536,"history_budget":24000,' +
+                        '"history_turns":1,"history_bytes":42,"dropped_turns":0}\n\n',
+                    { status: 200 },
+                ),
+            );
+        });
+        const events = [];
+        for await (const event of client.askAgentSession(
+            'compass',
+            7,
+            'and why?',
+            new AbortController().signal,
+        )) {
+            events.push(event.event);
+        }
+        expect(asked[0]?.url).toBe('/v1/compass/agent/sessions/7/ask');
+        expect(asked[0]?.init?.method).toBe('POST');
+        expect(asked[0]?.init?.body).toBe('{"q":"and why?"}');
+        expect(events).toEqual(['thought', 'token', 'done']);
+    });
+
+    it('surfaces a 404 for a conversation of another caller as the refusal it is', async () => {
+        const client = createClient(
+            { httpBase: '/', onDenied: () => undefined },
+            answering(404, { code: 'not_found', message: 'No such conversation.' }),
+        );
+        await expect(client.getAgentSession('compass', 7)).rejects.toMatchObject({
+            status: 404,
+            code: 'not_found',
+        });
+    });
 });

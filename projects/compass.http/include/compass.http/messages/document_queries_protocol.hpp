@@ -330,6 +330,7 @@ struct document_summary {
     std::string path;
     std::vector<std::string> tags;
     std::string updated;
+    std::string excerpt;
 
     friend bool operator==(const document_summary&, const document_summary&) = default;
 };
@@ -347,6 +348,7 @@ struct document_summary {
         ::compass::db::codec::field{"path", &document_summary::path},
         ::compass::db::codec::field{"tags", &document_summary::tags, true},
         ::compass::db::codec::field{"updated", &document_summary::updated},
+        ::compass::db::codec::field{"excerpt", &document_summary::excerpt},
     };
 }
 

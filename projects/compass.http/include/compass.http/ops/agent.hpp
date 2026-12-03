@@ -20,6 +20,7 @@
 #ifndef COMPASS_HTTP_OPS_AGENT_HPP
 #define COMPASS_HTTP_OPS_AGENT_HPP
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -88,30 +89,131 @@ agent_section(std::span<const db::types::document_section> sections,
  * of one keyword left out, then of two; the clauses' hits interleaved best
  * first; one passage per section, at most five. A question costs at most
  * twelve searches however long it is, shared evenly between its clauses.
+ *
+ * A follow-up such as "and why?" has no keywords of its own; its search
+ * then uses @p previous_question, the last question asked in the session,
+ * so it continues the topic rather than searching nothing. A question that
+ * has keywords searches with them alone.
  */
 [[nodiscard]] agent_retrieval agent_retrieve(std::string_view question, const agent_search& search,
-                                             const agent_sections& sections);
+                                             const agent_sections& sections,
+                                             std::string_view previous_question = {});
+
+/**
+ * @brief The metadata-only =passages= event the stream sends and the session
+ * stores, so a restore cannot drift from the live answer.
+ */
+[[nodiscard]] messages::agent_passages_event agent_passages_event_of(
+    const agent_retrieval& found, std::uint32_t retrieval_ms);
+
+/**
+ * @brief One exchange of a session, as the model's history gives it: the
+ * question as it was asked and the answer as it settled.
+ */
+struct agent_exchange {
+    std::string question;
+    std::string answer;
+
+    friend bool operator==(const agent_exchange&, const agent_exchange&) = default;
+};
+
+/// One message of the chat the model answers.
+struct agent_message {
+    std::string role;
+    std::string content;
+
+    friend bool operator==(const agent_message&, const agent_message&) = default;
+};
+
+/**
+ * @brief The most tokens one answer may generate, reasoning included. The
+ * prompt asks for at most five sentences, so the cap leaves room for a
+ * thinking model's reasoning before it writes them.
+ */
+inline constexpr std::uint32_t answer_token_cap = 4096;
+
+/**
+ * @brief What one answer's prompt and completion used, for the panel's
+ * context indicator. The first five fields describe the model's window and
+ * the earlier exchanges the prompt held; =prompt_tokens= and
+ * =generated_tokens= arrive in the =done= event from llama-server's own
+ * timings.
+ */
+struct agent_context_usage {
+    std::uint32_t context_tokens = 0;
+    std::uint32_t history_budget = 0;
+    std::uint32_t history_turns = 0;
+    std::uint32_t history_bytes = 0;
+    std::uint32_t dropped_turns = 0;
+
+    friend bool operator==(const agent_context_usage&, const agent_context_usage&) = default;
+};
+
+/**
+ * @brief @p answer with every citation group replaced by "[cited earlier]":
+ * a stored answer's numbers name the passages of its own exchange, which the
+ * current one does not give, so they must not count as citations of it.
+ * "[cited earlier]" itself is no citation the model can make.
+ */
+[[nodiscard]] std::string neutralise_citations(std::string_view answer);
+
+/**
+ * @brief The newest exchanges, oldest first, that fit the model's history:
+ * at most @p max_turns, and at most @p max_chars bytes of question and
+ * neutralised answer. An exchange that does not fit drops it and every
+ * older one; an answerless exchange is left out, since it gives the model
+ * nothing. The window keeps whole exchanges, never half of one.
+ */
+[[nodiscard]] std::vector<agent_exchange> agent_history_window(
+    std::span<const agent_exchange> turns, std::size_t max_turns = 8,
+    std::size_t max_chars = 24000);
+
+/**
+ * @brief The bytes @p exchanges take as history: their questions and
+ * neutralised answers, which is what @ref agent_history_window counted
+ * against its budget.
+ */
+[[nodiscard]] std::uint32_t agent_history_bytes(std::span<const agent_exchange> exchanges);
+
+/**
+ * @brief The bytes of history a context of @p context_tokens leaves after
+ * @p prompt_bytes of system and current user message, @p max_answer_tokens
+ * of answer and @p slack of headroom, at four bytes a token; at most the
+ * 24,000-byte ceiling.
+ */
+[[nodiscard]] std::size_t agent_history_budget(std::uint32_t context_tokens,
+                                               std::size_t prompt_bytes,
+                                               std::uint32_t max_answer_tokens =
+                                                   answer_token_cap,
+                                               std::size_t slack = 1024);
 
 /**
  * @brief The chat the model answers: the system prompt, which tells the
  * model what knowledge and work history are, or, when there are no
- * passages, to tell the user no document matched; and the user's message,
- * the numbered passages, each labelled, then the question. When every
- * passage is work history, the message asks the answer to begin by saying
- * so.
+ * passages, to tell the user no document matched; the session's prior
+ * exchanges, oldest first; and the user's message, the numbered passages,
+ * each labelled, then the question. When every passage is work history, the
+ * message asks the answer to begin by saying so.
+ *
+ * The messages are append-only across a session, so llama-server's prompt
+ * cache may reuse the shared prefix. A stored question is bare, without its
+ * passages, so reuse stops at the previous exchange rather than including
+ * the current one.
  */
 struct agent_prompt {
     std::string system;
+    std::vector<agent_message> history;
     std::string user;
 };
 
-[[nodiscard]] agent_prompt agent_prompt_for(std::string_view question,
-                                            std::span<const agent_passage_text> passages);
+[[nodiscard]] agent_prompt agent_prompt_for(
+    std::string_view question, std::span<const agent_passage_text> passages,
+    std::span<const agent_exchange> history = {});
 
 /**
  * @brief The body of llama-server's /v1/chat/completions request for
- * @p prompt: streamed, with the prototype's sampling and at most 400
- * tokens.
+ * @p prompt: streamed, with thinking on, the prototype's sampling and at
+ * most @ref answer_token_cap tokens.
  */
 [[nodiscard]] std::string agent_chat_body(const agent_prompt& prompt);
 

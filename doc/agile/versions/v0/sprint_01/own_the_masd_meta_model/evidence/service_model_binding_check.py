@@ -20,7 +20,12 @@ SCALARS = {"std::string", "std::uint32_t", "std::uint64_t", "std::int64_t",
            "std::int32_t", "double", "bool"}
 ENUMS = {"scenario_state", "step_outcome", "run_outcome",
          "environment_kind", "error_code", "hit_kind", "disagreement_kind",
-         "agent_health"}
+         "agent_health", "agent_turn_status"}
+# A conversation belongs to a subject as well as an environment and a view,
+# so its reads name the subject too: a view alone cannot scope one person's
+# chat, and a mismatch must answer as an absent row. Every other read is
+# scoped by the view alone.
+SUBJECT_READS = {"list_agent_sessions", "get_agent_session"}
 ROUTE_PROPS = ("tool", "area", "entity", "writes", "summary", "http_method",
                "http_path", "caller")
 ERROR_CODES = ["invalid", "no_view", "no_subject", "forbidden", "not_found",
@@ -164,7 +169,8 @@ def check(msgs, fail):
             fail(f"{where}: read {tool} has no read prefix {READ_PREFIXES}")
         if writes == "true" and reads_by_name:
             fail(f"{where}: write {tool} is named as a read")
-        expected_caller = "subject" if writes == "true" else "view"
+        expected_caller = "subject" if writes == "true" or tool in SUBJECT_READS \
+            else "view"
         if p.get("caller") != expected_caller:
             fail(f"{where}: :caller: {p.get('caller')}, want "
                  f"{expected_caller}")

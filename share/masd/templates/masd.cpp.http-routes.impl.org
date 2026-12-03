@@ -9,7 +9,7 @@
 #+level: cross
 #+filetags: :codegen:templates:literate:archetype:masd:
 #+created: 2026-11-23
-#+updated: 2026-11-30
+#+updated: 2026-12-02
 
 This page is the archetype that writes the translation unit of an operation
 model's routes for the
@@ -43,9 +43,11 @@ which =.body<T>()= states. A query value of an enumeration is read by the
 enumeration's text form, so it is one of its values. A list-valued
 parameter is an OpenAPI array, given once per value.
 
-A streamed route states =no_tool()= in place of a tool call: its answer is
-not one JSON value a tool could return. Its handler's result still passes
-through =net::answer=, which answers it as it is.
+A streamed route states =no_tool()= and =stream()= in place of a tool call:
+its answer is not one JSON value a tool could return, and the catalogue
+knows the route streams. A streamed POST may write; the session ask does.
+Its handler's result still passes through =net::answer=, which answers it as
+it is.
 
 The route's tool call reads the MCP arguments as the whole request, every
 field, with the request's own reader, and calls the same handler as the
@@ -130,6 +132,7 @@ void add_{{tool}}(net::router& r, {{tool}}_handler h) {
 {{/has_response}}
 {{#stream}}
         .no_tool()
+        .stream()
 {{/stream}}
 {{^stream}}
         .tool_call([h](const domain::caller& c, std::string_view arguments) {

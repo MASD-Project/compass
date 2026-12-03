@@ -186,6 +186,7 @@ function page(id: string, type: string, title: string): DocumentResponse {
             type,
             description: '',
             path: `doc/${id}.org`,
+            excerpt: '',
             tags: [],
             updated: '2026-11-30',
         },

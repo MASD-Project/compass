@@ -54,9 +54,11 @@ class llama_stub final {
 public:
     enum class mode { ready, loading, slow, huge_error, endless_line };
 
-    explicit llama_stub(mode m, std::vector<std::string> pieces = {})
+    explicit llama_stub(mode m, std::vector<std::string> pieces = {},
+                        std::vector<std::string> thoughts = {})
         : mode_(m)
         , pieces_(std::move(pieces))
+        , thoughts_(std::move(thoughts))
         , acceptor_(io_, tcp::endpoint(asio::ip::make_address("127.0.0.1"), 0)) {
         thread_ = std::thread([this] { serve(); });
     }
@@ -151,6 +153,12 @@ private:
             return;
         }
         std::vector<std::string> events;
+        for (const auto& p : thoughts_) {
+            auto doc = json_document::make_object();
+            auto delta = doc.root().add_array("choices").push_object().add_object("delta");
+            delta.set("reasoning_content", p);
+            events.push_back("data: " + doc.write() + "\n\n");
+        }
         for (const auto& p : pieces_) {
             auto doc = json_document::make_object();
             auto delta = doc.root().add_array("choices").push_object().add_object("delta");
@@ -159,6 +167,9 @@ private:
         }
         events.push_back(
             R"(data: {"choices":[{"finish_reason":"stop","delta":{}}],"timings":{"prompt_n":120,"predicted_n":12,"predicted_per_second":5.5}})"
+            "\n\n");
+        events.push_back(
+            R"(data: {"choices":[],"usage":{"prompt_tokens":1234,"completion_tokens":56},"timings":{"prompt_n":120,"predicted_n":12,"predicted_per_second":5.5}})"
             "\n\n");
         events.push_back("data: [DONE]\n\n");
         for (const auto& e : events) {
@@ -172,6 +183,7 @@ private:
 
     mode mode_;
     std::vector<std::string> pieces_;
+    std::vector<std::string> thoughts_;
     asio::io_context io_;
     tcp::acceptor acceptor_;
     std::thread thread_;

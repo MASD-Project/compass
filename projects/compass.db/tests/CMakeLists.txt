@@ -34,6 +34,8 @@ add_executable(${tests_target_name}
     query_search_tests.cpp
     query_testing_tests.cpp
     types_action_row_codec_tests.cpp
+    types_agent_session_row_codec_tests.cpp
+    types_agent_turn_row_codec_tests.cpp
     types_attached_row_codec_tests.cpp
     types_attachment_row_codec_tests.cpp
     types_campaign_row_codec_tests.cpp

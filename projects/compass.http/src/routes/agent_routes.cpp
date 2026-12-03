@@ -46,12 +46,13 @@ compass::http::messages::agent_request bind_get_agent_answer(const domain::http_
 void add_get_agent_answer(net::router& r, get_agent_answer_handler h) {
     r.add_route(r.get("/v1/{environment}/agent")
         .summary("Ask the compass agent")
-        .description("A question answered from the environment's documents inside the caller's view, as server-sent events (text/event-stream), each event's data one line of JSON: passages once, an agent_passages_event, the sections handed to the model; token, an agent_token_event, for each piece of the answer as the model writes it; then done, an agent_done_event, with the citations, or failure, an agent_failure_event, when the model's server cannot answer. A line that begins with a colon is a comment, sent every 15 seconds while the model is silent, and carries nothing. When no section matches, the model is still asked, and tells the user no document matched. A question searches at most twelve times. Four questions are answered at once; one more is refused with 503 busy.")
+        .description("A question answered from the environment's documents inside the caller's view, as server-sent events (text/event-stream), each event's data one line of JSON: passages once, an agent_passages_event, the sections handed to the model; thought, an agent_thought_event, for each piece of the model's reasoning as it thinks; token, an agent_token_event, for each piece of the answer as the model writes it; then done, an agent_done_event, with the citations, timings and context the answer used, or failure, an agent_failure_event, when the model's server cannot answer. A line that begins with a colon is a comment, sent every 15 seconds while the model is silent, and carries nothing. When no section matches, the model is still asked, and tells the user no document matched. A question searches at most twelve times. Four questions are answered at once; one more is refused with 503 busy.")
         .catalogue("get_agent_answer", "documents", "agent", false)
         .caller(domain::caller_need::view)
         .query_param("q", "string", "", true, "The question, at most 500 characters, counted as code points; an empty or longer one is refused as invalid.")
         .input<compass::http::messages::agent_request>()
         .no_tool()
+        .stream()
         .handler([h](const domain::http_request& req) {
             return net::ready(net::answer(req, domain::caller_need::view,
                 [&](const domain::caller& c) { return h(c, bind_get_agent_answer(req)); }));

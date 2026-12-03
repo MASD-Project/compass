@@ -111,6 +111,12 @@ public:
     route_builder& no_tool();
 
     /**
+     * @brief States that the route streams its answer, so it answers no tool
+     * and may write only as a POST.
+     */
+    route_builder& stream();
+
+    /**
      * @brief States that the route's write may replace or remove what an
      * earlier call wrote.
      */

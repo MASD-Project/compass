@@ -228,7 +228,9 @@ TEST_CASE("with no passages the model is still asked, told to say no document ma
     REQUIRE(body);
     const auto root = body->root();
     CHECK(root.member("stream").flag() == true);
-    CHECK(root.member("max_tokens").integer() == 400);
+    CHECK(root.member("max_tokens").integer() == ops::answer_token_cap);
+    CHECK(root.member("chat_template_kwargs").member("enable_thinking").flag() == true);
+    CHECK(root.member("stream_options").member("include_usage").flag() == true);
     CHECK(root.member("messages").element(0).member("role").text() == "system");
     CHECK(root.member("messages").element(1).member("content").text() ==
           "Question: how do i build qwen");
@@ -246,4 +248,110 @@ TEST_CASE("a citation to a passage that was not given is dropped", "[agent][ops]
 TEST_CASE("an event is its name and one line of data", "[agent][ops]") {
     CHECK(ops::agent_event("token", R"({"text":"a"})") ==
           "event: token\ndata: {\"text\":\"a\"}\n\n");
+}
+
+TEST_CASE("a prior answer's citations are neutralised before the model sees them",
+          "[agent][ops]") {
+    CHECK(ops::neutralise_citations("The log records the weather [1], the ships [1, 3].") ==
+          "The log records the weather [cited earlier], the ships [cited earlier].");
+    CHECK(ops::neutralise_citations("[12] and [cited earlier]") ==
+          "[cited earlier] and [cited earlier]");
+    CHECK(ops::neutralise_citations("plain [not a number]") == "plain [not a number]");
+}
+
+TEST_CASE("the history keeps the newest exchanges that fit both caps, whole",
+          "[agent][ops]") {
+    std::vector<ops::agent_exchange> turns;
+    for (int i = 1; i <= 10; ++i)
+        turns.push_back({"question " + std::to_string(i), "answer " + std::to_string(i) + " [1]"});
+
+    const auto newest_eight = ops::agent_history_window(turns);
+    REQUIRE(newest_eight.size() == 8);
+    CHECK(newest_eight.front().question == "question 3");
+    CHECK(newest_eight.back().question == "question 10");
+    CHECK(newest_eight.back().answer == "answer 10 [cited earlier]");
+
+    const std::vector<ops::agent_exchange> ten{
+        {"q1", std::string(100, 'a')}, {"q2", std::string(100, 'b')},
+        {"q3", std::string(100, 'c')}, {"q4", std::string(100, 'd')}};
+    const auto by_bytes = ops::agent_history_window(ten, 8, 250);
+    REQUIRE(by_bytes.size() == 2);
+    CHECK(by_bytes.front().question == "q3");
+    CHECK(by_bytes.back().question == "q4");
+
+    const std::vector<ops::agent_exchange> answerless{{"q1", ""}, {"q2", "a2"}};
+    const auto kept = ops::agent_history_window(answerless);
+    REQUIRE(kept.size() == 1);
+    CHECK(kept.front().question == "q2");
+}
+
+TEST_CASE("the history budget is the context less the answer, prompt and slack",
+          "[agent][ops]") {
+    CHECK(ops::agent_history_budget(65536, 2000) == 24000);
+    CHECK(ops::agent_history_budget(8000, 2000) ==
+          (8000 - ops::answer_token_cap) * 4 - 2000 - 1024);
+    CHECK(ops::agent_history_budget(8000, 2000, 400) == 24000);
+    CHECK(ops::agent_history_budget(1000, 2000) == 0);
+    CHECK(ops::agent_history_budget(ops::answer_token_cap, 0) == 0);
+
+    const std::vector<ops::agent_exchange> exchanges{{"q1", "an answer"}, {"q2", "another"}};
+    CHECK(ops::agent_history_bytes(exchanges) == 2 + 9 + 2 + 7);
+}
+
+TEST_CASE("the prompt appends the session's exchanges before the current question",
+          "[agent][ops]") {
+    const std::vector<ops::agent_passage_text> passages{
+        passage(1, "Hello", messages::hit_kind::knowledge)};
+    const std::vector<ops::agent_exchange> history{{"What is the log?", "It records [1]."}};
+    const auto prompt = ops::agent_prompt_for("And why?", passages, history);
+    REQUIRE(prompt.history.size() == 2);
+    CHECK(prompt.history[0].role == "user");
+    CHECK(prompt.history[0].content == "What is the log?");
+    CHECK(prompt.history[1].role == "assistant");
+    CHECK(prompt.history[1].content == "It records [cited earlier].");
+    CHECK(prompt.user.ends_with("Question: And why?"));
+
+    const auto body = compass::db::codec::json_document::parse(ops::agent_chat_body(prompt));
+    REQUIRE(body);
+    const auto messages = body->root().member("messages");
+    REQUIRE(messages.size() == 4);
+    CHECK(messages.element(0).member("role").text_or() == "system");
+    CHECK(messages.element(1).member("role").text_or() == "user");
+    CHECK(messages.element(2).member("role").text_or() == "assistant");
+    CHECK(messages.element(3).member("role").text_or() == "user");
+}
+
+TEST_CASE("a follow-up without keywords searches the previous question's",
+          "[agent][ops]") {
+    std::vector<std::string> asked;
+    const auto search = [&](const std::string& q) {
+        asked.push_back(q);
+        return std::vector<search_hit>{};
+    };
+    const auto no_sections = [](const search_hit&) { return std::vector<document_section>{}; };
+    static_cast<void>(ops::agent_retrieve("and why?", search, no_sections,
+                                          "Who is the lighthouse keeper?"));
+    REQUIRE_FALSE(asked.empty());
+    CHECK(asked.front() == "lighthouse keeper");
+
+    asked.clear();
+    static_cast<void>(ops::agent_retrieve("and what about the GPU?", search, no_sections,
+                                          "Who is the lighthouse keeper?"));
+    REQUIRE_FALSE(asked.empty());
+    CHECK(asked.front() == "gpu");
+}
+
+TEST_CASE("with no passages and a history, the system rule answers from the conversation",
+          "[agent][ops]") {
+    const std::vector<ops::agent_exchange> history{
+        {"What is the log?", "It records weather [1]."}};
+    const auto with = ops::agent_prompt_for("and why?", {}, history);
+    CHECK_THAT(with.system, ContainsSubstring("conversation above"));
+    CHECK(with.user == "Question: and why?");
+    CHECK(with.history.size() == 2);
+
+    const auto without = ops::agent_prompt_for("and why?", {}, {});
+    CHECK_THAT(without.system, ContainsSubstring("no document matched"));
+    CHECK_THAT(without.system, !ContainsSubstring("conversation above"));
+    CHECK(without.user == "Question: and why?");
 }

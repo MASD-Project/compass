@@ -93,6 +93,7 @@ export const documentSummarySchema = z.object({
     path: z.string(),
     tags: z.array(z.string()),
     updated: z.string(),
+    excerpt: z.string(),
 });
 
 /** The document a link opens, as compass.http resolved it under the caller's view. */
@@ -337,6 +338,7 @@ export const agentStatusSchema = z.object({
     health: z.enum(AGENT_HEALTHS),
     detail: z.string(),
     start: z.string(),
+    context_tokens: count,
 });
 
 export const passageSchema = z.object({
@@ -358,6 +360,9 @@ export const passagesEventSchema = z.object({
 
 export const tokenEventSchema = z.object({ text: z.string() });
 
+/** The model's reasoning, as llama-server streams it before the answer. */
+export const thoughtEventSchema = z.object({ text: z.string() });
+
 export const doneEventSchema = z.object({
     cited: z.array(z.number().int()),
     dropped: z.array(z.number().int()),
@@ -367,6 +372,13 @@ export const doneEventSchema = z.object({
     generated_tokens: count,
     tokens_per_second: z.number().nonnegative(),
     finish_reason: z.string(),
+    // A turn stored before compass measured the context has no context
+    // fields; they read as zero and the panel shows no meter for it.
+    context_tokens: count.default(0),
+    history_budget: count.default(0),
+    history_turns: count.default(0),
+    history_bytes: count.default(0),
+    dropped_turns: count.default(0),
 });
 
 export const failureEventSchema = z.object({
@@ -377,6 +389,7 @@ export const failureEventSchema = z.object({
 /** An event of an answer, by the name its server-sent frame gives it. */
 export const agentEventSchema = z.discriminatedUnion('event', [
     z.object({ event: z.literal('passages'), data: passagesEventSchema }),
+    z.object({ event: z.literal('thought'), data: thoughtEventSchema }),
     z.object({ event: z.literal('token'), data: tokenEventSchema }),
     z.object({ event: z.literal('done'), data: doneEventSchema }),
     z.object({ event: z.literal('failure'), data: failureEventSchema }),
@@ -393,6 +406,60 @@ export type PassagesEvent = z.infer<typeof passagesEventSchema>;
 export type DoneEvent = z.infer<typeof doneEventSchema>;
 export type FailureEvent = z.infer<typeof failureEventSchema>;
 export type AgentEvent = z.infer<typeof agentEventSchema>;
+
+/** How a stored exchange ended, as agent.agent_turn.status holds it. */
+export const AGENT_TURN_STATUSES = ['streaming', 'done', 'failed', 'stopped', 'cut'] as const;
+export const agentTurnStatusSchema = z.enum(AGENT_TURN_STATUSES);
+
+/** One conversation in the caller's list. */
+export const agentSessionSummarySchema = z.object({
+    session: z.number().int(),
+    title: z.string(),
+    created_at: z.string(),
+    updated_at: z.string(),
+    turns: count,
+});
+
+export const listAgentSessionsResponseSchema = z.object({
+    sessions: z.array(agentSessionSummarySchema),
+});
+
+export const createAgentSessionResponseSchema = z.object({
+    session: z.number().int(),
+    created_at: z.string(),
+});
+
+/**
+ * One stored exchange: the question, the passages event the stream sent, the
+ * answer as stored, and the event that settled it.
+ */
+export const agentTurnSchema = z.object({
+    id: z.number().int(),
+    ord: z.number().int(),
+    question: z.string(),
+    asked_at: z.string(),
+    retrieval: passagesEventSchema,
+    answer: z.string(),
+    thought: z.string(),
+    status: agentTurnStatusSchema,
+    done: doneEventSchema.nullable(),
+    failure: failureEventSchema.nullable(),
+});
+
+export const getAgentSessionResponseSchema = z.object({
+    session: z.number().int(),
+    environment: z.string(),
+    title: z.string(),
+    created_at: z.string(),
+    updated_at: z.string(),
+    turns: z.array(agentTurnSchema),
+});
+
+export type AgentTurnStatus = z.infer<typeof agentTurnStatusSchema>;
+export type AgentSessionSummary = z.infer<typeof agentSessionSummarySchema>;
+export type AgentTurn = z.infer<typeof agentTurnSchema>;
+export type GetAgentSessionResponse = z.infer<typeof getAgentSessionResponseSchema>;
+export type CreateAgentSessionResponse = z.infer<typeof createAgentSessionResponseSchema>;
 
 export interface SseFrame {
     readonly event: string;
@@ -625,6 +692,11 @@ export type Place =
     | { readonly environment: string; readonly screen?: ScreenKey }
     | {
           readonly environment: string;
+          readonly screen: 'agent';
+          readonly session: number;
+      }
+    | {
+          readonly environment: string;
           readonly screen: 'documents';
           readonly document: string;
           readonly anchor?: string;
@@ -714,6 +786,33 @@ export interface CompassClient {
      */
     readonly askAgent: (
         environment: string,
+        question: string,
+        signal: AbortSignal,
+    ) => AsyncIterable<AgentEvent>;
+    /** Makes a conversation in @p environment, titled when @p title is given. */
+    readonly createAgentSession: (
+        environment: string,
+        title?: string,
+    ) => Promise<CreateAgentSessionResponse>;
+    /** The caller's conversations in @p environment, most recently changed first. */
+    readonly listAgentSessions: (
+        environment: string,
+        limit?: number,
+        offset?: number,
+    ) => Promise<AgentSessionSummary[]>;
+    /** A conversation and its exchanges, or a 404 when this caller does not own it. */
+    readonly getAgentSession: (
+        environment: string,
+        session: number,
+    ) => Promise<GetAgentSessionResponse>;
+    readonly deleteAgentSession: (environment: string, session: number) => Promise<void>;
+    /**
+     * Asks @p question in conversation @p session, as the stateless ask does:
+     * the same events, yielded as they arrive.
+     */
+    readonly askAgentSession: (
+        environment: string,
+        session: number,
         question: string,
         signal: AbortSignal,
     ) => AsyncIterable<AgentEvent>;
@@ -871,26 +970,28 @@ export function createClient(
         return parsed.data;
     }
 
-    async function* askAgent(
-        environment: string,
-        question: string,
+    /**
+     * The events of an answer compass.http streams, whatever opened it. A
+     * refusal is thrown before the first event; a frame of another name, or
+     * one whose data is not the shape the event names, is unreadable.
+     */
+    async function* answerStream(
+        method: string,
+        path: string,
+        init: RequestInit,
         signal: AbortSignal,
     ): AsyncGenerator<AgentEvent> {
-        const path = `${environmentPath(environment)}/agent?${new URLSearchParams({ q: question })}`;
-        const response = await fetchImpl(inputs.httpBase + path, {
-            headers: { ...hostHeaders, Accept: 'text/event-stream' },
-            signal,
-        });
+        const response = await fetchImpl(inputs.httpBase + path, { ...init, signal });
         if (!response.ok) {
             throw refused(
-                'GET',
+                method,
                 path,
                 response.status,
                 await response.json().catch(() => undefined),
             );
         }
         if (response.body === null) {
-            throw unreadable('GET', path);
+            throw unreadable(method, path);
         }
         const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
         const frames = createFrameReader();
@@ -908,11 +1009,11 @@ export function createClient(
                     try {
                         data = JSON.parse(frame.data);
                     } catch {
-                        throw unreadable('GET', path);
+                        throw unreadable(method, path);
                     }
                     const event = agentEventSchema.safeParse({ event: frame.event, data });
                     if (!event.success) {
-                        throw unreadable('GET', path);
+                        throw unreadable(method, path);
                     }
                     yield event.data;
                 }
@@ -920,6 +1021,43 @@ export function createClient(
         } finally {
             reader.releaseLock();
         }
+    }
+
+    function askAgent(
+        environment: string,
+        question: string,
+        signal: AbortSignal,
+    ): AsyncIterable<AgentEvent> {
+        const path = `${environmentPath(environment)}/agent?${new URLSearchParams({ q: question })}`;
+        return answerStream(
+            'GET',
+            path,
+            { headers: { ...hostHeaders, Accept: 'text/event-stream' } },
+            signal,
+        );
+    }
+
+    function askAgentSession(
+        environment: string,
+        session: number,
+        question: string,
+        signal: AbortSignal,
+    ): AsyncIterable<AgentEvent> {
+        const path = `${environmentPath(environment)}/agent/sessions/${session}/ask`;
+        return answerStream(
+            'POST',
+            path,
+            {
+                method: 'POST',
+                headers: {
+                    ...hostHeaders,
+                    Accept: 'text/event-stream',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ q: question }),
+            },
+            signal,
+        );
     }
 
     async function read<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
@@ -954,6 +1092,39 @@ export function createClient(
     return {
         agent: () => read('v1/agent', agentStatusSchema),
         askAgent,
+        askAgentSession,
+        createAgentSession: (environment, title) =>
+            write(
+                'POST',
+                `${environmentPath(environment)}/agent/sessions`,
+                title === undefined ? {} : { title },
+                createAgentSessionResponseSchema,
+            ),
+        listAgentSessions: async (environment, limit = 50, offset = 0) => {
+            const params = new URLSearchParams({
+                limit: String(limit),
+                offset: String(offset),
+            });
+            return (
+                await read(
+                    `${environmentPath(environment)}/agent/sessions?${params}`,
+                    listAgentSessionsResponseSchema,
+                )
+            ).sessions;
+        },
+        getAgentSession: (environment, session) =>
+            read(
+                `${environmentPath(environment)}/agent/sessions/${session}`,
+                getAgentSessionResponseSchema,
+            ),
+        deleteAgentSession: async (environment, session) => {
+            await write(
+                'DELETE',
+                `${environmentPath(environment)}/agent/sessions/${session}`,
+                undefined,
+                none,
+            );
+        },
         environments: async () => (await read('v1/environments', environmentsSchema)).environments,
         search: (query, signal) => {
             const params = filterParameters(query.filter);

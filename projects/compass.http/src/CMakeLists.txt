@@ -41,6 +41,7 @@ endforeach()
 add_library(${lib_target_name}
     ${embedded_files}
     agent/llama.cpp
+    agent/turn_writer.cpp
     app/http_server.cpp
     app/service.cpp
     domain/catalogue_rules.cpp
@@ -51,6 +52,7 @@ add_library(${lib_target_name}
     mcp/route_tools.cpp
     mcp/session_registry.cpp
     messages/agent_protocol.cpp
+    messages/agent_sessions_protocol.cpp
     messages/campaign_writes_protocol.cpp
     messages/document_queries_protocol.cpp
     messages/errors_protocol.cpp
@@ -64,8 +66,10 @@ add_library(${lib_target_name}
     ops/views.cpp
     query/convert.cpp
     query/reads.cpp
+    query/sessions.cpp
     query/writes.cpp
     routes/agent_routes.cpp
+    routes/agent_sessions_routes.cpp
     routes/campaign_writes_routes.cpp
     routes/document_queries_routes.cpp
     routes/testing_queries_routes.cpp

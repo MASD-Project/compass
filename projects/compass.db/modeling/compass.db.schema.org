@@ -7,7 +7,7 @@
 #+component: db
 #+filetags: :model:schema:database:
 #+created: 2026-11-23
-#+updated: 2026-11-23
+#+updated: 2026-12-02
 
 The whole of compass's database at the current version, as
 =projects/compass.db/sql/schema.sql= states it. Each table is the
@@ -35,6 +35,7 @@ tables, before it applies the first migration.
 | corpus   | The documents of every environment and the paths that hold them. |
 | test     | The test scenarios among those documents and their steps.        |
 | activity | The test campaigns, runs, results, notes and screenshots.        |
+| agent    | The conversations with the compass agent and their turns.       |
 
 * Functions
 

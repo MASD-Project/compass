@@ -139,6 +139,7 @@ struct agent_status_request {
 struct agent_status_response {
     std::string model;
     std::string server;
+    std::uint32_t context_tokens = 0;
     agent_health health{};
     std::string detail;
     std::string start;
@@ -154,6 +155,7 @@ struct agent_status_response {
     return ::compass::db::codec::field_list{
         ::compass::db::codec::field{"model", &agent_status_response::model},
         ::compass::db::codec::field{"server", &agent_status_response::server},
+        ::compass::db::codec::field{"context_tokens", &agent_status_response::context_tokens, true},
         ::compass::db::codec::field{"health", &agent_status_response::health},
         ::compass::db::codec::field{"detail", &agent_status_response::detail},
         ::compass::db::codec::field{"start", &agent_status_response::start},
@@ -226,6 +228,22 @@ struct agent_token_event {
     };
 }
 
+struct agent_thought_event {
+    std::string text;
+
+    friend bool operator==(const agent_thought_event&, const agent_thought_event&) = default;
+};
+
+/**
+ * @brief The members of agent_thought_event, named as the wire names them and in the
+ * order the type declares them.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<agent_thought_event>) {
+    return ::compass::db::codec::field_list{
+        ::compass::db::codec::field{"text", &agent_thought_event::text},
+    };
+}
+
 struct agent_done_event {
     std::vector<std::uint32_t> cited;
     std::vector<std::uint32_t> dropped;
@@ -235,6 +253,11 @@ struct agent_done_event {
     std::uint32_t generated_tokens = 0;
     double tokens_per_second = 0;
     std::string finish_reason;
+    std::uint32_t context_tokens = 0;
+    std::uint32_t history_budget = 0;
+    std::uint32_t history_turns = 0;
+    std::uint32_t history_bytes = 0;
+    std::uint32_t dropped_turns = 0;
 
     friend bool operator==(const agent_done_event&, const agent_done_event&) = default;
 };
@@ -253,6 +276,11 @@ struct agent_done_event {
         ::compass::db::codec::field{"generated_tokens", &agent_done_event::generated_tokens, true},
         ::compass::db::codec::field{"tokens_per_second", &agent_done_event::tokens_per_second, true},
         ::compass::db::codec::field{"finish_reason", &agent_done_event::finish_reason},
+        ::compass::db::codec::field{"context_tokens", &agent_done_event::context_tokens, true},
+        ::compass::db::codec::field{"history_budget", &agent_done_event::history_budget, true},
+        ::compass::db::codec::field{"history_turns", &agent_done_event::history_turns, true},
+        ::compass::db::codec::field{"history_bytes", &agent_done_event::history_bytes, true},
+        ::compass::db::codec::field{"dropped_turns", &agent_done_event::dropped_turns, true},
     };
 }
 
@@ -382,6 +410,15 @@ struct wire_traits<compass::http::messages::agent_token_event> {
     static std::string write_json(const compass::http::messages::agent_token_event& v);
 
     static compass::http::messages::agent_token_event read_json(std::string_view text);
+};
+
+template <>
+struct wire_traits<compass::http::messages::agent_thought_event> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const compass::http::messages::agent_thought_event& v);
+
+    static compass::http::messages::agent_thought_event read_json(std::string_view text);
 };
 
 template <>

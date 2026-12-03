@@ -29,6 +29,7 @@ const CITING = [
     ' the oil burnt and the hours the lamp was lit [1].',
     ' It also keeps the tides [7].',
 ];
+const THINKING = ['I look for', ' the lighthouse keeper.'];
 const NO_MATCH = [
     'No compass document matched',
     ' the question, so I cannot answer it',
@@ -36,6 +37,8 @@ const NO_MATCH = [
 ];
 
 let last = null;
+let firstTokenMs = FIRST_TOKEN_MS;
+let betweenMs = BETWEEN_TOKENS_MS;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -82,12 +85,23 @@ async function complete(request, response) {
         Connection: 'keep-alive',
     });
     const send = (chunk) => response.write(`data: ${JSON.stringify(chunk)}\n\n`);
-    await wait(FIRST_TOKEN_MS);
+    await wait(firstTokenMs);
+    for (const piece of THINKING) {
+        send({
+            choices: [{ index: 0, delta: { reasoning_content: piece }, finish_reason: null }],
+        });
+        await wait(betweenMs);
+    }
     for (const piece of pieces) {
         send({ choices: [{ index: 0, delta: { content: piece }, finish_reason: null }] });
-        await wait(BETWEEN_TOKENS_MS);
+        await wait(betweenMs);
     }
     send({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], timings });
+    send({
+        choices: [],
+        usage: { prompt_tokens: 668, completion_tokens: 12, total_tokens: 680 },
+        timings,
+    });
     response.end('data: [DONE]\n\n');
 }
 
@@ -104,6 +118,16 @@ const server = createServer((request, response) => {
             return;
         case 'GET /__last':
             json(response, 200, last);
+            return;
+        case 'POST /__slow':
+            firstTokenMs = 500;
+            betweenMs = 700;
+            json(response, 200, { slow: true });
+            return;
+        case 'POST /__fast':
+            firstTokenMs = FIRST_TOKEN_MS;
+            betweenMs = BETWEEN_TOKENS_MS;
+            json(response, 200, { slow: false });
             return;
         case 'POST /__quit':
             json(response, 200, { quitting: true });

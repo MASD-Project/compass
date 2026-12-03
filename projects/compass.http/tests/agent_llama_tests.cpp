@@ -28,6 +28,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
@@ -75,11 +76,32 @@ ops::agent_retrieval one_passage() {
     return r;
 }
 
+messages::agent_passages_event event_of(const ops::agent_retrieval& found,
+                                        std::uint32_t retrieval_ms) {
+    return ops::agent_passages_event_of(found, retrieval_ms);
+}
+
 std::uint16_t closed_port() {
     asio::io_context io;
     tcp::acceptor a(io, tcp::endpoint(asio::ip::make_address("127.0.0.1"), 0));
     return a.local_endpoint().port();
 }
+
+/// A sink that keeps what the stream records, for a test to inspect.
+struct recording_sink final : agent::turn_sink {
+    void record(agent::turn_record r) noexcept override {
+        const std::lock_guard lock(mutex);
+        terminals.push_back(std::move(r));
+    }
+    void record_partial(std::int64_t turn, std::string answer,
+                        std::string thought) noexcept override {
+        const std::lock_guard lock(mutex);
+        partials.push_back({turn, std::move(answer), std::move(thought)});
+    }
+    std::mutex mutex;
+    std::vector<agent::turn_record> terminals;
+    std::vector<std::tuple<std::int64_t, std::string, std::string>> partials;
+};
 
 }
 
@@ -87,8 +109,10 @@ TEST_CASE("the agent streams the passages, the model's answer a piece at a time,
           "the citations, dropping a number no passage had",
           "[agent][llama]") {
     llama_stub stub(llama_stub::mode::ready, {"The log records", " the weather [1]", " and [7]."});
-    agent::answer_stream s(stub.settings(), one_passage(), "What does the keeper's log record?",
-                           3, std::chrono::steady_clock::now());
+    const auto found = one_passage();
+    agent::answer_stream s(stub.settings(), found, event_of(found, 3),
+                           "What does the keeper's log record?", {},
+                           std::chrono::steady_clock::now());
     const auto events = drain(s);
     REQUIRE(events.size() == 5);
     CHECK(events[0].name == "passages");
@@ -104,8 +128,8 @@ TEST_CASE("the agent streams the passages, the model's answer a piece at a time,
     CHECK(done->root().member("cited").element(0).integer() == 1);
     CHECK(done->root().member("cited").size() == 1);
     CHECK(done->root().member("dropped").element(0).integer() == 7);
-    CHECK(done->root().member("prompt_tokens").integer() == 120);
-    CHECK(done->root().member("generated_tokens").integer() == 12);
+    CHECK(done->root().member("prompt_tokens").integer() == 1234);
+    CHECK(done->root().member("generated_tokens").integer() == 56);
     CHECK(done->root().member("finish_reason").text() == "stop");
     CHECK(done->root().member("first_token_ms").integer() > 0);
 
@@ -115,12 +139,58 @@ TEST_CASE("the agent streams the passages, the model's answer a piece at a time,
                ContainsSubstring("[1] (knowledge) Hello › The log"));
 }
 
+TEST_CASE("the agent streams the model's reasoning as thought events and settles it "
+          "with the answer",
+          "[agent][llama]") {
+    llama_stub stub(llama_stub::mode::ready, {"The log records the weather [1]."},
+                    {"First,", " I think."});
+    const auto found = one_passage();
+    auto sink = std::make_shared<recording_sink>();
+    agent::answer_options options;
+    options.turn = 7;
+    options.sink = sink;
+    options.context.context_tokens = 65536;
+    options.context.history_budget = 24000;
+    options.context.history_turns = 2;
+    options.context.history_bytes = 317;
+    options.context.dropped_turns = 3;
+    agent::answer_stream s(stub.settings(), found, event_of(found, 3),
+                           "What does the keeper's log record?", {},
+                           std::chrono::steady_clock::now(), options);
+    const auto events = drain(s);
+    REQUIRE(events.size() == 5);
+    CHECK(events[0].name == "passages");
+    CHECK(events[1].name == "thought");
+    CHECK(events[1].data == R"({"text":"First,"})");
+    CHECK(events[2].name == "thought");
+    CHECK(events[2].data == R"({"text":" I think."})");
+    CHECK(events[3].name == "token");
+    CHECK(events[4].name == "done");
+    const auto done = json_document::parse(events[4].data);
+    REQUIRE(done);
+    CHECK(done->root().member("context_tokens").integer() == 65536);
+    CHECK(done->root().member("history_budget").integer() == 24000);
+    CHECK(done->root().member("history_turns").integer() == 2);
+    CHECK(done->root().member("history_bytes").integer() == 317);
+    CHECK(done->root().member("dropped_turns").integer() == 3);
+
+    REQUIRE(sink->terminals.size() == 1);
+    CHECK(sink->terminals.front().turn == 7);
+    CHECK(sink->terminals.front().answer == "The log records the weather [1].");
+    CHECK(sink->terminals.front().thought == "First, I think.");
+
+    const auto asked = json_document::parse(stub.last_body());
+    REQUIRE(asked);
+    CHECK(asked->root().member("max_tokens").integer() == ops::answer_token_cap);
+    CHECK(asked->root().member("chat_template_kwargs").member("enable_thinking").flag() == true);
+}
+
 TEST_CASE("with no passages the agent still asks the model, which is told no document "
           "matched, and nothing is cited",
           "[agent][llama]") {
     llama_stub stub(llama_stub::mode::ready,
                     {"No compass document matched your question", " [1]."});
-    agent::answer_stream s(stub.settings(), {}, "how do i build qwen", 1,
+    agent::answer_stream s(stub.settings(), {}, event_of({}, 1), "how do i build qwen", {},
                            std::chrono::steady_clock::now());
     const auto events = drain(s);
     REQUIRE(events.size() == 4);
@@ -138,7 +208,8 @@ TEST_CASE("with no passages the agent still asks the model, which is told no doc
 TEST_CASE("the agent says llama-server is not running, and how to start it", "[agent][llama]") {
     types::agent_settings nobody;
     nobody.port = closed_port();
-    agent::answer_stream s(nobody, one_passage(), "q", 0, std::chrono::steady_clock::now());
+    agent::answer_stream s(nobody, one_passage(), event_of(one_passage(), 0), "q", {},
+                           std::chrono::steady_clock::now());
     const auto events = drain(s, 4096);
     REQUIRE(events.size() == 2);
     CHECK(events[1].name == "failure");
@@ -149,12 +220,13 @@ TEST_CASE("the agent says llama-server is not running, and how to start it", "[a
     CHECK(status.health == messages::agent_health::not_running);
     CHECK(status.model == "Qwen2.5-7B-Instruct-Q4_K_M.gguf");
     CHECK_THAT(status.start, ContainsSubstring("--port " + std::to_string(nobody.port)));
+    CHECK_THAT(status.start, ContainsSubstring("--ctx-size 65536"));
 }
 
 TEST_CASE("the agent tells a model still loading from one that answers", "[agent][llama]") {
     llama_stub loading(llama_stub::mode::loading);
-    agent::answer_stream s(loading.settings(), one_passage(), "q", 0,
-                           std::chrono::steady_clock::now());
+    agent::answer_stream s(loading.settings(), one_passage(), event_of(one_passage(), 0), "q",
+                           {}, std::chrono::steady_clock::now());
     const auto events = drain(s);
     REQUIRE(events.size() == 2);
     CHECK_THAT(events[1].data, ContainsSubstring(R"("code":"loading")"));
@@ -174,7 +246,7 @@ TEST_CASE("a comment keeps the stream open while the model is silent, and the an
     llama_stub stub(llama_stub::mode::slow, {"The log", " records", " the weather [1]."});
     agent::answer_options o;
     o.heartbeat = 40ms;
-    agent::answer_stream s(stub.settings(), one_passage(), "q", 0,
+    agent::answer_stream s(stub.settings(), one_passage(), event_of(one_passage(), 0), "q", {},
                            std::chrono::steady_clock::now(), o);
     const auto events = drain(s);
     std::string answer;
@@ -198,8 +270,9 @@ TEST_CASE("a stream dropped while the model answers ends the model's work",
           "[agent][llama]") {
     llama_stub stub(llama_stub::mode::slow, std::vector<std::string>(12, "word "));
     asio::io_context io;
-    auto s = std::make_unique<agent::answer_stream>(stub.settings(), one_passage(), "q", 0,
-                                                    std::chrono::steady_clock::now());
+    auto s = std::make_unique<agent::answer_stream>(
+        stub.settings(), one_passage(), event_of(one_passage(), 0), "q",
+        std::vector<ops::agent_exchange>{}, std::chrono::steady_clock::now());
     std::size_t taken = 0;
     asio::co_spawn(
         io,
@@ -221,16 +294,16 @@ TEST_CASE("a stream dropped while the model answers ends the model's work",
 TEST_CASE("the agent reads no more of llama-server's error or line than its limit",
           "[agent][llama]") {
     llama_stub huge(llama_stub::mode::huge_error);
-    agent::answer_stream refused(huge.settings(), one_passage(), "q", 0,
-                                 std::chrono::steady_clock::now());
+    agent::answer_stream refused(huge.settings(), one_passage(), event_of(one_passage(), 0), "q",
+                                 {}, std::chrono::steady_clock::now());
     const auto error = drain(refused, 4096);
     REQUIRE(error.size() == 2);
     CHECK_THAT(error[1].data, ContainsSubstring("answered 500: an error longer than compass "
                                                 "reads"));
 
     llama_stub endless(llama_stub::mode::endless_line);
-    agent::answer_stream unending(endless.settings(), one_passage(), "q", 0,
-                                  std::chrono::steady_clock::now());
+    agent::answer_stream unending(endless.settings(), one_passage(), event_of(one_passage(), 0),
+                                  "q", {}, std::chrono::steady_clock::now());
     const auto line = drain(unending, 4096);
     REQUIRE(line.size() == 2);
     CHECK_THAT(line[1].data, ContainsSubstring(R"("code":"failing")"));
@@ -243,7 +316,8 @@ TEST_CASE("a failure names llama-server's address and command only when asked to
     nobody.port = closed_port();
     agent::answer_options o;
     o.names_server = false;
-    agent::answer_stream s(nobody, one_passage(), "q", 0, std::chrono::steady_clock::now(), o);
+    agent::answer_stream s(nobody, one_passage(), event_of(one_passage(), 0), "q", {},
+                           std::chrono::steady_clock::now(), o);
     const auto events = drain(s, 4096);
     REQUIRE(events.size() == 2);
     CHECK(events[1].data ==
@@ -520,4 +594,119 @@ TEST_CASE("clients that close just as the stream's next piece arrives leave the 
     while (parser.get().body().size() < 3)
         bhttp::read_some(socket, buffer, parser);
     CHECK(parser.get().body().starts_with("..."));
+}
+
+TEST_CASE("a session stream records one done turn with the answer and the event it sent",
+          "[agent][llama][sink]") {
+    llama_stub stub(llama_stub::mode::ready, {"The log records", " the weather [1]."});
+    auto sink = std::make_shared<recording_sink>();
+    agent::answer_options o;
+    o.turn = 7;
+    o.sink = sink;
+    const auto found = one_passage();
+    agent::answer_stream s(stub.settings(), found, event_of(found, 3), "q",
+                           std::vector<ops::agent_exchange>{{"prior question", "prior [1]"}},
+                           std::chrono::steady_clock::now(), o);
+    static_cast<void>(drain(s));
+
+    REQUIRE(sink->terminals.size() == 1);
+    const auto& r = sink->terminals.front();
+    CHECK(r.turn == 7);
+    CHECK(r.end == agent::turn_end::done);
+    CHECK(r.answer == "The log records the weather [1].");
+    REQUIRE(r.done);
+    CHECK(r.done->cited == std::vector<std::uint32_t>{1});
+    CHECK(r.done->total_ms > 0);
+    CHECK_FALSE(r.failure);
+
+    const auto asked = json_document::parse(stub.last_body());
+    REQUIRE(asked);
+    const auto messages = asked->root().member("messages");
+    REQUIRE(messages.size() == 4);
+    CHECK(messages.element(1).member("content").text_or() == "prior question");
+    CHECK(messages.element(2).member("content").text_or() == "prior [cited earlier]");
+}
+
+TEST_CASE("a session stream records its failure, and any partial answer with it",
+          "[agent][llama][sink]") {
+    types::agent_settings nobody;
+    nobody.port = closed_port();
+    auto sink = std::make_shared<recording_sink>();
+    agent::answer_options o;
+    o.turn = 9;
+    o.sink = sink;
+    const auto found = one_passage();
+    agent::answer_stream s(nobody, found, event_of(found, 0), "q",
+                           std::vector<ops::agent_exchange>{}, std::chrono::steady_clock::now(), o);
+    static_cast<void>(drain(s, 4096));
+
+    REQUIRE(sink->terminals.size() == 1);
+    const auto& r = sink->terminals.front();
+    CHECK(r.turn == 9);
+    CHECK(r.end == agent::turn_end::failed);
+    REQUIRE(r.failure);
+    CHECK(r.failure->code == messages::agent_health::not_running);
+    CHECK(r.answer.empty());
+}
+
+TEST_CASE("a stream destroyed while answering records stopped with the partial text",
+          "[agent][llama][sink]") {
+    llama_stub stub(llama_stub::mode::slow, std::vector<std::string>(24, "word "));
+    auto sink = std::make_shared<recording_sink>();
+    agent::answer_options o;
+    o.turn = 11;
+    o.sink = sink;
+    o.partial_every = 10ms;
+    const auto found = one_passage();
+    asio::io_context io;
+    auto s = std::make_unique<agent::answer_stream>(
+        stub.settings(), found, event_of(found, 0), "q", std::vector<ops::agent_exchange>{},
+        std::chrono::steady_clock::now(), o);
+    std::size_t taken = 0;
+    asio::co_spawn(
+        io,
+        [&]() -> asio::awaitable<void> {
+            std::vector<char> buffer(4096);
+            taken = co_await s->read(std::span(buffer));
+        },
+        asio::detached);
+    io.run_for(400ms);
+    CHECK(taken > 0);
+    s.reset();
+    io.run();
+
+    const auto waited = std::chrono::steady_clock::now();
+    while (sink->terminals.empty() && std::chrono::steady_clock::now() - waited < 5s)
+        std::this_thread::sleep_for(10ms);
+    REQUIRE(sink->terminals.size() == 1);
+    const auto& r = sink->terminals.front();
+    CHECK(r.turn == 11);
+    CHECK(r.end == agent::turn_end::stopped);
+    CHECK_FALSE(r.answer.empty());
+    CHECK_FALSE(r.done);
+    CHECK_FALSE(r.failure);
+}
+
+TEST_CASE("a growing answer is snapshotted while it streams", "[agent][llama][sink]") {
+    llama_stub stub(llama_stub::mode::slow, std::vector<std::string>(24, "word "));
+    auto sink = std::make_shared<recording_sink>();
+    agent::answer_options o;
+    o.turn = 12;
+    o.sink = sink;
+    o.partial_every = 10ms;
+    const auto found = one_passage();
+    agent::answer_stream s(stub.settings(), found, event_of(found, 0), "q",
+                           std::vector<ops::agent_exchange>{}, std::chrono::steady_clock::now(), o);
+    static_cast<void>(drain(s, 4096));
+
+    REQUIRE_FALSE(sink->partials.empty());
+    REQUIRE(sink->terminals.size() == 1);
+    const auto& done = sink->terminals.front();
+    CHECK(done.end == agent::turn_end::done);
+    for (const auto& [turn, answer, thinking] : sink->partials) {
+        CHECK(turn == 12);
+        CHECK_FALSE(answer.empty());
+        CHECK(thinking.empty());
+        CHECK(done.answer.starts_with(answer));
+    }
 }

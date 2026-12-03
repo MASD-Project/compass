@@ -1,0 +1,35 @@
+:PROPERTIES:
+:ID: 2D2C172F-DFCB-4D95-92E7-2A6CF0C51E5F
+:END:
+#+title: Profile: Conversation record
+#+description: A conversation with the compass agent, which exists nowhere else, so its tables are retained: a change to them needs a migration that says what becomes of their rows.
+#+type: profile
+#+level: cross
+#+filetags: :codegen:variability:profile:masd:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+This page is a profile of the =masd.codegen.entity= models of compass. A
+model binds it with =:profile: conversation-record= in its =* Flags= drawer.
+
+* Purpose
+
+A chat session and its turns: what a person asked the agent and what it
+answered, which nothing else holds. The profile marks the table =retained=,
+so =schema.sql= says so above the table. Once released, the migration tests
+hold the table to its rows and columns: a later migration that loses a row,
+or drops or retypes a column, fails them unless a recorded decision allows
+the loss.
+
+The domain is conversation, not test activity: the tables live in the
+=agent= schema, apart from the campaigns and runs of =activity=.
+
+* Reference entity
+
+=compass.db.agent_session=, one conversation of the agent.
+
+* Assignments
+
+| Feature  | Value |
+|----------+-------|
+| retained | true  |
