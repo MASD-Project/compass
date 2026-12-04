@@ -31,12 +31,12 @@ ORE Studio's.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE |
 | Parent story | [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] |
 | Now          | Review fixes in: the owner prefix bridges owner names and renames no environment, owner cells split on blanks and =and= and unwrap links, the hooks skip amends and list once per rebase. In review. |
 | Waiting on   | The pull request's review.             |
 | Next         | Merge; ORE Studio applies =evidence/ore_open_reports.patch= once a compass release carries =blames=. |
-| Last touched | 2026-11-29                               |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
@@ -149,3 +149,16 @@ via its "Verifies task" field.
 | 7 | Nits: local settings read for every command, output prefixes, "0 owned", several =#+todo:= lines, "this branch" as a commit, the ORE contract hand-off. | several | Fixed | |
 
 * Result
+
+=compass blames= lists the open reports a project names, the current
+environment's first and marked =*=, with a count line and a next action;
+=--brief=, =check= and the git hooks show this environment's own and a count
+of the rest. The kinds, the owner field and the open states come from the
+project's =* Open reports= table in =.compass.org=; compass names none of
+them. Delivered in #223.
+
+The acceptance's last line, on the ORE Studio snapshot, holds: with the
+data patch applied at =511f238a53=, the checkout =ores_dev_eager_maxwell=
+marks the two =eager_maxwell= reports and =ores_dev_solid_dirac= the three
+of =solid_dirac=, as =evidence/blames_ore_511f238a53.txt= records, including
+the =--brief= output and both commands' timings.
