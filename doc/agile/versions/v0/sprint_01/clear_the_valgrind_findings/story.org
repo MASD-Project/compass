@@ -53,7 +53,7 @@ whatever is left that is compass's own.
 | [[id:E569C248-7645-40B7-9F02-D8BF0B791C20][Triage what remains]] | DONE | 2026-11-19 | 2026-11-19 | Classify every finding left after the suppressions as a compass defect or another library's, from the per-case memcheck results, and record each with its stack and verdict. |
 | [[id:BA8872C3-92F2-4B36-A211-DF3ABE7A79CB][Fix compass's memory defects]] | STARTED | 2026-11-19 | | Fix each finding the triage put on compass, starting with the uninitialised reads in compass.cpp and compass.crosscheck, the store and platform tests that fail under memcheck, and the agent's status and stream tests that leak Boost.Asio's resolver results on gcc, each with a test that reproduces it. |
 | [[id:24B1112E-7456-4DD6-80D0-971573FB4A80][Suppress the CI image's stripped dash]] | DONE | 2026-11-20 | 2026-11-20 | The nightly reported 237 potential leaks, all from the dash that runs the formatter tests' fake formatter: the CI image's dash has no symbols, so the dash suppressions, anchored on its function names, missed them. |
-| [[id:33E9700E-637F-4816-960B-4A9634D07CBF][Stop the memcheck tests measuring the machine]] | BACKLOG | | | Replace the fixed waits and wall-clock bounds in the agent stream tests with waits on the state they assert, so a memcheck run cannot fail them for being slow. |
+| [[id:33E9700E-637F-4816-960B-4A9634D07CBF][Stop the memcheck tests measuring the machine]] | DONE | 2026-12-04 | 2026-12-04 | Replace the fixed waits and wall-clock bounds in the agent stream tests with waits on the state they assert, so a memcheck run cannot fail them for being slow. |
 
 * Baseline
 

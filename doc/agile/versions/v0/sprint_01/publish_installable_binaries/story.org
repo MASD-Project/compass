@@ -64,7 +64,7 @@ A person or a CI job installs a named compass release with one command, without 
 | [[id:BA3A5C36-43DE-4046-B5CC-A3AFB25A2DF6][Read the macOS disk image back before converting it]] | DONE | 2026-11-28 | 2026-11-28 | The macOS release nightly failed packaging with hdiutil convert: corrupt image. hdiutil create exits 0 and leaves an unreadable image while the disk is busy, so CPack now runs it through a script that reads the image back and creates it again. |
 | [[id:41BBCE8B-C6E3-40E9-8AE8-FECF36DF7FC5][Ship a Windows archive that runs on its own]] | STARTED | 2026-11-30 | | The v0.0.13 Windows archive omits libpq.dll and libz.dll, so compass.exe exits before its first line on a machine without them. Link compass's libraries statically on Windows, as on Linux and macOS, and run the packaged binary with only Windows on PATH in the nightly. |
 | [[id:5BE048DF-9471-4B07-A148-CECE68DB2D58][Ship third-party notices with the packages]] | BACKLOG | | | The packages link PostgreSQL's libpq, PCRE2 and other vcpkg libraries into compass and carry only compass's own licence. Generate THIRD_PARTY_NOTICES from the copyright file vcpkg installs for each library and install it into every package. |
-| [[id:2DE9F94D-43FD-4301-8E5B-C5C2AB956CAA][Clear the warnings GCC 16 turns into errors]] | BACKLOG | | | Rename the shadowed local and remove the structured bindings GCC 16 calls uninitialized, so the GCC nightly lanes build on main. |
+| [[id:2DE9F94D-43FD-4301-8E5B-C5C2AB956CAA][Clear the warnings GCC 16 turns into errors]] | DONE | 2026-12-04 | 2026-12-04 | Rename the shadowed local and remove the structured bindings GCC 16 calls uninitialized, so the GCC nightly lanes build on main. |
 
 * Decisions
 
