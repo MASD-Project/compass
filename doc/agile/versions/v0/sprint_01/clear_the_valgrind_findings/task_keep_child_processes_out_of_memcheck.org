@@ -28,12 +28,12 @@ binary.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] |
 | Now          | Verified on the 2026-12-01 nightly at =9d7a2f77=: the MCP conformance analysis reports 0 defects on =linux-gcc-debug= (build 4678038) and =linux-clang-debug= (build 4678018), down from 2,264 and 2,295. |
-| Waiting on   | The product owner's sign-off. |
-| Next         | The product owner's sign-off. |
-| Last touched | 2026-12-01 |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 

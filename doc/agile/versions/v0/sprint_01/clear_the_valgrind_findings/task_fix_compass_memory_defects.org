@@ -27,12 +27,12 @@ failed under memcheck on the nightly pass.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Clear the valgrind findings]] |
 | Now          | Verified on the 2026-12-01 nightly at =9d7a2f77=: the 11 agent analyses report 0 defects on both gcc and clang, and the 20 gcc leaks are gone. |
-| Waiting on   | The product owner's sign-off. |
-| Next         | The product owner's sign-off. |
-| Last touched | 2026-12-01 |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
@@ -102,6 +102,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A regression test covers the timeout path the resolver fix touched:
+=a health check that never answers is named and gives up= accepts a
+connection that never writes, asserts the check fails within its bound with
+the message that names the server, and returns the coroutine's state. It
+passes natively and under memcheck.
+
 
 Two fixes, neither a memory defect. =run_program= let =posix_spawnp=
 report a missing program, which it does only when the child shares the
