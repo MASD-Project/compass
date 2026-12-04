@@ -315,3 +315,11 @@ via its "Verifies task" field.
 | 8f | A refetch resets the camera. | =GraphScreen.tsx= | Fixed in =913456ca= | The next stage of the same environment takes up the camera the last one left; unit test. |
 
 * Result
+
+The Graph screen draws the environment's ID-link graph with sigma.js and
+graphology, laid out once per sync by compass; nodes are coloured by type and
+sized by inbound links, with a search that lights matches, a local graph of
+one to four hops, and overlays for orphans, dead ends and broken links. The
+layout is compass's own force-atlas2 port, bit-identical to graphology's, with
+positions stored in =corpus.layout= and =corpus.position= and served by
+=GET /v1/{environment}/graph=. Delivered in #249.

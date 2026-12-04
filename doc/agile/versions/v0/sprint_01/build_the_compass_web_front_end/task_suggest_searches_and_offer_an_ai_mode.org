@@ -29,12 +29,12 @@ right of the box hands the query to the agent screen, which asks it there.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
 | Now          | The landing page keeps its box centered and writes no address while the person types. The combo box, its keyboard, Enter and the AI mode are built, and their tests pass. |
 | Waiting on   | Nothing. |
-| Next         | The product owner's sign-off. |
-| Last touched | 2026-12-01 |
+| Next         | Nothing. |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
@@ -77,4 +77,7 @@ test the behaviour, and the task records the browser check as evidence.
 
 * Result
 
-Open. The product owner's sign-off closes it.
+The landing page keeps its box centered while typing, lists the closest
+documents in a combobox, and hands the typed query to the agent from AI mode,
+which opens a conversation and asks in it. Delivered in #259, reconciled with
+the server-owned conversations in #262.

@@ -28,11 +28,11 @@ take the machine down. The unit lives in this project, as ORE Studio's do.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
 | Now          | Verified on 2026-12-02: the unit is active and enabled, the model is 8,020 MiB on the GPU with a 65,536-token context, the agent's first token is 750 ms, and 114 tokens generate at 56.7 a second. |
-| Waiting on   | The product owner's sign-off. |
-| Next         | The product owner's sign-off. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-02 |
 
 * Acceptance
@@ -131,9 +131,6 @@ via its "Verifies task" field.
 * Result
 
 The unit is installed, enabled and running: llama.cpp v1.1.0 with CUDA on
-the RTX 2080 Ti, Qwen3.5-9B at Q6_K wholly on the card, a 65,536-token
-context, quantised KV, flash attention and reasoning off. The model takes
-8,020 MiB of the 10,830 MiB free. The agent answers through the unit: its
-first token is 750 ms and 114 tokens generate at 56.7 a second, citing
-passages 1 to 4, where the CPU build took 18 to 33 seconds to its first
-token. The unit's host memory is 423 MB under a 12G cap.
+the RTX 2080 Ti, Qwen3.5-9B at Q6_K wholly on the GPU with a 65,536-token
+context, 8,020 MiB of VRAM, a 750 ms first token and 56.7 tokens a second.
+Delivered in #261.
