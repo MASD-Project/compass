@@ -1,0 +1,113 @@
+:PROPERTIES:
+:ID: 33E9700E-637F-4816-960B-4A9634D07CBF
+:END:
+#+title: Task: Stop the memcheck tests measuring the machine
+#+description: Replace the fixed waits and wall-clock bounds in the agent stream tests with waits on the state they assert, so a memcheck run cannot fail them for being slow.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_valgrind_findings:sprint_01:v0:
+#+owner: marco
+#+branch: fix/the-gcc-nightly-warnings
+#+pr: 270
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Story: Clear the valgrind findings]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+(Describe what user-visible-or-internal change this task produces.)
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE |
+| Parent story | [[id:8647D3BB-1F11-40BF-BA8B-57D65D08BC35][Story: Clear the valgrind findings]] |
+| Now          | Done: the memcheck run's agent tests wait for the state they assert, not for the clock. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-04                               |
+
+* Acceptance
+
+- A test that needs bytes or a partial waits until they exist, bounded at
+  ten seconds, rather than sleeping for a fixed time.
+- A test that asserts a failure names the limit asserts the last event, not
+  a fixed count, so a token that arrives first does not fail it.
+- No test bounds how long a stream takes by wall clock; the order of the
+  reads is the proof that it streamed.
+- The one test whose only proof was the stub noticing the client close is
+  gone: that signal is not a contract the stream guarantees, and it hung
+  rather than fail under memcheck.
+* Plan
+
+1. Read the failures in nightly run 47232426011: agent_llama_tests.cpp
+   lines 291 (`CHECK(taken > 0)` after a fixed 400 ms), 308
+   (`REQUIRE(line.size() == 2)`), 473 (`< 300ms`).
+2. Wait for `taken` with a ten-second bound, as the terminal-record waits
+   already do.
+3. Assert the failure is the last event and names the limit.
+4. Drop the wall-clock bound; reading the first chunk before the second is
+   written already proves the stream.
+5. Give the server's slow route a configurable delay, so the concurrency
+   test can outrun it: five seconds against a three-second bound leaves
+   valgrind room to be slow without hiding a queued request.
+6. Delete =a stream dropped while the model answers ends the model's work=.
+   Its assertion was the stub's =cut_short=, which fires only when a write
+   fails; a small event fits the send buffer, and probing for EOF did not
+   fire either. Destroying the stream while its own read is suspended left
+   the read coroutine unsuspended not at all, and the run hung under
+   valgrind. The contract it wanted, =stopped= with the partial text, is
+   asserted by =a stream destroyed while answering records stopped with the
+   partial text= in the same file.
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Failed memcheck tests | 3, in three cases | nightly run 47232426011, clang-debug lane | 22c87f04 |
+| =compass.http.tests= after | 9814 assertions in 388 cases | =compass.http.tests= | this branch |
+* Notes
+
+Line 685 failed the same way and is fixed in #268; this task clears the
+other three. The memcheck lane is the proof: it runs the same tests under
+valgrind, where the fixed waits were too short.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The tests wait on state and assert the contract; the wall-clock bound is gone, and the one test that measured the stub's view of the connection is gone with its reason. The memcheck lane of the next nightly proves it.

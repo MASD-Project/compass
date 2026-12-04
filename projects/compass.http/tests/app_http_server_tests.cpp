@@ -70,6 +70,8 @@ domain::route route_of(net::router& r, const std::string& path, const std::strin
 struct stub {
     net::router router;
     std::atomic<int> admitted = 0;
+    /// How long the /slow route takes, so a test can outrun it.
+    std::chrono::milliseconds slow_for{1500};
     std::atomic<bool> refuse_all = false;
     std::atomic<int> posted = 0;
     std::mutex log_mutex;
@@ -84,8 +86,8 @@ struct stub {
                 "{\"headers\":\"" + names + "\",\"body\":" + std::to_string(q.body.size()) +
                 "}"));
         }));
-        router.add_route(route_of(router, "/slow", "get_slow", [](const domain::http_request&) {
-            std::this_thread::sleep_for(1500ms);
+        router.add_route(route_of(router, "/slow", "get_slow", [this](const domain::http_request&) {
+            std::this_thread::sleep_for(slow_for);
             return net::ready(domain::http_response::json("{\"slow\":true}"));
         }));
         router.add_route(route_of(
@@ -310,6 +312,9 @@ TEST_CASE("the server answers 413 to a body over the route's limit, stated or ch
 
 TEST_CASE("a slow handler holds no connection's thread", "[serve][http]") {
     stub s;
+    // Long enough that the echo cannot be mistaken for a request queued
+    // behind the slow one, even under valgrind.
+    s.slow_for = 5000ms;
     app::server_options o;
     o.threads = 1;
     o.workers = 2;
@@ -326,7 +331,7 @@ TEST_CASE("a slow handler holds no connection's thread", "[serve][http]") {
     slow.join();
     REQUIRE(r);
     CHECK(r->result_int() == 200);
-    CHECK(took < 1000ms);
+    CHECK(took < 3000ms);
 }
 
 TEST_CASE("the server closes a connection over its cap unanswered", "[serve][http]") {

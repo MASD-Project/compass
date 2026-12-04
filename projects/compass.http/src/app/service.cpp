@@ -356,10 +356,11 @@ void service::add_agent_routes(net::router& r) {
                     throw refusal::not_found("The caller has no conversation " +
                                               std::to_string(q.session) + " in the environment " +
                                               q.environment + ".");
-                auto found = retrieve(conn, q.environment, view, q.q, state->last_question);
+                auto retrieved = retrieve(conn, q.environment, view, q.q,
+                    state->last_question);
                 history = std::move(state->history);
                 done_turns = state->done_turns;
-                return found;
+                return retrieved;
             });
         });
         const auto retrieval_ms = static_cast<std::uint32_t>(
