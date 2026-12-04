@@ -41,13 +41,17 @@ namespace ct = compass::codec::types;
 constexpr std::array<std::string_view, 1> sources{
     "46AC210B-6BDF-49D2-BA47-35404AAEBA18"};
 
-constexpr std::array<ct::rule, 2> rules{{
+constexpr std::array<ct::rule, 3> rules{{
     {"missing_rls", "A table with a tenant_id column enables row-level "
         "security in a create script (RLS_001).", sources,
         ct::blame_method::added},
     {"missing_party_isolation", "A table with a party_id column has a "
         "restrictive policy on party_id in a create script (RLS_002).",
-        sources, ct::blame_method::added}}};
+        sources, ct::blame_method::added},
+    {"tenant_not_first_key", "A table with a tenant_id column and a "
+        "primary key begins the key with tenant_id, so a row's tenant is "
+        "part of what identifies it (RLS_003).", sources,
+        ct::blame_method::added}}};
 
 constexpr std::array<ct::option, 2> options{{
     {"create_dir", "projects/ores.sql/create",
@@ -160,6 +164,9 @@ void map(std::string_view, std::string_view bytes, const ct::option_values&,
             .number(static_cast<std::uint32_t>(t.columns.size()));
         for (const auto& c : t.columns)
             fact.text(c.name);
+        fact.number(t.primary_key.empty() ? 0u : 1u).text(
+            t.primary_key.empty()
+                ? std::string_view{} : std::string_view(t.primary_key.front()));
     }
     fact.number(static_cast<std::uint32_t>(model.row_level_security.size()));
     for (const auto& t : model.row_level_security)
@@ -178,6 +185,8 @@ struct table {
     std::string_view path;
     std::uint32_t offset = 0;
     std::vector<std::string_view> columns;
+    bool has_key = false;
+    std::string_view key_first;
 };
 
 void reduce(std::span<const ct::scanned_file> files,
@@ -193,6 +202,8 @@ void reduce(std::span<const ct::scanned_file> files,
             t.columns.resize(fact.number());
             for (auto& c : t.columns)
                 c = fact.text();
+            t.has_key = fact.number() != 0;
+            t.key_first = fact.text();
             tables.insert_or_assign(name, std::move(t));
         }
         for (auto n = fact.number(); n > 0; --n)
@@ -231,6 +242,13 @@ void reduce(std::span<const ct::scanned_file> files,
                 "enable row level security on the table and give it a "
                 "tenant isolation policy, or list it under RLS_001 in the "
                 "ignore file with its reason");
+        if (has("tenant_id") && t.has_key && t.key_first != "tenant_id" &&
+            !ignored("RLS_003", name))
+            report(2, "Table '" + table_name + "' has tenant_id but its "
+                "primary key does not begin with tenant_id",
+                "make tenant_id the first column of the primary key, or "
+                "list the table under RLS_003 in the ignore file with its "
+                "reason");
         if (has("party_id") && !isolated.contains(name) &&
             !ignored("RLS_002", name))
             report(1, "Table '" + table_name + "' has party_id but no AS "
@@ -245,10 +263,11 @@ void reduce(std::span<const ct::scanned_file> files,
 
 const ct::descriptor rls_coverage{
     .name = "rls_coverage",
-    .version = 2,
+    .version = 3,
     .summary = "Reports each table with tenant_id that does not enable "
-        "row-level security, and each with party_id that has no "
-        "restrictive party policy, as the er-diagram gate does.",
+        "row-level security or whose primary key does not begin with "
+        "tenant_id, and each with party_id that has no restrictive party "
+        "policy, as the er-diagram gate does.",
     .reads = ct::inputs::of_types({}),
     .options = options,
     .rules = rules,
