@@ -76,19 +76,21 @@ asio::awaitable<beast::error_code> connect(beast::tcp_stream& stream,
     const auto literal = asio::ip::make_address(s.host, invalid);
     if (!invalid) {
         stream.expires_after(connect_limit);
-        auto [connected] = co_await stream.async_connect(
+        const auto connected = co_await stream.async_connect(
             tcp::endpoint(literal, s.port), asio::as_tuple(asio::use_awaitable));
-        co_return connected;
+        co_return std::get<0>(connected);
     }
     tcp::resolver resolver(stream.get_executor());
-    auto [resolved, results] = co_await resolver.async_resolve(
+    const auto resolved = co_await resolver.async_resolve(
         s.host, std::to_string(s.port), asio::as_tuple(asio::use_awaitable));
-    if (resolved)
-        co_return resolved;
+    const auto error = std::get<0>(resolved);
+    if (error)
+        co_return error;
+    const auto results = std::get<1>(resolved);
     stream.expires_after(connect_limit);
-    auto [connected, endpoint] =
+    const auto connected =
         co_await stream.async_connect(results, asio::as_tuple(asio::use_awaitable));
-    co_return connected;
+    co_return std::get<0>(connected);
 }
 
 std::string said(std::string_view body) {
@@ -292,10 +294,12 @@ asio::awaitable<std::size_t> answer_stream::read(std::span<char> into) {
     while (out_.empty() && !ended_) {
         asio::steady_timer beat(co_await asio::this_coro::executor, options_.heartbeat);
         // Both results come back, so an event that arrives as the heartbeat fires is not lost.
-        auto [order, closed, event, beaten] =
+        [[maybe_unused]] const auto group =
             co_await asio::experimental::make_parallel_group(
                 exchange_->events.async_receive(asio::deferred), beat.async_wait(asio::deferred))
                 .async_wait(asio::experimental::wait_for_one(), asio::use_awaitable);
+        const auto closed = std::get<1>(group);
+        const auto event = std::get<2>(group);
         if (!closed)
             out_ += event;
         else if (closed == asio::experimental::error::channel_closed)

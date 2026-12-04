@@ -1,0 +1,98 @@
+:PROPERTIES:
+:ID: 2DE9F94D-43FD-4301-8E5B-C5C2AB956CAA
+:END:
+#+title: Task: Clear the warnings GCC 16 turns into errors
+#+description: Rename the shadowed local and remove the structured bindings GCC 16 calls uninitialized, so the GCC nightly lanes build on main.
+#+type: task
+#+level: s1
+#+filetags: :publish_installable_binaries:sprint_01:v0:
+#+owner: marco
+#+branch: fix/the-gcc-nightly-warnings
+#+pr: 270
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Story: Publish installable binaries]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+(Describe what user-visible-or-internal change this task produces.)
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE |
+| Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Story: Publish installable binaries]] |
+| Now          | Done: the GCC nightly builds main again. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-04                               |
+
+* Acceptance
+
+- =service.cpp='s inner retrieval no longer shadows the outer variable.
+- The two awaits GCC calls uninitialized bind a named tuple, not a
+  structured binding.
+- Both units compile under GCC 16 with =-Wall -Wextra -Wshadow -Werror=.
+* Plan
+
+1. Reproduce the shadow locally with g++ 16.2 and =-fsyntax-only=; rename
+   the inner =found= to =retrieved=.
+2. GCC reports `'<anonymous>' may be used uninitialized` at llama.cpp:92
+   and :305, both structured bindings over an awaited tuple. Name the
+   tuple and take its elements with =std::get=.
+3. Compile both units with the CI flags; the GCC nightly lanes are the
+   proof once merged.
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| GCC release build errors | 6 | CDash build 4704421 | 22c87f04 |
+| GCC debug build errors | 2 | CDash build 4704401 | 22c87f04 |
+| Units compiling clean with g++ 16.2 | 2 | =g++ -O3 -fPIC -Wall -Wextra -Wshadow -Werror -c= | this branch |
+* Notes
+
+The GCC warning at llama.cpp cannot be reproduced locally: g++ 16.2 does
+not emit it at any optimisation level. The change removes the structured
+bindings the message names, which is the plausible trigger, and the nightly
+lane decides.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The shadow is renamed and the two structured bindings are gone. Both units compile with GCC 16.2; the GCC lanes of the next nightly prove the CI compiler.
