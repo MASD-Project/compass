@@ -225,6 +225,42 @@ TEST_CASE("the agent says llama-server is not running, and how to start it", "[a
     CHECK_THAT(status.start, ContainsSubstring("--ctx-size 65536"));
 }
 
+TEST_CASE("a health check that never answers is named and gives up",
+          "[agent][llama][status]") {
+    // A peer that accepts the connection and never writes exercises the
+    // health check's timeout and the coroutine's return after it; under
+    // memcheck this is the path whose state leaked before the fix.
+    asio::io_context io;
+    tcp::acceptor acceptor(io, tcp::endpoint(asio::ip::make_address("127.0.0.1"), 0));
+    const auto port = acceptor.local_endpoint().port();
+    std::atomic<bool> release{false};
+    std::thread silent([&] {
+        tcp::socket peer(io);
+        beast::error_code ec;
+        acceptor.accept(peer, ec);
+        if (ec)
+            return;
+        while (!release) {
+            std::this_thread::sleep_for(10ms);
+        }
+    });
+
+    types::agent_settings s;
+    s.host = "127.0.0.1";
+    s.port = port;
+    s.model = "qwen.gguf";
+    const auto started = std::chrono::steady_clock::now();
+    const auto status = agent::status(s);
+    const auto took = std::chrono::steady_clock::now() - started;
+
+    CHECK(status.health == messages::agent_health::failing);
+    CHECK_THAT(status.detail, ContainsSubstring("did not answer"));
+    CHECK(took < 10s);
+
+    release = true;
+    silent.join();
+}
+
 TEST_CASE("the agent tells a model still loading from one that answers", "[agent][llama]") {
     llama_stub loading(llama_stub::mode::loading);
     agent::answer_stream s(loading.settings(), one_passage(), event_of(one_passage(), 0), "q",
