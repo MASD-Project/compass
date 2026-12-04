@@ -26,12 +26,12 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
 | Now          | #211 fixes the three compass.serve causes the Nightly Windows of 2026-11-29 found. Nightly Windows run 46254313224 on its branch passes all 1940 tests on MSVC and clang-cl. |
-| Waiting on   | Nothing.                               |
+| Waiting on   | Nothing. |
 | Next         | Merge #211 once Nightly Windows is green on its branch. |
-| Last touched | 2026-11-29 |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
@@ -110,3 +110,10 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The three causes of the Nightly Windows failures are fixed in #211: three
+test names that began with a slash were parsed by Catch2 as options, and
+=find_program= took Node's extensionless =npx= before =npx.cmd=, so the MCP
+conformance test could not start it. The third cause and both fixed tests
+are recorded in the pull request. The task was written without acceptance
+bullets; the merged fix is its content.

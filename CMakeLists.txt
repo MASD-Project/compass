@@ -49,6 +49,30 @@ endif()
 
 enable_testing()
 
+#
+# Third-party notices. Every package carries the copyright notice and licence
+# of the libraries it links: vcpkg ships each package's copyright file, and
+# the system libraries' come from the distribution's own documentation.
+#
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND AND DEFINED VCPKG_INSTALLED_DIR
+   AND DEFINED VCPKG_TARGET_TRIPLET)
+    set(compass_notices ${CMAKE_BINARY_DIR}/THIRD_PARTY_NOTICES)
+    execute_process(
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_SOURCE_DIR}/build/scripts/third_party_notices.py
+            --vcpkg ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}
+            --version ${PROJECT_VERSION}
+            --output ${compass_notices}
+        RESULT_VARIABLE compass_notices_result)
+    if(compass_notices_result EQUAL 0)
+        install(FILES ${compass_notices} DESTINATION .)
+    else()
+        message(WARNING "Third-party notices are missing; the packages will "
+            "not carry THIRD_PARTY_NOTICES.")
+    endif()
+endif()
+
 set(COMPASS_PUBLISH_DIRECTORY ${CMAKE_BINARY_DIR}/publish)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${COMPASS_PUBLISH_DIRECTORY}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${COMPASS_PUBLISH_DIRECTORY}/lib)

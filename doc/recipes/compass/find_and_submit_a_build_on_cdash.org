@@ -1,0 +1,74 @@
+:PROPERTIES:
+:ID: 78D69BDD-2EAA-4C35-9EE0-FF0DB24DFFDB
+:END:
+#+title: How do I find and submit a build on CDash?
+#+description: Where compass's CI builds appear on the Compass dashboard, and how to submit a local run with CTest.cmake.
+#+type: recipe
+#+level: cross
+#+filetags: :cdash:ci:build:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+
+Every CI job submits its configure, build and test results to the Compass
+project on CDash, and a debug job also submits coverage and its memcheck
+run. This recipe says where a build appears, what its name means, and how to
+submit the same things from a local checkout.
+
+* Question
+
+My change failed in CI, or I want coverage or valgrind results for my own
+machine. Where do I find the build on CDash, and how do I submit a local run?
+
+* Answer
+
+The dashboard is https://my.cdash.org/index.php?project=Compass. The
+*Current* view lists today's builds; earlier days are in the calendar. A
+build's name is =<family>-<compiler>-<buildtype>-ninja=, for example
+=linux-clang-debug-ninja= or =windows-msvc-release-ninja=, and its site is
+=github= for CI. Open a build to see its steps:
+
+- *Configure* and *Build* show warnings and errors, each with the file and
+  line that produced it.
+- *Test* lists every CTest case, its output and its time; a failure under
+  memcheck shows valgrind's stacks.
+- *Coverage* appears on the debug builds, with each file's percentage and
+  the lines covered.
+- *Dynamic analysis* holds the memcheck run, with each defect's stack.
+
+A local run submits the same steps. From the checkout, with the tools the CI
+image has (CMake, Ninja, the compilers, valgrind):
+
+#+begin_src sh :results verbatim
+export CTEST_PARALLEL_LEVEL=$(nproc)
+export CMAKE_BUILD_PARALLEL_LEVEL=$(nproc)
+export COMPASS_BUILD_PROVIDER="$HOSTNAME"
+export COMPASS_BUILD_COMMIT="$(git rev-parse HEAD)"
+export COMPASS_BUILD_NUMBER=local
+export COMPASS_BUILD_TIMESTAMP="$(date '+%Y/%m/%d %H:%M:%S')"
+ctest --preset linux-clang-debug-ninja --script \
+  "CTest.cmake,build_group=Experimental,preset=linux-clang-debug-ninja,code_coverage=1,with_memcheck=1"
+#+end_src
+
+=build_group= is =Nightly=, =Continuous=, =Canary= or =Experimental=;
+=Experimental= is the one for a run that is not a scheduled build. Leave out
+=code_coverage=1= and =with_memcheck=1= for a fast run; a memcheck run of the
+full suite takes up to an hour. The run appears under your machine's name as
+the site, and its build name carries the preset.
+
+* Script
+
+=CTest.cmake= at the checkout root is the dashboard script the CI calls; it
+takes its parameters as a comma-separated argument after the script name, as
+above. =COMPASS_BUILD_COMMIT=, =COMPASS_BUILD_NUMBER= and
+=COMPASS_BUILD_TIMESTAMP= are recorded with the build, so a local run is
+traceable to the commit it measured.
+
+* Tested by
+
+The nightly of 2026-12-04 (build 4714795, =linux-clang-debug-ninja=)
+submitted coverage at 92.2 per cent and the memcheck analyses this recipe
+describes; builds 4678038 and 4678018 show the memcheck run at zero defects.
+
+* See also
+
+-
