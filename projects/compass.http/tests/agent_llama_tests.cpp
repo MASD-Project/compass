@@ -670,7 +670,17 @@ TEST_CASE("a stream destroyed while answering records stopped with the partial t
             taken = co_await s->read(std::span(buffer));
         },
         asio::detached);
-    io.run_for(400ms);
+    // Wait until the stream has recorded a partial answer, rather than for a
+    // fixed time: a slow machine may deliver bytes before any token parses,
+    // and destroying the stream then leaves nothing to record.
+    auto recorded_partial = [&] {
+        const std::lock_guard lock(sink->mutex);
+        return !sink->partials.empty() && !std::get<1>(sink->partials.back()).empty();
+    };
+    const auto streaming = std::chrono::steady_clock::now();
+    while (!recorded_partial() && std::chrono::steady_clock::now() - streaming < 5s)
+        io.run_for(10ms);
+    REQUIRE(recorded_partial());
     CHECK(taken > 0);
     s.reset();
     io.run();
