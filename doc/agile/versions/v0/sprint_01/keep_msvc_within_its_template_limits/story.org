@@ -52,19 +52,23 @@ unit's instantiations add up.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                                |
+| State         | DONE |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
 | Now           | Both checks are built as =msvc_template_limits= (#214): it names the unit and line MSVC stopped on in the nightly of 2026-11-19 (in-sample: the rule was fitted on it), nothing MSVC built, and 23 units of ORE Studio main, two of which MSVC fails where it says; the other 21 are predicted. |
 | Waiting on    | #214's review.                         |
-| Next          | Close the story once #214 merges; ORE Studio enables the codec after a compass release carries it. |
+| Next          | ORE Studio enables the codec now that v0.0.15 carries it. |
 | Last touched  | 2026-11-29                             |
 
 * Acceptance
 
 - Every C1202 failure of the investigation is explained by a mechanism,
   with its unit and the type it stopped on.
-- MSVC's ceiling for each mechanism, and whether a unit's instantiations
-  accumulate, are measured on MSVC, with the probes in the repository.
+- MSVC's ceiling for the column-list chain, and whether a unit's
+  instantiations accumulate, are measured on MSVC, with the probes in the
+  repository. Amended by the decision /No single struct fails alone in
+  today's ORE Studio/: the struct mechanism was reflect-cpp's, which left
+  ORE Studio on 2026-11-09, and the probes measure the chain rule the check
+  computes.
 - A check reports a struct too large to reflect, and fires on a past
   failure of that kind and is quiet on its fix. Amended by the decision
   /Amend the acceptance to the column list ORE Studio has/: it fires on

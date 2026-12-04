@@ -31,12 +31,12 @@ and one silently ignored default.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED |
+| State         | DONE |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | Started: the model contract validation is merged in #264, the scaffolds are merged in #265, and the template declarations are in review in #266. |
+| Now           | Nothing. |
 | Waiting on    | Nothing. |
-| Next          | Review #266; ORE Studio's templates then adopt the declarations. |
-| Last touched  | 2026-12-03 |
+| Next          | ORE Studio's templates adopt the declarations where a name is load-bearing. |
+| Last touched  | 2026-12-04 |
 
 * Acceptance
 
