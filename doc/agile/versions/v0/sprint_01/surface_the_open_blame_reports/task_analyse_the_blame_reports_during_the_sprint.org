@@ -35,12 +35,12 @@ alone.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-29                               |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
@@ -92,3 +92,19 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The folder of ORE Studio's sprint 31 was read on 2026-12-04: 15 reports,
+17 breaks. The breaks fall into six kinds, and three checks would have
+prevented eight of them before main:
+
+1. Answer-shape and exception completeness, in =route_inventory.cpp=,
+   prevents the three corpus reports and the stale subject exception.
+2. Registry coverage for new identifiers, in the permissions test and a web
+   card test, prevents the unclassified writes, the unregistered seed family
+   and the untranslated screen.
+3. A tenant-first primary-key codec, mirroring =rls_coverage.cpp=, prevents
+   the scheduler tables.
+
+The table of every report, the kinds, and the reasoning are in
+[[id:4FF7664A-B0A7-4EB8-96D8-3FAB6EAE7692][The blame folder of sprint 31,
+read for recurring breaks]].

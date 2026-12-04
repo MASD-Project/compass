@@ -41,10 +41,10 @@ would have caught the breaks before they reached main.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
-| Now           | =compass blames= lists the open reports and =check= and the git hooks show the current environment's; in review. |
-| Waiting on    | The pull request's review.             |
-| Next          | ORE Studio applies the data patch in the first task's evidence once a compass release carries the command; then the analysis task. |
-| Last touched  | 2026-11-29                               |
+| Now           | =compass blames=, =check= and the git hooks show the open reports, the current environment's first and marked; the folder is analysed and three checks are proposed. The service query and the environment naming remain. |
+| Waiting on    | Nothing.                               |
+| Next          | Serve the open reports over HTTP and MCP; unify the environment names. |
+| Last touched  | 2026-12-04                               |
 
 * Acceptance
 
@@ -66,8 +66,8 @@ would have caught the breaks before they reached main.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:686B61EC-0AD8-4AEB-ADA7-1F9EAB504AC6][List the open blame reports]] | STARTED | 2026-11-29 | | A compass blames command that lists the open reports of the types a project names, the current environment's first and marked, and the same short summary from check and the git hooks. |
-| [[id:62A4D200-9C15-4D37-A47C-CB593BD51D64][Analyse the blame reports during the sprint]] | BACKLOG | | | Read the blame folder at points during the sprint, class the breaks it records, and find the proactive checks that would have caught them before they reached main. |
+| [[id:686B61EC-0AD8-4AEB-ADA7-1F9EAB504AC6][List the open blame reports]] | DONE | 2026-11-29 | 2026-12-04 | A compass blames command that lists the open reports of the types a project names, the current environment's first and marked, and the same short summary from check and the git hooks. |
+| [[id:62A4D200-9C15-4D37-A47C-CB593BD51D64][Analyse the blame reports during the sprint]] | DONE | | 2026-12-04 | Read the blame folder at points during the sprint, class the breaks it records, and find the proactive checks that would have caught them before they reached main. |
 | [[id:BFCA17AF-5BDD-4B4B-8B07-5325F191C472][Serve the open blame reports]] | BACKLOG | | | Answer the open reports over the document service, as an HTTP read route and an MCP tool generated from the route models, so agents that read compass through it see them too. |
 | [[id:8DFD6766-E279-4496-AAE6-A9CD7AC6457A][Unify environment names]] | BACKLOG | | | Give an environment one name everywhere compass and its projects state one, by a migration that renames corpus.environment.name and the environment columns of activity in one transaction, not by naming it differently on the next sync. |
 
