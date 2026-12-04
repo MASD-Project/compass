@@ -32,7 +32,7 @@ builds clean everywhere.
 | Now          | #219 fixes the six compiler warnings and the Windows configure warning the nightlies of 2026-11-29 reported. On top of it, feature/warnings-as-errors defaults COMPASS_WARNINGS_AS_ERRORS to ON; a deliberate warning fails the gcc and clang builds. |
 | Waiting on   | The nightly runs on both branches, to show every leg at zero warnings and building with -Werror and /WX; then the product owner's call on how long the dashboard stays clean before the switch merges. |
 | Next         | Record the branch runs' CDash counts under Measurements; merge #219, then the switch. |
-| Last touched | 2026-11-29 |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 

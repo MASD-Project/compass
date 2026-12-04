@@ -27,12 +27,12 @@ knows how to find their build there and submit a local run.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-18                               |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
@@ -89,3 +89,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The Nightly Linux debug build submits coverage and a memcheck run. Build
+4714795 (=linux-clang-debug-ninja=) reports coverage at 92.2 per cent on the
+Compass dashboard, and builds 4678038 and 4678018 report the memcheck run at
+zero defects. The recipe
+[[id:78D69BDD-2EAA-4C35-9EE0-FF0DB24DFFDB][How do I find and submit a build on
+CDash?]] tells a developer where their build appears and how to submit a
+local run with =CTest.cmake=.

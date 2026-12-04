@@ -30,12 +30,12 @@ any platform.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:EB6AF798-D472-4CC2-B97C-FC2BD9FD1FDE][Publish installable binaries]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-30                               |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
@@ -98,3 +98,14 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+=build/scripts/third_party_notices.py= collects the copyright and licence
+of every library a package links: vcpkg's =share/<port>/copyright= for the
+packaged ones, and the distribution's own documentation for the system
+libraries (=libpq=, PCRE2, OpenSSL, zlib and the other prefixes). Identical
+licence texts are grouped once and list every library that carries them.
+CMake runs it at configure time and installs =THIRD_PARTY_NOTICES= at the
+package root, so every archive, deb and dmg carries it.
+
+Measured on the release build: 86 libraries in 24 groups, 115,828 bytes,
+including PostgreSQL, PCRE2, OpenSSL, zlib and the Boost family.
