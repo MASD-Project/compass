@@ -28,12 +28,12 @@ compass and answers from them.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
 | Now          | The stop-word list dropped compass; the fix keeps it, the agent tests pass, and the live agent now searches compass and answers from the documents. |
-| Waiting on   | The product owner's sign-off. |
-| Next         | The product owner's sign-off. |
-| Last touched | 2026-12-01 |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
@@ -104,7 +104,6 @@ via its "Verifies task" field.
 
 * Result
 
-=compass= and =compass's= leave the stop-word list. The keyword list keeps
-the product name, and a question about compass searches for it and answers
-from the documents. The regression test fails on main and passes with the
-fix.
+The stop-word list dropped =compass= and =compass's=, so the agent searched
+for nothing when asked about compass itself; the fix keeps them and adds the
+regression test. Delivered in #260.

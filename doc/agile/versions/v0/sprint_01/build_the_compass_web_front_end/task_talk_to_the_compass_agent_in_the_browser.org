@@ -323,3 +323,9 @@ via its "Verifies task" field.
 | N12 | Two sections with the same heading path: the hit's passage can be the wrong one. | =ops/agent.cpp= | Fixed in =3acff8f2= | The section is found by the hit's anchor, unique in a document. |
 
 * Result
+
+The Agent panel streams an answer from a local llama-server, cites the
+passages it used with chips that open the cited heading, lists the sources
+with their kind and the times, and tells the user that no document matched
+when none did. The route is generated from an operation model with a new
+streamed kind, and the loop lives in C++. Delivered in #252.

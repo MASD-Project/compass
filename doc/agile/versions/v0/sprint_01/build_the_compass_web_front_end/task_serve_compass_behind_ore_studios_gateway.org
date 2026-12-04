@@ -361,3 +361,10 @@ via its "Verifies task" field.
 | 7 | =broken_links= on the graph changes in #249 to count links to hidden documents. | Notes | Noted | The parent does not carry it; Notes say what the spec should assert once it does. |
 
 * Result
+
+compass accepts ores.http as its gateway: the caller's session supplies the
+subject and view, every read is filtered by the triple, the ask needs
+=X-Ores-Request= and a matching =Origin=, and the agent's SSE streams through
+the forwarder. The hand-off in the task Notes states the views, permissions
+and secret ORE Studio needs. A fix the tests found makes the search facets
+apply the view's condition. Delivered in #254.

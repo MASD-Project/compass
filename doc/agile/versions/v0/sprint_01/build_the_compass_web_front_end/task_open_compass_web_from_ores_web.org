@@ -283,3 +283,11 @@ via its "Verifies task" field.
 | 12 | Task 17 changed =onDenied= to take the refusal | =host/src/main.tsx=, Notes | Fixed | Merged =f0eab061= (=8b6f0053=); the host reads the refusal's code; the hand-off says which codes send to sign in. |
 
 * Result
+
+compass packs =@compass/pages= as =compass-pages-<version>.tgz= and CI
+attaches it to the release; ores.web can take it as an npm dependency and
+mount the pages in its own shell. The host-shaped spike in
+=projects/compass.web/host/= installs the built tarball outside the workspace
+and Playwright opens the pages from its menu through =/api/compass/=. The
+spike moved =linkTo= into the package and gave it =styles.css= so a host gets
+the pages' look. Delivered in #256.

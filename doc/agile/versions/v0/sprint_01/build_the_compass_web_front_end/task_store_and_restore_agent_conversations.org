@@ -36,7 +36,7 @@ same triple. Sign-off by the product owner is pending.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE |
 | Parent story | [[id:D8019709-7EF9-43E0-AC64-85DB34A078BE][Build the compass web front end]] |
 | Now          | Built and verified in ten units, in #262, awaiting review and the product owner's sign-off. The last four units are the turn's reasoning column, thinking and its context fields, the sessions panel, and these documents. Migration 8 lets a development database that applied the earlier shape of migration 7 keep its conversation. Nothing is merged. |
 | Waiting on   | The product owner's sign-off, and the answer to the open product calls below. |
@@ -318,18 +318,7 @@ Recorded, not decided, pending the product owner:
 
 * Result
 
-Built in ten units and four verification fixes on
-=feature/agent-sessions=, each verified before the next, and pushed in #262,
-which is not merged. Migrations 7 and 8 build the catalog =schema.sql= builds;
-migration 8 moved the development database from 7 to 8 without losing its
-conversation, which the sessions panel then restored in Chromium, its old
-answer reading zero for the context fields and showing no thinking block; the
-parser and router gates admit the streamed writing POST and refuse the shapes
-they should; the session isolation, lifecycle, writer and prompt tests pass;
-thinking streams as its own event and restores with the turn; the context
-indicator reports llama-server's own counts and the turns the history window
-left out; the sessions panel makes, restores and deletes conversations in a
-real Chromium; the web's unit, shell and gateway tests pass. The compaction
-is the history window, with the model-written summary designed and deferred.
-The product owner's sign-off and the open product calls are outstanding.
-
+Conversations and their turns are server-owned, in the =agent= schema; the
+panel makes, restores and deletes them, and an answer carries its passages,
+citations, thinking and context counts back on restore. Delivered in #262,
+with migration 8 keeping an earlier development database's conversation.
