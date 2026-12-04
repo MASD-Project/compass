@@ -126,3 +126,32 @@ TEST_CASE("a run after an edit to one script finds what a full run finds",
     CHECK(tests::places(r.findings) == places{
         {"projects/ores.sql/create/trading/trading_cash_create.sql", 1}});
 }
+
+TEST_CASE("a table whose primary key does not begin with tenant_id is "
+    "reported where it is created", "[codecs][rls_coverage]") {
+    const auto r = tests::run(codecs::rls_coverage, {
+        {std::string(root) + "plain/plain_keys_create.sql",
+         table("ores_plain_keyed_tbl",
+             "    tenant_id uuid not null,\n    id uuid not null,\n"
+             "    primary key (id, tenant_id)") +
+         "alter table ores_plain_keyed_tbl enable row level security;\n"
+         "create policy p on ores_plain_keyed_tbl as restrictive using "
+         "(party_id = any(visible()));\n"},
+        {std::string(root) + "plain/plain_tenanted_create.sql",
+         table("ores_plain_tenanted_tbl",
+             "    tenant_id uuid not null,\n    id uuid not null,\n"
+             "    primary key (tenant_id, id)") +
+         "alter table ores_plain_tenanted_tbl enable row level security;\n"},
+        {"projects/ores.sql/utility/validation_ignore.txt",
+         "RLS_003 ores_plain_ignored_tbl\n"},
+        {std::string(root) + "plain/plain_ignored_create.sql",
+         table("ores_plain_ignored_tbl",
+             "    tenant_id uuid not null,\n    id uuid not null,\n"
+             "    primary key (id)") +
+         "alter table ores_plain_ignored_tbl enable row level security;\n"}});
+    CHECK(tests::places(r.findings) == places{
+        {"projects/ores.sql/create/plain/plain_keys_create.sql", 1}});
+    REQUIRE(r.findings.size() == 1);
+    CHECK(std::get<2>(r.findings[0]) == "Table 'ores_plain_keyed_tbl' has "
+        "tenant_id but its primary key does not begin with tenant_id");
+}

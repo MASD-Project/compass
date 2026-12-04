@@ -43,6 +43,7 @@ The five most frequent and costly error patterns LLMs introduce into ORE Studio 
 | [[id:694CC015-2319-4A60-A912-C47D01BA70E1][Mine failed builds]] | DONE | 2026-11-18 | 2026-11-18 | Collect failures from failed CI runs, fix-up commits, PR reviews and memories. |
 | [[id:C2E54246-99BD-435E-803E-3C10652B67AB][Rank the patterns]] | DONE | 2026-11-29 | 2026-11-29 | Normalise error messages, group them into patterns and rank them by frequency and cost. |
 | [[id:7BD09169-B1E5-46CA-8D10-4B5FFE681471][Ship checks for the top patterns]] | STARTED | 2026-11-19 | | Write a check for each of the top five patterns and prove each against its past failure. |
+| [[id:4F014496-473F-4053-B86E-F4CA2B8EC19F][Build the checks the blame analysis recommends]] | DONE | 2026-12-04 | 2026-12-04 | Build the three proactive checks the blame analysis names, or record why the two that need another project's data belong there. |
 
 * Decisions
 
