@@ -51,6 +51,7 @@ TEST_CASE("a library option refuses an empty entry", "[platform][filesystem]") {
 
 TEST_CASE("a directory is outside the checkout when it is absolute",
     "[platform][filesystem]") {
-    CHECK(outside_the_checkout("/opt/compass/share/compass/masd"));
+    CHECK(outside_the_checkout(
+        std::filesystem::temp_directory_path().generic_string()));
     CHECK_FALSE(outside_the_checkout("projects/ores.codegen/library"));
 }
