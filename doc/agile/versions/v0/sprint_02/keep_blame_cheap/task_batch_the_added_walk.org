@@ -29,11 +29,11 @@ the rest of the gate takes.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                 |
 | Parent story | [[id:23F4C8A3-5B63-4FF3-BA38-EE0803B3B4F7][Keep blame inside a gate's time]] |
-| Now          | The batch is in review as #285; the ORE Studio tree is remeasured. |
+| Now          | Landed in #285; the blame pass on the ORE Studio tree is back to the ratchet's own time. |
 | Waiting on   | Nothing.                               |
-| Next         | Land #285 and close the story. |
+| Next         | Nothing.                               |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -98,3 +98,8 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The added-file walk is one git process per pass and 4.4 s on
+=ores_dev_bright_faraday=; the ratchet with blame finishes in 111.6 s
+against 110.3 s without it. The story closes, and the per-commit ancestry and
+pull-request lookups remain a candidate for a later story.
