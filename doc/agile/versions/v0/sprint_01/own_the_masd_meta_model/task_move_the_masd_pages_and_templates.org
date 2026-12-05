@@ -123,6 +123,18 @@ task and name that file in the Command column.
   read the layers outside the checkout, which =physical_inventory=,
   =tangle_check= and =check_inventory= need before they can take the same
   option; today they see only the checkout.
+- *The per-document checks cannot read the library themselves.*
+  =tangle_check= needs a page's parsed tables to find its source blocks, and
+  =compass.codec= deliberately does not depend on =compass.ingest=, which
+  parses. =physical_inventory= reads library files itself because it needs
+  only text, so it was the one reader that could take the library option
+  alone. The pages must enter the corpus: the host lists each layer's
+  =templates/*.org= as documents, at the path the project's own copy would
+  have had, a checkout page of that path winning over a library one. Every
+  codec then sees them, and =tangle_check= and =check_inventory= need no
+  reader of their own. That is the next unit, and it is also what Sprint 2's
+  "Layer compass's documentation into every environment" needs for search,
+  the agent and MCP.
 - *The overlay shape.* The product owner confirmed it on 2026-12-05: the
   generic MASD stays in compass and a project's own additions layer over it
   from the project's library, so ORE Studio's =ores.*= addresses and its
