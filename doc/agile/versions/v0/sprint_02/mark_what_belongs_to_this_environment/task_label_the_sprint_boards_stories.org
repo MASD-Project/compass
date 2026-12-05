@@ -1,0 +1,96 @@
+:PROPERTIES:
+:ID: C1F5FE9F-0289-4148-B02E-4C4D6BDC7012
+:END:
+#+title: Task: Label the sprint board's stories
+#+description: Show the shared this-environment label on a story card when the story's environment is the one being viewed.
+#+type: task
+#+level: s1
+#+filetags: :web:environment:sprint_02:v0:mark_what_belongs_to_this_environment:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:314584B3-2BF1-4F76-9126-F67801C8BBED][Mark what belongs to this environment]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A story card on the sprint board carries the shared "This environment"
+label when the story's =#+environment:= is the environment the board is
+showing, using the same i18n key every other screen uses for that marker.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:314584B3-2BF1-4F76-9126-F67801C8BBED][Mark what belongs to this environment]] |
+| Now          | Planned for the next release.          |
+| Waiting on   | Nothing.                               |
+| Next         | Add the field, then the label.         |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- The sprint read carries each story's environment from its document.
+- A story whose environment is the viewed one shows the label on its card;
+  a story with none, or with another, does not.
+- The label's text comes from =thisEnvironment= in en, fr and pt.
+- A unit test renders the board with a matching story, a story of another
+  environment and a story with none, and checks the label appears once.
+
+* Plan
+
+1. Add =environment= to the sprint query's story message and fill it from
+   the document's =#+environment:=, in =compass.db/src/query/testing.cpp=
+   and its operation model.
+2. Carry it through the client schema and the sprint board's story type.
+3. Render the label with the shared =thisEnvironment= key beside the state
+   tag, styled as the existing tags.
+4. Add the key to en, fr and pt and test the three cases.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

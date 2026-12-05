@@ -1,0 +1,63 @@
+:PROPERTIES:
+:ID: 314584B3-2BF1-4F76-9126-F67801C8BBED
+:END:
+#+title: Story: Mark what belongs to this environment
+#+description: A story assigned to the environment being viewed carries one label, worded once and shown wherever the story or its scenarios appear.
+#+type: story
+#+level: s2
+#+filetags: :web:environment:sprint_02:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A person reading the sprint board sees, on each story, whether it is
+assigned to the environment they are looking at. The marker is one label
+with one wording, used wherever the web marks a story or a test scenario as
+belonging to the environment being viewed, so a reader learns it once.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
+| Now           | Planned for the next release.          |
+| Waiting on    | Nothing.                               |
+| Next          | Label the sprint board's stories.      |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+- A story whose =#+environment:= names the environment being viewed carries
+  the label on the sprint board's card.
+- The same label and the same i18n key are used wherever the web marks a
+  story or scenario as belonging to the current environment, so there is
+  one wording, not one per screen.
+- The label is translated in en, fr and pt, and a unit test covers the
+  board's story with and without it.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:C1F5FE9F-0289-4148-B02E-4C4D6BDC7012][Label the sprint board's stories]] | BACKLOG | | | Show the shared this-environment label on a story card when the story's environment is the one being viewed. |
+
+* Decisions
+
+- One wording for the marker, proposed as "This environment". It is a
+  single i18n key, =thisEnvironment=, so every screen that shows it reads
+  the same string; changing the wording changes it everywhere.
+- The story's environment is its document's =#+environment:= field, read
+  through the sprint query rather than inferred from the view. A story
+  with no environment carries no marker.
+
+* Out of scope
+
+- Marking stories assigned to *other* environments with that environment's
+  name. The first step distinguishes this environment from the rest; a
+  full environment badge on every card can follow.
