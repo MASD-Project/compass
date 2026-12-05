@@ -1,0 +1,66 @@
+:PROPERTIES:
+:ID: E0556C1D-CC7E-428C-95BF-4ABA2533EFD8
+:END:
+#+title: Story: Render the task table once
+#+description: A story shows one modern task table in place of the document's raw Tasks table, not both.
+#+type: story
+#+level: s2
+#+filetags: :web:documents:sprint_02:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A story page shows its tasks once. The modern table with state, dates and
+scenarios takes the place of the raw org =* Tasks= table in the rendered
+document, instead of both appearing one above the other.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
+| Now           | Planned for the next release.          |
+| Waiting on    | Nothing.                               |
+| Next          | Put the modern table in the section's place. |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+- A work item's rendered page holds exactly one task table, the modern
+  one, and no raw org task table.
+- The modern table stands where the =* Tasks= section stood, so the page
+  reads in the document's order.
+- The outline still lists the Tasks heading and its anchor still lands on
+  the table.
+- A test renders a story and asserts one tasks table and its place between
+  the sections around it.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:89ED207C-7302-4326-876E-1E78471AC46F][Show the modern task table in place]] | BACKLOG | | | Omit the raw Tasks section from a work item's rendered body and put the modern tasks table where it stood. |
+
+* Decisions
+
+- The document keeps its org =* Tasks= table: it is the contract every
+  reader and every non-web export sees. Only the web rendering replaces it,
+  so no data moves.
+- The rendered body is split at the Tasks heading and the modern table is
+  inserted there. If splitting proves fragile for a document with several
+  task-like sections, the fallback is to omit the raw section and keep the
+  table above the body, never to show both.
+- The modern table is the one the board's ordering and current-start work
+  produces, so a task reads the same in both places.
+
+* Out of scope
+
+- Editing tasks from the table; it stays a read.
+- Replacing other document tables, such as a story's Scenarios or a
+  sprint's Stories.

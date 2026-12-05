@@ -1,0 +1,98 @@
+:PROPERTIES:
+:ID: 89ED207C-7302-4326-876E-1E78471AC46F
+:END:
+#+title: Task: Show the modern task table in place
+#+description: Omit the raw Tasks section from a work item's rendered body and put the modern tasks table where it stood.
+#+type: task
+#+level: s1
+#+filetags: :web:documents:sprint_02:v0:render_the_task_table_once:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E0556C1D-CC7E-428C-95BF-4ABA2533EFD8][Render the task table once]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A work item page renders the modern task table in the place of the org
+=* Tasks= section, and the raw table no longer appears beside it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:E0556C1D-CC7E-428C-95BF-4ABA2533EFD8][Render the task table once]] |
+| Now          | Planned for the next release.          |
+| Waiting on   | Nothing.                               |
+| Next         | Split the body at the Tasks heading.   |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- The rendered body omits the Tasks heading's table, keeping the heading and
+  the sections before and after it.
+- The modern tasks table renders at that position, with the ordering and
+  current-start marker.
+- The document's outline and anchor for Tasks resolve to the modern table.
+- A test asserts the page holds one tasks table and that its siblings are
+  the sections around it.
+
+* Plan
+
+1. Teach the org renderer to return the body split at a named section's
+   heading, or to omit that section and report its offset.
+2. In =DocumentScreen=, render the part before the Tasks heading, then the
+   modern tasks table, then the rest; drop the WorkItemPanel's own task
+   table so only one remains.
+3. Keep the scenarios table where it belongs and leave other documents
+   unchanged.
+4. Test the position and the single table in =document.test.tsx=; check the
+   anchor and outline.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

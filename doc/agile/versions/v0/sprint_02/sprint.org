@@ -48,6 +48,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:23F4C8A3-5B63-4FF3-BA38-EE0803B3B4F7][Keep blame inside a gate's time]] | DONE | 2026-12-05 | 2026-12-05 | Read history once for all findings, so a gate that blames the findings already on main stays inside its time. |
 | [[id:314584B3-2BF1-4F76-9126-F67801C8BBED][Mark what belongs to this environment]] | BACKLOG | | | Show one shared "This environment" label on a story assigned to the environment being viewed, the same label wherever the web marks it. |
 | [[id:81FFFBF8-BAF6-4FA2-9BDB-B0D8F2FCED5F][Read the sprint board's tasks in order]] | BACKLOG | | | Order a story's tasks by when they end and highlight the open task whose work started most recently. |
+| [[id:E0556C1D-CC7E-428C-95BF-4ABA2533EFD8][Render the task table once]] | BACKLOG | | | Replace a work item's raw org Tasks table with the modern one in the same place, so the page never shows two. |
 
 ** Hotfixes
 
