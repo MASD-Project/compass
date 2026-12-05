@@ -8,7 +8,7 @@
 #+filetags: :blame:gates:sprint_02:v0:keep_blame_cheap:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 285
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -31,9 +31,9 @@ the rest of the gate takes.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:23F4C8A3-5B63-4FF3-BA38-EE0803B3B4F7][Keep blame inside a gate's time]] |
-| Now          | The batched read is being written.     |
+| Now          | The batch is in review as #285; the ORE Studio tree is remeasured. |
 | Waiting on   | Nothing.                               |
-| Next         | Measure the pass on the ORE Studio tree. |
+| Next         | Land #285 and close the story. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -67,7 +67,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Ratchet without blame | 110.3 s | =compass check --ratchet --no-blame= | 6fe7adec, on =ores_dev_bright_faraday= |
+| Ratchet with blame, before | >300 s, killed; 168 s in 63 git calls within the first 200 s | =compass check --ratchet= (0.0.15) | 6fe7adec, on =ores_dev_bright_faraday= |
+| Ratchet with blame, after | 111.6 s; blame 81.9 s of it; 0 new diagnostics | =compass check --ratchet= | 6fe7adec, on =ores_dev_bright_faraday= |
+| Git cost of the added-file walk | 4.4 s, one call (was 8-15 s per call, 90 or more calls) | =strace -f -e trace=execve= | 6fe7adec, on =ores_dev_bright_faraday= |
 
 * Notes
 
@@ -86,7 +89,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| 285 | [cli] Read the added-file history once for every finding |
 
 * Review
 

@@ -34,7 +34,7 @@ read, so the git calls blame makes do not grow with the number of findings.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
-| Now           | The cause is isolated; the batch is being written. |
+| Now           | The batch is in review as #285: the ORE Studio pass fell from over 300 s (killed) to 111.6 s. |
 | Waiting on    | Nothing.                               |
 | Next          | Batch the added-file walk, then measure the pass on the ORE Studio tree. |
 | Last touched  | 2026-12-05                               |
