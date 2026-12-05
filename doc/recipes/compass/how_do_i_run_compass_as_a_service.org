@@ -1,0 +1,69 @@
+:PROPERTIES:
+:ID: A3805F2A-9815-44B6-8205-1D06B727E6D5
+:END:
+#+title: How do I run compass as a service?
+#+description: Run one compass service for every environment of a repository's database, as a systemd user unit on a port outside ORE Studio's range.
+#+type: recipe
+#+level: cross
+#+filetags: :compass:systemd:recipe:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+A compass service is one user unit for every environment of a repository's
+database, as the Emacs daemon is one unit, rather than one unit per
+environment as ORE Studio's services are. The checkout names the repository;
+the service answers every environment synced from its worktrees. It listens
+on 21080, outside ORE Studio's range, whose base is 20600.
+
+* Question
+
+How do I run compass as a service for all of my ORE Studio environments?
+
+* Answer
+
+1. /Install/ a compass release, which carries the unit under
+   =share/compass/systemd/=; see
+   [[id:92AD0A4C-4A68-431E-8581-55E6C56DC2EB][How do I install or update the shared compass?]].
+
+2. /Install and start/ the service, naming any worktree of the repository.
+   The script writes =~/.config/compass/service.env= and the user unit,
+   adds the checkout's =.env= as a drop-in so the database password reaches
+   the service, then enables and starts it:
+
+   #+begin_src sh :results verbatim
+share/compass/systemd/install.sh \
+    --checkout ~/Development/OreStudio/ores_dev_bright_faraday
+   #+end_src
+
+   Use =--listen <host:port>= to move it from =127.0.0.1:21080=.
+
+3. /Check/ that it answers, and that the environments are the ones synced
+   into the repository's database:
+
+   #+begin_src sh :results verbatim
+systemctl --user status compass.service
+curl -fsS http://127.0.0.1:21080/compass/environments
+   #+end_src
+
+* Script
+
+- =share/compass/systemd/install.sh= writes the environment file, installs
+  the unit and starts it.
+- =share/compass/systemd/compass.service= is the unit: a systemd user unit
+  whose =EnvironmentFile= is =~/.config/compass/service.env=, with
+  =COMPASS_CHECKOUT= and =COMPASS_LISTEN=.
+- =share/compass/systemd/service.env.example= is the environment file to
+  copy when installing by hand. A drop-in under
+  =~/.config/systemd/user/compass.service.d/= adds the checkout's =.env=,
+  where =PGPASSWORD= lives.
+
+* Tested by
+
+A manual smoke test: start the unit against a synced checkout and open
+=compass.web= at the address. CI has no user systemd manager, so no job runs
+it.
+
+* See also
+
+- [[id:4CA0B3E0-B33D-47A3-BCC6-7BF9DEFBA7CF][Installed compass]], the three
+  uses the service must serve.

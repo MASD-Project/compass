@@ -28,13 +28,17 @@ A release installs, under =~/.local/opt/compass/<version>/=:
 | =bin/compass=            | the one binary; the compilers, codecs and service        |
 | =share/compass/masd/=    | the MASD library: templates, archetype pages, the catalogue |
 | =share/compass/web/=     | compass.web's built pages                                |
+| =share/compass/systemd/= | a user unit, its environment example and installer       |
 | =THIRD_PARTY_NOTICES=    | the licences of every library linked                     |
 
 =install_compass.sh= installs a named release after checking its checksum,
 installs a build of =main= with =--build=, and reads a pinned version file so
 a project can state which release it needs. The binary resolves its library
 and web pages beside its own directory, so a project reads them from the
-release, not from a checkout of compass.
+release, not from a checkout of compass. =share/compass/systemd/= holds one
+user unit for every environment of the checkout's database, as the Emacs
+daemon is one unit: =install.sh --checkout <dir>= points it at a worktree and
+starts it on port 21080, outside ORE Studio's range.
 
 Each project has its own PostgreSQL database, named in the repository's local
 settings (=.git/compass/local.org=). A database holds *environments*: one per

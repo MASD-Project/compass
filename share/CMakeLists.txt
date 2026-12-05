@@ -23,12 +23,18 @@
 # gone from the build tree too.
 set(masd_library_source ${CMAKE_CURRENT_SOURCE_DIR}/masd)
 set(masd_library_staged ${COMPASS_PUBLISH_DIRECTORY}/share/compass/masd)
+set(systemd_source ${CMAKE_CURRENT_SOURCE_DIR}/systemd)
+set(systemd_staged ${COMPASS_PUBLISH_DIRECTORY}/share/compass/systemd)
 
 add_custom_target(compass.masd_library ALL
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${masd_library_staged}"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${masd_library_source}"
         "${masd_library_staged}"
-    COMMENT "Staging the MASD library beside the compass binary"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${systemd_staged}"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${systemd_source}"
+        "${systemd_staged}"
+    COMMENT "Staging the MASD library and the systemd unit beside the"
+        "compass binary"
     VERBATIM)
 
 # The codegen tests resolve @compass against their own binary in
@@ -38,3 +44,5 @@ if(TARGET compass.codegen.tests)
 endif()
 
 install(DIRECTORY ${masd_library_source}/ DESTINATION share/compass/masd)
+install(DIRECTORY ${systemd_source}/ DESTINATION share/compass/systemd
+    USE_SOURCE_PERMISSIONS)

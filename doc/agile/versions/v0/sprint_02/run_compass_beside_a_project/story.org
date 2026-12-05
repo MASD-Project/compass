@@ -64,6 +64,7 @@ development, ORE Studio development, and ORE Studio production.
 | [[id:6CAD6D96-B800-4B93-ADC9-3C0E7FF8C1FC][Annotate pages inline]] | BACKLOG | | | A reviewer leaves margin annotations on a page's paragraphs and their state, without editing the page. |
 | [[id:B65B5CED-71AA-440E-B2C3-19D5562BCBC1][Run tests in production and route the results]] | BACKLOG | | | A testing team runs the sprint's scenarios against a deployed environment and the recorded campaign reaches the development team's git. |
 | [[id:BB5F0800-1DD0-4E3A-B917-FF06209C7152][Serve production readers]] | BACKLOG | | | The production deployment serves the manual, the project's documents and compass's over compass.web's endpoints and MCP, with views and roles that admit test writes only. |
+| [[id:4711A670-529E-4051-A8D8-27E574BD1379][Ship a systemd unit for the service]] | DONE | 2026-12-05 | 2026-12-05 | One user unit serves every environment of a repository's database, on port 21080 outside ORE Studio's range, and the release carries the unit and an installer. |
 
 * Decisions
 
