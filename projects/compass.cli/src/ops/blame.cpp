@@ -131,6 +131,21 @@ std::optional<std::uint64_t> pull_request_in(std::string_view subject) {
         subject.size() - open - 3));
 }
 
+std::map<std::string, std::string, std::less<>> parse_added_commits(
+    std::span<const std::string> lines) {
+    std::map<std::string, std::string, std::less<>> out;
+    std::string commit;
+    for (const std::string_view line : lines) {
+        if (is_commit_id(line)) {
+            commit = std::string(line);
+            continue;
+        }
+        if (!line.empty() && !commit.empty())
+            out.emplace(std::string(line), commit);
+    }
+    return out;
+}
+
 std::pair<std::uint32_t, std::uint32_t> differing_lines(
     std::string_view file, std::string_view generated) {
     const auto a = lines_of(file);

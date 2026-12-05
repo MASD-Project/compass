@@ -70,6 +70,19 @@ TEST_CASE("blame reads the commit of each line and each commit's time from "
     CHECK(r.times.at(b) == 200);
 }
 
+TEST_CASE("blame reads the commit that added each path from one history "
+    "walk", "[ops][blame]") {
+    const std::string a(40, 'a');
+    const std::string b(40, 'b');
+    const std::vector<std::string> lines{a, "", "x.sql", "y.sql", b, "",
+        "x.sql", "z.sql"};
+    const auto added = ops::parse_added_commits(lines);
+    REQUIRE(added.size() == 3);
+    CHECK(added.at("x.sql") == a);
+    CHECK(added.at("y.sql") == a);
+    CHECK(added.at("z.sql") == b);
+}
+
 TEST_CASE("blame finds the pull request a merge or a squash subject names",
     "[ops][blame]") {
     CHECK(ops::pull_request_in("Merge pull request #4966 from o/feature/x") ==
