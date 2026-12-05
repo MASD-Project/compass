@@ -126,7 +126,9 @@ export const en: Catalogue = {
         analysis: { owners: 'Who owes what', states: 'Open and addressed', filed: 'Filed by day' },
         owner: 'owner {owner}',
         age: '{days}d old',
-        noOwner: 'no owner',
+        noOwner: 'no owner',        foundBy: 'found by {name}',
+        answered: 'answered',
+        awaiting: 'no response',
     },
     document: {
         loading: 'Reading the document…',

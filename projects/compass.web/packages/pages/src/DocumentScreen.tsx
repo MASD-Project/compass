@@ -720,6 +720,8 @@ export function OrgFragment({
                 sprint: '',
                 owner: '',
                 created: '',
+                found_by: '',
+                answered: false,
             },
             body: org,
             anchors: [],

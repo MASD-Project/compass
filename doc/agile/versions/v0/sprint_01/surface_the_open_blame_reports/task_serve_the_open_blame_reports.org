@@ -47,9 +47,10 @@ kinds first.
 
 - A page of an environment's documents carries its =State= and the sprint its
   path sits in, so a report list can show both without a second read.
-- A list request may name a =* Status= field and each summary carries its
-  value as =owner=; a name a regular expression would read specially is
-  refused and answers empty.
+- A list request may name up to two =* Status= fields and a heading; each
+  summary carries the fields' values as =owner= and =found_by= and whether
+  the heading's section holds text as =answered=. Names a regular
+  expression would read specially are refused and answer empty.
 - compass.web has a Blames screen shaped like the prototype the product owner
   signed off: count tiles first; three views; *By sprint* groups the reports
   with a filter by state; *Outstanding* groups the open ones by owner, oldest
@@ -133,8 +134,9 @@ via its "Verifies task" field.
 
 * Result
 
-A page of documents now carries its state, its sprint, its created date and,
-when the request names a =* Status= field, its owner. compass.web gained the
+A page of documents now carries its state, its sprint, its created date,
+the requested Status fields' values as =owner= and =found_by=, and whether
+the requested heading's section holds text as =answered=. compass.web gained the
 Blames screen from the prototype: count tiles, the By sprint, Outstanding and
 Analysis views, and every row opening in the document view by its =:ID:=.
 It is the seventh screen in the menu, beside Documents.

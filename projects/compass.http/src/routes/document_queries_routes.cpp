@@ -151,6 +151,8 @@ compass::http::messages::list_documents_request bind_list_documents(const domain
     b.query("limit", r.limit, false);
     b.query("offset", r.offset, false);
     b.query("owner_field", r.owner_field, false);
+    b.query("found_by_field", r.found_by_field, false);
+    b.query("answered_heading", r.answered_heading, false);
     b.finish();
     return r;
 }
@@ -174,6 +176,8 @@ void add_list_documents(net::router& r, list_documents_handler h) {
         .query_param("limit", "integer", "", false, "The most documents to answer, at most 100; a larger limit is refused as invalid.")
         .query_param("offset", "integer", "", false, "How many documents to skip, for the next page.")
         .query_param("owner_field", "string", "", false, "A * Status field whose value each summary carries as owner, such as the field that names the environment a report belongs to. A name of letters, digits, spaces, _ and -; any other is refused. Reading it scans each document's source at query time; a column filled at sync would replace it.")
+        .query_param("found_by_field", "string", "", false, "A * Status field whose value each summary carries as found_by, such as the field that names the environment that found the break. Validated and read as owner_field is.")
+        .query_param("answered_heading", "string", "", false, "A heading whose section, when it holds text, makes answered true, such as a report's Response. Validated and read as owner_field is.")
         .input<compass::http::messages::list_documents_request>()
         .response<compass::http::messages::list_documents_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {

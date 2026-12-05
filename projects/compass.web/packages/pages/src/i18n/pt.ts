@@ -124,7 +124,9 @@ const pt: Catalogue = {
         analysis: { owners: 'Quem deve o quê', states: 'Abertos e tratados', filed: 'Registados por dia' },
         owner: 'dono {owner}',
         age: '{days} d',
-        noOwner: 'sem dono',
+        noOwner: 'sem dono',        foundBy: 'encontrado por {name}',
+        answered: 'respondido',
+        awaiting: 'sem resposta',
     },
     document: {
         loading: 'A ler o documento…',

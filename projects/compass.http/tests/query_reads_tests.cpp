@@ -125,7 +125,7 @@ const corpus& seeded() {
              "#+filetags: :howto:\n"));
     add(page("SPRINT-1", "sprint", "Sprint 1", "user",
              "This page documents a sprint.\n\n* Status\n\n| Field | Value |\n"
-             "|-------+-------|\n| State | STARTED |\n| Owner | brave_hopper |",
+             "|-------+-------|\n| State | STARTED |\n| Owner | brave_hopper |\n| Found by | solid_dirac |",
              "#+created: 2026-11-01\n"));
     std::vector<db::types::placement> placed;
     for (std::size_t i = 0; i < documents.size(); ++i)
@@ -507,6 +507,18 @@ TEST_CASE("documents carries a Status field's value only when the request names 
 
     const auto unsafe = r.get("/v1/main/documents?type=sprint&owner_field=Owner%29");
     CHECK_THAT(unsafe.body, ContainsSubstring("\"owner\":\"\""));
+
+    const auto found = r.get(
+        "/v1/main/documents?type=sprint&found_by_field=Found%20by");
+    CHECK_THAT(found.body, ContainsSubstring("\"found_by\":\"solid_dirac\""));
+
+    const auto answered = r.get(
+        "/v1/main/documents?type=sprint&answered_heading=Status");
+    CHECK_THAT(answered.body, ContainsSubstring("\"answered\":true"));
+
+    const auto silent = r.get(
+        "/v1/main/documents?type=sprint&answered_heading=Nowhere");
+    CHECK_THAT(silent.body, ContainsSubstring("\"answered\":false"));
 }
 
 TEST_CASE("document answers a page's org source, never HTML, and only in a view that "

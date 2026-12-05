@@ -52,6 +52,8 @@ const report = (id: string, title: string, state: string, sprint: string, path: 
     sprint,
     owner: id === 'B1' ? 'eager_maxwell' : 'solid_dirac',
     created: '2026-11-29',
+    found_by: id === 'B2' ? 'bright_faraday' : 'brave_hopper',
+    answered: id !== 'B0',
 });
 
 const documents = {
@@ -66,7 +68,7 @@ function draw(address: string, state: string): string {
     const queries = new QueryClient();
     queries.setQueryData(environmentsKey(inputs.httpBase), environments);
     queries.setQueryData(
-        ['compass', '/', 'documents', 'compass', { type: 'blame_report', owner: 'Owner', state, limit: 100 }],
+        ['compass', '/', 'documents', 'compass', { type: 'blame_report', state, limit: 100 }],
         documents,
     );
     const router = createMemoryRouter(compassRoutes(), { initialEntries: [address] });
@@ -98,6 +100,8 @@ describe('the blames screen', () => {
         expect(html).toMatch(/href="\/compass\/docs\/B1"[^>]*>Blame: the first<\/a>/);
         expect(html).toContain('3 reports');
         expect(html).toContain('owner eager_maxwell');
+        expect(html).toContain('found by brave_hopper');
+        expect(html).toContain('no response');
     });
 
     it('shows only the open reports until the filter says otherwise', () => {

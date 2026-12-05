@@ -29,6 +29,8 @@ import { useTranslation } from './i18n/Provider.js';
 /** The reports a project keeps open, by the type its pages carry. */
 export const BLAME_TYPE = 'blame_report';
 const OWNER_FIELD = 'Owner';
+const FOUND_BY_FIELD = 'Found by';
+const ANSWERED_HEADING = 'Response';
 const LIMIT = 100;
 /** A page is closed when its State is one a lifecycle ends in. */
 const CLOSED = new Set(['DONE', 'ABANDONED']);
@@ -96,10 +98,18 @@ export function BlamesScreen({ environment }: { readonly environment: string }):
     const wanted = params.get('view') ?? 'sprint';
     const view: View = (VIEWS as readonly string[]).includes(wanted) ? (wanted as View) : 'sprint';
     const reports = useQuery({
-        queryKey: ['compass', inputs.httpBase, 'documents', environment, { type, owner: OWNER_FIELD, state, limit: LIMIT }],
+        queryKey: ['compass', inputs.httpBase, 'documents', environment, { type, state, limit: LIMIT }],
         queryFn: ({ signal }) =>
             client.documents(
-                { environment, type, owner_field: OWNER_FIELD, limit: LIMIT, offset: 0 },
+                {
+                    environment,
+                    type,
+                    owner_field: OWNER_FIELD,
+                    found_by_field: FOUND_BY_FIELD,
+                    answered_heading: ANSWERED_HEADING,
+                    limit: LIMIT,
+                    offset: 0,
+                },
                 signal,
             ),
         placeholderData: keepPreviousData,
@@ -304,7 +314,18 @@ function ReportRow({
                         {t('blames.owner', { owner: d.owner })}
                     </span>
                 )}
+                {d.found_by === '' ? null : (
+                    <span className="text-ink-faint" data-testid="blames-found-by">
+                        {t('blames.foundBy', { name: d.found_by })}
+                    </span>
+                )}
                 {age === null ? null : <span className="text-ink-faint">{t('blames.age', { days: age })}</span>}
+                <span
+                    className={d.answered ? 'text-accent' : 'text-ink-faint'}
+                    data-testid="blames-answered"
+                >
+                    {d.answered ? t('blames.answered') : t('blames.awaiting')}
+                </span>
             </div>
             <div className="truncate font-mono text-xs text-ink-faint">{d.path}</div>
             {d.excerpt === '' ? null : (
