@@ -118,6 +118,7 @@ struct tracer {
     std::map<std::string, types::culprit> read;
     std::map<std::pair<std::string, std::string>, std::set<finding_key>>
         probed;
+    std::map<std::string, std::string, std::less<>> added;
     std::size_t probes = 0;
 
     std::vector<std::string> git(std::vector<std::string> args) const {
@@ -227,6 +228,24 @@ struct tracer {
         }
     }
 
+    /**
+     * @brief Reads the commit that added each of @p paths in one walk of
+     * history, which the added findings answer from; a --follow walk per
+     * path would repeat the whole history for every finding.
+     */
+    void load_added(const std::vector<std::string>& paths) {
+        std::set<std::string, std::less<>> asked;
+        for (const auto& path : paths)
+            if (!path.empty())
+                asked.insert(path);
+        if (asked.empty())
+            return;
+        std::vector<std::string> args{"-c", "core.quotePath=false", "log",
+            "--diff-filter=A", "--name-only", "--format=%H", "HEAD", "--"};
+        args.insert(args.end(), asked.begin(), asked.end());
+        added = ops::parse_added_commits(git(std::move(args)));
+    }
+
     void blame_added(types::blamed_finding& b) {
         const auto& f = b.found;
         b.subject = f.subject.empty() ? f.path : f.subject;
@@ -237,9 +256,11 @@ struct tracer {
         if (found.empty() && !f.subject_text.empty())
             b.note = "no commit ever changed '" + f.subject_text + "' in " +
                 b.subject + ", so the requirement may be newer than the file";
-        if (found.empty())
-            found = git({"log", "-1", "--follow", "--diff-filter=A",
-                "--format=%H", "HEAD", "--", b.subject});
+        if (found.empty()) {
+            const auto it = added.find(b.subject);
+            if (it != added.end())
+                found.push_back(it->second);
+        }
         if (found.empty()) {
             b.note = "no commit added " + b.subject;
             return;
@@ -548,6 +569,13 @@ types::blame_report blame(const types::options& o,
         r.findings.push_back({.found = f,
             .method = blame_method_of(o, f.rule),
             .subject = {}, .culprits = {}, .note = {}});
+
+    std::vector<std::string> added_paths;
+    for (const auto& b : r.findings)
+        if (b.method == blame_method::added)
+            added_paths.push_back(b.found.subject.empty() ? b.found.path
+                                                         : b.found.subject);
+    t.load_added(added_paths);
 
     std::map<std::string, std::vector<std::size_t>> by_path;
     for (std::size_t i = 0; i < r.findings.size(); ++i) {

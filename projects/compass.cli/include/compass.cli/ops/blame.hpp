@@ -80,6 +80,14 @@ struct blamed_lines {
     std::string_view subject);
 
 /**
+ * @brief The commit that added each path, read from git log
+ * --diff-filter=A --name-only --format=%H: the first (newest) commit
+ * that lists a path, which is the one that last added it.
+ */
+[[nodiscard]] std::map<std::string, std::string, std::less<>>
+parse_added_commits(std::span<const std::string> lines);
+
+/**
  * @brief The 1-based lines of @p file, first and last, that differ from
  * @p generated: those between the lines both start with and the lines
  * both end with. When @p file only lacks lines, the line where they
