@@ -1844,13 +1844,13 @@ types::check_result check(const types::options& o) {
         r.blame = blame(o, r.findings, document_ids_of(p), p.run.record);
     if (!o.commit)
         r.open = ops::select_open_reports(o.report_kinds, p.corpus,
-            o.environment, o.owner_prefix, o.today);
+            o.environment, o.today);
     return r;
 }
 
 types::open_reports open_reports(const types::options& o) {
     if (o.report_kinds.empty())
-        return ops::select_open_reports({}, {}, o.environment, {}, o.today);
+        return ops::select_open_reports({}, {}, o.environment, o.today);
     listing l;
     list(l, o.checkout);
     auto files = open_files(o.checkout,
@@ -1860,7 +1860,7 @@ types::open_reports open_reports(const types::options& o) {
     load(files, o.threads);
     return ops::select_open_reports(o.report_kinds,
         corpus_of(files, org::types::type_registry{}), o.environment,
-        o.owner_prefix, o.today);
+        o.today);
 }
 
 types::check_result blame_one(const types::options& o,
@@ -2357,7 +2357,7 @@ types::ratchet_result ratchet(const types::options& o,
     if (!r.current.run.failed())
         r.provenance = provenance_of(p, o, r.merge_base, head);
     r.current.open = ops::select_open_reports(o.report_kinds, p.corpus,
-        o.environment, o.owner_prefix, o.today);
+        o.environment, o.today);
     auto at_base = o;
     at_base.commit = r.merge_base;
     // A codec HEAD's configuration enables may need files the merge base

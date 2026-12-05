@@ -17,9 +17,11 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "compass.cli/config/local_settings.hpp"
 #include "compass.cli/config/precedence.hpp"
 
 #include <array>
+#include <filesystem>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -129,4 +131,24 @@ TEST_CASE("a setting that matches no codec or option is a problem naming "
     CHECK(c.problems[2] == "--set index.enabled=perhaps: index.enabled is "
         "'perhaps'; fix: set it to true or false");
     CHECK(c.codecs[0].enabled.value == "true");
+}
+
+TEST_CASE("an environment is named by its directory less the project's "
+    "prefix", "[config][environment]") {
+    const auto checkout = std::filesystem::path("/src/ores_dev_eager_maxwell");
+    const config::local_settings none;
+    CHECK(config::environment_name(checkout, none, {}, "ores_dev_") ==
+        "eager_maxwell");
+    // A directory without the prefix keeps its whole name, as does a name
+    // given on the command line or in the settings.
+    CHECK(config::environment_name(checkout, none, {}, "") ==
+        "ores_dev_eager_maxwell");
+    CHECK(config::environment_name(checkout, none, {}, "ores_") ==
+        "dev_eager_maxwell");
+    CHECK(config::environment_name(checkout, none, "given", "ores_dev_") ==
+        "given");
+    config::local_settings stated;
+    stated.environment = "from_settings";
+    CHECK(config::environment_name(checkout, stated, {}, "ores_dev_") ==
+        "from_settings");
 }

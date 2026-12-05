@@ -150,7 +150,8 @@ void write_local_setting(const fs::path& file, std::string_view key,
 }
 
 std::string environment_name(const fs::path& checkout,
-    const local_settings& s, std::string_view given) {
+    const local_settings& s, std::string_view given,
+    std::string_view owner_prefix) {
     if (!given.empty())
         return std::string(given);
     if (!s.environment.empty())
@@ -158,7 +159,13 @@ std::string environment_name(const fs::path& checkout,
     auto name = checkout.filename();
     if (name.empty())
         name = checkout.parent_path().filename();
-    return name.string();
+    auto text = name.string();
+    // The directory a worktree lives in carries the project's prefix; the
+    // environment's name is what follows it.
+    if (!owner_prefix.empty() && text.size() > owner_prefix.size() &&
+        text.starts_with(owner_prefix))
+        text.erase(0, owner_prefix.size());
+    return text;
 }
 
 }

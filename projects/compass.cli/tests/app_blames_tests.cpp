@@ -223,8 +223,8 @@ TEST_CASE("blames says none, not 0, when this environment owns no open "
         "the owners named answer their own\n"));
 }
 
-TEST_CASE("the owner prefix gives a checkout the reports of its name less "
-    "the prefix, and names the environment as sync does",
+TEST_CASE("the owner prefix names the environment, and a report is "
+    "its own when the owner names it whole",
     "[app][blames]") {
     const blamed_repo b("#+owner_prefix: check\n" + std::string(codecs) +
         std::string(open_reports));
@@ -237,7 +237,7 @@ TEST_CASE("the owner prefix gives a checkout the reports of its name less "
 
     CHECK(r.status == app::exit_success);
     CHECK(r.out ==
-        "open reports: 1 of the 3 open is owned by checkout, this "
+        "open reports: 1 of the 3 open is owned by out, this "
         "environment:\n"
         "* STARTED 1d doc/blame/out/blame_report.org: Blame: out of space\n"
         "open reports: next: read each one marked *, answer it, and close "

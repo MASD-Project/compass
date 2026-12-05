@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :blame:db:environment:surface_the_open_blame_reports:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: agile/unify-on-the-short-name
+#+pr: 279
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -43,22 +43,42 @@ whether =#+owner_prefix:= then goes.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] |
-| Now          | Not yet started.                       |
+| Now          | Done: the short name wins, and the rename travels with the checkout on its next sync. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-29                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-05 |
 
 * Acceptance
 
--
+- An environment is named by its checkout's directory less the project's
+  =#+owner_prefix:=; a directory without the prefix keeps its whole name, and
+  a name given with =--environment= or =#+environment:= is taken as given.
+- The name is computed the same way by sync, the git hooks, test export,
+  serve and =blames=.
+- A checkout synced under its old, prefixed name is renamed to the short one
+  on its next sync, in one transaction, with the =activity.campaign=,
+  =activity.action=, =test.scenario= and =agent.agent_session= rows that
+  name the old environment moved with it.
+- An open report is the environment's when its owner names the environment
+  whole; the prefix no longer bridges the two.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Name the environment in =config::environment_name= as the checkout's
+   directory less the project's prefix, which every caller already computes
+   the name with; the callers that did not read the configuration file now
+   pass its prefix.
+2. Rename in the database rather than in a migration: the schema does not
+   change, and a migration cannot know a project's prefix. =write_environment=
+   finds the row with the same =root= whose name is the new name with a
+   prefix, and moves the row and the four text =environment= columns to the
+   new name in the sync's transaction. A different name chosen for the same
+   checkout is left alone.
+3. Drop the prefix fallback from =blames=' ownership match.
+4. Test the naming, the rename across the four tables, and that a stale
+   long name owns nothing.
 
 * Measurements
 
@@ -72,9 +92,22 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| =compass.cli.tests= | 2758 assertions in 267 cases | =compass.cli.tests= | this branch |
+| =compass.db.tests= | 1307 assertions in 175 cases | =compass.db.tests= | this branch |
+| Naming | the directory less =#+owner_prefix:= | =config::environment_name= | this branch |
 
 * Notes
+
+- *The short name wins.* The product owner chose it on 2026-12-05: the
+  environment is =eager_maxwell=, not =ores_dev_eager_maxwell=, so it matches
+  the name ORE Studio's =Environment= trailer and its blame reports use.
+- *A rename at sync, not a migration.* The schema does not change, and the
+  migration SQL cannot read a project's =#+owner_prefix:=. The sync knows both
+  the checkout's root and the name it computed, so it carries the record
+  forward in its own transaction. A migration would have needed the prefix
+  baked into SQL that is the same for every project.
+- *The prefix stays, with one meaning.* It is how a checkout's directory maps
+  to its environment's name; it no longer bridges owner fields in reports.
 
 * Test Scenarios
 
@@ -100,3 +133,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The environment's name is the checkout directory less the project's prefix.
+Sync, the hooks, test export, serve and =blames= all compute it the same way,
+and =serve= renames a checkout's environment to it on its next start. The
+rename moves =corpus.environment= and the four text =environment= columns in
+the sync's transaction; the test seeds one row in each and asserts the single
+renamed environment. Ownership in =blames= is now a whole-name match, and the
+tests cover the short name, the prefix edge cases and that a stale long name
+owns nothing.
