@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :meta:overview:entry_point:
 #+created: 2026-10-27
-#+updated: 2026-11-16
+#+updated: 2026-12-05
 
 compass-ng is a fast, data-oriented C++ pipeline that loads a project's org
 documents and source code into memory and runs codecs over them: code
@@ -39,6 +39,7 @@ projects/
 3. [[id:8A0E6F32-C4BC-4667-88E8-7F80CA25437C][Component architecture]] --- layout rules.
 4. [[id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23][Version 0]] --- what we are working on now.
 5. [[id:DC058C8E-79D4-4AA4-A131-CA5AA435EFB4][Compass web features]] --- what compass.web can do.
+6. [[id:4CA0B3E0-B33D-47A3-BCC6-7BF9DEFBA7CF][Installed compass]] --- how a released compass runs beside a project, and the three uses it serves.
 
 * Upstream
 ORE Studio lives at =~/Development/OreStudio=. Its =doc/compass.org=,

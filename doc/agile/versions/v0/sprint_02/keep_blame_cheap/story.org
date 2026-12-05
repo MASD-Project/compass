@@ -1,0 +1,70 @@
+:PROPERTIES:
+:ID: 23F4C8A3-5B63-4FF3-BA38-EE0803B3B4F7
+:END:
+#+title: Story: Keep blame inside a gate's time
+#+description: A gate that blames the findings already on main finishes within seconds: the history blame reads is walked once for all findings, not once per finding.
+#+type: story
+#+level: s2
+#+filetags: :blame:gates:sprint_02:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A gate run that blames the findings already on main finishes in the time the
+rest of the gate takes, on a project of ORE Studio's age and size. Today it
+does not: on =ores_dev_bright_faraday=, =compass 0.0.15= spent 168 s in git
+within the first 200 s of the blame pass, and the pass had not finished; with
+=--no-blame= the same ratchet finished in 110 s. The culprit is one
+=git log -1 --follow --diff-filter=A= walk per finding that needs its addition
+commit: rename detection over the whole history costs 8-15 s per call, and a
+tree with 277 inherited findings makes the pass longer than the 900 s gate
+timeout the ORE Studio fleet hit.
+
+The fix is to read history once for all findings and answer each from that
+read, so the git calls blame makes do not grow with the number of findings.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
+| Now           | The batch is in review as #285: the ORE Studio pass fell from over 300 s (killed) to 111.6 s. |
+| Waiting on    | Nothing.                               |
+| Next          | Batch the added-file walk, then measure the pass on the ORE Studio tree. |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+- On =ores_dev_bright_faraday=, =compass check --ratchet= with blame
+  completes in the same order of time as =--no-blame=, not minutes longer.
+- The number of git processes a blame pass starts does not grow with the
+  number of findings, only with the number of distinct paths.
+- A finding whose file cannot be traced still states why, and the culprits
+  blame names are unchanged for files added once and never renamed.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:CF50A53E-A47C-481F-8C52-57F3BC435DD0][Batch the added-file walk]] | STARTED | | | One history walk names the commit that added every path blame asks about, instead of a --follow walk per finding. |
+
+* Decisions
+
+- Blame is provenance, not a verdict. A slow blame never changes what the
+  ratchet decides, so a project may run =--no-blame= while this is fixed; the
+  gate in ORE Studio does so and records the reason.
+- The batch replaces rename detection with the path as it is now. A file that
+  was renamed before it was blamed may name its addition under another path;
+  blame says it found no addition rather than walking history per path.
+
+* Out of scope
+
+- The bisect method, which runs the check at merges; it is off unless the
+  caller asks for =--blame=bisect= and is not what this story measures.
+- The pull-request lookup, which is already cached per commit.

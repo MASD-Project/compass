@@ -1,0 +1,99 @@
+:PROPERTIES:
+:ID: BBFD4646-1930-4BC8-AD1E-13495E0734F0
+:END:
+#+title: Task: Ship compass's documentation beside the binary
+#+description: Copy the pages an installation needs into share/compass/doc and install them, so a released compass can describe itself and its tools.
+#+type: task
+#+level: s1
+#+filetags: :run_compass_beside_a_project:sprint_02:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:955957FD-5E73-41E8-B2C0-C9A6EE7997BD][Story: Run compass beside a project]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A released compass carries the documentation an installation needs, under
+share/compass/doc beside the library and the web pages, and every package
+for every platform includes it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:955957FD-5E73-41E8-B2C0-C9A6EE7997BD][Story: Run compass beside a project]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- The pages an installation needs are chosen and stated: the manual, the
+  knowledge that explains compass and its tools, the recipes, and the meta
+  contract.
+- =share/CMakeLists.txt= stages them under =share/compass/doc= and installs
+  them, so the tar.gz, deb, dmg and zip carry them.
+- The binary finds them beside itself the way it finds the library and the
+  web pages.
+- A release's =--version=, =config= and MCP tools describe where the
+  documentation is.
+
+* Plan
+
+1. List what an LLM needs: how to run compass, its commands, its MCP tools,
+   its document contract and its review workflow.
+2. Choose the source tree (doc/knowledge, doc/meta, doc/recipes, doc/manual)
+   and copy at build time, not by hand.
+3. Stage and install under =share/compass/doc=, and test that a staged tree
+   carries it.
+4. Verify on the three platform packages that the path is present.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

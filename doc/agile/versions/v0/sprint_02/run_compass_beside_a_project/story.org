@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: 955957FD-5E73-41E8-B2C0-C9A6EE7997BD
+:END:
+#+title: Story: Run compass beside a project
+#+description: Make the installed compass usable by a project: ship compass's documentation in the release and layer it into every environment, review and sign-off authored pages, run tests in development and production, and serve production readers.
+#+type: story
+#+level: s2
+#+filetags: :compass:distribution:mcp:review:testing:sprint_02:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A project can use a released compass to search and ask about its own
+documents and compass's, review and sign off the pages it writes, run its
+test scenarios in development and in production, and get the results back to
+its developers, behind gateway views and roles that admit only what each use
+may write.
+
+[[id:4CA0B3E0-B33D-47A3-BCC6-7BF9DEFBA7CF][Installed compass]] states what an
+installation carries and separates the three uses this story serves: compass
+development, ORE Studio development, and ORE Studio production.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED |
+| Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
+| Now           | Captured with its six tasks; the architecture page is written. |
+| Waiting on    | Nothing.                               |
+| Next          | Ship compass's documentation in the release and layer it into every environment first; everything else needs it. |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+- A released compass carries its documentation under =share/compass/doc= and
+  a project needs no copy of compass's tree to use it.
+- Every environment's search, agent and MCP answers questions about compass
+  itself from the shipped documents, under the project's own.
+- A page can be put up for review; a reviewer signs it off or refuses it with
+  commentary, and the record is queryable.
+- A reviewer can annotate a page's paragraphs inline without editing it.
+- A testing team runs the sprint's scenarios against a deployed environment
+  and the recorded campaign reaches the development team's git.
+- The production deployment serves the manual, the project's documents and
+  compass's through compass.web and MCP, behind a view that admits the
+  production documents and a role that admits test writes only.
+- The three uses are documented in
+  [[id:4CA0B3E0-B33D-47A3-BCC6-7BF9DEFBA7CF][Installed compass]] and the
+  command surface does not confuse them.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:BBFD4646-1930-4BC8-AD1E-13495E0734F0][Ship compass's documentation beside the binary]] | BACKLOG | | | Copy the pages an installation needs into share/compass/doc and install them, so a released compass can describe itself and its tools. |
+| [[id:1236ADF6-5EBA-402F-9F11-E3542AEB5FB5][Layer compass's documentation into every environment]] | BACKLOG | | | Search, the agent and the MCP server read compass's shipped documents under the project's, so an LLM can ask how to use compass and be answered. |
+| [[id:C326D0F2-B559-482C-BA7E-D8E765BDE0FB][Author pages with review and sign-off]] | BACKLOG | | | A page can be put up for review; a reviewer signs it off or refuses it with commentary, and the decision is stored as a record. |
+| [[id:6CAD6D96-B800-4B93-ADC9-3C0E7FF8C1FC][Annotate pages inline]] | BACKLOG | | | A reviewer leaves margin annotations on a page's paragraphs and their state, without editing the page. |
+| [[id:B65B5CED-71AA-440E-B2C3-19D5562BCBC1][Run tests in production and route the results]] | BACKLOG | | | A testing team runs the sprint's scenarios against a deployed environment and the recorded campaign reaches the development team's git. |
+| [[id:BB5F0800-1DD0-4E3A-B917-FF06209C7152][Serve production readers]] | BACKLOG | | | The production deployment serves the manual, the project's documents and compass's over compass.web's endpoints and MCP, with views and roles that admit test writes only. |
+
+* Decisions
+
+- *Project data stays with the project; generic MASD and compass's
+  documentation stay with compass.* The product owner's direction of
+  2026-12-05. ORE Studio will delete every MASD and compass page from its
+  tree, so a release that does not carry them leaves an LLM unable to use
+  compass.
+- *The library and documentation are layers, not environments.* A project
+  syncs its own checkout; compass's shipped material is read under it, the
+  way codegen reads =@compass= under the project's library.
+- *The overlay shape, not a rename.* The generic MASD keeps its addresses;
+  a project's own additions layer over it, so ORE Studio's output does not
+  change and its =ores.*= addresses stay valid.
+
+* Out of scope
+
+- Moving ORE Studio's remaining Split pages and families; that is
+  [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model]].
+
+* Out of scope
+
+-

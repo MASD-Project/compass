@@ -7,7 +7,7 @@
 #+level: s4
 #+filetags: :v0:
 #+created: 2026-10-27
-#+updated: 2026-11-16
+#+updated: 2026-12-05
 #+todo: STARTED | RELEASED
 
 This page documents *v0* — the 0.x.x version series of compass-ng. It
@@ -20,13 +20,14 @@ version-independent statement of what compass-ng is, see the [[id:2F71292F-CDB0-
 |--------------+------------------------------------------------------------------------------------|
 | State        | STARTED                                                                            |
 | Target       | ORE Studio's codegen and build-free gates run through compass-ng: full regen under 30 s, gates under 10 s, edit-time checks under 1 s. |
-| Now          | Sprint 1 in flight: project shape, then the baseline measurements.                 |
+| Now          | Sprint 2 in flight: iron out the three uses of compass.                           |
 | Waiting on   | Nothing.                                                                           |
-| Next         | Create the build skeleton, then measure the baseline.                              |
-| Last touched | 2026-11-16                                                                         |
+| Next         | Ship compass's documentation in the release and layer it into every environment.  |
+| Last touched | 2026-12-05                                                                         |
 
 * Sprints
 
 | Sprint                                                | State   | Start      | End | Description                                  |
 |-------------------------------------------------------+---------+------------+-----+----------------------------------------------|
 | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] | STARTED | 2026-10-27 |     | Project shape, baseline measurements and the Version 0 stories. |
+| [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] | STARTED | 2026-12-05 |     | Iron out the three uses of compass: development, ORE Studio development and ORE Studio production. |
