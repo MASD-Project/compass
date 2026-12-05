@@ -331,6 +331,12 @@ struct document_summary {
     std::vector<std::string> tags;
     std::string updated;
     std::string excerpt;
+    std::string state;
+    std::string sprint;
+    std::string owner;
+    std::string created;
+    std::string found_by;
+    bool answered{};
 
     friend bool operator==(const document_summary&, const document_summary&) = default;
 };
@@ -349,6 +355,12 @@ struct document_summary {
         ::compass::db::codec::field{"tags", &document_summary::tags, true},
         ::compass::db::codec::field{"updated", &document_summary::updated},
         ::compass::db::codec::field{"excerpt", &document_summary::excerpt},
+        ::compass::db::codec::field{"state", &document_summary::state},
+        ::compass::db::codec::field{"sprint", &document_summary::sprint},
+        ::compass::db::codec::field{"owner", &document_summary::owner},
+        ::compass::db::codec::field{"created", &document_summary::created},
+        ::compass::db::codec::field{"found_by", &document_summary::found_by},
+        ::compass::db::codec::field{"answered", &document_summary::answered},
     };
 }
 
@@ -357,6 +369,9 @@ struct list_documents_request {
     document_filter filter;
     std::uint32_t limit = 50;
     std::uint32_t offset = 0;
+    std::optional<std::string> owner_field;
+    std::optional<std::string> found_by_field;
+    std::optional<std::string> answered_heading;
 
     friend bool operator==(const list_documents_request&, const list_documents_request&) = default;
 };
@@ -371,6 +386,9 @@ struct list_documents_request {
         ::compass::db::codec::field{"filter", &list_documents_request::filter, true},
         ::compass::db::codec::field{"limit", &list_documents_request::limit, true},
         ::compass::db::codec::field{"offset", &list_documents_request::offset, true},
+        ::compass::db::codec::field{"owner_field", &list_documents_request::owner_field},
+        ::compass::db::codec::field{"found_by_field", &list_documents_request::found_by_field},
+        ::compass::db::codec::field{"answered_heading", &list_documents_request::answered_heading},
     };
 }
 

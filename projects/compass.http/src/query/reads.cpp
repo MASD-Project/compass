@@ -45,13 +45,57 @@ using db::io::result;
 using db::query::statement;
 
 /// The columns of a document_summary of a document d at a placement p.
-constexpr std::string_view summary_columns =
-    "coalesce(d.org_id, ''), coalesce(d.title, ''), coalesce(d.type, ''), "
-    "coalesce(d.description, ''), p.path, array_to_string(d.tags, E'\\x1f'), "
-    "coalesce(d.updated, ''), "
-    "coalesce(left(btrim(regexp_replace((SELECT s.text FROM corpus.section s "
-    "WHERE s.hash = d.hash AND s.text <> '' ORDER BY s.ord LIMIT 1), "
-    "'\\[\\[[^]]*\\]\\[([^]]*)\\]\\]', '\\1', 'g')), 320), '')";
+/**
+ * @brief Whether @p field can be read as a Status field: letters, digits,
+ * spaces, underscores and dashes. Nothing that a regular expression reads
+ * specially, because the field names the expression.
+ */
+bool safe_field(std::string_view field) {
+    if (field.empty() || !(std::isalpha(static_cast<unsigned char>(field[0]))))
+        return false;
+    return std::ranges::all_of(field, [](char c) {
+        const auto u = static_cast<unsigned char>(c);
+        return std::isalnum(u) || c == ' ' || c == '_' || c == '-';
+    });
+}
+
+/// The columns of a document_summary of a document d at a placement p, with
+/// the values the requested Status fields hold and whether the requested
+/// heading answers, at the end.
+std::string summary_columns(std::string_view owner_field,
+    std::string_view found_by_field, std::string_view answered_heading) {
+    std::string out =
+        "coalesce(d.org_id, ''), coalesce(d.title, ''), coalesce(d.type, ''), "
+        "coalesce(d.description, ''), p.path, array_to_string(d.tags, E'\\x1f'), "
+        "coalesce(d.updated, ''), "
+        "coalesce(left(btrim(regexp_replace((SELECT s.text FROM corpus.section s "
+        "WHERE s.hash = d.hash AND s.text <> '' ORDER BY s.ord LIMIT 1), "
+        "'\\[\\[[^]]*\\]\\[([^]]*)\\]\\]', '\\1', 'g')), 320), ''), "
+        "coalesce(d.state, ''), "
+        "coalesce(substring(p.path from '(sprint_[0-9]+)'), ''), ";
+    if (safe_field(owner_field))
+        out += "coalesce(trim(both ' `' from substring(d.source from "
+            "'\\| *" + std::string(owner_field) +
+            " *\\| *([^|\\n]*)')), '')";
+    else
+        out += "''";
+    out += ", coalesce(d.created, ''), ";
+    if (safe_field(found_by_field))
+        out += "coalesce(trim(both ' `' from substring(d.source from "
+            "'\\| *" + std::string(found_by_field) +
+            " *\\| *([^|\\n]*)')), '')";
+    else
+        out += "''";
+    out += ", ";
+    if (safe_field(answered_heading))
+        out += "EXISTS (SELECT 1 FROM corpus.heading h JOIN corpus.section s "
+            "ON s.hash = h.hash AND s.heading_ord = h.ord AND s.text <> '' "
+            "WHERE h.hash = d.hash AND lower(h.title) = lower('" +
+            std::string(answered_heading) + "'))";
+    else
+        out += "false";
+    return out;
+}
 
 std::vector<std::string> split_units(std::string_view joined) {
     std::vector<std::string> out;
@@ -77,6 +121,12 @@ messages::document_summary summary_at(const result& r, std::size_t row, std::siz
     s.tags = split_units(r.value(row, first + 5));
     s.updated = r.value(row, first + 6);
     s.excerpt = r.value(row, first + 7);
+    s.state = r.value(row, first + 8);
+    s.sprint = r.value(row, first + 9);
+    s.owner = r.value(row, first + 10);
+    s.created = r.value(row, first + 11);
+    s.found_by = r.value(row, first + 12);
+    s.answered = r.value(row, first + 13) == "t";
     return s;
 }
 
@@ -434,7 +484,8 @@ messages::list_documents_response list_documents(db::io::connection& c,
                                                  const messages::list_documents_request& r) {
     const auto e = db::query::find_environment(c, r.environment);
     statement s;
-    s.sql = "WITH listed AS (\nSELECT " + std::string(summary_columns) +
+    s.sql = "WITH listed AS (\nSELECT " + summary_columns(r.owner_field.value_or(""),
+            r.found_by_field.value_or(""), r.answered_heading.value_or("")) +
         "\nFROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash\n";
     db::query::where_documents(s, e.id, v, to_db(r.filter));
     s.sql += ")\nSELECT (SELECT count(*) FROM listed), listed.* FROM listed\n"
@@ -462,7 +513,7 @@ std::optional<document_source> read_document(db::io::connection& c,
                                              const messages::get_document_request& r) {
     const auto e = db::query::find_environment(c, r.environment);
     statement s;
-    s.sql = "SELECT " + std::string(summary_columns) + ", d.source, encode(d.hash, 'hex')\n"
+    s.sql = "SELECT " + summary_columns({}, {}, {}) + ", d.source, encode(d.hash, 'hex')\n"
         "FROM corpus.placement p JOIN corpus.document d ON d.hash = p.hash\n";
     db::query::where_documents(s, e.id, v, {});
     s.sql += "  AND d.org_id = " + s.bind(r.id) + "\nORDER BY p.path LIMIT 1";
@@ -471,8 +522,8 @@ std::optional<document_source> read_document(db::io::connection& c,
         return std::nullopt;
     document_source out;
     out.summary = summary_at(found, 0, 0);
-    out.source = found.value(0, 8);
-    out.hash = found.value(0, 9);
+    out.source = found.value(0, 14);
+    out.hash = found.value(0, 15);
     out.synced_at = e.synced_at;
     out.environment_id = e.id;
 
@@ -601,7 +652,7 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
         return std::nullopt;
 
     statement s;
-    s.sql = "SELECT " + std::string(summary_columns) + ", coalesce(h.anchor, ''),\n"
+    s.sql = "SELECT " + summary_columns({}, {}, {}) + ", coalesce(h.anchor, ''),\n"
         "       CASE WHEN l.text <> '' THEN l.text ELSE l.path END,\n"
         "       encode(l.hash, 'hex'), l.ord, coalesce(l.heading_ord, -1), l.path\n"
         "FROM corpus.link l\n"
@@ -615,7 +666,7 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
     statement holders;
     std::unordered_set<std::string> hashes;
     for (std::size_t row = 0; row < rows.rows(); ++row)
-        hashes.emplace(rows.value(row, 10));
+        hashes.emplace(rows.value(row, 16));
     std::string in;
     for (const auto& hash : hashes)
         in += (in.empty() ? "decode(" : ", decode(") + holders.bind(hash) + ", 'hex')";
@@ -643,22 +694,22 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
     for (std::size_t row = 0; row < rows.rows(); ++row) {
         messages::backlink b;
         b.document = summary_at(rows, row, 0);
-        b.anchor = rows.value(row, 8);
-        b.text = rows.value(row, 9);
-        const std::string hash(rows.value(row, 10));
+        b.anchor = rows.value(row, 14);
+        b.text = rows.value(row, 15);
+        const std::string hash(rows.value(row, 16));
         if (hash != parsed) {
             parsed = hash;
             source = sources[hash];
             tables = {};
             compass::ingest::org::parse(source, tables);
         }
-        const auto heading = to_number<int>(rows.value(row, 12));
+        const auto heading = to_number<int>(rows.value(row, 18));
         if (heading >= 0)
             b.headings = heading_path(outlines[hash], static_cast<std::size_t>(heading));
         const auto t = ot::view(tables);
-        const auto ord = to_number<std::uint32_t>(rows.value(row, 11));
+        const auto ord = to_number<std::uint32_t>(rows.value(row, 17));
         if (ord < t.links.size() &&
-            t.links.paths[ot::link_id{ord}].of(source) == rows.value(row, 13))
+            t.links.paths[ot::link_id{ord}].of(source) == rows.value(row, 19))
             b.excerpt = excerpt_of(source, t, link_range(t, ot::link_id{ord}));
         out.backlinks.push_back(std::move(b));
     }

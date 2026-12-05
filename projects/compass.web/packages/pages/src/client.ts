@@ -94,6 +94,12 @@ export const documentSummarySchema = z.object({
     tags: z.array(z.string()),
     updated: z.string(),
     excerpt: z.string(),
+    state: z.string(),
+    sprint: z.string(),
+    owner: z.string(),
+    created: z.string(),
+    found_by: z.string(),
+    answered: z.boolean(),
 });
 
 /** The document a link opens, as compass.http resolved it under the caller's view. */
@@ -828,6 +834,9 @@ export interface CompassClient {
         query: {
             readonly environment: string;
             readonly type?: string;
+            readonly owner_field?: string;
+            readonly found_by_field?: string;
+            readonly answered_heading?: string;
             readonly limit: number;
             readonly offset: number;
         },
@@ -1150,6 +1159,15 @@ export function createClient(
             const params = new URLSearchParams();
             if (query.type !== undefined) {
                 params.set('type', query.type);
+            }
+            if (query.owner_field !== undefined) {
+                params.set('owner_field', query.owner_field);
+            }
+            if (query.found_by_field !== undefined) {
+                params.set('found_by_field', query.found_by_field);
+            }
+            if (query.answered_heading !== undefined) {
+                params.set('answered_heading', query.answered_heading);
             }
             params.set('limit', String(query.limit));
             params.set('offset', String(query.offset));

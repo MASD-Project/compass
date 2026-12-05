@@ -492,6 +492,57 @@ The document's =#+updated:=.
 The first lines of the document's body, clipped for a list. Empty when the
 document has no body text.
 
+*** state
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The document's =State= row, as the database derives it: =open= or
+=addressed=. Empty when the page states none.
+
+*** sprint
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The sprint the document's path sits in, the nearest =sprint_<N>= segment.
+Empty when the path has none.
+
+*** owner
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The value the requested =owner_field= holds in the document's =* Status=
+table, bare of its code marks. Empty when the request names no field or the
+document states none.
+
+*** created
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The document's =#+created:=, which a list shows as the page's age. Empty
+when the page states none.
+
+*** found_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The value the requested =found_by_field= holds in the document's =* Status=
+table, bare of its code marks. Empty when the request names no field or the
+document states none.
+
+*** answered
+:PROPERTIES:
+:cpp_type: bool
+:END:
+
+Whether the document has a section under the requested =answered_heading=
+with text in it, as a report's =* Response= is. False when the request names
+no heading or the section is absent or empty.
+
 ** list_documents_request
 :PROPERTIES:
 :tool:        list_documents
@@ -542,6 +593,37 @@ The most documents to answer, at most 100; a larger limit is refused as
 :END:
 
 How many documents to skip, for the next page.
+
+*** owner_field
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:http_in:  query
+:END:
+
+A =* Status= field whose value each summary carries as =owner=, such as the
+field that names the environment a report belongs to. A name of letters,
+digits, spaces, =_= and =-=; any other is refused. Reading it scans each
+document's source at query time; a column filled at sync would replace it.
+
+*** found_by_field
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:http_in:  query
+:END:
+
+A =* Status= field whose value each summary carries as =found_by=, such as
+the field that names the environment that found the break. Validated and
+read as =owner_field= is.
+
+*** answered_heading
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:http_in:  query
+:END:
+
+A heading whose section, when it holds text, makes =answered= true, such as
+a report's =Response=. Validated and read as =owner_field= is.
+
 
 ** list_documents_response
 
