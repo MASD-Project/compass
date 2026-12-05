@@ -1,0 +1,94 @@
+:PROPERTIES:
+:ID: BB5F0800-1DD0-4E3A-B917-FF06209C7152
+:END:
+#+title: Task: Serve production readers
+#+description: The production deployment serves the manual, the project's documents and compass's over compass.web's endpoints and MCP, with views and roles that admit test writes only.
+#+type: task
+#+level: s1
+#+filetags: :run_compass_beside_a_project:sprint_02:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:955957FD-5E73-41E8-B2C0-C9A6EE7997BD][Story: Run compass beside a project]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The production deployment serves the manual, the project's documents and
+compass's over compass.web's endpoints and the MCP server, for readers whose
+view admits the production documents and whose role admits only test writes.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:955957FD-5E73-41E8-B2C0-C9A6EE7997BD][Story: Run compass beside a project]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- compass.web's six document screens and the Blames screen are reachable
+  through the gateway in production.
+- The MCP tools list and read the same documents, with the tool descriptions
+  drawn from the shipped documentation.
+- A production view sees the production documents and compass's; a write
+  outside the test records is refused.
+- The manual is reachable from compass.web.
+
+* Plan
+
+1. State the production view and role, and where the secrets live.
+2. Verify the endpoints and MCP against a deployment with them.
+3. Add the manual to the served pages and link it.
+4. Verify a reader's searches, a test write and a refused write.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

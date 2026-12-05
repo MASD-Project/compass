@@ -1,0 +1,80 @@
+:PROPERTIES:
+:ID: B60924CC-92F3-47FD-9285-7A023412EA0B
+:END:
+#+title: Sprint 2
+#+description: Iron out compass's three uses: compass development, ORE Studio development, and ORE Studio production.
+#+type: sprint
+#+level: s3
+#+filetags: :sprint_02:v0:
+#+created: 2026-12-05
+#+start_date: 2026-12-05
+#+end_date: 2026-12-12
+#+updated: 2026-12-05
+#+todo: STARTED | DONE
+
+This page documents a [[id:0820B7FD-147C-4832-AC25-C043D38D5B61][sprint]] (*Sprint 2*) of ORE Studio. It captures the sprint's mission, current status, and the stories that compose it. For the surrounding context — version goals, sprint order, and product identity — see [[id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23][Version 0]].
+
+* Mission
+
+Iron out the three ways compass is used (compass development, ORE Studio
+development and ORE Studio production), so a released compass carries
+everything each use needs.
+
+* Status
+
+| Field          | Value                                  |
+|----------------+----------------------------------------|
+| State          | STARTED                              |
+| Parent version | [[id:2ABEC8F1-4A0B-4E79-8BFC-D1AF9B340A23][Version 0]] |
+| Previous       | [[id:850C1BC8-FE02-4EE0-A5D6-6085DC34CE27][Sprint 1]] |
+| Start          | 2026-12-05                             |
+| End (expected) | 2026-12-12                             |
+| Now            | Sprint in flight: the three uses are stated in the architecture, and their tasks are captured. |
+| Waiting on     | Nothing.                               |
+| Next           | Ship compass's documentation in the release and layer it into every environment. |
+| Release Notes  | Added at end of sprint.                |
+| Last touched   | 2026-12-05                             |
+
+* Stories
+
+For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE][Themes]].
+
+** Product
+
+#+ATTR_HTML: :class hug-leading
+| Story | State | Start | End | Description |
+|-------+-------+-------+-----+-------|
+| [[id:955957FD-5E73-41E8-B2C0-C9A6EE7997BD][Run compass beside a project]] | STARTED | 2026-12-05 | | Make a released compass carry its documentation and serve the three uses: compass development, ORE Studio development and ORE Studio production. |
+
+** Hotfixes
+
+#+ATTR_HTML: :class hug-leading
+| Story | State | Start | End | Description |
+|-------+-------+-------+-----+-------------|
+|       |       |       |     |             |
+
+* Achievements
+
+Milestones worth capturing as they happen, so the release notes at
+sprint close have the evidence to hand. Add a dated =** subheading=
+per milestone, with any screenshot via =[[proj:assets/images/<file>.png]]=.
+
+* Captures
+
+Real captures filed during this sprint that have *not* been pulled into a
+story as tasks — listed here purely for visibility into what the sprint
+surfaced. Each is an inbox capture (=compass capture=); triage them at the
+health review (promote to a story, move to =next=, or discard).
+
+#+ATTR_HTML: :class hug-leading
+| Capture | Tags | Description |
+|---------+------+-------------|
+|         |      |             |
+
+* Health Review
+
+(Run =sprint-reviewer= to generate this section.)
+
+* Retrospective
+
+(Filled at sprint close.)

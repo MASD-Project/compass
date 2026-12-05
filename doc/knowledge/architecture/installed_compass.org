@@ -1,0 +1,147 @@
+:PROPERTIES:
+:ID: 4CA0B3E0-B33D-47A3-BCC6-7BF9DEFBA7CF
+:END:
+#+title: Installed compass
+#+description: How a released compass runs beside a project: what it ships, the three uses it serves, and what each may write.
+#+type: knowledge
+#+level: cross
+#+filetags: :compass:architecture:release:mcp:knowledge:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+A project uses compass as a released binary that reads the project's checkout
+and its own database, and never as a copy of this repository. That release
+must carry everything a project needs to use compass, including the knowledge
+an LLM needs to operate it, because the project will not hold compass's
+documents. This page states what an installation is, the three uses it
+serves, and what each use may read and write. They are distinct and must not
+be confused in the design.
+
+* Detail
+
+** What an installation is
+
+A release installs, under =~/.local/opt/compass/<version>/=:
+
+| Path                     | What it holds                                            |
+|--------------------------+----------------------------------------------------------|
+| =bin/compass=            | the one binary; the compilers, codecs and service        |
+| =share/compass/masd/=    | the MASD library: templates, archetype pages, the catalogue |
+| =share/compass/web/=     | compass.web's built pages                                |
+| =THIRD_PARTY_NOTICES=    | the licences of every library linked                     |
+
+=install_compass.sh= installs a named release after checking its checksum,
+installs a build of =main= with =--build=, and reads a pinned version file so
+a project can state which release it needs. The binary resolves its library
+and web pages beside its own directory, so a project reads them from the
+release, not from a checkout of compass.
+
+Each project has its own PostgreSQL database, named in the repository's local
+settings (=.git/compass/local.org=). A database holds *environments*: one per
+synced checkout, named by the project's convention, with the documents placed
+in it. Compass reads and writes only through the database and the checkout;
+nothing in a project's environment is stored inside the compass installation.
+
+What an installation does *not* carry today, and must: compass's own
+documentation (this page among it), the manual, the recipes and the checks
+documentation that an LLM needs to use the MCP tools and the CLI correctly.
+The release ships the library and the web pages but no documentation, so an
+installed compass can search a project's documents and not its own.
+
+** Use 1: compass development
+
+The use this repository serves. The developers of compass work in worktrees of
+this checkout; each worktree is an environment, synced into the development
+database, and =compass serve= answers the web front end, the MCP endpoint and
+the agent from it. The corpus is this repository's own documents, including
+the pages that describe compass; the library is the one in =share/masd=; CI
+and the release are built here. Readers are compass's developers and their
+LLMs, and everything under =doc/= is in scope.
+
+This use is the only one that writes compass's own library and code.
+
+** Use 2: ORE Studio development
+
+A developer of ORE Studio uses an installed compass against an ORE Studio
+checkout. The project supplies the checkout, its =#+owner_prefix:= and its
+document types; compass supplies the binary, the MASD library, the web pages
+and, once this is fixed, its documentation.
+
+The corpus of an environment is the project's documents *plus* compass's
+documentation, layered over them: an LLM that asks "how do I run a test
+scenario with compass" or "what does this MCP tool do" must be answered from
+compass's pages even though ORE Studio holds none of them. The agent, search
+and MCP tools therefore read the project layer and the compass documentation
+layer under it, the same way codegen reads =@compass= under the project's
+library.
+
+What people and LLMs do here:
+
+- *Ask and search.* Query the document database through the MCP server and
+  the agent, including compass's own documentation, and follow citations into
+  the project's pages.
+- *Know what is broken.* The open blame reports, by sprint and owner, from
+  the Blames screen and the =blames= command.
+- *Test.* Run the project's test scenarios and record their results and
+  screenshots; the record lives in the database and =compass test export=
+  writes the campaign into the story's folder in the checkout, so it reaches
+  git by the ordinary review and merge.
+- *Author.* Write new documents and edit existing ones, then put them up for
+  review: a page is ready for review, a reviewer signs it off or refuses it
+  with commentary, and the sign-off is a record, not an edit of the page.
+  Inline annotations, as a reviewer's margin notes, are wanted and are not
+  built.
+
+** Use 3: ORE Studio production
+
+The testing team uses a deployed compass against a production environment.
+The corpus is that environment's documents; the writers are testers, not
+developers; the LLM is an assistant to a person, not a code generator.
+
+What people do here:
+
+- Run the test scenarios a sprint publishes, step by step, recording outcomes,
+  notes and screenshots.
+- Get those results to the development team: through =compass test export=
+  into a checkout the team reads, or through the service the team already
+  queries. Which path is the product owner's call; the record is in the
+  database either way.
+- Read the documentation: the manual, the project's pages and compass's own
+  documentation, through compass.web's endpoints and the MCP server.
+
+What this use must not do: write code or the library, or change the project's
+model. Its writes are test records and, at most, the documents it is
+responsible for. The gateway's views and roles are what enforce that, so the
+production deployment runs behind the gateway with a view that admits the
+production documents and a role that admits test writes and nothing else.
+
+** What the three uses share, and what they do not
+
+Shared:
+
+- One environment is one checkout, named by the project's convention; the
+  installed library and documentation are layers, not environments.
+- Every read is filtered by the caller's view; every write names its subject,
+  view and actor.
+- Project data stays with the project: its models, its documents, its
+  database. Generic MASD and compass's documentation stay with compass.
+- A release carries everything needed to use compass, and a project never
+  copies compass's tree into its own.
+
+Distinct, and to be kept distinct:
+
+| | Use 1 | Use 2 | Use 3 |
+|-+-------+-------+-------|
+| Corpus | compass's documents | project's + compass's | production environment's |
+| Writes | compass's code and library | project's documents, test records, review records | test records, reviewed pages |
+| Gateway | no | optional | yes, with a restricted view |
+| Release used | the build under development | a pinned release | a pinned release |
+
+** Open questions and their capture
+
+The gaps above are captured in =Run compass beside a project= under Sprint 2:
+shipping compass's documentation in the release and layering it into every
+environment, the development MCP and authoring flow with review and
+sign-off, inline annotations, production test runs and their route to git,
+and the production readers' endpoints, manual and roles. Each is a task under
+that story; this page is the statement the tasks are checked against.
