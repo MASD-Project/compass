@@ -31,7 +31,9 @@ import { compassRoutes } from './pages.js';
 const inputs: CompassInputs = {
     httpBase: '/',
     linkTo: (place) =>
-        'document' in place ? `/${place.environment}/docs/${place.document}` : `/${place.environment}/${place.screen ?? ''}`,
+        'document' in place
+            ? `/${place.environment}/docs/${place.document}`
+            : `/${place.environment}/${place.screen ?? ''}`,
     onDenied: () => undefined,
 };
 
@@ -57,9 +59,11 @@ const report = (id: string, title: string, state: string, sprint: string, path: 
 });
 
 const documents = {
-    documents: [report('B1', 'Blame: the first', 'STARTED', 'sprint_31', 'doc/sprint_31/blame/a.org'),
+    documents: [
+        report('B1', 'Blame: the first', 'STARTED', 'sprint_31', 'doc/sprint_31/blame/a.org'),
         report('B2', 'Blame: the second', 'DONE', 'sprint_31', 'doc/sprint_31/blame/b.org'),
-        report('B0', 'Blame: the earlier', 'STARTED', 'sprint_30', 'doc/sprint_30/blame/c.org')],
+        report('B0', 'Blame: the earlier', 'STARTED', 'sprint_30', 'doc/sprint_30/blame/c.org'),
+    ],
     total: 3,
     synced_at: '2026-12-05T09:00:00Z',
 };
@@ -88,7 +92,9 @@ describe('the blames screen', () => {
         expect(html).toMatch(/data-testid="blames-tile-total"[^>]*>\s*3\s*</);
         expect(html).toMatch(/data-testid="blames-tile-open"[^>]*>\s*2\s*</);
         expect(html).toMatch(/data-testid="blames-tile-addressed"[^>]*>\s*1\s*</);
-        expect(html).toContain('href="/compass/blames?type=blame_report&amp;state=all&amp;view=outstanding"');
+        expect(html).toContain(
+            'href="/compass/blames?type=blame_report&amp;state=all&amp;view=outstanding"',
+        );
         expect(html).toContain('view=analysis');
     });
 

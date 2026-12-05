@@ -65,7 +65,7 @@ test('compass serve opens the shell with its environments, its logo and no sign-
     expect(await served.text()).toContain('<title id="title">compass-ng</title>');
 
     const menu = page.getByRole('navigation', { name: 'Main' });
-    await expect(menu.getByRole('link')).toHaveCount(6);
+    await expect(menu.getByRole('link')).toHaveCount(7);
     await expect(page.getByTestId('screen-environment')).toHaveText(`Environment ${latest}`);
     if (screenshots !== undefined) {
         await page.screenshot({ path: join(screenshots, 'shell_search.png') });
@@ -106,7 +106,7 @@ test('the shell fits a phone, with every screen still in the menu', async ({ pag
     ]);
     expect(scrolled).toBe(viewport);
     const menu = page.getByRole('navigation', { name: 'Main' });
-    await expect(menu.getByRole('link')).toHaveCount(6);
+    await expect(menu.getByRole('link')).toHaveCount(7);
     await menu.getByRole('link', { name: /Agent/ }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent');
 });

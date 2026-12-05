@@ -57,7 +57,10 @@ function Tiles({ reports }: { readonly reports: readonly DocumentSummary[] }): R
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="blames-tiles">
             {tiles.map((tile) => (
                 <div key={tile.key} className="rounded-chip border border-line px-3 py-2">
-                    <dd className="text-2xl tabular-nums text-ink" data-testid={`blames-tile-${tile.key}`}>
+                    <dd
+                        className="text-2xl tabular-nums text-ink"
+                        data-testid={`blames-tile-${tile.key}`}
+                    >
                         {tile.value}
                     </dd>
                     <dt className="text-xs text-ink-faint">{t(`blames.tiles.${tile.key}`)}</dt>
@@ -67,15 +70,25 @@ function Tiles({ reports }: { readonly reports: readonly DocumentSummary[] }): R
     );
 }
 
-function Bars({ entries }: { readonly entries: readonly (readonly [string, number])[] }): ReactNode {
+function Bars({
+    entries,
+}: {
+    readonly entries: readonly (readonly [string, number])[];
+}): ReactNode {
     const top = Math.max(...entries.map(([, n]) => n), 1);
     return (
         <ul className="grid gap-1.5">
             {entries.map(([label, n]) => (
-                <li key={label} className="grid grid-cols-[7rem_minmax(0,1fr)_2rem] items-center gap-2 text-xs">
+                <li
+                    key={label}
+                    className="grid grid-cols-[7rem_minmax(0,1fr)_2rem] items-center gap-2 text-xs"
+                >
                     <span className="truncate text-ink-muted">{label}</span>
                     <span className="h-2 overflow-hidden rounded-chip bg-bg-raised">
-                        <span className="block h-full rounded-chip bg-accent" style={{ width: `${(n / top) * 100}%` }} />
+                        <span
+                            className="block h-full rounded-chip bg-accent"
+                            style={{ width: `${(n / top) * 100}%` }}
+                        />
                     </span>
                     <span className="text-right tabular-nums text-ink">{n}</span>
                 </li>
@@ -98,7 +111,13 @@ export function BlamesScreen({ environment }: { readonly environment: string }):
     const wanted = params.get('view') ?? 'sprint';
     const view: View = (VIEWS as readonly string[]).includes(wanted) ? (wanted as View) : 'sprint';
     const reports = useQuery({
-        queryKey: ['compass', inputs.httpBase, 'documents', environment, { type, state, limit: LIMIT }],
+        queryKey: [
+            'compass',
+            inputs.httpBase,
+            'documents',
+            environment,
+            { type, state, limit: LIMIT },
+        ],
         queryFn: ({ signal }) =>
             client.documents(
                 {
@@ -117,7 +136,8 @@ export function BlamesScreen({ environment }: { readonly environment: string }):
     });
     const all = reports.data?.documents ?? [];
     const open = all.filter((d) => !closed(d.state));
-    const visible = state === 'all' ? all : state === 'addressed' ? all.filter((d) => closed(d.state)) : open;
+    const visible =
+        state === 'all' ? all : state === 'addressed' ? all.filter((d) => closed(d.state)) : open;
     const href = (next: { readonly state?: string; readonly view?: string }) => {
         const out = new URLSearchParams();
         out.set('type', type);
@@ -139,7 +159,9 @@ export function BlamesScreen({ environment }: { readonly environment: string }):
         list.push(d);
         sprints.set(d.sprint, list);
     }
-    const ordered = [...sprints.entries()].sort((a, b) => b[0].localeCompare(a[0], 'en', { numeric: true }));
+    const ordered = [...sprints.entries()].sort((a, b) =>
+        b[0].localeCompare(a[0], 'en', { numeric: true }),
+    );
     const owners = new Map<string, DocumentSummary[]>();
     for (const d of [...open].sort((a, b) => (ageOf(b) ?? 0) - (ageOf(a) ?? 0))) {
         const owner = d.owner === '' ? t('blames.noOwner') : d.owner;
@@ -147,21 +169,28 @@ export function BlamesScreen({ environment }: { readonly environment: string }):
         list.push(d);
         owners.set(owner, list);
     }
-    const ownerLoad = [...all.reduce((m, d) => {
-        const key = d.owner === '' ? t('blames.noOwner') : d.owner;
-        m.set(key, (m.get(key) ?? 0) + 1);
-        return m;
-    }, new Map<string, number>())].sort((a, b) => b[1] - a[1]);
-    const filed = [...all.reduce((m, d) => {
-        const day = d.created === '' ? '?' : d.created;
-        m.set(day, (m.get(day) ?? 0) + 1);
-        return m;
-    }, new Map<string, number>())].sort((a, b) => a[0].localeCompare(b[0]));
+    const ownerLoad = [
+        ...all.reduce((m, d) => {
+            const key = d.owner === '' ? t('blames.noOwner') : d.owner;
+            m.set(key, (m.get(key) ?? 0) + 1);
+            return m;
+        }, new Map<string, number>()),
+    ].sort((a, b) => b[1] - a[1]);
+    const filed = [
+        ...all.reduce((m, d) => {
+            const day = d.created === '' ? '?' : d.created;
+            m.set(day, (m.get(day) ?? 0) + 1);
+            return m;
+        }, new Map<string, number>()),
+    ].sort((a, b) => a[0].localeCompare(b[0]));
 
     return (
         <div className="grid max-w-240 gap-5">
             <Tiles reports={all} />
-            <nav className="flex flex-wrap gap-1 border-b border-line text-sm" aria-label={t('blames.views.label')}>
+            <nav
+                className="flex flex-wrap gap-1 border-b border-line text-sm"
+                aria-label={t('blames.views.label')}
+            >
                 {VIEWS.map((key) => (
                     <Link
                         key={key}
@@ -181,7 +210,11 @@ export function BlamesScreen({ environment }: { readonly environment: string }):
 
             {view === 'sprint' ? (
                 <div className="grid gap-3">
-                    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('blames.filter')}>
+                    <div
+                        className="flex flex-wrap items-center gap-2"
+                        role="group"
+                        aria-label={t('blames.filter')}
+                    >
                         {(['open', 'addressed', 'all'] as const).map((key) => (
                             <Link
                                 key={key}
@@ -208,14 +241,25 @@ export function BlamesScreen({ environment }: { readonly environment: string }):
                     ) : (
                         <div className="grid gap-5" data-testid="blames">
                             {ordered.map(([sprint, rows]) => (
-                                <section key={sprint === '' ? 'none' : sprint} className="grid gap-1.5">
+                                <section
+                                    key={sprint === '' ? 'none' : sprint}
+                                    className="grid gap-1.5"
+                                >
                                     <h2 className="flex items-baseline gap-2 text-xs font-medium uppercase tracking-wide text-ink-faint">
-                                        {sprint === '' ? t('blames.noSprint') : sprint.replace(/_/g, ' ')}
-                                        <span className="normal-case text-ink-faint">{rows.length}</span>
+                                        {sprint === ''
+                                            ? t('blames.noSprint')
+                                            : sprint.replace(/_/g, ' ')}
+                                        <span className="normal-case text-ink-faint">
+                                            {rows.length}
+                                        </span>
                                     </h2>
                                     <ul className="grid divide-y divide-line-subtle">
                                         {rows.map((d) => (
-                                            <ReportRow key={d.path} environment={environment} report={d} />
+                                            <ReportRow
+                                                key={d.path}
+                                                environment={environment}
+                                                report={d}
+                                            />
                                         ))}
                                     </ul>
                                 </section>
@@ -234,11 +278,17 @@ export function BlamesScreen({ environment }: { readonly environment: string }):
                             <section key={owner} className="grid gap-1.5">
                                 <h2 className="flex items-baseline gap-2 text-xs font-medium uppercase tracking-wide text-ink-faint">
                                     {owner}
-                                    <span className="normal-case text-ink-faint">{rows.length}</span>
+                                    <span className="normal-case text-ink-faint">
+                                        {rows.length}
+                                    </span>
                                 </h2>
                                 <ul className="grid divide-y divide-line-subtle">
                                     {rows.map((d) => (
-                                        <ReportRow key={d.path} environment={environment} report={d} />
+                                        <ReportRow
+                                            key={d.path}
+                                            environment={environment}
+                                            report={d}
+                                        />
                                     ))}
                                 </ul>
                             </section>
@@ -319,7 +369,9 @@ function ReportRow({
                         {t('blames.foundBy', { name: d.found_by })}
                     </span>
                 )}
-                {age === null ? null : <span className="text-ink-faint">{t('blames.age', { days: age })}</span>}
+                {age === null ? null : (
+                    <span className="text-ink-faint">{t('blames.age', { days: age })}</span>
+                )}
                 <span
                     className={d.answered ? 'text-accent' : 'text-ink-faint'}
                     data-testid="blames-answered"
