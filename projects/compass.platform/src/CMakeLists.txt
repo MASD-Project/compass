@@ -20,6 +20,7 @@ set(lib_target_name ${name}.lib)
 
 add_library(${lib_target_name}
     filesystem/file_lock.cpp
+    filesystem/library.cpp
     filesystem/file_status.cpp
     filesystem/mapped_file.cpp
     filesystem/new_file.cpp
