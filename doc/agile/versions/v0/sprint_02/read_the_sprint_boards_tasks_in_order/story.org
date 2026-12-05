@@ -1,0 +1,66 @@
+:PROPERTIES:
+:ID: 81FFFBF8-BAF6-4FA2-9BDB-B0D8F2FCED5F
+:END:
+#+title: Story: Read the sprint board's tasks in order
+#+description: A story's tasks are ordered by when they end, and the task that started most recently is highlighted as the current start.
+#+type: story
+#+level: s2
+#+filetags: :web:sprint_board:sprint_02:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A story on the sprint board lists its tasks in the order they end, so the
+next thing due is the first thing read. The task whose work started most
+recently is highlighted as the current start, so a reader sees where the
+work stands without opening each task.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
+| Now           | Planned for the next release.          |
+| Waiting on    | Nothing.                               |
+| Next          | Sort the tasks and mark the current start. |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+- A story's tasks are ordered by their end date, those without one last.
+- Ties on the end date are broken by start date and then title, so the
+  order is stable across reads.
+- The open task whose start date is the latest carries the current-start
+  highlight; a story whose open tasks have no start date highlights none.
+- The highlight has text, not colour alone, and its wording is one i18n
+  key.
+- A unit test covers the ordering, the no-end case, the current start and
+  no current start.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:6040920F-45DF-46EB-9839-0FBB6A568688][Sort tasks by end and mark the current start]] | BACKLOG | | | Order a story's tasks by their end date, none last, and highlight the open task with the latest start date. |
+
+* Decisions
+
+- "Current start" is inferred from the task's own dates: among tasks that
+  are not DONE or ABANDONED, the one with the latest =start_date=. It is the
+  work most recently begun, not the work next due, which the order already
+  shows.
+- The dates are the ones the story's task table states, which the sprint
+  read already returns as =start_date= and =end_date=. Nothing new is
+  inferred from git, the database or run history.
+
+* Out of scope
+
+- Inferring a task's real start from commits, syncs or test runs. If the
+  document's date is not enough, that is its own story.
+- Reordering the stories themselves; only their tasks are ordered.
