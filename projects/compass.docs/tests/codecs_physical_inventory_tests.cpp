@@ -20,6 +20,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include "compass.docs/codecs/physical_inventory.hpp"
 #include "test_tree.hpp"
@@ -91,11 +93,51 @@ TEST_CASE("the product names the root and the addresses under it",
     CHECK_FALSE(out.contains(lib + "/ores.cpp.org"));
 }
 
-TEST_CASE("the directory and the product are configuration",
+TEST_CASE("a library's pages layer under the checkout's, which replace "
+    "them by title and are the only ones written", "[codecs][physical_inventory]") {
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() /
+        "compass-physical-inventory-library";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "templates", ec);
+    std::ofstream(root / "templates" / "ores.org") << node("L", "ores",
+        "technical_space", "#+description: From the library\n",
+        "\n* Technical spaces\n");
+    std::ofstream(root / "templates" / "ores.sql.org") << node("S",
+        "ores.sql", "technical_space",
+        "#+description: SQL from the library\n", "\n* Facets\n");
+    std::ofstream(root / "templates" / "ores.cpp.org") << node("C",
+        "ores.cpp", "technical_space",
+        "#+description: C++ from the library\n", "\n* Facets\n");
+    const std::string modelling = "projects/modeling/";
+    const auto out = tests::generate(codecs::physical_inventory, {
+        {modelling + "ores.org", node("R", "ores", "technical_space",
+            "#+description: From the checkout\n", "\n* Technical spaces\n")},
+        {modelling + "ores.cpp.org", node("C2", "ores.cpp",
+            "technical_space", "#+description: C++ from the checkout\n",
+            "\n* Facets\n")}},
+        {{"library", root.generic_string()}, {"directory", modelling},
+            {"product", "ores"}});
+
+    CHECK_FALSE(out.contains((root / "templates" / "ores.org").generic_string()));
+    CHECK_FALSE(out.contains((root / "templates" / "ores.sql.org").generic_string()));
+    CHECK(out.at(modelling + "ores.org").find(
+        "| [[id:S][ores.sql]] | 0 | SQL from the library |") !=
+        std::string::npos);
+    CHECK(out.at(modelling + "ores.org").find(
+        "| [[id:C2][ores.cpp]] | 0 | C++ from the checkout |") !=
+        std::string::npos);
+    CHECK(out.at(modelling + "ores.org").find("C++ from the library") ==
+        std::string::npos);
+    fs::remove_all(root, ec);
+}
+
+TEST_CASE("the directory, the library and the product are configuration",
     "[codecs][physical_inventory]") {
     CHECK_THROWS_WITH(tests::generate(codecs::physical_inventory, {},
         {{"product", "ores"}}),
-        "physical_inventory: set the option directory");
+        "physical_inventory: set the option library or directory");
     CHECK_THROWS_WITH(tests::generate(codecs::physical_inventory, {},
         {{"directory", dir}}),
         "physical_inventory: set the option product");

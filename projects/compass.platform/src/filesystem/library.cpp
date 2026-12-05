@@ -19,7 +19,11 @@
  */
 #include "compass.platform/filesystem/library.hpp"
 
+#include <algorithm>
+#include <fstream>
+#include <iterator>
 #include <stdexcept>
+#include <system_error>
 
 namespace compass::platform::filesystem {
 
@@ -75,6 +79,29 @@ std::vector<std::string> layered_directories(std::string_view option,
 
 bool outside_the_checkout(std::string_view directory) {
     return !directory.empty() && fs::path(directory).is_absolute();
+}
+
+std::vector<std::string> files_below(const fs::path& directory) {
+    std::vector<std::string> out;
+    std::error_code ec;
+    if (!fs::is_directory(directory, ec))
+        return out;
+    for (auto it = fs::recursive_directory_iterator(directory, ec);
+         !ec && it != fs::recursive_directory_iterator();
+         it.increment(ec)) {
+        if (it->is_regular_file(ec))
+            out.push_back(it->path().generic_string());
+    }
+    std::ranges::sort(out);
+    return out;
+}
+
+std::optional<std::string> read_disk_file(const fs::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in)
+        return std::nullopt;
+    return std::string(std::istreambuf_iterator<char>(in),
+        std::istreambuf_iterator<char>());
 }
 
 }
