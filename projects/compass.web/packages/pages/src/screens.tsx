@@ -33,7 +33,15 @@ import { TestingScreen } from './TestingScreen.js';
  * table; a screen's catalogue entries are `screens.<key>.title`, `.task` (the
  * task that builds it) and `.what` (what that task builds).
  */
-export const SCREEN_KEYS = ['search', 'documents', 'blames', 'sprint', 'testing', 'graph', 'agent'] as const;
+export const SCREEN_KEYS = [
+    'search',
+    'documents',
+    'blames',
+    'sprint',
+    'testing',
+    'graph',
+    'agent',
+] as const;
 
 export type ScreenKey = (typeof SCREEN_KEYS)[number];
 
