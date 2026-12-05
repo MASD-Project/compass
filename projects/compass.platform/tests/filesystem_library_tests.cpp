@@ -19,6 +19,8 @@
  */
 #include "compass.platform/filesystem/library.hpp"
 
+#include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -28,7 +30,9 @@
 namespace {
 
 using compass::platform::filesystem::layered_directories;
+using compass::platform::filesystem::files_below;
 using compass::platform::filesystem::outside_the_checkout;
+using compass::platform::filesystem::read_disk_file;
 
 }
 
@@ -53,4 +57,24 @@ TEST_CASE("a directory is outside the checkout when it is absolute",
     "[platform][filesystem]") {
     CHECK(outside_the_checkout("/opt/compass/share/compass/masd"));
     CHECK_FALSE(outside_the_checkout("projects/ores.codegen/library"));
+}
+
+TEST_CASE("files_below lists the regular files of a directory by path",
+    "[platform][filesystem][library]") {
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() /
+        "compass-platform-files-below";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "templates" / "nested", ec);
+    std::ofstream(root / "templates" / "b.org") << "b";
+    std::ofstream(root / "templates" / "nested" / "a.org") << "a";
+    CHECK(files_below(root) == std::vector<std::string>{
+        (root / "templates" / "b.org").generic_string(),
+        (root / "templates" / "nested" / "a.org").generic_string()});
+    CHECK(read_disk_file(root / "templates" / "b.org") ==
+        std::optional<std::string>{"b"});
+    CHECK_FALSE(read_disk_file(root / "missing.org"));
+    CHECK(files_below(root / "missing").empty());
+    fs::remove_all(root, ec);
 }

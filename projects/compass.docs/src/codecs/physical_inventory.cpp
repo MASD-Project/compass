@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <filesystem>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -30,7 +31,10 @@
 #include "compass.codec/types/corpus_view.hpp"
 #include "compass.cpp/ops/paths.hpp"
 #include "compass.cpp/ops/text.hpp"
+#include "compass.platform/filesystem/library.hpp"
+#include "compass.platform/process/executable.hpp"
 #include "compass.platform/text/regex.hpp"
+#include "compass.store/ops/blob_hash.hpp"
 
 namespace compass::docs::codecs {
 
@@ -38,11 +42,18 @@ namespace {
 
 namespace ct = compass::codec::types;
 namespace co = compass::cpp::ops;
+namespace pf = compass::platform::filesystem;
 namespace pt = compass::platform::text;
 
-constexpr std::array<ct::option, 2> options{{
-    {"directory", "", "The directory of the physical-space documents, "
-        "relative to the checkout."},
+constexpr std::array<ct::option, 3> options{{
+    {"library", "", "The directories of the codegen library, "
+        "comma-separated, in the order they layer; @compass is the library "
+        "installed with compass. Each library's templates/ holds "
+        "physical-space pages, and a later layer's page replaces an earlier "
+        "one of the same title."},
+    {"directory", "", "The directory of the checkout's physical-space "
+        "documents, relative to the checkout, read after the library's and "
+        "written back."},
     {"product", "", "The project's product: the title of the root "
         "technical space, and the first part of every address under it."}}};
 
@@ -60,6 +71,7 @@ std::string required(const ct::corpus_view& v, std::string_view key) {
 struct node {
     std::string path;
     std::string id;
+    bool writable = false;
     std::map<std::string, std::string, std::less<>> keywords;
 
     [[nodiscard]] std::string_view keyword(std::string_view key) const {
@@ -96,6 +108,72 @@ node parse(std::string_view path, std::string_view text) {
         }
     }
     return n;
+}
+
+/**
+ * @brief The pages directly under @p directory, which is a checkout path
+ * read through @p v or, outside the checkout, read from disk.
+ */
+std::vector<std::pair<std::string, std::string>> pages_below(
+    const ct::corpus_view& v, std::string_view directory) {
+    std::string prefix(directory);
+    if (!prefix.ends_with('/'))
+        prefix.push_back('/');
+    std::vector<std::pair<std::string, std::string>> out;
+    if (pf::outside_the_checkout(directory)) {
+        for (const auto& path : pf::files_below(std::filesystem::path(
+                 directory))) {
+            if (!path.starts_with(prefix) || !path.ends_with(".org") ||
+                path.find('/', prefix.size()) != std::string::npos)
+                continue;
+            out.emplace_back(path, pf::read_disk_file(path).value_or(""));
+        }
+        return out;
+    }
+    for (const auto path : v.list_files(prefix, ".org")) {
+        if (path.find('/', prefix.size()) != std::string::npos)
+            continue;
+        out.emplace_back(path, v.read_file(path).value_or(""));
+    }
+    return out;
+}
+
+/**
+ * @brief The physical-space pages of the library's layers and then the
+ * checkout's directory, a later page replacing an earlier one of the same
+ * title; only the checkout's own pages are written back.
+ * @throws std::runtime_error when neither a library nor a directory is
+ * set.
+ */
+std::vector<node> pages_of(const ct::corpus_view& v) {
+    std::vector<node> out;
+    std::map<std::string, std::size_t, std::less<>> by_title;
+    const auto add = [&](node n) {
+        const auto title = std::string(n.title());
+        if (const auto it = by_title.find(title); it != by_title.end()) {
+            out[it->second] = std::move(n);
+            return;
+        }
+        by_title.emplace(title, out.size());
+        out.push_back(std::move(n));
+    };
+    const std::string library(v.option("library"));
+    if (!library.empty())
+        for (const auto& directory : pf::layered_directories(library,
+                 compass::platform::process::executable_path()))
+            for (auto& [path, text] : pages_below(v, directory + "/templates"))
+                add(parse(path, text));
+    const std::string directory(v.option("directory"));
+    if (!directory.empty())
+        for (auto& [path, text] : pages_below(v, directory)) {
+            auto n = parse(path, text);
+            n.writable = true;
+            add(std::move(n));
+        }
+    if (out.empty())
+        throw std::runtime_error("physical_inventory: set the option "
+            "library or directory");
+    return out;
 }
 
 std::string build_table(const std::vector<std::string_view>& headers,
@@ -165,16 +243,9 @@ std::size_t count_of(const group& g, std::string_view key) {
 }
 
 void inventories(const ct::corpus_view& v, ct::file_output& out) {
-    auto templates_dir = required(v, "directory");
-    if (!templates_dir.ends_with('/'))
-        templates_dir.push_back('/');
     const auto product = required(v, "product");
     const auto prefix = product + ".";
-    std::vector<node> docs;
-    for (const auto path : v.list_files(templates_dir, ".org")) {
-        if (path.find('/', templates_dir.size()) == std::string_view::npos)
-            docs.push_back(parse(path, v.read_file(path).value_or("")));
-    }
+    const auto docs = pages_of(v);
     std::vector<const node*> tspaces;
     std::vector<const node*> facets;
     group facets_by_ts;
@@ -243,20 +314,53 @@ void inventories(const ct::corpus_view& v, ct::file_output& out) {
         it->second = replace_section_table(it->second, e.heading, e.table);
     }
     for (const auto& d : docs)
-        if (const auto it = texts.find(&d); it != texts.end())
-            out.files.add(d.path, it->second);
+        if (d.writable)
+            if (const auto it = texts.find(&d); it != texts.end())
+                out.files.add(d.path, it->second);
+}
+
+/**
+ * @brief Every file of the libraries outside the checkout, which no run
+ * records as an input, so a change to one runs every unit again.
+ */
+std::string environment(const ct::option_values& o) {
+    std::vector<std::string> directories;
+    try {
+        directories = pf::layered_directories(o["library"],
+            compass::platform::process::executable_path());
+    } catch (const std::runtime_error&) {
+        return {};
+    }
+    std::string bytes;
+    for (const auto& directory : directories) {
+        if (!pf::outside_the_checkout(directory))
+            continue;
+        bytes += directory;
+        bytes.push_back('\0');
+        for (const auto& path : pf::files_below(
+                 std::filesystem::path(directory))) {
+            bytes += path;
+            bytes.push_back('\0');
+            const auto content = pf::read_disk_file(path);
+            bytes += content ? compass::store::ops::to_hex(
+                compass::store::ops::blob_id_of(*content)) : std::string();
+            bytes.push_back('\n');
+        }
+    }
+    return bytes;
 }
 
 }
 
 const ct::descriptor physical_inventory{
     .name = "physical_inventory",
-    .version = 2,
+    .version = 3,
     .summary = "Writes the child tables of the physical-space documents.",
     .reads = ct::inputs::of_types({}),
     .options = options,
     .rules = {},
     .enabled_by_default = false,
-    .run = ct::corpus_function<ct::file_output>{inventories}};
+    .run = ct::corpus_function<ct::file_output>{inventories},
+    .environment = environment};
 
 }
