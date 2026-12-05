@@ -45,6 +45,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | Story | State | Start | End | Description |
 |-------+-------+-------+-----+-------|
 | [[id:955957FD-5E73-41E8-B2C0-C9A6EE7997BD][Run compass beside a project]] | STARTED | 2026-12-05 | | Make a released compass carry its documentation and serve the three uses: compass development, ORE Studio development and ORE Studio production. |
+| [[id:23F4C8A3-5B63-4FF3-BA38-EE0803B3B4F7][Keep blame inside a gate's time]] | STARTED | 2026-12-05 | | Read history once for all findings, so a gate that blames the findings already on main stays inside its time. |
 
 ** Hotfixes
 

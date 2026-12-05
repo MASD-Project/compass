@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: CF50A53E-A47C-481F-8C52-57F3BC435DD0
+:END:
+#+title: Task: Batch the added-file walk
+#+description: One history walk names the commit that added every path blame asks about, instead of a --follow walk per finding.
+#+type: task
+#+level: s1
+#+filetags: :blame:gates:sprint_02:v0:keep_blame_cheap:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:23F4C8A3-5B63-4FF3-BA38-EE0803B3B4F7][Keep blame inside a gate's time]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Blame names the commit that added a file from one map built by a single
+history walk, instead of starting a =--follow= walk of the whole history for
+each finding, so the blame pass of =check --ratchet= stays inside the time
+the rest of the gate takes.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:23F4C8A3-5B63-4FF3-BA38-EE0803B3B4F7][Keep blame inside a gate's time]] |
+| Now          | The batched read is being written.     |
+| Waiting on   | Nothing.                               |
+| Next         | Measure the pass on the ORE Studio tree. |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- One =git log --diff-filter=A --name-only= walk answers every path that needs
+  an addition commit; no =--follow= call remains in blame.
+- The parser of that output is a pure function with a test naming a path per
+  commit and the newest commit winning when a path was added twice.
+- The blame pass on =ores_dev_bright_faraday= is remeasured with the same
+  command as the report.
+
+* Plan
+
+1. Add =parse_added_commits= to =ops/blame.hpp=: read the =--name-only=
+   output, keeping the first (newest) commit per path.
+2. Give =tracer= an =added= map and one =load_added= that runs the walk with
+   the paths blame asks about as pathspecs.
+3. Replace the =--follow= fallback in =blame_added= with a map lookup; keep
+   the =subject_text= search and the note when neither answers.
+4. Test the parser; measure the pass on the ORE Studio tree before and after.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
