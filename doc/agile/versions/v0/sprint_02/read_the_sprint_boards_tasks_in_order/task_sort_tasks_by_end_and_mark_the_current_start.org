@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: 6040920F-45DF-46EB-9839-0FBB6A568688
+:END:
+#+title: Task: Sort tasks by end and mark the current start
+#+description: Order a story's tasks by their end date, none last, and highlight the open task with the latest start date.
+#+type: task
+#+level: s1
+#+filetags: :web:sprint_board:sprint_02:v0:read_the_sprint_boards_tasks_in_order:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:81FFFBF8-BAF6-4FA2-9BDB-B0D8F2FCED5F][Read the sprint board's tasks in order]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A story's tasks on the sprint board are sorted by end date and, among the
+open ones, the task with the latest start date is highlighted as the
+current start.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:81FFFBF8-BAF6-4FA2-9BDB-B0D8F2FCED5F][Read the sprint board's tasks in order]] |
+| Now          | Planned for the next release.          |
+| Waiting on   | Nothing.                               |
+| Next         | Sort, then highlight.                  |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- The board's task rows of a story are sorted by =end_date= ascending, an
+  empty end date last, ties by =start_date= and then title.
+- The open task with the latest =start_date= carries the current-start
+  highlight and its text; no open task with a start date means none.
+- The highlight's wording is one i18n key in en, fr and pt.
+- A unit test renders tasks out of order, one without an end date and one
+  with no start, and asserts the order and the one highlight.
+
+* Plan
+
+1. Add a pure =orderedTasks(story.tasks)= in =sprint.ts=: sort by end,
+   empty last, then start, then title, and return the id of the current
+   start among the open tasks.
+2. Render the story's tasks in that order and style the current start with
+   the board's existing accent, plus its text.
+3. Add the key to en, fr and pt.
+4. Test the three cases in =sprint.test.tsx= and the e2e board.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
