@@ -32,11 +32,11 @@ read, so the git calls blame makes do not grow with the number of findings.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                 |
 | Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
-| Now           | The batch is in review as #285: the ORE Studio pass fell from over 300 s (killed) to 111.6 s. |
+| Now           | Done: the blame pass on the ORE Studio tree takes the ratchet's own time. |
 | Waiting on    | Nothing.                               |
-| Next          | Batch the added-file walk, then measure the pass on the ORE Studio tree. |
+| Next          | Nothing.                               |
 | Last touched  | 2026-12-05                               |
 
 * Acceptance
@@ -52,7 +52,7 @@ read, so the git calls blame makes do not grow with the number of findings.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:CF50A53E-A47C-481F-8C52-57F3BC435DD0][Batch the added-file walk]] | STARTED | | | One history walk names the commit that added every path blame asks about, instead of a --follow walk per finding. |
+| [[id:CF50A53E-A47C-481F-8C52-57F3BC435DD0][Batch the added-file walk]] | DONE | 2026-12-05 | 2026-12-05 | One history walk names the commit that added every path blame asks about, instead of a --follow walk per finding. |
 
 * Decisions
 
