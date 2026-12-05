@@ -36,14 +36,6 @@ namespace {
 
 namespace fs = std::filesystem;
 
-std::string_view trim(std::string_view s) {
-    while (!s.empty() && (s.front() == ' ' || s.front() == '\t'))
-        s.remove_prefix(1);
-    while (!s.empty() && (s.back() == ' ' || s.back() == '\t'))
-        s.remove_suffix(1);
-    return s;
-}
-
 std::optional<std::string> read_disk(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
     if (!in)
@@ -83,43 +75,25 @@ struct listed {
 }
 
 fs::path compass_library_directory(const fs::path& executable) {
-    return executable.parent_path().parent_path() / "share" / "compass" /
-        "masd";
+    return compass::platform::filesystem::compass_library_directory(
+        executable);
 }
 
 std::vector<std::string> library_directories(std::string_view option,
     const fs::path& executable) {
-    std::vector<std::string> out;
-    if (trim(option).empty())
-        throw std::runtime_error("codegen: set the option library");
-    while (true) {
-        const auto comma = option.find(',');
-        const auto entry = trim(option.substr(0, comma));
-        if (entry.empty())
-            throw std::runtime_error("codegen: the option library names an "
-                "empty directory");
-        std::string directory;
-        if (entry == compass_library) {
-            if (executable.empty())
-                throw std::runtime_error("codegen: the option library names "
-                    "@compass, but where this compass runs from is unknown");
-            directory = compass_library_directory(executable)
-                .lexically_normal().generic_string();
-        } else {
-            directory = fs::path(entry).generic_string();
-        }
-        while (directory.size() > 1 && directory.ends_with('/'))
-            directory.pop_back();
-        out.push_back(std::move(directory));
-        if (comma == std::string_view::npos)
-            break;
-        option.remove_prefix(comma + 1);
+    // The options are the ones the other readers of the library take, so the
+    // layers mean the same thing in every codec; the message names codegen
+    // because that is the codec the reader is configuring.
+    try {
+        return compass::platform::filesystem::layered_directories(option,
+            executable);
+    } catch (const std::runtime_error& e) {
+        throw std::runtime_error("codegen: " + std::string(e.what()));
     }
-    return out;
 }
 
 bool outside_the_checkout(std::string_view directory) {
-    return fs::path(directory).is_absolute();
+    return compass::platform::filesystem::outside_the_checkout(directory);
 }
 
 checkout_reader with_files_outside(checkout_reader checkout) {

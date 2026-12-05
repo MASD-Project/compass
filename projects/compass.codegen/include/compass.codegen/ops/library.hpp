@@ -25,6 +25,7 @@
 #include <string_view>
 #include <vector>
 #include "compass.codegen/ops/generate.hpp"
+#include "compass.platform/filesystem/library.hpp"
 
 namespace compass::codegen::ops {
 
@@ -32,7 +33,8 @@ namespace compass::codegen::ops {
  * @brief The name a library option gives the MASD library that ships with
  * compass.
  */
-inline constexpr std::string_view compass_library = "@compass";
+inline constexpr std::string_view compass_library =
+    compass::platform::filesystem::compass_library;
 
 /**
  * @brief The directory of the MASD library that ships with the compass at

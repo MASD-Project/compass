@@ -33,7 +33,7 @@ model lives in one repository.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |
-| Now          | The pages and families the investigation classes MASD are copied into compass in #213: 23 modeling pages and 24 template files. ORE Studio is not changed. |
+| Now          | The pages and families the investigation classes MASD are copied into compass in #213: 23 modeling pages and 24 template files. ORE Studio is not changed. The layered library the readers need now resolves from one shared place: @compass under the project's directories, a later layer winning. |
 | Waiting on   | The product owner's sign-off of compass, before ORE Studio's copies are deleted. |
 | Next         | Rewrite the copied pages that still carry ORE Studio text (see "Copied, still needs rewriting"). Split the mixed pages and families, =ores.cpp.component.test_main= among them. Give the copied space nodes' facet tables an owner. Have =physical_inventory=, =tangle_check= and =check_inventory= read the layered library. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
 | Last touched | 2026-11-29 |
@@ -111,21 +111,22 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Files copied, and links pointed at the 404 page | 47 files (23 pages, 24 template files); 120 links to 33 pages | [[file:evidence/masd_pages_copy.py][masd_pages_copy.py]] | ORE Studio =7ecea3088c=, compass =d3b95ce5= |
-| A rerun of the copy over the untracked copies | the copy reproduces from =d3b95ce5=: the same bytes in all 47 files and every other file. Once the copies are tracked, as on this branch, the script refuses | =md5sum -c= over the outputs after a second =--write= | compass =d3b95ce5= with the copy |
-| New diagnostics of =compass check= | 0; 71 excused as present at the merge base | =compass check --no-blame -j 2 --set document_index.enabled=false --ratchet d3b95ce5= | =ef56d5f0= |
-| Files =compass diff= would write | 1, =build/output/compass/doc/document_index.tsv=, which git ignores | =compass diff --files= | =ef56d5f0= |
-| Whether tangle reads the copied families | an extra line at the end of =cpp_enum.hpp.mustache= makes =compass diff= write that file | =compass diff --files=, the change then reverted | =ef56d5f0= |
-| ORE Studio with its copies and =@compass= layered | refused: both libraries hold the node =ores.cmake.org= | [[file:evidence/masd_pages_copy_diff.sh][masd_pages_copy_diff.sh]], output in [[file:evidence/masd_pages_copy_diff.txt][masd_pages_copy_diff.txt]] | ORE Studio =7ecea3088c=, compass =ef56d5f0= |
-| ORE Studio without its 24 copied template files, =@compass= layered, against its own library | both 0 to write, 34,298 unchanged; the same empty diff | the same | the same |
-| What =physical_inventory= rewrites in that tree | =ores.org= and =ores.cpp.org=: their tables lose the rows of the nodes compass now holds | the same | the same |
-| The rehearsal with its excludes taken from =masd_pages_copy.py --sources= | the same output: 24 files left out, the same refusal, 0 to write in =copied= and =own_off= | [[file:evidence/masd_pages_copy_diff.sh][masd_pages_copy_diff.sh]] | ORE Studio =7ecea3088c=, compass after the merge of =9872ce8c= |
-| Links pointed at the 404 page, per target | Variability Model 40 links from 20 pages, Variability Profiles 19 from 19, Template variable reference 17 from 9 | the copy plan over an archive of =7ecea3088c=, each link whose text the copy points at the 404 page | ORE Studio =7ecea3088c= |
-| Whether an ORE Studio model renders =ores.cpp.enum= | no: =git grep= finds the address only in the library and in documentation pages | =git grep -l -e ores.cpp.enum -e enum_header= over the archive | ORE Studio =7ecea3088c= |
-| New diagnostics of =compass check=, after the review fixes | 0; 71 excused as present at the merge base | =compass check --no-blame -j 2 --set document_index.enabled=false --ratchet 9872ce8c= | the review-fix commit |
-| Files =compass diff= would write, after the review fixes | 1, =build/output/compass/doc/document_index.tsv=, which git ignores | =compass diff --files= | the review-fix commit |
+| =compass.platform.tests= | 3 library cases | =compass.platform.tests "[platform][filesystem]"= | this branch |
+| =compass.codegen.tests= | 1958 assertions in 186 cases | =compass.codegen.tests= | this branch |
 
 * Notes
+
+- *The layered library resolves in one place.* =platform::filesystem::layered_directories=
+  reads =@compass,<project>= and returns the layers in order, a later layer
+  overriding an earlier one; =codegen::ops::library_directories= now delegates
+  to it, keeping its messages. The next unit teaches =corpus_view= to list and
+  read the layers outside the checkout, which =physical_inventory=,
+  =tangle_check= and =check_inventory= need before they can take the same
+  option; today they see only the checkout.
+- *The overlay shape.* The product owner confirmed it on 2026-12-05: the
+  generic MASD stays in compass and a project's own additions layer over it
+  from the project's library, so ORE Studio's =ores.*= addresses and its
+  generated output do not change when it layers =@compass=.
 
 ** What is copied
 

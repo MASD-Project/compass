@@ -23,6 +23,7 @@ add_executable(${tests_target_name}
     filesystem_file_status_tests.cpp
     filesystem_mapped_file_tests.cpp
     filesystem_new_file_tests.cpp
+    filesystem_library_tests.cpp
     process_environment_tests.cpp
     process_executable_tests.cpp
     process_liveness_tests.cpp
