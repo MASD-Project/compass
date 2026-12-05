@@ -51,12 +51,13 @@ const report = (id: string, title: string, state: string, sprint: string, path: 
     state,
     sprint,
     owner: id === 'B1' ? 'eager_maxwell' : 'solid_dirac',
+    created: '2026-11-29',
 });
 
 const documents = {
-    documents: [report('B1', 'Blame: the first', 'open', 'sprint_31', 'doc/sprint_31/blame/a.org'),
-        report('B2', 'Blame: the second', 'addressed', 'sprint_31', 'doc/sprint_31/blame/b.org'),
-        report('B0', 'Blame: the earlier', 'open', 'sprint_30', 'doc/sprint_30/blame/c.org')],
+    documents: [report('B1', 'Blame: the first', 'STARTED', 'sprint_31', 'doc/sprint_31/blame/a.org'),
+        report('B2', 'Blame: the second', 'DONE', 'sprint_31', 'doc/sprint_31/blame/b.org'),
+        report('B0', 'Blame: the earlier', 'STARTED', 'sprint_30', 'doc/sprint_30/blame/c.org')],
     total: 3,
     synced_at: '2026-12-05T09:00:00Z',
 };
@@ -79,6 +80,16 @@ function draw(address: string, state: string): string {
 }
 
 describe('the blames screen', () => {
+    it('puts the counts first, then the three views', () => {
+        const html = draw('/compass/blames?state=all', 'all');
+        expect(html).toContain('data-testid="blames-tile-total"');
+        expect(html).toMatch(/data-testid="blames-tile-total"[^>]*>\s*3\s*</);
+        expect(html).toMatch(/data-testid="blames-tile-open"[^>]*>\s*2\s*</);
+        expect(html).toMatch(/data-testid="blames-tile-addressed"[^>]*>\s*1\s*</);
+        expect(html).toContain('href="/compass/blames?type=blame_report&amp;state=all&amp;view=outstanding"');
+        expect(html).toContain('view=analysis');
+    });
+
     it('groups the reports by sprint, newest sprint first, each opening by its :ID:', () => {
         const html = draw('/compass/blames?state=all', 'all');
         expect(html).toContain('sprint 31');
@@ -95,6 +106,20 @@ describe('the blames screen', () => {
         expect(html).toContain('Blame: the earlier');
         expect(html).not.toContain('Blame: the second');
         expect(html).toContain('2 reports');
-        expect(html).toMatch(/href="\/compass\/blames\?type=blame_report&amp;state=all"[^>]*>All<\/a>/);
+        expect(html).toContain('state=all&amp;view=sprint');
+    });
+
+    it('groups the outstanding by the owner that owes the answer', () => {
+        const html = draw('/compass/blames?state=open&view=outstanding', 'open');
+        expect(html).toContain('eager_maxwell');
+        expect(html).toContain('Blame: the first');
+        expect(html).not.toContain('Blame: the second');
+    });
+
+    it('counts the loads and the states in the analysis view', () => {
+        const html = draw('/compass/blames?state=all&view=analysis', 'all');
+        expect(html).toContain('data-testid="blames-analysis"');
+        expect(html).toContain('Who owes what');
+        expect(html).toContain('Filed by day');
     });
 });

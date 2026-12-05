@@ -719,6 +719,7 @@ export function OrgFragment({
                 state: '',
                 sprint: '',
                 owner: '',
+                created: '',
             },
             body: org,
             anchors: [],

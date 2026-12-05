@@ -77,6 +77,7 @@ std::string summary_columns(std::string_view owner_field) {
             " *\\| *([^|\\n]*)')), '')";
     else
         out += "''";
+    out += ", coalesce(d.created, '')";
     return out;
 }
 
@@ -107,6 +108,7 @@ messages::document_summary summary_at(const result& r, std::size_t row, std::siz
     s.state = r.value(row, first + 8);
     s.sprint = r.value(row, first + 9);
     s.owner = r.value(row, first + 10);
+    s.created = r.value(row, first + 11);
     return s;
 }
 
@@ -501,8 +503,8 @@ std::optional<document_source> read_document(db::io::connection& c,
         return std::nullopt;
     document_source out;
     out.summary = summary_at(found, 0, 0);
-    out.source = found.value(0, 11);
-    out.hash = found.value(0, 12);
+    out.source = found.value(0, 12);
+    out.hash = found.value(0, 13);
     out.synced_at = e.synced_at;
     out.environment_id = e.id;
 
@@ -645,7 +647,7 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
     statement holders;
     std::unordered_set<std::string> hashes;
     for (std::size_t row = 0; row < rows.rows(); ++row)
-        hashes.emplace(rows.value(row, 13));
+        hashes.emplace(rows.value(row, 14));
     std::string in;
     for (const auto& hash : hashes)
         in += (in.empty() ? "decode(" : ", decode(") + holders.bind(hash) + ", 'hex')";
@@ -673,22 +675,22 @@ std::optional<messages::backlinks_response> backlinks(db::io::connection& c,
     for (std::size_t row = 0; row < rows.rows(); ++row) {
         messages::backlink b;
         b.document = summary_at(rows, row, 0);
-        b.anchor = rows.value(row, 11);
-        b.text = rows.value(row, 12);
-        const std::string hash(rows.value(row, 13));
+        b.anchor = rows.value(row, 12);
+        b.text = rows.value(row, 13);
+        const std::string hash(rows.value(row, 14));
         if (hash != parsed) {
             parsed = hash;
             source = sources[hash];
             tables = {};
             compass::ingest::org::parse(source, tables);
         }
-        const auto heading = to_number<int>(rows.value(row, 15));
+        const auto heading = to_number<int>(rows.value(row, 16));
         if (heading >= 0)
             b.headings = heading_path(outlines[hash], static_cast<std::size_t>(heading));
         const auto t = ot::view(tables);
-        const auto ord = to_number<std::uint32_t>(rows.value(row, 14));
+        const auto ord = to_number<std::uint32_t>(rows.value(row, 15));
         if (ord < t.links.size() &&
-            t.links.paths[ot::link_id{ord}].of(source) == rows.value(row, 16))
+            t.links.paths[ot::link_id{ord}].of(source) == rows.value(row, 17))
             b.excerpt = excerpt_of(source, t, link_range(t, ot::link_id{ord}));
         out.backlinks.push_back(std::move(b));
     }

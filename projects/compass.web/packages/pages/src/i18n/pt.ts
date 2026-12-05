@@ -118,6 +118,13 @@ const pt: Catalogue = {
         filter: { all: 'Todos', open: 'Abertos', addressed: 'Tratados' },
         empty: 'Nenhum relatório corresponde a este filtro.',
         noSprint: 'Sem sprint',
+        views: { label: 'Vistas', sprint: 'Por sprint', outstanding: 'Em curso', analysis: 'Análise' },
+        tiles: { total: 'relatórios', open: 'ainda abertos', addressed: 'tratados', unowned: 'sem dono' },
+        outstanding: { empty: 'Nada em curso.' },
+        analysis: { owners: 'Quem deve o quê', states: 'Abertos e tratados', filed: 'Registados por dia' },
+        owner: 'dono {owner}',
+        age: '{days} d',
+        noOwner: 'sem dono',
     },
     document: {
         loading: 'A ler o documento…',

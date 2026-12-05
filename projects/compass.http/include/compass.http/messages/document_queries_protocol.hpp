@@ -334,6 +334,7 @@ struct document_summary {
     std::string state;
     std::string sprint;
     std::string owner;
+    std::string created;
 
     friend bool operator==(const document_summary&, const document_summary&) = default;
 };
@@ -355,6 +356,7 @@ struct document_summary {
         ::compass::db::codec::field{"state", &document_summary::state},
         ::compass::db::codec::field{"sprint", &document_summary::sprint},
         ::compass::db::codec::field{"owner", &document_summary::owner},
+        ::compass::db::codec::field{"created", &document_summary::created},
     };
 }
 

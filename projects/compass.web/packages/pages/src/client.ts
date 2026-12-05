@@ -97,6 +97,7 @@ export const documentSummarySchema = z.object({
     state: z.string(),
     sprint: z.string(),
     owner: z.string(),
+    created: z.string(),
 });
 
 /** The document a link opens, as compass.http resolved it under the caller's view. */

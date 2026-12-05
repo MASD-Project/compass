@@ -118,6 +118,13 @@ const fr: Catalogue = {
         filter: { all: 'Tous', open: 'Ouverts', addressed: 'Traités' },
         empty: 'Aucun rapport ne correspond à ce filtre.',
         noSprint: 'Sans sprint',
+        views: { label: 'Vues', sprint: 'Par sprint', outstanding: 'En cours', analysis: 'Analyse' },
+        tiles: { total: 'rapports', open: 'encore ouverts', addressed: 'traités', unowned: 'sans propriétaire' },
+        outstanding: { empty: 'Rien en cours.' },
+        analysis: { owners: 'Qui doit quoi', states: 'Ouverts et traités', filed: 'Déposés par jour' },
+        owner: 'propriétaire {owner}',
+        age: '{days} j',
+        noOwner: 'sans propriétaire',
     },
     document: {
         loading: 'Lecture du document…',

@@ -517,6 +517,14 @@ The value the requested =owner_field= holds in the document's =* Status=
 table, bare of its code marks. Empty when the request names no field or the
 document states none.
 
+*** created
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The document's =#+created:=, which a list shows as the page's age. Empty
+when the page states none.
+
 ** list_documents_request
 :PROPERTIES:
 :tool:        list_documents

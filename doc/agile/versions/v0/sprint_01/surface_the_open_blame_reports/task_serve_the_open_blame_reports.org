@@ -50,9 +50,12 @@ kinds first.
 - A list request may name a =* Status= field and each summary carries its
   value as =owner=; a name a regular expression would read specially is
   refused and answers empty.
-- compass.web has a Blames screen: the reports of a type grouped by sprint,
-  newest first, the open ones first within a group, filtered by open or
-  addressed, each opening in the document view by its =:ID:=.
+- compass.web has a Blames screen shaped like the prototype the product owner
+  signed off: count tiles first; three views; *By sprint* groups the reports
+  with a filter by state; *Outstanding* groups the open ones by owner, oldest
+  first; *Analysis* counts each owner's load, the open and addressed split,
+  and the days reports were filed on. Every row opens in the document view
+  by its =:ID:=.
 - On a real folder, a report opens with its whole page rendered, its
   =* Response= included.
 
@@ -130,11 +133,11 @@ via its "Verifies task" field.
 
 * Result
 
-A page of documents now carries its state, its sprint and, when the request
-names a =* Status= field, its owner. compass.web gained a Blames screen that
-groups reports by sprint with open first, filters by open or addressed, and
-opens any report in the document view by its =:ID:=; the screen is the
-seventh in the menu, beside Documents.
+A page of documents now carries its state, its sprint, its created date and,
+when the request names a =* Status= field, its owner. compass.web gained the
+Blames screen from the prototype: count tiles, the By sprint, Outstanding and
+Analysis views, and every row opening in the document view by its =:ID:=.
+It is the seventh screen in the menu, beside Documents.
 
 Verified on a throwaway database seeded with three of ORE Studio's blame
 reports: the open filter showed the one started report with its owner, All

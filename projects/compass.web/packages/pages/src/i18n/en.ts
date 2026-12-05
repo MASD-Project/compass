@@ -120,6 +120,13 @@ export const en: Catalogue = {
         filter: { all: 'All', open: 'Open', addressed: 'Addressed' },
         empty: 'No report matches this filter.',
         noSprint: 'No sprint',
+        views: { label: 'Views', sprint: 'By sprint', outstanding: 'Outstanding', analysis: 'Analysis' },
+        tiles: { total: 'reports', open: 'still open', addressed: 'addressed', unowned: 'with no owner named' },
+        outstanding: { empty: 'Nothing outstanding.' },
+        analysis: { owners: 'Who owes what', states: 'Open and addressed', filed: 'Filed by day' },
+        owner: 'owner {owner}',
+        age: '{days}d old',
+        noOwner: 'no owner',
     },
     document: {
         loading: 'Reading the document…',
