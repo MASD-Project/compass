@@ -20,6 +20,7 @@
 
 import type { ComponentType, ReactNode } from 'react';
 import { AgentScreen } from './AgentPanel.js';
+import { BlamesScreen } from './BlamesScreen.js';
 import { DocumentsScreen } from './DocumentsScreen.js';
 import { GraphScreen } from './GraphScreen.js';
 import { SearchScreen } from './SearchScreen.js';
@@ -27,12 +28,12 @@ import { SprintScreen } from './SprintScreen.js';
 import { TestingScreen } from './TestingScreen.js';
 
 /**
- * The six screens of compass.web, in the menu's order, as the shell prototype
+ * The screens of compass.web, in the menu's order, as the shell prototype
  * signed off. The menu, the routes and the screens' titles all read this
  * table; a screen's catalogue entries are `screens.<key>.title`, `.task` (the
  * task that builds it) and `.what` (what that task builds).
  */
-export const SCREEN_KEYS = ['search', 'documents', 'sprint', 'testing', 'graph', 'agent'] as const;
+export const SCREEN_KEYS = ['search', 'documents', 'blames', 'sprint', 'testing', 'graph', 'agent'] as const;
 
 export type ScreenKey = (typeof SCREEN_KEYS)[number];
 
@@ -53,6 +54,7 @@ export const SCREEN_PAGES: Readonly<
 > = {
     search: SearchScreen,
     documents: DocumentsScreen,
+    blames: BlamesScreen,
     sprint: SprintScreen,
     testing: TestingScreen,
     graph: GraphScreen,
@@ -74,6 +76,12 @@ const ICON_PATHS: Readonly<Record<ScreenKey, ReactNode>> = {
         <>
             <path d="M14 3H6v18h12V7z" />
             <path d="M14 3v4h4M9 12h6M9 16h6" />
+        </>
+    ),
+    blames: (
+        <>
+            <path d="M5 21V4" />
+            <path d="M5 5h11l-2 4 2 4H5" />
         </>
     ),
     sprint: (

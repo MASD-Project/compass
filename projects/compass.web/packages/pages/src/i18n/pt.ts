@@ -111,6 +111,14 @@ const pt: Catalogue = {
         count: { one: '{count} documento, por caminho', other: '{count} documentos, por caminho' },
         pages: 'Páginas de documentos',
     },
+    blames: {
+        loading: 'A ler os relatórios…',
+        failed: 'compass.http não respondeu aos relatórios: {reason}',
+        count: { one: '{count} relatório', other: '{count} relatórios' },
+        filter: { all: 'Todos', open: 'Abertos', addressed: 'Tratados' },
+        empty: 'Nenhum relatório corresponde a este filtro.',
+        noSprint: 'Sem sprint',
+    },
     document: {
         loading: 'A ler o documento…',
         failed: 'O compass.http não respondeu com o documento: {reason}',
@@ -552,6 +560,10 @@ const pt: Catalogue = {
             title: 'Documentos',
             task: 'Read a document in the browser',
             what: 'a vista do documento: os seus metadados, o seu org desenhado no browser, as suas ligações, âncoras, imagens e ligações de entrada',
+        },        blames: {
+            title: 'Acusações',
+            task: 'Serve the open blame reports',
+            what: 'os relatórios que um projeto mantém abertos, por sprint, os abertos primeiro, cada um a abrir na vista do documento',
         },
         sprint: {
             title: 'Sprint',

@@ -150,6 +150,7 @@ compass::http::messages::list_documents_request bind_list_documents(const domain
     b.query("property", r.filter.properties, false);
     b.query("limit", r.limit, false);
     b.query("offset", r.offset, false);
+    b.query("owner_field", r.owner_field, false);
     b.finish();
     return r;
 }
@@ -172,6 +173,7 @@ void add_list_documents(net::router& r, list_documents_handler h) {
         .query_array("property", "string", false, "Only documents whose top-level property holds the value, each written NAME:value and split at the first colon.")
         .query_param("limit", "integer", "", false, "The most documents to answer, at most 100; a larger limit is refused as invalid.")
         .query_param("offset", "integer", "", false, "How many documents to skip, for the next page.")
+        .query_param("owner_field", "string", "", false, "A * Status field whose value each summary carries as owner, such as the field that names the environment a report belongs to. A name of letters, digits, spaces, _ and -; any other is refused. Reading it scans each document's source at query time; a column filled at sync would replace it.")
         .input<compass::http::messages::list_documents_request>()
         .response<compass::http::messages::list_documents_response>()
         .tool_call([h](const domain::caller& c, std::string_view arguments) {

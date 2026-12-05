@@ -125,7 +125,7 @@ const corpus& seeded() {
              "#+filetags: :howto:\n"));
     add(page("SPRINT-1", "sprint", "Sprint 1", "user",
              "This page documents a sprint.\n\n* Status\n\n| Field | Value |\n"
-             "|-------+-------|\n| State | STARTED |",
+             "|-------+-------|\n| State | STARTED |\n| Owner | brave_hopper |",
              "#+created: 2026-11-01\n"));
     std::vector<db::types::placement> placed;
     for (std::size_t i = 0; i < documents.size(); ++i)
@@ -492,6 +492,21 @@ TEST_CASE("documents lists the pages the view sees, filtered and paged", "[serve
     const auto past = r.get("/v1/main/documents?type=story&offset=10");
     CHECK_THAT(past.body, ContainsSubstring("\"total\":2"));
     CHECK_THAT(past.body, ContainsSubstring("\"documents\":[]"));
+}
+
+TEST_CASE("documents carries a Status field's value only when the request names "
+          "it, and only for a name it can read", "[serve][query]") {
+    const auto& data = seeded();
+    reads r(data);
+    const auto owner = r.get("/v1/main/documents?type=sprint&owner_field=Owner");
+    CHECK_THAT(owner.body, ContainsSubstring("\"owner\":\"brave_hopper\""));
+    CHECK_THAT(owner.body, ContainsSubstring("\"state\":\"STARTED\""));
+
+    const auto none = r.get("/v1/main/documents?type=sprint");
+    CHECK_THAT(none.body, ContainsSubstring("\"owner\":\"\""));
+
+    const auto unsafe = r.get("/v1/main/documents?type=sprint&owner_field=Owner%29");
+    CHECK_THAT(unsafe.body, ContainsSubstring("\"owner\":\"\""));
 }
 
 TEST_CASE("document answers a page's org source, never HTML, and only in a view that "

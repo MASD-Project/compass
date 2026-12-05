@@ -41,6 +41,17 @@ marked unresolved rather than followed. The view also lists the document's
 images, the documents it links to, and the documents that link to it, each
 backlink with the heading path the link sits under. Documents are read-only.
 
+** Blames
+
+The Blames screen lists the reports a project keeps open, the breaks main
+reported and the environment that owns each. It groups them by sprint, the
+newest first, the open ones before the addressed within a group, and filters
+by open or addressed. Each row names the report, its environment, the sprint
+and whether a response was written; opening one shows the whole page, the
+owner's response included. The screen reads the document service, so a
+project states the type and the owner field in its configuration and compass
+names none of them.
+
 ** The sprint
 
 The Sprint screen draws the environment's present or an earlier sprint as a
@@ -101,7 +112,7 @@ first, so what the model no longer sees is counted rather than hidden.
 
 Every address names an environment, and the picker lists every environment
 the service holds, with the time of its last sync and its document count. All
-six screens read only that environment. The server filters every read by the
+every screen reads only that environment. The server filters every read by the
 caller's environment, subject and view: run alone, compass has no sign-in and
 local callers use the team view; behind ORE Studio's gateway, the caller's
 session supplies the subject and view, and a knowledge view sees only what

@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :blame:serve:surface_the_open_blame_reports:sprint_01:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/serve-the-open-blame-reports
+#+pr: 280
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -36,22 +36,39 @@ kinds first.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:1874A6CC-3640-4A89-B07F-C9A5F6AAD5F2][Surface the open blame reports]] |
-| Now          | Not yet started.                       |
+| Now          | Done: the reports are a query, and a Blames screen groups them by sprint and opens each one. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-29                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-05 |
 
 * Acceptance
 
--
+- A page of an environment's documents carries its =State= and the sprint its
+  path sits in, so a report list can show both without a second read.
+- A list request may name a =* Status= field and each summary carries its
+  value as =owner=; a name a regular expression would read specially is
+  refused and answers empty.
+- compass.web has a Blames screen: the reports of a type grouped by sprint,
+  newest first, the open ones first within a group, filtered by open or
+  addressed, each opening in the document view by its =:ID:=.
+- On a real folder, a report opens with its whole page rendered, its
+  =* Response= included.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. The database already keeps each page's =State=, and a sprint is the
+   nearest =sprint_<N>= in its path. Add both, and an optional =owner_field=,
+   to =document_summary=; the owner is read from the document's source by a
+   regular expression whose field name is validated to letters, digits,
+   spaces, =_= and =-=, so no other input reaches the expression.
+2. A Blames screen lists the documents of a type, groups them by sprint and
+   filters by the lifecycle state: a page is closed when its state is =DONE=
+   or =ABANDONED=, open otherwise. Each row links to the document view by
+   =:ID:=.
+3. Verify on a real folder: three ORE Studio blame reports synced into a
+   throwaway database, the screen driven in Chromium, a report opened.
 
 * Measurements
 
@@ -65,9 +82,28 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| =compass.http.tests= | 9836 assertions in 390 cases | =compass.http.tests= | this branch |
+| =@compass/pages= vitest | 255 tests in 12 files | =npx vitest run= | this branch |
+| Real folder, open filter | 1 of 3 reports | Chromium against the throwaway database | this branch |
+| A report opened | whole page rendered, =* Response= included | Chromium, click through from the list | this branch |
 
 * Notes
+
+- *The owner is read from the source at query time.* The database keeps a
+  page's state but not the field a project's reports use for an owner, and
+  the field's name is project data. The request names it, the server
+  validates the name, and the expression reads it from the stored source.
+  This costs a scan of each listed document's source; filling a column at
+  sync through the project's =* Open reports= table would replace it, and is
+  the follow-up when the list grows.
+- *Closed means done or abandoned.* The database's state is the page's TODO
+  state, so the screen treats =DONE= and =ABANDONED= as closed and every
+  other state as open. A project whose open states differ needs the open
+  states from its =* Open reports= table instead; the =blames= command
+  already reads them.
+- *The list is capped at 100*, the route's maximum; a page shows the first
+  hundred and says so through its count. Paging the screen is the follow-up
+  if a project keeps more than that.
 
 * Test Scenarios
 
@@ -93,3 +129,14 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A page of documents now carries its state, its sprint and, when the request
+names a =* Status= field, its owner. compass.web gained a Blames screen that
+groups reports by sprint with open first, filters by open or addressed, and
+opens any report in the document view by its =:ID:=; the screen is the
+seventh in the menu, beside Documents.
+
+Verified on a throwaway database seeded with three of ORE Studio's blame
+reports: the open filter showed the one started report with its owner, All
+showed the three, and clicking one opened its page with the owner's
+=* Response= rendered.

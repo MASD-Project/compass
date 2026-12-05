@@ -113,6 +113,14 @@ export const en: Catalogue = {
         count: { one: '{count} document, by path', other: '{count} documents, by path' },
         pages: 'Pages of documents',
     },
+    blames: {
+        loading: 'Reading the reports…',
+        failed: 'compass.http did not answer the reports: {reason}',
+        count: { one: '{count} report', other: '{count} reports' },
+        filter: { all: 'All', open: 'Open', addressed: 'Addressed' },
+        empty: 'No report matches this filter.',
+        noSprint: 'No sprint',
+    },
     document: {
         loading: 'Reading the document…',
         failed: 'compass.http did not answer the document: {reason}',
@@ -543,6 +551,10 @@ export const en: Catalogue = {
             title: 'Documents',
             task: 'Read a document in the browser',
             what: 'the document view: its metadata, its org rendered in the browser, its links, anchors, images and backlinks',
+        },        blames: {
+            title: 'Blames',
+            task: 'Serve the open blame reports',
+            what: 'the reports a project keeps open, by sprint, the open ones first, each opening in the document view',
         },
         sprint: {
             title: 'Sprint',
