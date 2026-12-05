@@ -77,7 +77,9 @@ http::app::environment_sync environment_sync_of(const fs::path& checkout,
     sync_request r;
     r.checkout = checkout;
     r.threads = threads;
-    r.environment = config::environment_name(checkout, s, {});
+    const auto layer = config::read_repository_file(checkout);
+    r.environment = config::environment_name(checkout, s, {},
+        layer ? layer->owner_prefix : std::string{});
     auto name = r.environment;
     return {std::move(name), [r = std::move(r), database = s.database] {
         db::io::connection c(database);

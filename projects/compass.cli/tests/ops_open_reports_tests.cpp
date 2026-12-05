@@ -159,7 +159,7 @@ TEST_CASE("select_open_reports lists the open reports of a kind, the "
     const std::vector kinds{blame_kind()};
 
     const auto r = ops::select_open_reports(kinds, d.corpus,
-        "eager_maxwell", {}, today);
+        "eager_maxwell", today);
 
     CHECK(r.configured);
     CHECK(r.environment == "eager_maxwell");
@@ -177,7 +177,7 @@ TEST_CASE("select_open_reports lists the open reports of a kind, the "
     CHECK(first.age == 9);
 
     const auto other = ops::select_open_reports(kinds, d.corpus,
-        "solid_dirac", {}, today);
+        "solid_dirac", today);
     CHECK(listed(other) == strings{
         "* STARTED blame/e/blame_report.org",
         "* STARTED blame/a/blame_report.org",
@@ -195,7 +195,7 @@ TEST_CASE("select_open_reports takes the kind's open states over the "
     kind.open = {"BLOCKED"};
 
     const auto r = ops::select_open_reports(std::vector{kind}, d.corpus,
-        "x_y", {}, today);
+        "x_y", today);
 
     CHECK(listed(r) == strings{"* BLOCKED b.org"});
 }
@@ -215,7 +215,7 @@ TEST_CASE("select_open_reports names the reports it cannot judge as "
         "| State | STARTED |\n");
 
     const auto r = ops::select_open_reports(std::vector{blame_kind()},
-        d.corpus, "x_y", {}, today);
+        d.corpus, "x_y", today);
 
     REQUIRE(r.problems.size() == 3);
     CHECK(r.problems[0].starts_with("no_state.org: * Status has no State"));
@@ -234,8 +234,7 @@ TEST_CASE("select_open_reports looks for nothing when no kind is named",
     documents d;
     d.add("a.org", page("blame_report", "Blame: a", "STARTED", "`x_y`"));
 
-    const auto r = ops::select_open_reports({}, d.corpus, "x_y", {},
-        today);
+    const auto r = ops::select_open_reports({}, d.corpus, "x_y", today);
 
     CHECK_FALSE(r.configured);
     CHECK(r.reports.empty());
@@ -248,7 +247,7 @@ TEST_CASE("select_open_reports names each owner a blank or a mark spoils "
         "`solid dirac`, [[id:1][eager maxwell]], x_y"));
 
     const auto r = ops::select_open_reports(std::vector{blame_kind()},
-        d.corpus, "x_y", {}, today);
+        d.corpus, "x_y", today);
 
     CHECK(r.problems == strings{
         "a.org: the owner '`solid' is not an environment's name; fix: write "
@@ -260,8 +259,8 @@ TEST_CASE("select_open_reports names each owner a blank or a mark spoils "
     CHECK(listed(r) == strings{"* STARTED a.org"});
 }
 
-TEST_CASE("select_open_reports gives a report to the environment whose "
-    "name is the owner after the owner prefix", "[ops_open_reports]") {
+TEST_CASE("select_open_reports gives a report to the environment its owner "
+    "names, whole", "[ops_open_reports]") {
     documents d;
     d.add("a.org", page("blame_report", "Blame: a", "STARTED",
         "`eager_maxwell`"));
@@ -271,20 +270,17 @@ TEST_CASE("select_open_reports gives a report to the environment whose "
         "`maxwell`"));
     const std::vector kinds{blame_kind()};
 
-    const auto prefixed = ops::select_open_reports(kinds, d.corpus,
-        "ores_dev_eager_maxwell", "ores_dev_", today);
-    CHECK(prefixed.environment == "ores_dev_eager_maxwell");
-    CHECK(listed(prefixed) == strings{"* STARTED a.org", "* STARTED b.org",
+    const auto short_name = ops::select_open_reports(kinds, d.corpus,
+        "eager_maxwell", today);
+    CHECK(short_name.environment == "eager_maxwell");
+    CHECK(listed(short_name) == strings{"* STARTED a.org", "  STARTED b.org",
         "  STARTED c.org"});
 
-    const auto bare = ops::select_open_reports(kinds, d.corpus,
-        "ores_dev_eager_maxwell", {}, today);
-    CHECK(listed(bare) == strings{"* STARTED b.org", "  STARTED a.org",
-        "  STARTED c.org"});
-
-    const auto other = ops::select_open_reports(kinds, d.corpus,
-        "eager_maxwell", "ores_dev_", today);
-    CHECK(listed(other) == strings{"* STARTED a.org", "  STARTED b.org",
+    // A checkout still carrying the prefix in its name owns nothing: the
+    // environment's name is the short one its reports use.
+    const auto long_name = ops::select_open_reports(kinds, d.corpus,
+        "ores_dev_eager_maxwell", today);
+    CHECK(listed(long_name) == strings{"* STARTED b.org", "  STARTED a.org",
         "  STARTED c.org"});
 }
 
@@ -303,7 +299,7 @@ TEST_CASE("select_open_reports merges the open states of every #+todo: "
     d.add("d.org", two_lines("DONE"));
 
     const auto r = ops::select_open_reports(std::vector{blame_kind()},
-        d.corpus, "x_y", {}, today);
+        d.corpus, "x_y", today);
 
     CHECK(r.problems.empty());
     CHECK(listed(r) == strings{"* STARTED a.org", "* WAITING b.org"});

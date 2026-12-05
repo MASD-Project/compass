@@ -66,7 +66,7 @@ namespace compass::cli::ops {
  * and it is not evidence. It is open when the State row of its * Status
  * table holds one of the kind's open states. Its owners are the names in
  * the row of the kind's owner field, and it is owned when one of them is
- * @p environment, whole, or is @p environment less @p owner_prefix: with
+ * @p environment, whole:
  * the prefix ores_dev_, the owner eager_maxwell is the environment
  * ores_dev_eager_maxwell, and maxwell is neither. Without the kind's open
  * states, the open states are those of every #+todo: line of the page,
@@ -77,7 +77,7 @@ namespace compass::cli::ops {
 [[nodiscard]] types::open_reports select_open_reports(
     std::span<const types::report_kind> kinds,
     const codec::types::corpus& corpus, std::string_view environment,
-    std::string_view owner_prefix, std::chrono::year_month_day today);
+    std::chrono::year_month_day today);
 
 }
 

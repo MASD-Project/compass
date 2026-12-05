@@ -331,3 +331,36 @@ TEST_CASE("a write analyses the tables it changed by more than a tenth",
     CHECK(analyses("corpus.document") == 3);
     CHECK(analyses("corpus.section") == 3);
 }
+
+TEST_CASE("a checkout renamed to its short name keeps its record",
+    "[io][corpus]") {
+    auto c = fresh();
+    documents docs;
+    const std::vector batch{docs.add(page("Alpha", "Ranking by sections."))};
+    const std::vector<types::placement> placed{{"a.org", batch[0].hash}};
+    io::write_environment(c, worktree("ores_dev_eager_maxwell"), batch,
+        placed);
+
+    const auto hash = compass::store::ops::to_hex(batch[0].hash);
+    c.exec("INSERT INTO activity.campaign (environment, story_id) VALUES "
+        "($1, 'S1')", {"ores_dev_eager_maxwell"});
+    c.exec("INSERT INTO activity.action (operation, subject, environment) "
+        "VALUES ('sync_environment', 's', $1)", {"ores_dev_eager_maxwell"});
+    c.exec("INSERT INTO test.scenario (hash, environment, definition) VALUES "
+        "(decode($1, 'hex'), $2, '\\x01')",
+        {hash, "ores_dev_eager_maxwell"});
+    c.exec("INSERT INTO agent.agent_session (environment, subject, view_name) "
+        "VALUES ($1, 's', 'team')", {"ores_dev_eager_maxwell"});
+
+    auto short_name = worktree("eager_maxwell");
+    short_name.root = "/work/ores_dev_eager_maxwell";
+    io::write_environment(c, short_name, {}, placed, {});
+
+    CHECK(count(c, "corpus.environment") == 1);
+    CHECK(c.exec("SELECT name FROM corpus.environment").value(0, 0) ==
+        "eager_maxwell");
+    for (const auto table : {"activity.campaign", "activity.action",
+             "test.scenario", "agent.agent_session"})
+        CHECK(c.exec("SELECT count(*) FROM " + std::string(table) +
+            " WHERE environment = 'eager_maxwell'").value(0, 0) == "1");
+}

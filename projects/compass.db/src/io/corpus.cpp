@@ -287,6 +287,35 @@ write_result write_environment(connection& c, const types::environment& e,
     const auto text_search = text_search_of(c);
     transaction t(c);
     const changes_before changes(c);
+    // A project may stop naming a checkout by its directory and name it by
+    // the short name its reports use, which is the directory less its
+    // prefix. The old row and the records named after it move to the new
+    // name in this one transaction. A different name chosen on purpose for
+    // the same checkout is left alone.
+    if (e.root && !e.root->empty()) {
+        const auto previous = c.exec("SELECT name FROM corpus.environment "
+            "WHERE root = $1 AND name <> $2 ORDER BY length(name) DESC",
+            {*e.root, e.name});
+        const auto taken = c.exec(
+            "SELECT 1 FROM corpus.environment WHERE name = $1", {e.name});
+        std::string old_name;
+        for (std::size_t row = 0; row < previous.rows(); ++row) {
+            const std::string candidate(previous.value(row, 0));
+            if (candidate.size() > e.name.size() &&
+                candidate.ends_with(e.name)) {
+                old_name = candidate;
+                break;
+            }
+        }
+        if (!old_name.empty() && taken.rows() == 0) {
+            for (const auto table : {"activity.campaign", "activity.action",
+                     "test.scenario", "agent.agent_session"})
+                c.exec("UPDATE " + std::string(table) + " SET environment = "
+                    "$2 WHERE environment = $1", {old_name, e.name});
+            c.exec("UPDATE corpus.environment SET name = $2 WHERE name = $1",
+                {old_name, e.name});
+        }
+    }
     const auto id = std::string(c.exec(R"sql(
 INSERT INTO corpus.environment (name, kind, root, head) VALUES ($1, $2, $3, $4)
 ON CONFLICT (name) DO UPDATE SET kind = EXCLUDED.kind, root = EXCLUDED.root

@@ -30,6 +30,7 @@
 #include "compass.cli/app/sync.hpp"
 #include "compass.cli/app/test_export.hpp"
 #include "compass.cli/config/local_settings.hpp"
+#include "compass.cli/config/repository_file.hpp"
 #include "compass.cli/io/listing.hpp"
 #include "compass.db/io/connection.hpp"
 #include "compass.db/io/corpus.hpp"
@@ -333,6 +334,15 @@ int run_db(const types::invocation& i, std::ostream& out,
     return exit_failure;
 }
 
+/**
+ * @brief The prefix the project's checkout directories carry, which its
+ * environments' names leave out.
+ */
+std::string owner_prefix_of(const fs::path& checkout) {
+    const auto layer = config::read_repository_file(checkout);
+    return layer ? layer->owner_prefix : std::string{};
+}
+
 int run_sync(const types::invocation& i, std::ostream& out,
     std::ostream& err) {
     try {
@@ -343,7 +353,7 @@ int run_sync(const types::invocation& i, std::ostream& out,
         r.checkout = i.checkout;
         r.threads = i.threads;
         r.environment = config::environment_name(i.checkout, s,
-            i.environment);
+            i.environment, owner_prefix_of(i.checkout));
         if (!i.revision.empty())
             r.commit = io::resolve_commit(i.checkout, i.revision);
         const auto report = sync_environment(c, r);
@@ -362,7 +372,7 @@ int run_test(const types::invocation& i, std::ostream& out,
         auto c = connect(s);
         db::io::require_current(c);
         const auto environment = config::environment_name(i.checkout, s,
-            i.environment);
+            i.environment, owner_prefix_of(i.checkout));
         const auto r = export_campaigns(c, i.checkout, environment,
             i.test.story);
         if (i.test.story && r.campaigns == 0 && r.skipped.empty()) {
@@ -400,7 +410,8 @@ void sync_after_run(const fs::path& checkout, unsigned threads, bool timings,
         sync_request r;
         r.checkout = checkout;
         r.threads = threads;
-        r.environment = config::environment_name(checkout, s, {});
+        r.environment = config::environment_name(checkout, s, {},
+            owner_prefix_of(checkout));
         const auto report = sync_environment(c, r);
         if (timings)
             write_sync(err, report, true);
@@ -421,7 +432,8 @@ void sync_after_edit(const fs::path& checkout, std::string_view path,
         auto c = connect(s);
         db::io::require_current(c);
         const auto report = sync_file(c, checkout,
-            config::environment_name(checkout, s, {}), path);
+            config::environment_name(checkout, s, {},
+                owner_prefix_of(checkout)), path);
         if (timings)
             write_sync(err, report, false);
         else

@@ -254,7 +254,8 @@ std::expected<types::options, std::vector<std::string>> options_of(
             c.warnings.push_back(local.error() + "; the environment is "
                 "named by its directory");
         environment = config::environment_name(i.checkout,
-            local ? *local : config::local_settings{}, i.environment);
+            local ? *local : config::local_settings{}, i.environment,
+            file->owner_prefix);
     }
     return types::options{.which = i.which,
         .checkout = i.checkout,

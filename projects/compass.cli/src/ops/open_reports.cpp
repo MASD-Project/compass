@@ -178,7 +178,7 @@ std::vector<std::string> open_states(std::string_view source,
 types::open_reports select_open_reports(
     std::span<const types::report_kind> kinds,
     const codec::types::corpus& corpus, std::string_view environment,
-    std::string_view owner_prefix, std::chrono::year_month_day today) {
+    std::chrono::year_month_day today) {
     types::open_reports out;
     out.environment = std::string(environment);
     out.configured = !kinds.empty();
@@ -229,12 +229,7 @@ types::open_reports select_open_reports(
                     "not an environment's name; fix: write each owner bare, "
                     "separated by commas");
         r.owned = std::ranges::any_of(r.owners,
-            [&](const std::string& o) {
-                return o == environment || (!owner_prefix.empty() &&
-                    environment.size() == owner_prefix.size() + o.size() &&
-                    environment.starts_with(owner_prefix) &&
-                    environment.ends_with(o));
-            });
+            [&](const std::string& o) { return o == environment; });
         if (const auto created = codec::ops::parse_date(
                 keyword(source, tables, "created")))
             r.age = static_cast<int>((std::chrono::sys_days(today) -

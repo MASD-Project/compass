@@ -88,7 +88,7 @@ void write_local_setting(const std::filesystem::path& file,
  */
 [[nodiscard]] std::string environment_name(
     const std::filesystem::path& checkout, const local_settings& s,
-    std::string_view given);
+    std::string_view given, std::string_view owner_prefix = {});
 
 }
 
