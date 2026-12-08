@@ -1,0 +1,137 @@
+:PROPERTIES:
+:ID: D2E8999C-E5F5-474D-A730-E3C413FBA846
+:END:
+#+title: Task: Load a packaged tree of documents with no git repository
+#+description: A tree of org files that left its repository inside a release, compass's own shipped pages or a project's documents asset, is loaded, searched and served from plain files, with no git repository on the host.
+#+type: task
+#+level: s1
+#+filetags: :run_compass_beside_a_project:sprint_02:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:955957FD-5E73-41E8-B2C0-C9A6EE7997BD][Story: Run compass beside a project]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Two sets of documents leave their repository inside a release and must be
+read somewhere that has no checkout. The first is compass's own: [[id:BBFD4646-1930-4BC8-AD1E-13495E0734F0][Ship compass's documentation beside the binary]]
+puts them under share/compass/doc, and [[id:1236ADF6-5EBA-402F-9F11-E3542AEB5FB5][Layer compass's documentation into every environment]]
+reads them. The second is a project's. ORE Studio's product owner decided on
+2026-12-08 that a release of ORE Studio packages all its org files, and that
+a deployment loads them so that people browse the manual, the knowledge
+pages, the sprint and the test scenarios in production.
+
+This task gives both one mechanism: compass loads a tree of org files from
+plain files, as a layer or as an environment, and serves it. It comes before
+the two tasks above, because it fixes what a packaged tree is.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:955957FD-5E73-41E8-B2C0-C9A6EE7997BD][Story: Run compass beside a project]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- A packaged tree is stated: the org files at their repository paths, the
+  images they link, and the repository file that names the views. The page
+  [[id:4CA0B3E0-B33D-47A3-BCC6-7BF9DEFBA7CF][Installed compass]] says so.
+- =compass sync= of a directory that is no git repository and has none above
+  it loads the tree as an environment, named on the command line, with the
+  release it came from as its commit.
+- A sync of the same tree a second time changes nothing, and a sync of the
+  next release's tree replaces the environment's documents.
+- The service reads such an environment as any other: search, list, read,
+  backlinks, the graph, the sprint, the scenarios and the agent, each inside
+  the caller's view.
+- An image of a document is served from the unpacked tree, and the task
+  states that the tree stays on the host for that.
+- A test loads a fixture tree outside any repository and reads it through
+  the service.
+
+* Plan
+
+1. Run =compass sync= on a plain directory and record what it does today.
+   =sync_environment= asks =git_common_dir= for the repository before it
+   lists a file (=projects/compass.cli/src/app/sync.cpp=), and the store of
+   parsed objects lives under git's common directory. Read on 2026-12-08 at
+   =d0d07df9=, and not yet run.
+2. Decide where the store of a tree with no repository lives, and what
+   names its commit: a file the package carries, or an argument.
+3. Decide whether a packaged tree and the shipped layer share one reader.
+   The layer's task reads share/compass/doc under the project's documents;
+   a project's tree is an environment of its own.
+4. Make the sync read the directory, and keep the path of the tree for the
+   images, which =read_image= serves from the checkout's files
+   (=projects/compass.http/src/query/reads.cpp=).
+5. Test with a fixture outside any repository, as the gateway test's fixture
+   is its own repository.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+** What ORE Studio needs of this
+
+Written from ORE Studio's investigation of 2026-12-08, for this
+repository's product owner.
+
+- ORE Studio builds one asset per release, =ores-documents-<version>.tar.gz=:
+  every org file, the images they link and =.compass.org=. A deployment
+  unpacks it and syncs it into the production database as the environment
+  of that release.
+- It ships every document, not a chosen set, because developers browse the
+  sprint and run test scenarios in production. The caller's view decides
+  who reads what.
+- Until this task lands, a deployment would have to carry a shallow clone
+  of the release's tag and sync it with =--commit=, which puts git on the
+  production host.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
