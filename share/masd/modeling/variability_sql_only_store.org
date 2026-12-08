@@ -7,17 +7,16 @@
 #+level: cross
 #+filetags: :codegen:variability:profile:
 #+created: 2026-10-14
-#+updated: 2026-10-14
+#+updated: 2026-12-08
 
-This page is a named element-scope [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][MASD profile]] instantiating [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ORE
-Studio Variability Model]] § "Profiles: naming a recurring configuration point". A model file binds to
-this profile (rather than authoring each feature individually) to
-guarantee the exact feature combination below, with no ad hoc variation.
+This page is a named element-scope [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][MASD profile]]. A model binds it with
+=:profile: sql-only-store= in its =* Flags= drawer, rather than authoring
+each setting itself, to get exactly the combination below.
 
 * Purpose
 
-Some tables are read by a SQL function and by nothing else. The country of an
-IP address is one: =ores_geo_ip2country_lookup_fn= answers it inside the
+Some tables are read by a SQL function and by nothing else. A lookup of the
+country an IP address belongs to is one: a function answers it inside the
 database, and the service that wants the answer calls the function rather than
 a repository. Generating the usual client surface for such a table produces a
 domain class, a repository, a service, a protocol, a shell command and a
@@ -29,10 +28,9 @@ indexes as any other entity. What goes is the surface around it.
 
 * Reference entity
 
-[[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ores.geo.ip2country]] — IPv4
-ranges and the country they resolve to, written by the dq publish path and read
-by =ores_geo_ip2country_lookup_fn=. Its key is an =int8range=, which no C++
-type maps, so the client surface could not be generated for it even if a caller
+A table of IPv4 ranges and the country each resolves to, loaded in bulk and
+read by one lookup function. Its key is an =int8range=, which no C++ type
+maps, so the client surface could not be generated for it even if a caller
 wanted one.
 
 * Assignments
@@ -67,5 +65,4 @@ A store that gains a consumer takes a profile that keeps the trigger.
 
 * See also
 
-- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ORE Studio Variability Model]] — the axis definitions and feature bundles this profile composes.
-- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Variability Profiles]] — the catalogue this profile is listed in.
+- [[id:E13F0F34-2407-4C66-92F3-AA09E543377E][read_only]] — the feature for a table the application reads through its repository and does not write.

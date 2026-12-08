@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
-#+updated: 2026-11-29
+#+updated: 2026-12-08
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -33,9 +33,9 @@ model lives in one repository.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |
-| Now          | The pages and families the investigation classes MASD are copied into compass in #213: 23 modeling pages and 24 template files. ORE Studio is not changed. The layered library resolves from one shared place; =physical_inventory= reads its pages, =lint= takes their IDs and the codegen reads its profiles. The generic modeling pages are in the library, apart from compass's own. |
+| Now          | The pages and families the investigation classes MASD are copied into compass in #213: 23 modeling pages and 24 template files. ORE Studio is not changed. The layered library resolves from one shared place; =physical_inventory= reads its pages, =lint= takes their IDs and the codegen reads its profiles. The generic modeling pages are in the library, apart from compass's own, and the three the investigation listed for rewriting no longer carry ORE Studio text. |
 | Waiting on   | The product owner's sign-off of compass, before ORE Studio's copies are deleted. |
-| Next         | Rewrite the copied pages that still carry ORE Studio text (see "Copied, still needs rewriting"). Split the mixed pages and families, =ores.cpp.component.test_main= among them. Give the copied space nodes' facet tables an owner. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
+| Next         | Teach =marketdata_identity_columns= to read a profile from the library (see "A check that still reads profiles from the checkout only"). Rewrite the other twenty library pages that still name ORE Studio (see "Copied, still needs rewriting"). Split the mixed pages and families, =ores.cpp.component.test_main= among them. Give the copied space nodes' facet tables an owner. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
 | Last touched | 2026-12-08 |
 
 * Acceptance
@@ -117,6 +117,12 @@ task and name that file in the Command column.
 | The same clone with its four profile pages deleted | exit 2, "unknown profile 'table-less-record'" | =compass generate= | same |
 | The same clone with =share/masd/modeling= layered under its library | 0 written, 36089 unchanged, codegen ran 942 units, nothing changed but the four deletions | =compass generate --set codegen.library=<copy>,projects/ores.codegen/library=, then =git status= | same |
 | compass's own check after the move | 74 diagnostics, as before | =compass check --no-blame= | same |
+| ORE Studio baseline, in a fresh clone of =ores_dev_bright_faraday= at =ec04ace16d= | 0 written, 36089 unchanged | =compass generate= | =feature/make-the-shipped-profiles-generic=, 2026-12-08 |
+| The same clone, its four profile pages deleted, the library's rewritten pages layered | 0 written, 36089 unchanged, codegen ran 942 units, =git status= shows the four deletions only | =compass generate --set codegen.library=<copy>,projects/ores.codegen/library= | same |
+| ORE Studio's check, baseline | 278 diagnostics | =compass check --no-blame= | same |
+| ORE Studio's check, pages deleted and layered, =lint= not given the library | 291 diagnostics: 12 =lint/dangling_link= to the four profiles and 1 =marketdata_identity_columns/unreadable_source= | =compass check --no-blame --set codegen.library=<copy>,projects/ores.codegen/library= | same |
+| The same with =lint= given the library | 279 diagnostics: the 1 =marketdata_identity_columns/unreadable_source= | the same, with =--set lint.library=<copy>= | same |
+| compass's own check after the rewrite | 74 diagnostics, as before | =compass check --no-blame= | same |
 
 * Notes
 
@@ -170,6 +176,37 @@ task and name that file in the Command column.
   Studio's copies stopped its code generation: twelve of its models bind
   three of the four profiles (=read-only-current-state= 5,
   =table-less-record= 4, =read-model= 3).
+- *The three listed pages are rewritten.* On 2026-12-08:
+  - =variability_feature_has_uuid_primary_key= states what the feature does
+    in the presentation layer, read from
+    =compass.codegen/src/ops/entity_presentation.cpp=: the client makes the
+    key, and a delete request names its keys =ids=. Its list of ORE Studio's
+    profiles is gone.
+  - =variability_sql_only_store= describes its reference entity without
+    naming ORE Studio's table or function. Its Physical space table is
+    unchanged.
+  - =variability_table_less_record= no longer fixes =has_tenant_id=,
+    =system_scope=, =nullable_tenant_id= or =has_change_reason_cache=,
+    which the library does not define. Its Physical space table is
+    unchanged. A project that needs those fixed writes its own page of the
+    same name, which is read first.
+  The rows removed from =table_less_record= are the only change a reader
+  of the tables can see, and ORE Studio's output does not depend on them:
+  see Measurements. So ORE Studio can delete its copy of that page too,
+  and needs no overlay for it.
+- *The addresses stay.* The Physical space tables and the =Bundle= fields
+  still name =ores.*= addresses. That is the address space of the families
+  the library ships, not project text, and renaming it is the split of the
+  families, not this step.
+- *A check that still reads profiles from the checkout only.* Found in the
+  same rehearsal. =marketdata_identity_columns= loads
+  =ores.marketdata.market_series_identity=, which binds
+  =read-only-current-state=, through the corpus alone, so with the profile
+  in the library it reports =unreadable_source=. The codegen was taught
+  the library in #294; this codec was not. It is one diagnostic ORE Studio
+  would gain at the cutover, so it is fixed before it. Any other codec of
+  =compass.crosscheck= that loads a model has the same reader and needs
+  the same look.
 - *The overlay shape.* The product owner confirmed it on 2026-12-05: the
   generic MASD stays in compass and a project's own additions layer over it
   from the project's library, so ORE Studio's =ores.*= addresses and its
@@ -201,14 +238,15 @@ The investigation classes these MASD, and they are copied verbatim, but each
 still carries ORE Studio text. Copying them keeps ORE Studio's output
 unchanged at step 2; rewriting them is the next step of this task.
 
-- =variability_feature_has_uuid_primary_key=: its Effect and Structural
-  consequence describe ORE Studio's Qt client.
-- =variability_table_less_record=: its Assignments set ORE Studio's tenancy
-  and presentation features (=has_tenant_id=, =system_scope=,
-  =nullable_tenant_id=, =has_change_reason_cache=).
-- =variability_sql_only_store=: its reference entity is
-  =ores.geo.ip2country=, and it names the =ores.cpp= and =ores.ts= rows it
-  withdraws.
+- The other twenty pages of =share/masd/modeling/=. The three this section
+  first listed are rewritten, but a search of the directory for
+  =ORE Studio= and =ores.= on 2026-12-08 shows the rest still carry
+  project text in their prose: the opening sentence of every feature and
+  profile page links "ORE Studio Variability Model", which resolves to the
+  404 page; =variability_read_model=, =variability_read_only_current_state=
+  and =variability_feature_append_insert= name ORE Studio's entities; and
+  the three facet pages describe =ores.codegen=. None of it is read by the
+  generator.
 - =ores.cpp.component.test_main=: the investigation now classes it Split.
   Its =has_test_fixture= branch includes =ores.testing/logging_listener.hpp=
   and =ores.testing/database_lifecycle_listener.hpp=, registers
