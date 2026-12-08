@@ -21,6 +21,7 @@
 #define COMPASS_CODEGEN_CODECS_CODEGEN_HPP
 
 #include <filesystem>
+#include <string>
 #include <vector>
 #include "compass.codec/types/corpus_view.hpp"
 #include "compass.codec/types/descriptor.hpp"
@@ -89,10 +90,13 @@ extern const compass::codec::types::descriptor codegen;
 /**
  * @brief A reader whose every read of the checkout goes through @p v, so
  * the unit records what it reads, and which reads a library outside the
- * checkout from disk; the codec's environment keys those reads.
+ * checkout from disk; the codec's environment keys those reads. A modeling
+ * page the project does not hold is found in the modeling/ directory of
+ * one of @p libraries, the last that has it.
  */
 [[nodiscard]] ops::checkout_reader reader_of(
-    const compass::codec::types::corpus_view& v);
+    const compass::codec::types::corpus_view& v,
+    std::vector<std::string> libraries);
 
 }
 

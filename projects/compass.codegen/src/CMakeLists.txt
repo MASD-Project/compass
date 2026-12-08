@@ -80,6 +80,7 @@ target_link_libraries(${lib_target_name}
     PRIVATE
         compass.platform.lib
         compass.cpp.lib
+        compass.ingest.lib
         compass.store.lib)
 
 compass_code_hash(${lib_target_name} codecs/code_hash.cpp

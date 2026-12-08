@@ -22,8 +22,10 @@
 #include <array>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -204,4 +206,77 @@ TEST_CASE("a library outside the checkout that is not a directory is "
         {codegen::codecs::codegen.options, values},
         platform::process::executable_path()),
         "codegen: the library " + missing + " is not a directory");
+}
+
+namespace {
+
+/**
+ * @brief A reader of a checkout that holds @p pages, unparsed, which is
+ * all the lookups below need of the project's own documents.
+ */
+codegen::ops::checkout_reader reader_over(const files& pages) {
+    codegen::ops::checkout_reader r;
+    r.find = [&pages](std::string_view path)
+        -> std::optional<compass::model::ops::document> {
+        const auto it = pages.find(path);
+        if (it == pages.end())
+            return std::nullopt;
+        return compass::model::ops::document{it->first, it->second, nullptr};
+    };
+    r.list = [](std::string_view, std::string_view) {
+        return std::vector<std::string_view>{};
+    };
+    r.read = [](std::string_view) { return std::optional<std::string>{}; };
+    r.exists = [](std::string_view) { return false; };
+    return r;
+}
+
+const std::string profile = "projects/modeling/variability_read_model.org";
+
+}
+
+TEST_CASE("a profile the project does not hold is read and parsed from the "
+    "library outside the checkout", "[codegen][library]") {
+    shared_library masd;
+    masd.write("modeling/variability_read_model.org",
+        "#+title: Profile: Read model\n* Assignments\n");
+    const files own;
+    const auto reader = codegen::ops::with_library_modeling(
+        codegen::ops::with_files_outside(reader_over(own)),
+        {masd.path(), "lib"});
+
+    const auto found = reader.find(profile);
+    REQUIRE(found);
+    CHECK(found->source == "#+title: Profile: Read model\n* Assignments\n");
+    REQUIRE(found->tables != nullptr);
+    CHECK(found->tables->headings.size() == 1);
+    const auto again = reader.find(profile);
+    REQUIRE(again);
+    CHECK(again->source.data() == found->source.data());
+
+    CHECK_FALSE(reader.find("projects/modeling/variability_unknown.org"));
+    CHECK_FALSE(reader.find("projects/ores.a/modeling/"
+        "variability_read_model.org"));
+}
+
+TEST_CASE("a project's own profile is found before the library's, and a "
+    "later library's before an earlier one's", "[codegen][library]") {
+    shared_library masd;
+    masd.write("modeling/variability_read_model.org", "#+title: masd\n");
+    const files layered{
+        {"lib/modeling/variability_read_model.org", "#+title: project lib\n"}};
+    const auto from_layers = codegen::ops::with_library_modeling(
+        codegen::ops::with_files_outside(reader_over(layered)),
+        {masd.path(), "lib"});
+    REQUIRE(from_layers.find(profile));
+    CHECK(from_layers.find(profile)->source == "#+title: project lib\n");
+
+    const files own{{profile, "#+title: the project's own\n"},
+        {"lib/modeling/variability_read_model.org", "#+title: project lib\n"}};
+    const auto from_project = codegen::ops::with_library_modeling(
+        codegen::ops::with_files_outside(reader_over(own)),
+        {masd.path(), "lib"});
+    REQUIRE(from_project.find(profile));
+    CHECK(from_project.find(profile)->source ==
+        "#+title: the project's own\n");
 }

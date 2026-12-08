@@ -278,8 +278,9 @@ either with the oracle, output by output and template by template.
   full name.
 - =compass.codec= for the descriptor, the corpus view the codec reads
   through, the file table it emits, the formatter type and =find_program=.
-- =compass.ingest=, for the tests only: the codec's tests parse a small
-  checkout.
+- =compass.ingest=, privately, to parse a modeling page of a library
+  outside the checkout, which the host's corpus does not hold. The codec's
+  tests also parse a small checkout with it.
 - =compass.cpp=, privately, for the Python text helpers =pending_models=
   uses. The tests also run its =exported_types= codec over a scaffolded
   part.
