@@ -1,0 +1,241 @@
+:PROPERTIES:
+:ID: D66A1883-CFF0-42FF-99D0-593F654781F6
+:END:
+#+title: Task: Load every field of a registry entry
+#+description: Read the fields the loader skips, give every scalar and list item a SQL-escaped form, and document the variables.
+#+type: task
+#+level: s1
+#+filetags: :codegen:model:sprint_02:v0:expose_the_whole_service_registry_to_templates:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B9A9D11C-C0A8-4D16-9883-65CFC3C0CBDE][Expose the whole service registry to templates]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Each item of =service_registry.services= carries the whole registry entry:
+every scalar raw and SQL-escaped, every list in document order with escaped
+items, and the comment above a prefix bullet. A template prints a value and
+never pre-processes one.
+
+The request is the ORE Studio plan
+=/home/marco/Development/OreStudio/ores_dev_solid_dirac/doc/plans/2026-12-08-compass-service-registry-model.org=,
+ID 80F38FB4-F369-4377-8502-D684CF1A6B6C. Its Python reference is
+=projects/ores.compass/src/service_registry.py= in the ORE Studio repository.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:B9A9D11C-C0A8-4D16-9883-65CFC3C0CBDE][Expose the whole service registry to templates]] |
+| Now          | Planned for the next release.          |
+| Waiting on   | Nothing.                               |
+| Next         | Settle the item shapes, then read the missing fields. |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- Each of these scalars is on the model raw and with a =_sql= twin:
+  =display_name=, =description=, =summary=, =email=, =psql_var=, =env_key=,
+  =iam_role=, =account_var=, =role=, =vault_consumer=, =password_secret=,
+  =runtime= and =entry_point=. =name=, =replicas= and =enabled= are unchanged.
+- An absent optional scalar is the empty string, so a template can branch on
+  it. It is never =null=, =None= or "undefined".
+- These are lists in document order, empty when the entry has none:
+
+  | Variable           | Item                                  |
+  |--------------------+---------------------------------------|
+  | =depends_on=       | =name=, =name_sql=                    |
+  | =publisher_keys=   | =key=, =key_sql=                      |
+  | =placed_secrets=   | =name=, =name_sql=                    |
+  | =extra_args=       | =value=, =value_sql=                  |
+  | =dml_prefixes=     | =prefix=, =prefix_sql=, =comment=     |
+  | =select_prefixes=  | =prefix=, =prefix_sql=, =comment=     |
+  | =execute_prefixes= | =prefix=, =prefix_sql=, =comment=     |
+  | =select_tables=    | =key=, =value=, =key_sql=, =value_sql= |
+
+- =comment= is the text of the =#= comment written directly above the
+  bullet, and empty when there is none. A blank line between bullets makes
+  no item.
+- Every =_sql= form doubles each single quote, list items included. A raw
+  form is not escaped.
+- A disabled entry is present with =enabled= false.
+- Services and list items keep document order. Nothing is sorted. Two runs
+  over the same registry give byte-identical model data.
+- The six variables a template uses today keep their names and meaning.
+- The choice for =publisher_keys= and =placed_secrets= is made and stated in
+  the template variable reference: lists, or scalars beside
+  =publisher_key_list= and =placed_secret_list=.
+- The template variable reference lists every new variable, its type, its
+  item shape and whether it is optional. It states the raw and =_sql=
+  convention and the ordering guarantee.
+- These tests pass:
+  - An entry with a database, as ORE Studio's IAM service: =psql_var=,
+    =env_key=, =iam_role=, =email=, =depends_on= and its prefix lists.
+  - An entry with a vault consumer and no database, as the official rates
+    adapter: =account_var=, =email=, =password_secret=, =vault_consumer=,
+    four =publisher_keys= and =depends_on=.
+  - A disabled entry, as the test identity provider: present, =enabled=
+    false, with =runtime= and =entry_point=.
+  - A display name that holds an apostrophe gives =''= in
+    =display_name_sql=.
+  - A small template prints every variable and every list item, so a
+    dropped field fails a test.
+
+Optional, if cheap: refuse an entry whose =:depends_on:= or
+=:publisher_keys:= names an empty item after trimming. The derived booleans
+=has_database=, =has_account=, =uses_vault= and =has_secrets= are also
+optional, because a template can test the empty string.
+
+* Plan
+
+1. Settle the three compatibility questions in Notes and record the answers
+   in the story's Decisions.
+2. In =projects/compass.model/src/ops/service_registry.cpp=, read
+   =vault_consumer= and =password_secret= with the other scalars. Split
+   =:publisher_keys:= and =:placed_secrets:= on commas as =:depends_on:= is
+   split. Set an absent optional scalar to the empty string.
+3. Carry the comment above a bullet. The outline in
+   =projects/compass.model/include/compass.model/ops/outline.hpp= holds a
+   list's bullets and nothing else, so it needs the comment lines above each
+   bullet before the loader can set =comment=.
+4. Give every scalar and every list item its =_sql= form. Today
+   =derive_service_registry= in =projects/compass.codegen/src/ops/context.cpp=
+   makes =summary_sql= and =display_name_sql= with =sql_literal=. Decide
+   whether the new twins are made there too or in the loader, and make them
+   all in one place.
+5. Extend =projects/compass.model/tests/ops_load_service_registry_tests.cpp=
+   with the database, vault, disabled and apostrophe cases. The test in
+   place loads a fixture, not ORE Studio's registry, so write the three
+   entries as fixtures that copy the real ones.
+6. Extend the registry test in
+   =projects/compass.codegen/tests/codecs_codegen_tests.cpp= with a template
+   that prints every variable and every list item.
+7. Write the service registry variables into a template variable reference.
+   See Notes: compass has no such page yet.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+Observed on 2026-12-08 at commit 72ec97d3.
+
+The loader already reads more than six variables. The request counts what
+ORE Studio's template uses, not what the model holds.
+
+What =load_service_registry= sets on a service today:
+
+- =name=, from the heading. Only a level-one heading with =:replicas:= is a
+  service.
+- =replicas= as an integer. A value that is not an integer is an error.
+- =enabled= as a boolean, true when the property is absent. A disabled
+  entry is already present. The template's own ={{#enabled}}= drops it.
+- =psql_var=, =env_key=, =iam_role=, =description=, =display_name=,
+  =summary=, =account_var=, =role=, =email=, =runtime= and =entry_point=,
+  each only when the drawer has it.
+- =depends_on=, split on commas, trimmed, empty parts dropped. Each item is
+  a bare string.
+- =extra_args=. Each item is a bare string.
+- =dml_prefixes=, =select_prefixes= and =execute_prefixes=. Each item is an
+  object with =prefix= only.
+- =select_tables=. Each bullet is one object whose members are the bullet's
+  own =key=value= pairs, so =- table=x= gives an item with a =table= member.
+
+What =derive_service_registry= adds in the template context:
+
+- =summary_sql= and =display_name_sql=.
+- =image_code=, =component= and =last=.
+- =account_var=, set to =psql_var= with =_user= appended when the entry has
+  a =psql_var= and no =:account_var:=.
+- The list =service_registry_db_services=, the services with a =psql_var=.
+
+What is missing:
+
+- =vault_consumer=, =password_secret=, =publisher_keys= and =placed_secrets=
+  are not read at all.
+- No scalar but =summary= and =display_name= has a =_sql= twin, and no list
+  item has an escaped form.
+- An absent optional scalar is not set. It is not the empty string in the
+  model data.
+- No prefix item has a =comment=. The outline keeps a list's bullets and no
+  comment lines. ORE Studio's registry writes such comments over several
+  lines, so the task must say how lines join.
+- Nothing documents the variables. See the last note.
+
+Three compatibility questions, to answer before writing code:
+
+- =publisher_keys= and =placed_secrets=. Compass reads neither today, so
+  nothing in compass depends on a scalar form. Making them lists breaks no
+  compass template. The Python reference in ORE Studio exposes scalars.
+- =depends_on= and =extra_args=. The request wants objects with =name= and
+  =name_sql=, or =value= and =value_sql=. The items are bare strings today
+  and the loader test pins that. A template that prints an item as ={{.}}=
+  would break.
+- =select_tables=. The request wants =key=, =value=, =key_sql= and
+  =value_sql=. Today an item carries the pair's own key as its member, and
+  ORE Studio's =sql_service_db_grants.mustache= prints ={{table}}= from it.
+  The registry test in =codecs_codegen_tests.cpp= does the same. Replacing
+  the shape breaks that template. Keeping the =table= member and adding the
+  four new ones is the additive route.
+
+A fourth point to settle with the request: =has_account= means
+=account_var= is present, but compass derives an =account_var= for every
+entry with a =psql_var=. The task must say whether =has_account= follows the
+drawer or the derived value.
+
+The template variable reference. Compass has none. Its shipped templates
+under =share/masd/templates/= link "Template variable reference" to ID
+4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D, which is =404.org=, the Page Not
+Found page. The real page stayed in ORE Studio at
+=projects/ores.codegen/library/templates/template_variables.org=, ID
+C4E8A91F-3B7D-4F2E-85A6-1D9C7E3B2F4A. ORE Studio's
+=ores.sql.service.expected_services_populate= archetype links to that one.
+It has no section on the service registry's variables. So the task must
+decide where the reference lives: a new page in compass that the shipped
+templates link to, or a section in ORE Studio's page, which is ORE Studio's
+to edit.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
