@@ -251,11 +251,117 @@ std::string sql_literal(std::string_view s) {
 }
 
 /**
+ * @brief The text properties of a registry entry. A template sees each as
+ * its raw text and, under the name with _sql appended, as a SQL literal's
+ * body; one the entry lacks is the empty text in both.
+ */
+constexpr std::string_view registry_scalars[] = {"display_name",
+    "description", "summary", "email", "psql_var", "env_key", "iam_role",
+    "account_var", "role", "vault_consumer", "password_secret", "runtime",
+    "entry_point"};
+
+/**
+ * @brief A list of a registry entry whose items are one text each: the
+ * member a template reads the text from, which it also reads as a SQL
+ * literal's body under that name with _sql appended, and whether an item
+ * carries the comment written above it.
+ */
+struct registry_list {
+    std::string_view key;
+    std::string_view field;
+    bool commented = false;
+};
+
+constexpr registry_list registry_lists[] = {
+    {"depends_on", "name"},
+    {"publisher_keys", "key"},
+    {"placed_secrets", "name"},
+    {"extra_args", "value"},
+    {"dml_prefixes", "prefix", true},
+    {"select_prefixes", "prefix", true},
+    {"execute_prefixes", "prefix", true}};
+
+/**
+ * @brief Sets @p key of @p object to @p text and @p key with _sql appended
+ * to its SQL literal.
+ */
+void set_with_sql(compass::model::ops::builder& b, value_id object,
+    std::string_view key, std::string_view text) {
+    b.set(object, key, text);
+    b.set(object, std::string(key) + "_sql", sql_literal(text));
+}
+
+/**
+ * @brief Remakes list @p l of service @p s, in its order, as objects: an
+ * item the model holds as a text, or as an object with the text at the
+ * list's field, becomes that field, its SQL literal and, for a commented
+ * list, its comment or the empty text. A service without the list gets an
+ * empty one.
+ */
+void derive_registry_list(compass::model::ops::builder& b, value_id s,
+    const registry_list& l) {
+    struct item {
+        std::string text;
+        std::string comment;
+    };
+    std::vector<item> read;
+    for (const auto v : values::items(b.tables(),
+        member(b.tables(), s, l.key))) {
+        const auto& t = b.tables();
+        read.push_back(values::is(t, v, value_kind::string)
+            ? item{std::string(values::str(t, v)), {}}
+            : item{std::string(values::str(t, v, l.field)),
+                std::string(values::str(t, v, "comment"))});
+    }
+    const auto list = b.list(s, l.key);
+    for (const auto& i : read) {
+        const auto o = b.append_object(list);
+        set_with_sql(b, o, l.field, i.text);
+        if (l.commented)
+            b.set(o, "comment", i.comment);
+    }
+}
+
+/**
+ * @brief On each item of select_tables of service @p s, beside the members
+ * its pairs name: pairs, every pair as key, value and their SQL literals in
+ * the order written, and the first pair's four at the item itself. A
+ * service without the list gets an empty one.
+ */
+void derive_select_tables(compass::model::ops::builder& b, value_id s) {
+    for (const auto table : values::items(b.tables(),
+        b.ensure_list(s, "select_tables"))) {
+        std::vector<std::pair<std::string, std::string>> read;
+        const auto& t = b.tables();
+        for (auto c = t.values.firsts[table]; !c.is_none();
+             c = t.values.nexts[c])
+            read.emplace_back(values::key_of(t, c), values::str(t, c));
+        const auto pairs = b.list(table, "pairs");
+        for (const auto& [key, value] : read) {
+            const auto pair = b.append_object(pairs);
+            set_with_sql(b, pair, "key", key);
+            set_with_sql(b, pair, "value", value);
+        }
+        if (!read.empty()) {
+            set_with_sql(b, table, "key", read.front().first);
+            set_with_sql(b, table, "value", read.front().second);
+        }
+    }
+}
+
+/**
  * @brief What generate_from_model derives for a service registry: on each
  * service its SQL-quoted summary and display name, image code, account
  * variable and component, and last on the last service; and, under
  * service_registry_db_services of @p context, the services with a psql
  * variable, last marked on the last of them.
+ *
+ * Beyond generate_from_model, each service carries every scalar of
+ * registry_scalars and every list of registry_lists in the shape those
+ * tables give, select_tables as derive_select_tables leaves it, and
+ * has_database, has_account, uses_vault and has_secrets: whether it has a
+ * psql variable, an account variable, a vault consumer, and a publisher
+ * key or a placed secret.
  */
 void derive_service_registry(compass::model::ops::builder& b,
     value_id context, value_id registry) {
@@ -268,10 +374,6 @@ void derive_service_registry(compass::model::ops::builder& b,
         const auto psql_var = string_member(t, s, "psql_var").value_or("");
         const auto name = string_member(t, s, "name").value_or("");
         const auto account_var = string_member(t, s, "account_var");
-        b.set(s, "summary_sql",
-            sql_literal(string_member(t, s, "summary").value_or("")));
-        b.set(s, "display_name_sql",
-            sql_literal(string_member(t, s, "display_name").value_or("")));
         b.set(s, "image_code", replace_dots(name, "_"));
         if ((!account_var || account_var->empty()) && !psql_var.empty())
             b.set(s, "account_var", psql_var + "_user");
@@ -280,6 +382,20 @@ void derive_service_registry(compass::model::ops::builder& b,
             b.set(s, "component", psql_var.ends_with(suffix)
                 ? psql_var.substr(0, psql_var.size() - suffix.size())
                 : psql_var);
+        for (const auto key : registry_scalars)
+            set_with_sql(b, s, key,
+                std::string(values::str(b.tables(), s, key)));
+        for (const auto& l : registry_lists)
+            derive_registry_list(b, s, l);
+        derive_select_tables(b, s);
+        const auto has = [&b, s](std::string_view key) {
+            return values::truthy(b.tables(), s, key);
+        };
+        b.set(s, "has_database", has("psql_var"));
+        b.set(s, "has_account", has("account_var"));
+        b.set(s, "uses_vault", has("vault_consumer"));
+        b.set(s, "has_secrets",
+            has("publisher_keys") || has("placed_secrets"));
         if (!psql_var.empty())
             last_db = b.append_copy(db, s);
     }

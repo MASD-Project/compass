@@ -64,6 +64,11 @@ compass::model::types::value_id library_values(
  *   with the SQL literals, image code, account variable and component
  *   generation derives, the last marked; and the services with a psql
  *   variable under service_registry_db_services, the last of them marked.
+ *   A service also has every text property as itself and, with _sql
+ *   appended, as a SQL literal, empty when the entry lacks it; every list
+ *   as objects whose text has a _sql form too; and has_database,
+ *   has_account, uses_vault and has_secrets. The component overview's
+ *   Service registry variables lists them.
  *
  * No other type gets more than the model here: entity_context and the
  * contexts of model_contexts.hpp build the entities, junctions,

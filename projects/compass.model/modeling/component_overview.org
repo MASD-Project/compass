@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :model:codegen:data_oriented:component:
 #+created: 2026-11-16
-#+updated: 2026-11-16
+#+updated: 2026-12-08
 
 This page is the component overview for =compass.model=, a simple component
 in the domain layer of the
@@ -107,6 +107,15 @@ each part reaches the central row by a flagged foreign key, which
 =compass.codegen='s family context refuses instead. The
 =trade_type_catalogue= finds the entity models of every component by the
 table each claims, as =ops::entity_claim_of= scans their raw text.
+
+Since that count =load_service_registry= reads more than ores.codegen's
+loader did, so its model is no longer the oracle's. It also reads
+=vault_consumer= and =password_secret=, gives =publisher_keys= and
+=placed_secrets= as lists split at commas, as =depends_on= is, and gives a
+prefix the =comment= written directly above its bullet. The service
+registry variables of
+[[id:ADDF10CB-A992-4E35-A727-A38463915085][compass.codegen]] say what a
+template sees of it.
 
 * Entry points
 

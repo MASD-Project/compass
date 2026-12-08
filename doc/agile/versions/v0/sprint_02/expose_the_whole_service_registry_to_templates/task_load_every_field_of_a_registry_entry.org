@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :codegen:model:sprint_02:v0:expose_the_whole_service_registry_to_templates:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/expose-the-whole-service-registry
+#+pr: 299
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -34,11 +34,11 @@ ID 80F38FB4-F369-4377-8502-D684CF1A6B6C. Its Python reference is
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                 |
 | Parent story | [[id:B9A9D11C-C0A8-4D16-9883-65CFC3C0CBDE][Expose the whole service registry to templates]] |
-| Now          | Planned for the next release.          |
-| Waiting on   | Nothing.                               |
-| Next         | Settle the item shapes, then read the missing fields. |
+| Now          | Built and verified. The pull request is open. |
+| Waiting on   | Review of pull request 299.            |
+| Next         | Merge, then tell ORE Studio the variables are there. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -134,11 +134,67 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| =compass.model.tests= | 47 test cases, 169 assertions, all passed | =build/output/linux-clang-release-ninja/publish/bin/compass.model.tests= | e5f5f763 |
+| =compass.codegen.tests= | 199 test cases, 1989 assertions, all passed | =build/output/linux-clang-release-ninja/publish/bin/compass.codegen.tests= | e5f5f763 |
+| =compass.crosscheck.tests= | 168 test cases, 642 assertions, all passed | =build/output/linux-clang-release-ninja/publish/bin/compass.crosscheck.tests= | e5f5f763 |
+| The new tests against the old loader and context | 3 of 3 registry model tests and 4 of 18 context and codec tests failed | The same two suites with ="[service_registry]"= and ="[context],[codec]"=, built with the two source files of 72ec97d3 | 72ec97d3 sources, e5f5f763 tests |
+| Diagnostics of =check= | 74, the same 74 lines as =origin/main= | =publish/bin/compass -C . check --no-blame=, sorted and compared with =compass-ng -C . check --no-blame --commit origin/main= | da4c4a59 |
+| ORE Studio generated before the change | 0 written, 36188 unchanged, 944 codegen units run | =compass -C <clone> generate= in a clone of =ores_dev_bright_faraday=, with the binary built from the sources of 72ec97d3 | 72ec97d3 |
+| ORE Studio generated after the change | 0 written, 36188 unchanged, 944 codegen units run | The same command in a fresh clone, with the binary built from this branch. A hash of every file of the clone was the same before and after. | e5f5f763 |
 
 * Notes
 
-Observed on 2026-12-08 at commit 72ec97d3.
+What was decided, and why:
+
+- *The data shape.* The loader keeps what the document says and the
+  template context makes it total. =load_service_registry= reads the two
+  missing scalars, the two comma lists and the comment above a prefix, and
+  leaves every list it already had in its shape. =derive_service_registry=
+  then walks two tables. =registry_scalars= names the thirteen texts, and
+  each is set raw and with =_sql=, empty when absent. =registry_lists=
+  names seven lists with the member their text goes under and whether an
+  item has a comment. No field has a branch of its own.
+- *=publisher_keys= and =placed_secrets= are lists.* Compass read neither
+  before, and a search of =projects/=, =share/= and =doc/= found no other
+  use. A search of ORE Studio's =projects/ores.codegen/library= found no
+  template that reads either. So no scalar form has a consumer, and there
+  is no =publisher_key_list= or =placed_secret_list=. ORE Studio's Python
+  reader still gives the comma text to its own Python callers, which do
+  not read compass's model.
+- *=depends_on= and =extra_args= items become objects for templates only.*
+  The model still holds bare texts, which is what =service_integrity= and
+  the loader test read. No template in ORE Studio's library opens a
+  section on either list, so none printed an item as ={{.}}=.
+- *=select_tables= is additive.* An item keeps each pair under its own key,
+  so ={{table}}= in ORE Studio's =sql_service_db_grants.mustache= renders
+  as before. It gains =key=, =value=, =key_sql= and =value_sql= of its
+  first pair, and =pairs= with every pair, because one bullet may hold
+  several.
+- *=has_account= follows the derived value.* It is true when the
+  =account_var= a template sees is not empty, the one derived from
+  =psql_var= included.
+- *A comment over several lines is joined by one space.* A blank line or
+  any other line between the comment and the bullet parts them.
+- *The reference lives in the compass.codegen overview.* Compass had no
+  template variable reference, so the section Service registry variables
+  was added where the contexts are described. ORE Studio's page was not
+  edited.
+
+Not done, and why:
+
+- The optional validation. The loader still drops an empty part of a comma
+  list without a word, as ORE Studio's Python reader does. Refusing one
+  could fail a registry that generates today, and the request made it
+  optional.
+- A =comment= on a =select_tables= item. The request asks for it on the
+  three prefix lists only. ORE Studio's registry does write a comment
+  above a select table, so this may be wanted next.
+- The tests do not load ORE Studio's registry. A compass test cannot
+  depend on another checkout, so the three entries the request names are
+  fixtures that copy their shape. The real registry was generated from
+  end to end instead. See Measurements.
+
+Observed on 2026-12-08 at commit 72ec97d3, before the work:
 
 The loader already reads more than six variables. The request counts what
 ORE Studio's template uses, not what the model holds.
@@ -230,7 +286,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/299][#299]] | [codegen] Expose the whole service registry to templates |
 
 * Review
 
@@ -239,3 +295,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A template of the service registry reads every field of an entry. Each of
+thirteen texts comes raw and with =_sql=, and is empty when the entry
+lacks it. Each of eight lists comes in document order as objects whose
+text has a =_sql= form, and a prefix carries the comment above its bullet.
+A disabled entry is present. The six variables in use before keep their
+values: ORE Studio's whole output is unchanged, file for file.
+
+The reference is the section Service registry variables of
+[[id:ADDF10CB-A992-4E35-A727-A38463915085][compass.codegen]].
