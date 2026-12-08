@@ -8,7 +8,7 @@
 #+filetags: :http:agent:sprint_02:v0:name_the_model_the_agent_server_runs:
 #+owner: marco
 #+branch: feature/show-the-model-the-agent-server-runs
-#+pr:
+#+pr: 301 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -87,7 +87,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| #301 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1 | [http] Name the model and the window the agent's server has loaded |
 
 * Review
 
