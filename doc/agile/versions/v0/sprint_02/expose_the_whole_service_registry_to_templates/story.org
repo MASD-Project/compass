@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: B9A9D11C-C0A8-4D16-9883-65CFC3C0CBDE
+:END:
+#+title: Story: Expose the whole service registry to templates
+#+description: A template that renders from the service registry sees every field of an entry, raw and SQL-escaped, so a project can generate a full catalogue of its services.
+#+type: story
+#+level: s2
+#+filetags: :codegen:model:sprint_02:v0:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A template author who renders from =projects/modeling/service_registry.org=
+can print every field of a registry entry without pre-processing a value.
+Each scalar comes raw and SQL-escaped. Each list comes in document order
+with escaped items. A disabled entry is present, and an absent optional is
+empty.
+
+ORE Studio asked for this. Its SQL populate of expected services keeps five
+columns because the template sees too little of an entry. It wants a
+catalogue that models the whole registry: dependencies, grant prefixes,
+database access, secret references, runtime, entry point, email and the
+service account. The request is the ORE Studio plan
+=/home/marco/Development/OreStudio/ores_dev_solid_dirac/doc/plans/2026-12-08-compass-service-registry-model.org=,
+ID 80F38FB4-F369-4377-8502-D684CF1A6B6C.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
+| Now           | Planned for the next release.          |
+| Waiting on    | Nothing.                               |
+| Next          | Load every field of a registry entry.  |
+| Last touched  | 2026-12-08                               |
+
+* Acceptance
+
+- Every scalar of an entry is on the model with a =_sql= twin: =display_name=,
+  =description=, =summary=, =email=, =psql_var=, =env_key=, =iam_role=,
+  =account_var=, =role=, =vault_consumer=, =password_secret=, =runtime= and
+  =entry_point=. =name=, =replicas= and =enabled= stay as they are.
+- =depends_on=, =publisher_keys=, =placed_secrets=, =extra_args=,
+  =dml_prefixes=, =select_prefixes=, =execute_prefixes= and =select_tables=
+  are lists in document order. Every item carries an escaped form. A prefix
+  item carries the =#= comment written directly above its bullet.
+- A disabled entry is present with =enabled= false.
+- An absent optional scalar renders as the empty string and an absent list
+  as the empty list, never as =null=, =None= or "undefined".
+- Every =_sql= form doubles each single quote. The raw forms are not escaped.
+- Two runs over the same registry give byte-identical model data. Nothing is
+  sorted.
+- The compatibility choice for =publisher_keys= and =placed_secrets= is made
+  and written down. The Python reference exposes them as scalars and the
+  request wants lists. Either they become lists, or they stay scalar beside
+  =publisher_key_list= and =placed_secret_list=.
+- The template variable reference documents every new variable, its type,
+  its item shape and whether it is optional. It states the raw and =_sql=
+  convention and the ordering guarantee.
+- Tests cover an entry with a database, an entry with a vault consumer and
+  no database, a disabled entry, an apostrophe in a display name, and a
+  template that prints every variable and every list item.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:D66A1883-CFF0-42FF-99D0-593F654781F6][Load every field of a registry entry]] | BACKLOG | | | Read the fields the loader skips, give every scalar and list item a SQL-escaped form, and document the variables. |
+
+* Decisions
+
+- The six variables a template uses today keep their names and meaning:
+  =name=, =replicas=, =enabled=, =display_name_sql=, =summary_sql= and
+  =account_var=. The change is additive.
+- Escaping has one rule: a =_sql= form doubles every single quote, as
+  =display_name_sql= and =summary_sql= do now.
+- The loader does not refuse a dependency on a service that is not in the
+  registry. The SQL foreign key reports that, and a registry may name a
+  service before it is added.
+- Still to decide, in the task: the shape of =publisher_keys= and
+  =placed_secrets=, and how the item shapes the request asks for sit beside
+  the item shapes that =depends_on=, =extra_args= and =select_tables= have
+  today.
+
+* Out of scope
+
+- A general generator from org to SQL DDL. This story only exposes the
+  registry to templates.
+- ORE Studio's consumer work: its five hand-written tables, the extended
+  template, the roster that expects only enabled entries, and the service
+  page.
