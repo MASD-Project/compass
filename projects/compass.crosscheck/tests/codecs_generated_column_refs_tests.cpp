@@ -17,6 +17,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include <filesystem>
+#include <fstream>
 #include <catch2/catch_test_macros.hpp>
 #include "compass.crosscheck/codecs/generated_column_refs.hpp"
 #include "entity_model.hpp"
@@ -135,4 +137,25 @@ TEST_CASE("an edit to a model checks that model again",
         std::vector<std::string>{"`e.name` is not a member of currency",
             "index by_name names name, which is not a column of "
             "ores_refdata_currencies_tbl"});
+}
+
+TEST_CASE("a model bound to a profile of the library is checked when the "
+    "library is given", "[codecs][generated_column_refs]") {
+    const auto library = std::filesystem::temp_directory_path() /
+        "compass_generated_column_refs_library";
+    std::filesystem::remove_all(library);
+    std::filesystem::create_directories(library / "modeling");
+    std::ofstream(library / "modeling" / "variability_shipped.org")
+        << "#+title: Profile: Shipped\n#+type: profile\n\n* Assignments\n\n"
+           "| Feature | Value |\n|---------+-------|\n";
+    const files t{{path, tests::entity_model("refdata", "currency",
+        "ores_refdata_currencies_tbl", columns, "* C++\n\n"
+        "** Table display\n\n| column | header |\n|--------+--------|\n"
+        "| symbol | Symbol |\n", ":has_tenant_id: true\n:profile: shipped\n")}};
+    CHECK(tests::messages_of(tests::run(codecs::generated_column_refs, t))
+        .empty());
+    CHECK(tests::messages_of(tests::run(codecs::generated_column_refs, t,
+        {{"library", library.generic_string()}})) ==
+        std::vector<std::string>{"`e.symbol` is not a member of currency"});
+    std::filesystem::remove_all(library);
 }

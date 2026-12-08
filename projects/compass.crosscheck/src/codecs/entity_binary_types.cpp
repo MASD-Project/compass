@@ -147,6 +147,8 @@ void report(ct::diagnostic_table& out, const ct::document& d,
         fix});
 }
 
+constexpr std::array<ct::option, 1> options{{ops::library_option}};
+
 /**
  * @brief Each column the repository row of the model @p d binds in binary,
  * against the type the model's create script gives it. A row on a table
@@ -154,7 +156,7 @@ void report(ct::diagnostic_table& out, const ct::document& d,
  */
 void run(const ct::document& d, const ct::corpus_view& v,
     ct::diagnostic_table& out) {
-    const auto shape = ops::generated_shape_of(v, d);
+    const auto shape = ops::generated_shape_of(v, d, v.option("library"));
     if (!shape || !shape->has_row || !shape->creates_table)
         return;
     for (const auto& c : shape->bound) {
@@ -194,13 +196,14 @@ void run(const ct::document& d, const ct::corpus_view& v,
 
 const ct::descriptor entity_binary_types{
     .name = "entity_binary_types",
-    .version = 3,
+    .version = 4,
     .summary = "Reports each column a model's generated row binds in a "
         "binary format its create script's type does not define.",
     .reads = ct::inputs::every_document(),
-    .options = {},
+    .options = options,
     .rules = rules,
     .enabled_by_default = false,
-    .run = ct::document_function<ct::diagnostic_table>{run}};
+    .run = ct::document_function<ct::diagnostic_table>{run},
+    .environment = ops::library_environment};
 
 }
