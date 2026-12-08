@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :codegen:mustache:render:component:
 #+created: 2026-11-16
-#+updated: 2026-11-22
+#+updated: 2026-12-08
 
 This page is the component overview for =compass.codegen=, a simple component
 in the domain layer of the
@@ -103,7 +103,8 @@ the codec, set in the checkout's =.compass.org=.
   =ops::model_context= adds a model and what =generate_from_model= derives
   for its type; for the service registry, each service's SQL literals,
   image code, account variable and component, and the services with a
-  psql variable under =service_registry_db_services=. The steps of an entity's context are public one by one
+  psql variable under =service_registry_db_services=. Service registry
+  variables, below, lists every variable of a service. The steps of an entity's context are public one by one
   (=entity_steps.hpp=), and =ops::flag_junction_columns= gives a
   junction's columns and sides their type flags, so a check can run the
   steps that read no other model without building the whole context.
@@ -221,6 +222,99 @@ Rendering all 26212 outputs from the oracle's contexts takes about 0.6 s
 after 3 ms of compiling the 176 templates; ores.codegen's =render_template=
 calls for the same outputs take 35.7 s. Neither time includes building or
 reading the contexts.
+
+* Service registry variables
+
+This section is the template variable reference for the service registry.
+Compass has no general variable reference of its own: the one its shipped
+templates name stayed in ORE Studio, and it does not cover the registry.
+
+A template of a facet whose =#+model_types:= names =service_registry= reads
+=service_registry.services=, one item per level-one heading of
+=projects/modeling/service_registry.org= whose drawer has =:replicas:=. It
+also reads =service_registry_db_services=, the same items for the services
+with a =psql_var=.
+
+Three rules hold for every variable below.
+
+- *Raw and =_sql=.* A text comes twice. The plain name is the text as
+  written, for a template that prints it. The name with =_sql= appended
+  doubles every single quote, for a template that puts it between the
+  quotes of a SQL literal. No other character is changed.
+- *Absent is empty.* A scalar the entry does not set is the empty string
+  in both forms, and a list it does not have is the empty list. A section
+  on either is skipped, so a template branches with ={{#email}}= or
+  ={{^email}}=.
+- *Document order.* Services and the items of every list keep the order
+  they have in the document. Nothing is sorted, so two runs over the same
+  registry give the same data.
+
+** Scalars
+
+| Variable                                  | Type    | Optional | Source                                              |
+|-------------------------------------------+---------+----------+-----------------------------------------------------|
+| =name=                                    | string  | no       | The heading's title.                                |
+| =replicas=                                | integer | no       | =:replicas:=. Not an integer is an error.           |
+| =enabled=                                 | boolean | no       | =:enabled:=, true when absent. A disabled entry is present. |
+| =display_name=, =display_name_sql=        | string  | yes      | =:display_name:=                                    |
+| =description=, =description_sql=          | string  | yes      | =:description:=                                     |
+| =summary=, =summary_sql=                  | string  | yes      | =:summary:=                                         |
+| =email=, =email_sql=                      | string  | yes      | =:email:=                                           |
+| =psql_var=, =psql_var_sql=                | string  | yes      | =:psql_var:=                                        |
+| =env_key=, =env_key_sql=                  | string  | yes      | =:env_key:=                                         |
+| =iam_role=, =iam_role_sql=                | string  | yes      | =:iam_role:=                                        |
+| =account_var=, =account_var_sql=          | string  | yes      | =:account_var:=, else =psql_var= with =_user= appended when there is a =psql_var=. |
+| =role=, =role_sql=                        | string  | yes      | =:role:=                                            |
+| =vault_consumer=, =vault_consumer_sql=    | string  | yes      | =:vault_consumer:=                                  |
+| =password_secret=, =password_secret_sql=  | string  | yes      | =:password_secret:=                                 |
+| =runtime=, =runtime_sql=                  | string  | yes      | =:runtime:=                                         |
+| =entry_point=, =entry_point_sql=          | string  | yes      | =:entry_point:=                                     |
+| =image_code=                              | string  | no       | =name= with each dot as an underscore.              |
+| =component=                               | string  | yes      | =psql_var= without a closing =_service=. Not set without a =psql_var=. |
+| =last=                                    | boolean | yes      | True on the last item of the list. Not set on the others. |
+
+** Lists
+
+Every list is always present and may be empty.
+
+| Variable           | Item                                       | Source                                         |
+|--------------------+--------------------------------------------+------------------------------------------------|
+| =depends_on=       | =name=, =name_sql=                         | =:depends_on:=, split at commas.               |
+| =publisher_keys=   | =key=, =key_sql=                           | =:publisher_keys:=, split at commas.           |
+| =placed_secrets=   | =name=, =name_sql=                         | =:placed_secrets:=, split at commas.           |
+| =extra_args=       | =value=, =value_sql=                       | The bullets of =** Extra args=.                |
+| =dml_prefixes=     | =prefix=, =prefix_sql=, =comment=          | The bullets of =** DML prefixes=.              |
+| =select_prefixes=  | =prefix=, =prefix_sql=, =comment=          | The bullets of =** Select prefixes=.           |
+| =execute_prefixes= | =prefix=, =prefix_sql=, =comment=          | The bullets of =** Execute prefixes=.          |
+| =select_tables=    | =key=, =value=, =key_sql=, =value_sql=, =pairs=, and each pair under its own key | The bullets of =** Select tables=. |
+
+- A comma list is split at each comma. Each part is trimmed and an empty
+  part is dropped.
+- =comment= is the text of the =#= lines written directly above the bullet,
+  each without its =#=, joined by one space. It is the empty string when
+  there is none. A blank line, or any other line, between the comment and
+  the bullet parts them. A blank line between bullets makes no item.
+- A =** Select tables= bullet is a comma list of =key=value= pairs, and one
+  bullet is one item. =pairs= holds every pair as =key=, =value=, =key_sql=
+  and =value_sql=. The item's own =key=, =value=, =key_sql= and =value_sql=
+  are those of its first pair. Each pair is also a member under its own
+  key, so the bullet =table=x= gives ={{table}}=, as it did before the
+  other members were added. A bullet with no pair makes no item.
+
+=publisher_keys= and =placed_secrets= are lists. They are not also given as
+the comma-separated text, and there is no =publisher_key_list= or
+=placed_secret_list=. ORE Studio's Python reader gives them as text, but
+compass did not read either before this section was written, and no
+template in compass or in ORE Studio's library reads them.
+
+** Derived booleans
+
+| Variable       | True when                                              |
+|----------------+--------------------------------------------------------|
+| =has_database= | =psql_var= is not empty.                               |
+| =has_account=  | =account_var= is not empty, the derived one included.  |
+| =uses_vault=   | =vault_consumer= is not empty.                         |
+| =has_secrets=  | =publisher_keys= or =placed_secrets= has an item.      |
 
 * Entry points
 
