@@ -91,15 +91,36 @@ struct generated_shape {
 };
 
 /**
+ * @brief The option every codec that reads a shape declares: the layers
+ * of the library, as the codegen codec takes them. Empty reads the
+ * checkout alone.
+ */
+inline constexpr compass::codec::types::option library_option{"library", "",
+    "The directories of the library whose modeling/ pages answer a profile "
+    "the project does not hold, comma-separated, as the codegen codec "
+    "takes them; @compass is the library installed with compass."};
+
+/**
+ * @brief The environment of a codec that declares library_option: every
+ * file of the layers outside the checkout, which no run records as an
+ * input.
+ */
+[[nodiscard]] std::string library_environment(
+    const compass::codec::types::option_values& o);
+
+/**
  * @brief The shape of the entity or junction model @p d, loaded as
  * ores.codegen loads it, with the documents it reads found through @p v,
  * and enriched by the steps of compass.codegen's context that decide the
- * shape. None when @p d is no entity or junction model or does not load,
+ * shape. A profile the checkout lacks is read from the layers of
+ * @p library, the value of library_option, as the codegen codec reads
+ * it. None when @p d is no entity or junction model or does not load,
  * which the codegen codec reports.
+ * @throws std::runtime_error when @p library is malformed.
  */
 [[nodiscard]] std::optional<generated_shape> generated_shape_of(
     const compass::codec::types::corpus_view& v,
-    const compass::codec::types::document& d);
+    const compass::codec::types::document& d, std::string_view library);
 
 }
 

@@ -75,7 +75,8 @@ constexpr std::string_view table = "ores_marketdata_market_series_identity_tbl";
  * identity fields: facts of the project's schema, so the project states
  * them, comma-separated, and the defaults are ORE Studio's.
  */
-constexpr std::array<ct::option, 2> options{{
+constexpr std::array<ct::option, 3> options{{
+    ops::library_option,
     {"context_columns", "series_id,tenant_id,party_id,identity_kind,"
         "asset_class,instrument_type,quote_type",
         "The identity table's columns that are neither an identity field "
@@ -230,7 +231,8 @@ read_views(const ct::corpus_view& v) {
  */
 names read_table_columns(const ct::corpus_view& v) {
     const auto d = v.find_path(model_path);
-    const auto shape = d ? ops::generated_shape_of(v, *d) : std::nullopt;
+    const auto shape = d ? ops::generated_shape_of(v, *d,
+        v.option("library")) : std::nullopt;
     if (!shape || !shape->creates_table || shape->table != table)
         throw unreadable{model_path, "does not load as the model whose "
             "create script makes " + std::string(table)};
@@ -417,13 +419,14 @@ void run(const ct::corpus_view& v, ct::diagnostic_table& out) {
 
 const ct::descriptor marketdata_identity_columns{
     .name = "marketdata_identity_columns",
-    .version = 4,
+    .version = 5,
     .summary = "Reports each way the series identity projection disagrees "
         "with the codec schema and the index grammar.",
     .reads = ct::inputs::every_document(),
     .options = options,
     .rules = rules,
     .enabled_by_default = false,
-    .run = ct::corpus_function<ct::diagnostic_table>{run}};
+    .run = ct::corpus_function<ct::diagnostic_table>{run},
+    .environment = ops::library_environment};
 
 }

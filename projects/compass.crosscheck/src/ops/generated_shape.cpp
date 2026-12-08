@@ -23,14 +23,20 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <stdexcept>
 #include <utility>
+#include <vector>
+#include "compass.codegen/codecs/codegen.hpp"
 #include "compass.codegen/ops/entity_steps.hpp"
+#include "compass.codegen/ops/library.hpp"
 #include "compass.codegen/ops/model_contexts.hpp"
 #include "compass.codegen/ops/physical_space.hpp"
 #include "compass.codegen/ops/values.hpp"
 #include "compass.cpp/ops/paths.hpp"
+#include "compass.cpp/ops/text.hpp"
 #include "compass.model/ops/load.hpp"
 #include "compass.model/ops/outline.hpp"
+#include "compass.platform/process/executable.hpp"
 
 namespace compass::crosscheck::ops {
 
@@ -375,10 +381,29 @@ generated_shape junction_shape(mo::builder& b, value_id j, const headings& h) {
     return s;
 }
 
+/**
+ * @brief The layers @p library names; none when it is empty.
+ */
+std::vector<std::string> layers_of(std::string_view library) {
+    if (co::strip(library).empty())
+        return {};
+    return compass::codegen::ops::library_directories(library,
+        compass::platform::process::executable_path());
+}
+
+}
+
+std::string library_environment(const ct::option_values& o) {
+    try {
+        return compass::codegen::ops::outside_files_digest(
+            layers_of(o["library"]));
+    } catch (const std::runtime_error&) {
+        return {};
+    }
 }
 
 std::optional<generated_shape> generated_shape_of(const ct::corpus_view& v,
-    const ct::document& d) {
+    const ct::document& d, std::string_view library) {
     if (!d.path.starts_with("projects/") ||
         !co::parent_of(d.path).ends_with("/modeling"))
         return std::nullopt;
@@ -386,13 +411,9 @@ std::optional<generated_shape> generated_shape_of(const ct::corpus_view& v,
     const auto type = mo::model_type_of(mo::declared_type(doc));
     if (type != mt::model_type::entity && type != mt::model_type::junction)
         return std::nullopt;
-    const mo::document_finder find = [&v](std::string_view path)
-        -> std::optional<mo::document> {
-        const auto found = v.find_path(path);
-        if (!found)
-            return std::nullopt;
-        return mo::document{found->path, found->source, &found->tables};
-    };
+    const auto reader = compass::codegen::codecs::reader_of(v,
+        layers_of(library));
+    const auto& find = reader.find;
     const mo::document_lister list = [&v](std::string_view prefix) {
         return v.list_files(prefix, ".org");
     };

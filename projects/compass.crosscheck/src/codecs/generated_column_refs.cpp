@@ -88,9 +88,11 @@ std::vector<std::string> indexed_columns(std::string_view list) {
     return out;
 }
 
+constexpr std::array<ct::option, 1> options{{ops::library_option}};
+
 void run(const ct::document& d, const ct::corpus_view& v,
     ct::diagnostic_table& out) {
-    const auto shape = ops::generated_shape_of(v, d);
+    const auto shape = ops::generated_shape_of(v, d, v.option("library"));
     if (!shape)
         return;
     for (const auto& column : shape->display) {
@@ -122,13 +124,14 @@ void run(const ct::document& d, const ct::corpus_view& v,
 
 const ct::descriptor generated_column_refs{
     .name = "generated_column_refs",
-    .version = 3,
+    .version = 4,
     .summary = "Reports each column a model's table display or index names "
         "that its generated struct or table does not have.",
     .reads = ct::inputs::every_document(),
-    .options = {},
+    .options = options,
     .rules = rules,
     .enabled_by_default = false,
-    .run = ct::document_function<ct::diagnostic_table>{run}};
+    .run = ct::document_function<ct::diagnostic_table>{run},
+    .environment = ops::library_environment};
 
 }
