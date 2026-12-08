@@ -33,9 +33,9 @@ model lives in one repository.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |
-| Now          | The pages and families the investigation classes MASD are copied into compass in #213: 23 modeling pages and 24 template files. ORE Studio is not changed. The layered library the readers need now resolves from one shared place: @compass under the project's directories, a later layer winning. |
+| Now          | The pages and families the investigation classes MASD are copied into compass in #213: 23 modeling pages and 24 template files. ORE Studio is not changed. The layered library resolves from one shared place, and physical_inventory is the first reader that takes it. |
 | Waiting on   | The product owner's sign-off of compass, before ORE Studio's copies are deleted. |
-| Next         | Rewrite the copied pages that still carry ORE Studio text (see "Copied, still needs rewriting"). Split the mixed pages and families, =ores.cpp.component.test_main= among them. Give the copied space nodes' facet tables an owner. Have =physical_inventory=, =tangle_check= and =check_inventory= read the layered library. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
+| Next         | Layer the library's pages into the corpus, which is what =tangle_check= and =check_inventory= need. Rewrite the copied pages that still carry ORE Studio text (see "Copied, still needs rewriting"). Split the mixed pages and families, =ores.cpp.component.test_main= among them. Give the copied space nodes' facet tables an owner. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
 | Last touched | 2026-11-29 |
 
 * Acceptance
@@ -123,6 +123,16 @@ task and name that file in the Command column.
   read the layers outside the checkout, which =physical_inventory=,
   =tangle_check= and =check_inventory= need before they can take the same
   option; today they see only the checkout.
+- *The readers take the library option.* =physical_inventory= now reads the
+  pages of every library layer, the codegen option =@compass,<project>=, each
+  library's =templates/= as the investigation recommends, a later page
+  replacing an earlier one of the same title. It writes back only the
+  checkout's own =directory= pages, and its =environment= digest covers every
+  file of a library outside the checkout, so a page that changes runs it
+  again. The filesystem half of the reader, =files_below= and
+  =read_disk_file=, moved to =compass.platform= so =compass.docs= and
+  =compass.codegen= share it. =tangle_check= and =check_inventory= still
+  read one directory.
 - *The per-document checks cannot read the library themselves.*
   =tangle_check= needs a page's parsed tables to find its source blocks, and
   =compass.codec= deliberately does not depend on =compass.ingest=, which

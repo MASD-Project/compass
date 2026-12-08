@@ -36,33 +36,6 @@ namespace {
 
 namespace fs = std::filesystem;
 
-std::optional<std::string> read_disk(const fs::path& path) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in)
-        return std::nullopt;
-    return std::string(std::istreambuf_iterator<char>(in),
-        std::istreambuf_iterator<char>());
-}
-
-/**
- * @brief The regular files below @p directory, in generic form, sorted;
- * nothing when it is not a directory.
- */
-std::vector<std::string> files_below(const fs::path& directory) {
-    std::vector<std::string> out;
-    std::error_code ec;
-    if (!fs::is_directory(directory, ec))
-        return out;
-    for (auto it = fs::recursive_directory_iterator(directory, ec);
-         !ec && it != fs::recursive_directory_iterator();
-         it.increment(ec)) {
-        if (it->is_regular_file(ec))
-            out.push_back(it->path().generic_string());
-    }
-    std::ranges::sort(out);
-    return out;
-}
-
 /**
  * @brief The paths with_files_outside listed, which the views it returns
  * point into for as long as the reader lives.
@@ -108,7 +81,8 @@ checkout_reader with_files_outside(checkout_reader checkout) {
             ? prefix : prefix.substr(0, slash);
         std::vector<std::string_view> out;
         const std::lock_guard lock(state->mutex);
-        for (auto& path : files_below(fs::path(directory))) {
+        for (auto& path : compass::platform::filesystem::files_below(
+                 fs::path(directory))) {
             if (!path.starts_with(prefix) || !path.ends_with(suffix))
                 continue;
             out.emplace_back(state->paths.emplace_back(std::move(path)));
@@ -116,7 +90,8 @@ checkout_reader with_files_outside(checkout_reader checkout) {
         return out;
     };
     r.read = [read = checkout.read](std::string_view path) {
-        return outside_the_checkout(path) ? read_disk(fs::path(path))
+        return outside_the_checkout(path)
+            ? compass::platform::filesystem::read_disk_file(fs::path(path))
             : read(path);
     };
     r.exists = [exists = checkout.exists](std::string_view path) {
@@ -135,8 +110,10 @@ std::string outside_files_digest(const std::vector<std::string>& directories) {
             continue;
         out += directory;
         out.push_back('\0');
-        for (const auto& path : files_below(fs::path(directory))) {
-            const auto bytes = read_disk(fs::path(path));
+        for (const auto& path : compass::platform::filesystem::files_below(
+                 fs::path(directory))) {
+            const auto bytes =
+                compass::platform::filesystem::read_disk_file(fs::path(path));
             out += path;
             out.push_back('\0');
             out += bytes ? compass::store::ops::to_hex(

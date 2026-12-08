@@ -21,6 +21,7 @@
 #define COMPASS_PLATFORM_FILESYSTEM_LIBRARY_HPP
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -58,6 +59,20 @@ inline constexpr std::string_view compass_library = "@compass";
  * checkout, and is read from disk.
  */
 [[nodiscard]] bool outside_the_checkout(std::string_view directory);
+
+/**
+ * @brief The regular files below @p directory, in generic form, sorted;
+ * nothing when it is not a directory.
+ */
+[[nodiscard]] std::vector<std::string> files_below(
+    const std::filesystem::path& directory);
+
+/**
+ * @brief The bytes of the file at @p path, or nothing when it cannot be
+ * read.
+ */
+[[nodiscard]] std::optional<std::string> read_disk_file(
+    const std::filesystem::path& path);
 
 }
 
