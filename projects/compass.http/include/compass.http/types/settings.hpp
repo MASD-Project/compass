@@ -38,8 +38,10 @@ struct view_definition {
 
 /**
  * @brief Where the compass agent's model is served: llama-server's host and
- * port, and the model file it is started with, which the agent names and
- * puts in the command that starts the server.
+ * port, and the model file it is started with, which the agent puts in the
+ * command that starts the server. The agent names the model a running
+ * server says it has loaded, and this file only when the server does not
+ * say.
  */
 struct agent_settings {
     std::string host = "127.0.0.1";

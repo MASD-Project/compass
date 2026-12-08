@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <atomic>
 #include <future>
+#include <limits>
 #include <optional>
 #include <mutex>
 #include <tuple>
@@ -112,6 +113,52 @@ std::string failure_without_server(agent_health code) {
     return "The agent's model could not answer.";
 }
 
+/**
+ * @brief What a running server says of the model it has loaded.
+ * context_tokens is zero when it does not state its window.
+ */
+struct loaded {
+    std::string name;
+    std::uint32_t context_tokens = 0;
+};
+
+/**
+ * @brief The model the server at @p s says it has loaded, from the first
+ * model of its /v1/models answer: its id, which is the alias the server was
+ * started with or else the model's path, without its directories, and the
+ * context window of its meta. None when the server does not say, so the
+ * caller keeps what is configured.
+ */
+asio::awaitable<std::optional<loaded>> loaded_model(const types::agent_settings& s) {
+    beast::tcp_stream stream(co_await asio::this_coro::executor);
+    if (co_await connect(stream, s))
+        co_return std::nullopt;
+    bhttp::request<bhttp::empty_body> request{bhttp::verb::get, "/v1/models", 11};
+    request.set(bhttp::field::host, address(s));
+    stream.expires_after(std::chrono::seconds(1));
+    auto [wrote, written] =
+        co_await bhttp::async_write(stream, request, asio::as_tuple(asio::use_awaitable));
+    if (wrote)
+        co_return std::nullopt;
+    beast::flat_buffer buffer;
+    bhttp::response<bhttp::string_body> response;
+    auto [read, bytes] = co_await bhttp::async_read(
+        stream, buffer, response, asio::as_tuple(asio::use_awaitable));
+    if (read || response.result() != bhttp::status::ok)
+        co_return std::nullopt;
+    const auto doc = db::codec::json_document::parse(response.body());
+    if (!doc)
+        co_return std::nullopt;
+    const auto model = doc->root().member("data").element(0);
+    const auto id = model.member("id").text();
+    if (!id || id->empty())
+        co_return std::nullopt;
+    const auto window = model.member("meta").member("n_ctx").integer().value_or(0);
+    co_return loaded{file_name(*id), window > 0 && window <= std::numeric_limits<std::uint32_t>::max()
+                                         ? static_cast<std::uint32_t>(window)
+                                         : 0};
+}
+
 asio::awaitable<messages::agent_status_response> check(types::agent_settings s) {
     messages::agent_status_response out;
     out.model = file_name(s.model);
@@ -141,6 +188,11 @@ asio::awaitable<messages::agent_status_response> check(types::agent_settings s) 
                      (wrote ? wrote : read).message() + ".";
     } else if (response.result() == bhttp::status::ok) {
         out.health = agent_health::ready;
+        if (auto model = co_await loaded_model(s)) {
+            out.model = std::move(model->name);
+            if (model->context_tokens != 0)
+                out.context_tokens = model->context_tokens;
+        }
     } else if (response.result() == bhttp::status::service_unavailable) {
         out.health = agent_health::loading;
         out.detail = said(response.body());

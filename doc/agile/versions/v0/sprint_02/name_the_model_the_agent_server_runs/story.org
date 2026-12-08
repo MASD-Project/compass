@@ -1,0 +1,62 @@
+:PROPERTIES:
+:ID: 11FAEB6D-3649-4C9A-AFB4-0380C0992949
+:END:
+#+title: Story: Name the model the agent server runs
+#+description: The agent panel names the model and the context window the running server has loaded, not those of a setting that goes stale.
+#+type: story
+#+level: s2
+#+filetags: :http:agent:sprint_02:v0:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A person looking at the agent panel sees which model answers them. The
+panel showed the file name of the =agent_model= setting and the window of
+the built-in default, so with Qwen4 and a 524288-token window running it
+still said =Qwen2.5-7B-Instruct-Q4_K_M.gguf= and 65,536 tokens.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                                 |
+| Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
+| Now           | Merged; ships in the release after 0.0.18. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing.                               |
+| Last touched  | 2026-12-08                               |
+
+* Acceptance
+
+- With a server running, the agent status names the model the server says
+  it has loaded and that model's context window.
+- A turn's history budget, its usage and the model recorded with it come
+  from the same answer.
+- While the server does not say, the settings stand in, and the command
+  that starts the server is always the settings'.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:54C04895-D604-4E1E-B3B2-1B9A986C9F46][Ask the server what it has loaded]] | DONE | 2026-12-08 | 2026-12-08 | Read the model and its window from the server's =/v1/models= in the status check and use them for each turn. |
+
+* Decisions
+
+- The server is asked, not the setting. =agent_model= and the window setting
+  stay, for the command that starts the server and for a server that does
+  not answer =/v1/models=.
+- The name shown is the id the server gives: the alias it was started with,
+  or else the model's file name.
+- The built-in default model is unchanged. It is only a start hint now, and
+  which model a new installation should be told to start is a separate
+  choice.
+
+* Out of scope
+
+- Starting or managing the model server from compass.
