@@ -278,6 +278,30 @@ TEST_CASE("the agent tells a model still loading from one that answers", "[agent
     CHECK(status.detail.empty());
 }
 
+TEST_CASE("the agent names the model and the window the server has loaded, not those "
+          "configured",
+          "[agent][llama][status]") {
+    llama_stub stub(llama_stub::mode::ready);
+    CHECK(agent::status(stub.settings()).model == "qwen.gguf");
+
+    stub.loaded("qwen4-35b-a3b");
+    const auto aliased = agent::status(stub.settings());
+    CHECK(aliased.model == "qwen4-35b-a3b");
+    CHECK(aliased.context_tokens == 65536);
+    CHECK_THAT(aliased.start, ContainsSubstring("--ctx-size 65536"));
+
+    stub.loaded("qwen4-35b-a3b", 524288);
+    CHECK(agent::status(stub.settings()).context_tokens == 524288);
+    CHECK_THAT(aliased.start, ContainsSubstring("--model /models/qwen.gguf"));
+
+    stub.loaded("/srv/models/other.gguf");
+    CHECK(agent::status(stub.settings()).model == "other.gguf");
+
+    llama_stub loading(llama_stub::mode::loading);
+    loading.loaded("qwen4-35b-a3b");
+    CHECK(agent::status(loading.settings()).model == "qwen.gguf");
+}
+
 TEST_CASE("a comment keeps the stream open while the model is silent, and the answer "
           "still arrives whole",
           "[agent][llama]") {

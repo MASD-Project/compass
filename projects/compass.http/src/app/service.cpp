@@ -307,13 +307,14 @@ void service::add_agent_routes(net::router& r) {
             previous);
     };
 
-    routes::add_get_agent_answer(r, [this, open, require_question, retrieve](
+    const auto status = std::make_shared<agent::shared_status>(settings_.agent);
+    routes::add_get_agent_answer(r, [this, open, require_question, retrieve, status](
                                          const domain::caller& c, const m::agent_request& q) {
         require_question(q.q);
         agent::answer_options options;
         options.names_server = runs_the_service(c);
         options.slot = take_stream_slot(open);
-        options.context.context_tokens = settings_.agent.context_tokens;
+        options.context.context_tokens = status->get().context_tokens;
         const auto asked = std::chrono::steady_clock::now();
         const auto& view = view_of(c);
         auto found = refusing([&] {
@@ -336,7 +337,7 @@ void service::add_agent_routes(net::router& r) {
             asked, std::move(options));
         return out;
     });
-    routes::add_ask_agent_session(r, [this, open, require_question, retrieve](
+    routes::add_ask_agent_session(r, [this, open, require_question, retrieve, status](
                                           const domain::caller& c,
                                           const m::agent_session_ask_request& q) {
         require_question(q.q);
@@ -370,18 +371,24 @@ void service::add_agent_routes(net::router& r) {
         auto passages = ops::agent_passages_event_of(found, retrieval_ms);
         const auto retrieval_json =
             db::codec::wire_traits<m::agent_passages_event>::write_json(passages);
+        // The turn records the model and the window of the server that will
+        // answer it; the settings stand in while the server does not say.
+        const auto server = status->get();
+        const auto& model =
+            server.health == m::agent_health::ready ? server.model : settings_.agent.model;
+        const auto context_tokens = server.context_tokens;
         const auto begun = refusing([&] {
             return pool_.write([&](connection& conn) {
                 return query::begin_agent_turn(conn, c, q.environment, q.session, q.q,
-                                               retrieval_json, settings_.agent.model);
+                                               retrieval_json, model);
             });
         });
         const auto current = ops::agent_prompt_for(q.q, found.passages);
         const auto budget = ops::agent_history_budget(
-            settings_.agent.context_tokens, current.system.size() + current.user.size());
+            context_tokens, current.system.size() + current.user.size());
         auto window = ops::agent_history_window(history, history_turns, budget);
         const auto kept = static_cast<std::uint32_t>(window.size());
-        options.context.context_tokens = settings_.agent.context_tokens;
+        options.context.context_tokens = context_tokens;
         options.context.history_budget = static_cast<std::uint32_t>(budget);
         options.context.history_turns = kept;
         options.context.history_bytes = ops::agent_history_bytes(window);
@@ -397,7 +404,6 @@ void service::add_agent_routes(net::router& r) {
             std::move(options));
         return out;
     });
-    const auto status = std::make_shared<agent::shared_status>(settings_.agent);
     routes::add_get_agent(
         r, [this, status](const domain::caller& c, const m::agent_status_request&) {
             auto out = status->get();

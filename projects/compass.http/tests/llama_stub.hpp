@@ -83,6 +83,16 @@ public:
         return last_body_;
     }
     unsigned health_checks() const { return health_checks_; }
+    /**
+     * The model the stub says it has loaded when asked for /v1/models; until
+     * this is called it answers that request with 404, as a server without
+     * the route does.
+     */
+    void loaded(std::string id, std::uint32_t context_tokens = 0) {
+        const std::lock_guard lock(mutex_);
+        loaded_ = std::move(id);
+        loaded_window_ = context_tokens;
+    }
     bool cut_short() const { return cut_short_; }
 
 private:
@@ -101,6 +111,9 @@ private:
             if (request.target() == "/health") {
                 ++health_checks_;
                 answer_health(socket);
+            }
+            else if (request.target() == "/v1/models") {
+                answer_models(socket);
             }
             else {
                 {
@@ -121,6 +134,26 @@ private:
         r.body() = mode_ == mode::loading
                        ? R"({"error":{"code":503,"message":"Loading model","type":"unavailable_error"}})"
                        : R"({"status":"ok"})";
+        r.prepare_payload();
+        beast::error_code ec;
+        bhttp::write(socket, r, ec);
+    }
+    void answer_models(tcp::socket& socket) {
+        std::string id;
+        std::uint32_t window = 0;
+        {
+            const std::lock_guard lock(mutex_);
+            id = loaded_;
+            window = loaded_window_;
+        }
+        bhttp::response<bhttp::string_body> r{
+            id.empty() ? bhttp::status::not_found : bhttp::status::ok, 11};
+        r.set(bhttp::field::content_type, "application/json");
+        r.body() = id.empty() ? "{}"
+                              : R"({"object":"list","data":[{"id":")" + id +
+                                    (window == 0 ? std::string("\"}]}")
+                                                 : "\",\"meta\":{\"n_ctx\":" +
+                                                       std::to_string(window) + "}}]}");
         r.prepare_payload();
         beast::error_code ec;
         bhttp::write(socket, r, ec);
@@ -189,6 +222,8 @@ private:
     std::thread thread_;
     std::atomic<bool> stopping_ = false;
     std::atomic<unsigned> health_checks_ = 0;
+    std::string loaded_;
+    std::uint32_t loaded_window_ = 0;
     std::atomic<bool> cut_short_ = false;
     std::mutex mutex_;
     std::string last_body_;
