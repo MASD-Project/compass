@@ -26,7 +26,7 @@ A release installs, under =~/.local/opt/compass/<version>/=:
 | Path                     | What it holds                                            |
 |--------------------------+----------------------------------------------------------|
 | =bin/compass=            | the one binary; the compilers, codecs and service        |
-| =share/compass/masd/=    | the MASD library: templates, archetype pages, the catalogue |
+| =share/compass/masd/=    | the MASD library: =templates/= with the archetype pages, and =modeling/= with the generic facets, features and profiles |
 | =share/compass/web/=     | compass.web's built pages                                |
 | =share/compass/systemd/= | a user unit, its environment example and installer       |
 | =THIRD_PARTY_NOTICES=    | the licences of every library linked                     |

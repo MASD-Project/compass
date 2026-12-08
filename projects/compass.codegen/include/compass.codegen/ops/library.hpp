@@ -66,9 +66,27 @@ inline constexpr std::string_view compass_library =
  * @brief @p checkout, which reads the checkout, extended to read the
  * files of an absolute path from disk, as the libraries outside the
  * checkout are. Listing such a path lists the files below the directory
- * its prefix names.
+ * its prefix names, and finding one parses it, once for as long as the
+ * reader lives.
  */
 [[nodiscard]] checkout_reader with_files_outside(checkout_reader checkout);
+
+/**
+ * @brief The directory of the checkout that holds a project's modeling
+ * pages, its profiles among them.
+ */
+inline constexpr std::string_view project_modeling = "projects/modeling/";
+
+/**
+ * @brief @p reader, extended to find a modeling page the project does not
+ * hold in the modeling/ directory of one of @p libraries, the last that
+ * has it. A project's own page of the same name is the one found, so a
+ * project overrides a profile of the library by writing its own.
+ * @pre @p reader finds the files of a library outside the checkout, as
+ * with_files_outside makes it.
+ */
+[[nodiscard]] checkout_reader with_library_modeling(checkout_reader reader,
+    std::vector<std::string> libraries);
 
 /**
  * @brief The path and content ID of every file of the libraries among

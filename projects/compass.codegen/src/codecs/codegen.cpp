@@ -116,8 +116,10 @@ std::optional<ct::formatter> configured(const ct::option_values& o,
 
 std::shared_ptr<const void> prepare(const ct::corpus_view& v,
     ct::stage& out) {
+    auto settings = settings_of(v.options());
+    auto reader = reader_of(v, settings.libraries);
     auto g = std::make_shared<ops::generation>(ops::prepare_generation(
-        reader_of(v), settings_of(v.options())));
+        reader, std::move(settings)));
     out.parts = g->models;
     out.facts = g->facts;
     return g;
@@ -126,7 +128,7 @@ std::shared_ptr<const void> prepare(const ct::corpus_view& v,
 void run(const void* state, std::span<const std::string_view> models,
     const ct::corpus_view& v, ct::part_sink& out) {
     const auto& g = *static_cast<const ops::generation*>(state);
-    const auto reader = reader_of(v);
+    const auto reader = reader_of(v, g.settings.libraries);
     compass::model::ops::load_cache cache;
     for (const auto model : models) {
         out.begin(model);
@@ -218,8 +220,9 @@ std::vector<ct::formatter> formatters_of(const ct::option_values& o,
     return out;
 }
 
-ops::checkout_reader reader_of(const ct::corpus_view& v) {
-    return ops::with_files_outside({
+ops::checkout_reader reader_of(const ct::corpus_view& v,
+    std::vector<std::string> libraries) {
+    return ops::with_library_modeling(ops::with_files_outside({
         .find = [&v](std::string_view path)
             -> std::optional<compass::model::ops::document> {
             const auto d = v.find_path(path);
@@ -234,7 +237,7 @@ ops::checkout_reader reader_of(const ct::corpus_view& v) {
         .read = [&v](std::string_view path) { return v.read_file(path); },
         .exists = [&v](std::string_view path) {
             return v.file_exists(path);
-        }});
+        }}), std::move(libraries));
 }
 
 const ct::descriptor codegen{

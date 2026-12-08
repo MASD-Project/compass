@@ -28,6 +28,8 @@
 #include <optional>
 #include <stdexcept>
 #include <system_error>
+#include "compass.ingest/org/parser.hpp"
+#include "compass.org/types/tables.hpp"
 #include "compass.store/ops/blob_hash.hpp"
 
 namespace compass::codegen::ops {
@@ -37,12 +39,24 @@ namespace {
 namespace fs = std::filesystem;
 
 /**
+ * @brief A page outside the checkout that with_files_outside parsed; none
+ * of its members moves once it is held, since view points into tables.
+ */
+struct parsed_page {
+    std::string path;
+    std::optional<std::string> source;
+    compass::org::types::tables tables;
+    compass::org::types::tables_view view;
+};
+
+/**
  * @brief The paths with_files_outside listed, which the views it returns
  * point into for as long as the reader lives.
  */
 struct listed {
     std::mutex mutex;
     std::deque<std::string> paths;
+    std::deque<parsed_page> pages;
 };
 
 }
@@ -89,6 +103,28 @@ checkout_reader with_files_outside(checkout_reader checkout) {
         }
         return out;
     };
+    r.find = [find = checkout.find, state](std::string_view path)
+        -> std::optional<compass::model::ops::document> {
+        if (!outside_the_checkout(path))
+            return find(path);
+        const std::lock_guard lock(state->mutex);
+        auto it = std::ranges::find(state->pages, path, &parsed_page::path);
+        if (it == state->pages.end()) {
+            auto& page = state->pages.emplace_back();
+            page.path = std::string(path);
+            page.source = compass::platform::filesystem::read_disk_file(
+                fs::path(path));
+            if (page.source) {
+                compass::ingest::org::parse(*page.source, page.tables);
+                page.view = compass::org::types::view(page.tables);
+            }
+            it = std::prev(state->pages.end());
+        }
+        if (!it->source)
+            return std::nullopt;
+        return compass::model::ops::document{it->path, *it->source,
+            &it->view};
+    };
     r.read = [read = checkout.read](std::string_view path) {
         return outside_the_checkout(path)
             ? compass::platform::filesystem::read_disk_file(fs::path(path))
@@ -99,6 +135,24 @@ checkout_reader with_files_outside(checkout_reader checkout) {
             return exists(path);
         std::error_code ec;
         return fs::is_regular_file(fs::path(path), ec);
+    };
+    return r;
+}
+
+checkout_reader with_library_modeling(checkout_reader reader,
+    std::vector<std::string> libraries) {
+    auto r = reader;
+    r.find = [find = reader.find, libraries = std::move(libraries)](
+                 std::string_view path)
+        -> std::optional<compass::model::ops::document> {
+        if (auto found = find(path); found ||
+            !path.starts_with(project_modeling))
+            return found;
+        const auto name = path.substr(project_modeling.size());
+        for (auto it = libraries.rbegin(); it != libraries.rend(); ++it)
+            if (auto found = find(*it + "/modeling/" + std::string(name)))
+                return found;
+        return std::nullopt;
     };
     return r;
 }
