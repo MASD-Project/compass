@@ -32,6 +32,7 @@
 #include "compass.cpp/ops/report.hpp"
 #include "compass.cpp/ops/text.hpp"
 #include "compass.docs/codecs/catalogue.hpp"
+#include "compass.docs/ops/library_pages.hpp"
 #include "compass.docs/ops/link_graph.hpp"
 #include "compass.docs/ops/org_text.hpp"
 #include "compass.docs/ops/regions.hpp"
@@ -84,9 +85,13 @@ constexpr std::array<ct::rule, 11> rules{{
     {"missing_backlink", "Every page a structure note orders links the "
         "note back."}}};
 
-constexpr std::array<ct::option, 1> options{{
+constexpr std::array<ct::option, 2> options{{
     {"strict_links", "false", "true reports durable_link, which the gate "
-        "only advises on without --strict-links."}}};
+        "only advises on without --strict-links."},
+    {"library", "", "The directories of the codegen library, "
+        "comma-separated, as the codegen codec takes them; @compass is the "
+        "library installed with compass. The pages of those outside the "
+        "checkout lend their IDs to the id links, and are not checked."}}};
 
 constexpr std::array<std::string_view, 3> excluded_first{"build", "venv",
     ".git"};
@@ -355,6 +360,15 @@ void report_lint(const std::vector<dop::page>& all, const ct::corpus_view& v,
                 types.insert_or_assign(id, p->type);
         }
     }
+    // A project's own page keeps an ID a library page also carries, as the
+    // project's layer overrides the library's everywhere else.
+    const auto lent = dop::outside_library_ids(v.option("library"));
+    std::vector<std::string> lent_keys;
+    lent_keys.reserve(lent.size());
+    for (const auto& l : lent)
+        lent_keys.push_back(dop::upper(l.id));
+    for (std::size_t i = 0; i < lent.size(); ++i)
+        types.emplace(lent_keys[i], lent[i].type);
     for (const auto* p : linted) {
         for (const auto id : p->ids) {
             if (p->evidence)
@@ -566,11 +580,15 @@ void reduce(std::span<const ct::scanned_file> scanned,
     report_backlinks(all, out);
 }
 
+std::string environment(const ct::option_values& o) {
+    return dop::outside_library_digest(o["library"]);
+}
+
 }
 
 const ct::descriptor lint{
     .name = "lint",
-    .version = 6,
+    .version = 7,
     .summary = "Reports each malformed filetag, generated marker and id link "
         "of the org pages, as compass lint does, each pattern and use that "
         "do not link each other, and each page a structure note orders "
@@ -580,6 +598,7 @@ const ct::descriptor lint{
     .rules = rules,
     .enabled_by_default = false,
     .run = ct::scan_function{.files = pages, .reduce = reduce,
-        .map_document = map_page}};
+        .map_document = map_page},
+    .environment = environment};
 
 }

@@ -31,10 +31,10 @@
 #include "compass.codec/types/corpus_view.hpp"
 #include "compass.cpp/ops/paths.hpp"
 #include "compass.cpp/ops/text.hpp"
+#include "compass.docs/ops/library_pages.hpp"
 #include "compass.platform/filesystem/library.hpp"
 #include "compass.platform/process/executable.hpp"
 #include "compass.platform/text/regex.hpp"
-#include "compass.store/ops/blob_hash.hpp"
 
 namespace compass::docs::codecs {
 
@@ -319,35 +319,8 @@ void inventories(const ct::corpus_view& v, ct::file_output& out) {
                 out.files.add(d.path, it->second);
 }
 
-/**
- * @brief Every file of the libraries outside the checkout, which no run
- * records as an input, so a change to one runs every unit again.
- */
 std::string environment(const ct::option_values& o) {
-    std::vector<std::string> directories;
-    try {
-        directories = pf::layered_directories(o["library"],
-            compass::platform::process::executable_path());
-    } catch (const std::runtime_error&) {
-        return {};
-    }
-    std::string bytes;
-    for (const auto& directory : directories) {
-        if (!pf::outside_the_checkout(directory))
-            continue;
-        bytes += directory;
-        bytes.push_back('\0');
-        for (const auto& path : pf::files_below(
-                 std::filesystem::path(directory))) {
-            bytes += path;
-            bytes.push_back('\0');
-            const auto content = pf::read_disk_file(path);
-            bytes += content ? compass::store::ops::to_hex(
-                compass::store::ops::blob_id_of(*content)) : std::string();
-            bytes.push_back('\n');
-        }
-    }
-    return bytes;
+    return compass::docs::ops::outside_library_digest(o["library"]);
 }
 
 }
