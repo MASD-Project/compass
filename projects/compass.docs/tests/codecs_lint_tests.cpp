@@ -19,7 +19,14 @@
  */
 #include "compass.docs/codecs/lint.hpp"
 
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <system_error>
+#include <vector>
+
 #include <catch2/catch_test_macros.hpp>
+#include "compass.docs/ops/library_pages.hpp"
 #include "test_tree.hpp"
 
 namespace {
@@ -192,4 +199,38 @@ TEST_CASE("a #+type: or #+filetags: line inside a block is not the page's",
             "#+begin_example\n#+type: task\n#+filetags: :Bad:\n"
             "#+end_example\n"}};
     CHECK(tests::run(codecs::lint, t, {{"strict_links", "true"}}).empty());
+}
+
+TEST_CASE("a page reads every ID of its property drawers and its type",
+    "[ops][library_pages]") {
+    const auto ids = ops::ids_of_page(
+        ":PROPERTIES:\n:ID: aaaa\n:END:\n#+title: T\n#+TYPE: facet\n"
+        "* Heading\n  :properties:\n  :ID:   bbbb  \n  :end:\n"
+        "#+type: later\n#+begin_example\n:ID: cccc\n#+end_example\n");
+    REQUIRE(ids.size() == 2);
+    CHECK(ids[0].id == "aaaa");
+    CHECK(ids[1].id == "bbbb");
+    CHECK(ids[0].type == "facet");
+    CHECK(ids[1].type == "facet");
+}
+
+TEST_CASE("a library outside the checkout lends its pages' IDs to the id "
+    "links, and its pages are not checked", "[codecs][lint]") {
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / "compass-lint-library";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "templates", ec);
+    std::ofstream(root / "templates" / "masd.cpp.org") << page(task_id,
+        "technical_space", "#+filetags: :Bad Tag:\n[[id:" + target_id +
+        "-0000][nowhere]]\n");
+    const files t{{"doc/a.org", page(target_id, "knowledge",
+        "See [[id:" + task_id + "][the space]].\n")}};
+
+    CHECK(tests::messages(tests::run(codecs::lint, t)) ==
+        std::vector<std::string>{"[[id:" + task_id + "]] -> the space "
+            "resolves to no :ID: in the corpus"});
+    CHECK(tests::run(codecs::lint, t,
+        {{"library", root.generic_string() + ",projects/lib"}}).empty());
+    fs::remove_all(root, ec);
 }

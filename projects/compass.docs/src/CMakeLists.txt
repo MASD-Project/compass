@@ -35,6 +35,7 @@ add_library(${lib_target_name}
     codecs/skill_tables.cpp
     codecs/trade_type_coverage.cpp
     codecs/tree_gates.cpp
+    ops/library_pages.cpp
     ops/link_graph.cpp
     ops/org_text.cpp
     ops/regions.cpp

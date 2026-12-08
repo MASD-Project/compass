@@ -33,10 +33,10 @@ model lives in one repository.
 |--------------+----------------------------------------|
 | State        | STARTED                                |
 | Parent story | [[id:E3C81059-FE00-4403-AA56-190FDBB9904A][Own the MASD meta model and generate compass with it]] |
-| Now          | The pages and families the investigation classes MASD are copied into compass in #213: 23 modeling pages and 24 template files. ORE Studio is not changed. The layered library resolves from one shared place, and physical_inventory is the first reader that takes it. |
+| Now          | The pages and families the investigation classes MASD are copied into compass in #213: 23 modeling pages and 24 template files. ORE Studio is not changed. The layered library resolves from one shared place; =physical_inventory= reads its pages and =lint= takes their IDs. |
 | Waiting on   | The product owner's sign-off of compass, before ORE Studio's copies are deleted. |
-| Next         | Layer the library's pages into the corpus, which is what =tangle_check= and =check_inventory= need. Rewrite the copied pages that still carry ORE Studio text (see "Copied, still needs rewriting"). Split the mixed pages and families, =ores.cpp.component.test_main= among them. Give the copied space nodes' facet tables an owner. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
-| Last touched | 2026-11-29 |
+| Next         | Ship the generic modeling pages in the library and have the profile readers read its layers, which blocks the deletion (see Notes). Rewrite the copied pages that still carry ORE Studio text (see "Copied, still needs rewriting"). Split the mixed pages and families, =ores.cpp.component.test_main= among them. Give the copied space nodes' facet tables an owner. After the sign-off, delete ORE Studio's copies in the change that layers =@compass= under its library. |
+| Last touched | 2026-12-08 |
 
 * Acceptance
 
@@ -133,18 +133,32 @@ task and name that file in the Command column.
   =read_disk_file=, moved to =compass.platform= so =compass.docs= and
   =compass.codegen= share it. =tangle_check= and =check_inventory= still
   read one directory.
-- *The per-document checks cannot read the library themselves.*
-  =tangle_check= needs a page's parsed tables to find its source blocks, and
-  =compass.codec= deliberately does not depend on =compass.ingest=, which
-  parses. =physical_inventory= reads library files itself because it needs
-  only text, so it was the one reader that could take the library option
-  alone. The pages must enter the corpus: the host lists each layer's
-  =templates/*.org= as documents, at the path the project's own copy would
-  have had, a checkout page of that path winning over a library one. Every
-  codec then sees them, and =tangle_check= and =check_inventory= need no
-  reader of their own. That is the next unit, and it is also what Sprint 2's
-  "Layer compass's documentation into every environment" needs for search,
-  the agent and MCP.
+- *What each reader needs from the library, read from the code on
+  2026-12-08.* An earlier note here said the library's pages had to enter the
+  corpus for =tangle_check= and =check_inventory=. That was wrong.
+  - =lint= is the only codec that resolves =id:= links (=dangling_link=),
+    and it scans the checkout's files, not the corpus. It now takes the
+    =library= option: the pages of the layers outside the checkout lend every
+    ID of their property drawers, as evidence pages do, a project's own page
+    keeping an ID both carry, and those pages are not checked. Their digest
+    keys the codec's configuration.
+  - =tangle= and =tangle_check= must not see the library's pages. As
+    documents of a project's run they would be tangled into the project's
+    checkout and checked in the project's gate; compass checks its own.
+  - =check_inventory= reads no directory, only its options.
+- *The deletion is blocked by the modeling pages.* The 23 modeling pages are
+  in compass's =projects/modeling/=, which no package ships:
+  =share/compass/masd= holds =templates/= only. And the model reads a profile
+  from the checkout alone, at =projects/modeling/variability_<slug>.org=
+  (=compass.model= =physical_space.cpp=, =masd_entity.cpp= and =entity.cpp=),
+  as it reads =projects/modeling/cpp_custom_types.org=. Twelve ORE Studio
+  models bind three of the four copied profiles (=read-only-current-state= 5,
+  =table-less-record= 4, =read-model= 3, =sql-only-store= 0, counted with
+  =git grep= in =ores_dev_bright_faraday= on 2026-12-08), so deleting ORE
+  Studio's copies today stops its code generation with "unknown profile".
+  Two things must land first: the generic modeling pages ship in the library,
+  apart from compass's own profiles, and the profile readers look in the
+  library's layers after the checkout.
 - *The overlay shape.* The product owner confirmed it on 2026-12-05: the
   generic MASD stays in compass and a project's own additions layer over it
   from the project's library, so ORE Studio's =ores.*= addresses and its
