@@ -2,16 +2,15 @@
 :ID: 9307F2AC-EFBE-4D4A-873A-C609CD94C363
 :END:
 #+title: Feature: has_uuid_primary_key
-#+description: Client treats the primary key as a uuid for id handling.
+#+description: The presentation layer handles the primary key as a UUID the client makes, rather than as a column of the model.
 #+type: feature
 #+level: cross
 #+filetags: :codegen:variability:feature:
 #+created: 2026-07-31
-#+updated: 2026-07-31
+#+updated: 2026-12-08
 
-This page is one authored [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][MASD feature]] in [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ORE Studio Variability
-Model]] § "Projection configuration: how an existing artefact family is shaped". Any [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][profile]] that fixes
-this feature's value links here rather than restating its effect.
+This page is one authored [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][MASD feature]] of the presentation bundle. A profile
+that fixes this feature's value links here rather than restating its effect.
 
 * Identity
 
@@ -24,19 +23,24 @@ this feature's value links here rather than restating its effect.
 
 * Effect
 
-Client treats the primary key as a uuid for id handling (=random_generator()= block, =boost::uuids::to_string()= wrapping when =:key_field:= equals the PK).
+The presentation layer treats the entity's primary key as a UUID. Client
+code makes the key when it creates a record, and converts it to and from
+text wherever the key is shown or sent.
+
+It also fixes the name of the field a delete request carries. With the
+feature set, the request names its keys =ids=. Without it, the field is the
+primary key's column name with an =s= appended. A model may still state
+=:delete_request_id_field:= itself, and that value wins.
 
 * Structural consequence
 
-None in the UI itself — describes how the client treats whatever type SQL/Domain layers already declared for the PK, see [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Keys and columns]] § Primary key.
+None. The feature does not change the store or the domain type. It states
+how the presentation layer handles the key type those layers already
+declare.
 
 * Used by
 
-- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Simple lookup]]
-- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][FK-scoped child]]
-- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Self-referencing hierarchy]]
-- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][Fully-featured lookup]]
+- [[id:60D7964C-49DB-485B-B4FF-D0DA68B2E7FA][Table-less record]] fixes it to false, since such a record has no key.
 
-* See also
-
-- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ORE Studio Variability Model]] — the bundle this feature belongs to.
+No profile in the library sets it to true. A project sets it in the
+profiles of its own entities that are keyed by a UUID.

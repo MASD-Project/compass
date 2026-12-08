@@ -7,25 +7,23 @@
 #+level: cross
 #+filetags: :codegen:variability:profile:
 #+created: 2026-09-22
-#+updated: 2026-09-22
+#+updated: 2026-12-08
 
-This page is a named element-scope [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][MASD profile]] instantiating [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ORE
-Studio Variability Model]] § "Profiles: naming a recurring configuration point". A model file binds to
-this profile (rather than authoring each feature individually) to
-guarantee the exact feature combination below, with no ad hoc variation.
+This page is a named element-scope [[id:CE95C751-2125-4BA9-A78D-C30F9540FC5E][MASD profile]]. A model binds it with
+=:profile: table-less-record= in its =* Flags= drawer, rather than authoring
+each feature itself, to get exactly the combination below.
 
 * Purpose
 
 Some records cross the wire without ever being stored. A diff engine's rendered
 field, a byte span, a change entry, and the result holding those entries: each
 is a member of a response and nothing else, so it has no table, no repository,
-no service, no handler, no subject and no screen. Before this profile they could
-not be modelled at all, and their C++ and TypeScript twins were both written by
-hand -- which is how a =std::size_t= came to project as a TypeScript type named
-=Size_t=, and how the two twins could drift with nothing to check them.
+no service, no handler, no subject and no screen. Without a model their C++ and
+TypeScript twins are both written by hand, and the two can drift with nothing
+to check them.
 
-Four records need the same combination, which is what makes it a profile rather
-than a local choice.
+Such records recur, which is what makes this a profile rather than a local
+choice.
 
 Binding it is enough. The profile reaches =:no_audit_columns:= through the
 Assignments table, and that flag drops the version column and the audit tail --
@@ -35,23 +33,23 @@ else.
 
 * Reference entity
 
-=diff_span= -- the smallest of the four, and the shape the others compose: two
-byte offsets, no key, no table, no behaviour.
+A span of bytes in a diff: two byte offsets, no key, no table, no behaviour.
+It is the smallest such record, and the shape larger ones compose.
 
 * Assignments
 
-A table-less record is not an entity: it has no tenant, no workspace, no
-manufactured key and nothing to page or annotate. Any feature not listed is left
-to the model's own choice, and a model bound to this profile declares only its
-members.
+A table-less record is not an entity: it has no manufactured key, nothing to
+page and no audit columns. Any feature not listed is left to the model's own
+choice, and a model bound to this profile declares only its members.
+
+The table names only features the library defines. A project whose own
+features would otherwise apply to such a record, a tenant column for
+example, writes its own page of this name: a project's profile is read
+before the library's.
 
 | Feature | Value |
 |---------+-------|
-| [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][has_tenant_id]] | false |
-| [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][system_scope]] | false |
-| [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][nullable_tenant_id]] | false |
 | [[id:9307F2AC-EFBE-4D4A-873A-C609CD94C363][has_uuid_primary_key]] | false |
-| [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][has_change_reason_cache]] | false |
 | [[id:26409919-470E-4820-B8C1-AC816181F894][has_pagination]] | false |
 | =no_audit_columns= | true |
 
@@ -85,4 +83,4 @@ named individually.
 
 * See also
 
-- [[id:4D3C2B1A-9E8F-4A7B-6C5D-3E2F1A0B9C8D][ORE Studio Variability Model]] — the feature bundles this profile composes.
+- [[id:9307F2AC-EFBE-4D4A-873A-C609CD94C363][has_uuid_primary_key]] and [[id:26409919-470E-4820-B8C1-AC816181F894][has_pagination]] — the two library features this profile fixes.
