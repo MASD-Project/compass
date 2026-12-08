@@ -33,11 +33,11 @@ ID 80F38FB4-F369-4377-8502-D684CF1A6B6C.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | DONE                                 |
 | Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
-| Now           | Planned for the next release.          |
-| Waiting on    | Nothing.                               |
-| Next          | Load every field of a registry entry.  |
+| Now           | Built and verified. The pull request is open. |
+| Waiting on    | Review of pull request 299.            |
+| Next          | Merge, then ORE Studio extends its template. |
 | Last touched  | 2026-12-08                               |
 
 * Acceptance
@@ -71,7 +71,7 @@ ID 80F38FB4-F369-4377-8502-D684CF1A6B6C.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:D66A1883-CFF0-42FF-99D0-593F654781F6][Load every field of a registry entry]] | BACKLOG | | | Read the fields the loader skips, give every scalar and list item a SQL-escaped form, and document the variables. |
+| [[id:D66A1883-CFF0-42FF-99D0-593F654781F6][Load every field of a registry entry]] | DONE | 2026-12-08 | 2026-12-08 | Read the fields the loader skips, give every scalar and list item a SQL-escaped form, and document the variables. |
 
 * Decisions
 
@@ -83,10 +83,19 @@ ID 80F38FB4-F369-4377-8502-D684CF1A6B6C.
 - The loader does not refuse a dependency on a service that is not in the
   registry. The SQL foreign key reports that, and a registry may name a
   service before it is added.
-- Still to decide, in the task: the shape of =publisher_keys= and
-  =placed_secrets=, and how the item shapes the request asks for sit beside
-  the item shapes that =depends_on=, =extra_args= and =select_tables= have
-  today.
+- =publisher_keys= and =placed_secrets= are lists, with no scalar form
+  beside them. Nothing in compass and no template in ORE Studio's library
+  read a scalar form.
+- =depends_on= and =extra_args= items are objects for a template and stay
+  bare texts in the model, which is what =service_integrity= reads.
+- A =select_tables= item keeps each pair under its own key and gains =key=,
+  =value=, their =_sql= forms and =pairs=. ORE Studio's grants template
+  prints ={{table}}= from it and still does.
+- The template variable reference is the section Service registry
+  variables of [[id:ADDF10CB-A992-4E35-A727-A38463915085][compass.codegen]].
+  Compass had no such page, and ORE Studio's own page is ORE Studio's to
+  edit.
+- The task's Notes give the reason for each of these.
 
 * Out of scope
 
