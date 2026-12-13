@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :compass:distribution:mcp:review:testing:sprint_02:v0:
 #+created: 2026-12-05
-#+updated: 2026-12-05
+#+updated: 2026-12-08
 #+environment:
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -31,10 +31,10 @@ development, ORE Studio development, and ORE Studio production.
 |---------------+----------------------------------------|
 | State         | STARTED |
 | Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
-| Now           | Captured with its six tasks; the architecture page is written. |
+| Now           | Captured with its tasks; the architecture page is written. |
 | Waiting on    | Nothing.                               |
-| Next          | Ship compass's documentation in the release and layer it into every environment first; everything else needs it. |
-| Last touched  | 2026-12-05                               |
+| Next          | Load a packaged tree with no git repository first, then ship compass's documentation in the release and layer it into every environment; everything else needs them. |
+| Last touched  | 2026-12-08                               |
 
 * Acceptance
 
@@ -58,6 +58,7 @@ development, ORE Studio development, and ORE Studio production.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
+| [[id:D2E8999C-E5F5-474D-A730-E3C413FBA846][Load a packaged tree of documents with no git repository]] | BACKLOG | | | A tree of org files that left its repository inside a release, compass's own shipped pages or a project's documents asset, is loaded, searched and served from plain files, with no git repository on the host. |
 | [[id:BBFD4646-1930-4BC8-AD1E-13495E0734F0][Ship compass's documentation beside the binary]] | BACKLOG | | | Copy the pages an installation needs into share/compass/doc and install them, so a released compass can describe itself and its tools. |
 | [[id:1236ADF6-5EBA-402F-9F11-E3542AEB5FB5][Layer compass's documentation into every environment]] | BACKLOG | | | Search, the agent and the MCP server read compass's shipped documents under the project's, so an LLM can ask how to use compass and be answered. |
 | [[id:C326D0F2-B559-482C-BA7E-D8E765BDE0FB][Author pages with review and sign-off]] | BACKLOG | | | A page can be put up for review; a reviewer signs it off or refuses it with commentary, and the decision is stored as a record. |
