@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: 4314B47F-CD74-46EE-BFC0-4B33D0B5FC9E
+:END:
+#+title: XML bindings emit two members for an attribute and element differing in case
+#+description: xml_bindings turns attribute index and element Index of one complexType into two struct members named index, so the generated header fails to compile; the clash guard compares raw XML names, not the snake_case member names.
+#+type: capture
+#+level: cross
+#+filetags: :xml_bindings:codegen:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Reported by ORE Studio's session on 2026-12-18, on branch
+=feature/generate-the-sensitivity-and-simulation-documents=, which adds
+the =simulation= family (=simulation.xsd ore_types.xsd=) to
+=compass/checks/xml_bindings.org=. complexType =jarrowYildrim= in
+=external/ore/xsd/simulation.xsd= (about line 470) declares
+=<xs:attribute name="index">= and a child =<xs:element name="Index">=.
+The attribute becomes =std::string index;= and the element =struct index
+index;=, and the generated =simulation.hpp:516= fails with "duplicate
+member 'index'" in =struct jarrow_yildrim=.
+
+The guard in =projects/compass.crosscheck/src/ops/xml_bindings.cpp=
+(about line 596) stops on an element and an attribute with the same
+name, but it compares the raw XML names, and members are named with
+=snake()=, which folds =Index= and =index= together. The guard needs to
+compare member names. Because the schema is external, a clash on the
+member name should be resolved rather than refused: for example, suffix
+the attribute's member (=index_attribute=) consistently in the struct,
+reader and writer.
+
+* Why
+
+ORE Studio cannot bind =simulation.xml= until this is fixed; for now it
+generates the document without a binding. The =sensitivity_analysis=
+family on the same branch compiles. The reporting session asked to be
+told when a compass build with the fix is installed.
+
+* References
+
+- =external/ore/xsd/simulation.xsd=, complexType =jarrowYildrim=
+
+* See also
+
+-
