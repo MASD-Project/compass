@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: B21B7BCE-8109-4604-AFD6-12F7DCD801B4
+:END:
+#+title: Stop generating into ORE Studio's retired BFF
+#+description: curve_sections_wiring always writes projects/ores.web/packages/bff/src/curve-sections.generated.ts, so once ORE Studio deletes the BFF, generate restores the file and check reports drift; value_sets also reads a BFF source.
+#+type: capture
+#+level: cross
+#+filetags: :codegen:ores_studio:
+#+created: 2026-12-18
+#+updated: 2026-12-18
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Reported by ORE Studio's session on 2026-12-18. ORE Studio is retiring
+the BFF (story 5BE7FEA8, "Retire the BFF and remove its code"), and a
+later PR deletes =projects/ores.web/packages/bff=. compass-ng 0.0.18
+(=c5c9cf1=) has BFF paths built in:
+
+- =curve_sections_wiring= (=projects/compass.crosscheck/src/codecs/curve_sections_wiring.cpp=)
+  always writes =packages/bff/src/curve-sections.generated.ts=, so
+  =compass-ng generate= restores the deleted file and =compass-ng check=
+  reports drift. It must keep writing the two ores.http files,
+  =routes/refdata/curve_section_wiring.{hpp,cpp}=.
+- =value_sets= (=projects/compass.crosscheck/src/codecs/value_sets.cpp=,
+  =no_override_reads=) reads =packages/bff/src/pricing-engines.ts=.
+  Not in the original report; check what it does when the file is gone.
+- =bff_list_requests= and =list_request_table= exist only for the BFF.
+  ORE Studio will drop their rows from =.compass.org=; retire them here
+  after that.
+- =route_inventory= must keep working with no BFF sources. The reporting
+  session's local trial found it does.
+
+Requested shape: write the TypeScript file only when
+=projects/ores.web/packages/bff= exists, so ORE Studio's main keeps
+working until the deletion lands; drop it entirely afterwards.
+
+* Why
+
+Without this, ORE Studio cannot delete the BFF: generation brings the
+file back and the check fails. The reporting session wants the commit
+and release that carry the change, to raise =build/scripts/compass_ng.pin=.
+
+* References
+
+- ORE Studio story 5BE7FEA8, "Retire the BFF and remove its code"
+
+* See also
+
+-
