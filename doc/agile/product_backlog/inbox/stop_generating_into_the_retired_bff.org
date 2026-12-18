@@ -25,12 +25,22 @@ later PR deletes =projects/ores.web/packages/bff=. compass-ng 0.0.18
   =routes/refdata/curve_section_wiring.{hpp,cpp}=.
 - =value_sets= (=projects/compass.crosscheck/src/codecs/value_sets.cpp=,
   =no_override_reads=) reads =packages/bff/src/pricing-engines.ts=.
-  Not in the original report; check what it does when the file is gone.
+  With the BFF gone, the =parameter_value_sets/missing_file= rule
+  reports the file "does not exist". Wanted: skip that source when
+  =packages/bff= is absent, or drop the rule's BFF half.
 - =bff_list_requests= and =list_request_table= exist only for the BFF.
   ORE Studio will drop their rows from =.compass.org=; retire them here
   after that.
 - =route_inventory= must keep working with no BFF sources. The reporting
   session's local trial found it does.
+
+The reporting session deleted =packages/bff= locally and ran
+=compass-ng check= with 0.0.18. It reported exactly two findings:
+=curve_sections_wiring/drift= on =curve-sections.generated.ts= ("generates
+this file and it is missing") and =parameter_value_sets/missing_file= on
+=pricing-engines.ts=. =ore_value_sets=, =route_inventory=, =component_docs=
+and =org_links= reported nothing. The other codecs were not run on that
+tree.
 
 Requested shape: write the TypeScript file only when
 =projects/ores.web/packages/bff= exists, so ORE Studio's main keeps
