@@ -8,7 +8,7 @@
 #+filetags: :move_ore_studio_paths_into_configuration:sprint_02:v0:
 #+owner: marco
 #+branch: feature/read-the-bff-codecs-paths-from-configuration
-#+pr:
+#+pr: https://github.com/MASD-Project/compass/pull/304
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-19
@@ -102,7 +102,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/MASD-Project/compass/pull/304][#304]] | [crosscheck] Read the BFF codecs' paths from configuration |
 
 * Review
 
