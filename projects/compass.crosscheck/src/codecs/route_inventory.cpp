@@ -35,6 +35,7 @@
 #include "compass.codec/ops/data_tables.hpp"
 #include "compass.codec/types/corpus_view.hpp"
 #include "compass.cpp/ops/glob.hpp"
+#include "compass.cpp/ops/paths.hpp"
 #include "compass.cpp/ops/report.hpp"
 #include "compass.cpp/ops/text.hpp"
 #include "compass.platform/text/regex.hpp"
@@ -53,14 +54,16 @@ constexpr std::string_view check_document =
     "compass/checks/route_inventory.org";
 
 constexpr std::uint32_t unreadable = 1;
+constexpr std::uint32_t unconfigured = 2;
 
-constexpr std::array<ct::rule, 2> rules{{
+constexpr std::array<ct::rule, 3> rules{{
     co::refusal_rules[0],
     {"unreadable", "The check document gives every table and column the "
         "inventory is written from, and each row reads: a setting the codec "
         "has, a match it knows, a regex that compiles, a need it knows, and "
         "one row per key; and the configuration names the inventory's "
-        "page."}}};
+        "page."},
+    co::unconfigured_rule}};
 
 constexpr std::array<std::string_view, 1> head_columns{"line"};
 constexpr std::array<std::string_view, 2> setting_columns{"setting",
@@ -308,16 +311,62 @@ std::string stem(std::string_view path) {
     return std::string(name);
 }
 
-std::vector<std::string_view> bff_sources(const ct::corpus_view& v) {
-    auto paths = co::glob(v, "projects/ores.web/packages/bff/src/**/*.ts");
+/**
+ * @brief The globs the routes and their callers are read from, from the
+ * codec's options. A glob left empty is a set of no files.
+ */
+struct sources {
+    std::string_view bff;
+    std::string_view server;
+    std::string_view clients;
+    std::string_view clients_outside;
+
+    [[nodiscard]] std::array<co::path_setting, 3> settings() const {
+        return {{{"bff_sources", !bff.empty()},
+            {"server_sources", !server.empty()},
+            {"client_sources", !clients.empty()}}};
+    }
+};
+
+sources sources_of(const ct::corpus_view& v) {
+    return {.bff = v.option("bff_sources"),
+        .server = v.option("server_sources"),
+        .clients = v.option("client_sources"),
+        .clients_outside = v.option("client_outside")};
+}
+
+/**
+ * @brief The files of @p pattern, or none when it is empty.
+ */
+std::vector<std::string_view> matched(const ct::corpus_view& v,
+    std::string_view pattern) {
+    return pattern.empty() ? std::vector<std::string_view>{}
+                           : co::glob(v, pattern);
+}
+
+/**
+ * @brief The directory @p pattern lists from: its text up to the last /
+ * before its first wildcard.
+ */
+std::string_view root_of(std::string_view pattern) {
+    const auto wild = pattern.find_first_of("*?[{");
+    const auto slash = pattern.substr(0, wild).rfind('/');
+    return slash == std::string_view::npos ? std::string_view{}
+                                           : pattern.substr(0, slash + 1);
+}
+
+std::vector<std::string_view> bff_sources(const ct::corpus_view& v,
+    const sources& s) {
+    auto paths = matched(v, s.bff);
     std::erase_if(paths, [](std::string_view p) {
         return p.ends_with(".test.ts");
     });
     return paths;
 }
 
-std::vector<std::string_view> cpp_sources(const ct::corpus_view& v) {
-    auto paths = co::glob(v, "projects/ores.http/*/src/**/*.cpp");
+std::vector<std::string_view> cpp_sources(const ct::corpus_view& v,
+    const sources& s) {
+    auto paths = matched(v, s.server);
     std::erase_if(paths, [](std::string_view p) {
         return p.find("/tests/") != std::string_view::npos;
     });
@@ -328,7 +377,7 @@ std::string cpp_method(std::string_view m) {
     return m == "delete_" ? "delete" : std::string(m);
 }
 
-std::vector<route> routes(const ct::corpus_view& v) {
+std::vector<route> routes(const ct::corpus_view& v, const sources& s) {
     static const pt::regex bff_route(
         R"re(\.(get|post|put|patch|delete)\(\s*(['"`])(/api/[^'"`]*)\2)re");
     static const pt::regex cpp_route(
@@ -336,16 +385,16 @@ std::vector<route> routes(const ct::corpus_view& v) {
     static const pt::regex cpp_variable(
         R"(router->(get|post|put|patch|delete_|head|options)\(\s*([A-Za-z_][\w:]*)\s*[,)])");
     std::vector<route> found;
-    for (const auto path : bff_sources(v)) {
+    for (const auto path : bff_sources(v, s)) {
         const auto text = read(v, path);
         for (const auto& m : bff_route.find_all(text))
             found.push_back({std::string(m.group(1)), std::string(m.group(3)),
                 "bff", stem(path), at(path, text, m.start()), {}});
     }
-    constexpr std::string_view http = "projects/ores.http/";
-    for (const auto path : cpp_sources(v)) {
+    const auto server_root = root_of(s.server);
+    for (const auto path : cpp_sources(v, s)) {
         const auto text = read(v, path);
-        const auto rest = path.substr(http.size());
+        const auto rest = path.substr(server_root.size());
         const auto owner = std::string(rest.substr(0, rest.find('/')));
         for (const auto& m : cpp_route.find_all(text))
             found.push_back({cpp_method(m.group(1)), std::string(m.group(2)),
@@ -448,10 +497,11 @@ void area_map(const tables& t, const std::vector<route>& found,
  */
 using clients = std::vector<std::pair<std::string_view, std::string>>;
 
-clients client_modules(const ct::corpus_view& v) {
+clients client_modules(const ct::corpus_view& v, const sources& s) {
     clients out;
-    for (const auto path : co::glob(v, "projects/ores.web/packages/**/*.ts")) {
-        if (path.find("/bff/") != std::string_view::npos ||
+    for (const auto path : matched(v, s.clients)) {
+        if ((!s.clients_outside.empty() &&
+                co::glob_matches(s.clients_outside, path)) ||
             path.ends_with(".test.ts") || path.ends_with(".d.ts"))
             continue;
         out.emplace_back(path, read(v, path));
@@ -459,19 +509,20 @@ clients client_modules(const ct::corpus_view& v) {
     return out;
 }
 
-std::string called_by(const clients& modules, std::string_view route_path) {
+std::string called_by(const clients& modules, std::string_view root,
+    std::string_view route_path) {
     const auto literal = route_path.substr(0, route_path.find(':'));
     if (co::characters(literal) < 6)
         return {};
-    constexpr std::string_view root = "projects/ores.web/packages/";
     for (const auto& [path, text] : modules)
         if (text.find(literal) != std::string::npos)
             return std::string(path.substr(root.size()));
     return {};
 }
 
-void composed_views(const ct::corpus_view& v, const tables& t,
-    const std::vector<route>& found, std::vector<std::string>& lines) {
+void composed_views(const ct::corpus_view& v, const sources& s,
+    const tables& t, const std::vector<route>& found,
+    std::vector<std::string>& lines) {
     std::map<std::string, std::vector<std::string>> views;
     for (const auto& r : found) {
         const auto* d = decide(t, r);
@@ -497,7 +548,7 @@ void composed_views(const ct::corpus_view& v, const tables& t,
         "change of its own, not part of the port.", "",
         "| View | Routes today | Called by | Owner | Computation | Cache policy |",
         "|------+--------------+-----------+-------+-------------+--------------|"});
-    const auto modules = client_modules(v);
+    const auto modules = client_modules(v, s);
     for (const auto& [name, addresses] : views) {
         std::vector<std::string> obligations(3);
         if (const auto o = t.views.find(name); o != t.views.end())
@@ -505,7 +556,8 @@ void composed_views(const ct::corpus_view& v, const tables& t,
         auto sorted = addresses;
         std::ranges::sort(sorted);
         const auto& first = addresses.front();
-        auto caller = called_by(modules, first.substr(first.find(' ') + 1));
+        auto caller = called_by(modules, root_of(s.clients),
+            first.substr(first.find(' ') + 1));
         if (caller.empty())
             caller = "no client calls it";
         lines.push_back("| " + name + " | " + joined(sorted, ", ") + " | " +
@@ -689,15 +741,19 @@ void run(const ct::corpus_view& v, ct::file_output& out) {
             "codec's row of .compass.org.");
         return;
     }
+    const auto s = sources_of(v);
+    if (co::report_unconfigured(out.refusals, unconfigured, codec_name,
+            s.settings(), co::setting_kind::option, ".compass.org"))
+        return;
     const auto& t = *document;
     try {
-        const auto found = routes(v);
+        const auto found = routes(v, s);
         std::size_t bff = 0;
         for (const auto& r : found)
             bff += r.server == "bff";
         std::vector<std::string> lines{rstrip(t.header), ""};
         area_map(t, found, lines);
-        composed_views(v, t, found, lines);
+        composed_views(v, s, t, found, lines);
         coverage(v, t, found, lines);
         lines.insert(lines.end(), {"* The inventory", "",
             std::to_string(found.size()) + " routes: " + std::to_string(bff) +
@@ -722,7 +778,19 @@ void run(const ct::corpus_view& v, ct::file_output& out) {
     }
 }
 
-constexpr std::array<ct::option, 2> options{{
+constexpr std::array<ct::option, 6> options{{
+    {"bff_sources", "", "The glob of the BFF's TypeScript sources whose "
+        "routes the inventory lists; a .test.ts file is not one. Empty for "
+        "no BFF."},
+    {"server_sources", "", "The glob of the C++ sources whose router "
+        "registrations the inventory lists; a file under tests/ is not one. "
+        "A route's owner is the directory under the glob's root. Empty for "
+        "none."},
+    {"client_sources", "", "The glob of the client modules a composed "
+        "view's caller is looked up in, named by their path under the "
+        "glob's root; a .test.ts or .d.ts file is not one. Empty for none."},
+    {"client_outside", "", "The glob of the files client_sources matches "
+        "that are not client modules; empty for none."},
     {"page", "", "The path of the page the codec writes whole, its header "
         "from the Head table. A path, not an :ID:: the page is generated "
         "from the check document and carries no ID to look up."},
@@ -736,7 +804,7 @@ constexpr std::array<ct::option, 2> options{{
 
 const ct::descriptor route_inventory{
     .name = "route_inventory",
-    .version = 4,
+    .version = 5,
     .summary = "Writes the HTTP route inventory from the routes the BFF and "
                "ores.http register and the decisions, views, pairs and "
                "families of its check document.",

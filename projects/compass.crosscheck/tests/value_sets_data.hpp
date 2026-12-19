@@ -94,7 +94,8 @@ inline files value_set_models(std::string_view component = "reporting",
  * @brief The tables of a value sets check document, as a test builds
  * them: every table the codecs read, with its columns and no rows, but
  * for the three that state one value, which hold a row, and Value set
- * entities, which names ORE Studio's entities (value_set_models()).
+ * entities, which names ORE Studio's entities (value_set_models()). The
+ * three override rule tables are there and state no rule.
  */
 struct value_sets_data {
     std::vector<compass::codec::ops::data_table> tables{
@@ -135,7 +136,10 @@ struct value_sets_data {
         {.name = "Kind elements", .columns = {"kind", "element"}},
         {.name = "Member entities", .columns = {"member", "entity"}},
         {.name = "Value set entities", .columns = {"role", "entity"},
-         .rows = value_set_entities("ore_")}};
+         .rows = value_set_entities("ore_")},
+        {.name = "Guarded override columns", .columns = {"path", "column"}},
+        {.name = "Files without value checks", .columns = {"path"}},
+        {.name = "Retired override reads", .columns = {"path", "pattern"}}};
 
     /**
      * @brief The rows of the table @p name.

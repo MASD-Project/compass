@@ -20,6 +20,7 @@
 #include "compass.crosscheck/codecs/route_inventory.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <string>
 #include <vector>
 #include <catch2/catch_test_macros.hpp>
@@ -97,10 +98,23 @@ cops::data_tables check_document() {
     return t;
 }
 
+/**
+ * @brief The globs of the fixture's sources, laid out as ORE Studio's.
+ */
+const tests::options globs{
+    {"bff_sources", "projects/ores.web/packages/bff/src/**/*.ts"},
+    {"server_sources", "projects/ores.http/*/src/**/*.cpp"},
+    {"client_sources", "projects/ores.web/packages/**/*.ts"},
+    {"client_outside", "projects/ores.web/packages/bff/**/*"}};
+
 tests::options data(const cops::data_tables& t,
-    const std::string& page = inventory_path) {
-    return {{std::string(cops::data_option), cops::encode_data_tables(t)},
+    const std::string& page = inventory_path,
+    const tests::options& sources = globs) {
+    tests::options out{
+        {std::string(cops::data_option), cops::encode_data_tables(t)},
         {"page", page}};
+    out.insert(out.end(), sources.begin(), sources.end());
+    return out;
 }
 
 cops::data_table& in(cops::data_tables& t, std::string_view name) {
@@ -414,4 +428,44 @@ TEST_CASE("an inventory with no page option is reported and not written",
         data(check_document(), "")).findings == std::vector<tests::finding>{
             {".compass.org", 0, "route_inventory: the option 'page' names "
                 "no page; set it to the path of the inventory's page"}});
+}
+
+TEST_CASE("a source glob left unset is a set of no files, and says nothing",
+    "[codecs][route_inventory]") {
+    tests::options no_bff;
+    std::ranges::copy_if(globs, std::back_inserter(no_bff),
+        [](const auto& o) { return o.first != "bff_sources"; });
+    const auto settings = data(check_document(), inventory_path, no_bff);
+    CHECK(tests::run(codecs::route_inventory, tree(), settings)
+        .findings.empty());
+    const auto out = tests::generate(codecs::route_inventory, tree(),
+        settings);
+    REQUIRE(out.size() == 1);
+    const auto& text = out.at(inventory_path);
+    CHECK_THAT(text, ContainsSubstring("6 routes: 0 answered by the BFF and "
+        "6 by ores.http."));
+    CHECK_FALSE(text.contains("packages/bff/"));
+}
+
+TEST_CASE("a client outside the client glob is not a caller",
+    "[codecs][route_inventory]") {
+    auto t = tree();
+    t["projects/ores.web/packages/bff/tests/blotter.ts"] = file7;
+    t.erase("projects/ores.web/packages/app/src/blotter.ts");
+    const auto out = tests::generate(codecs::route_inventory, t,
+        data(check_document()));
+    REQUIRE(out.size() == 1);
+    CHECK_THAT(out.at(inventory_path), ContainsSubstring(
+        "| the blotter | GET /api/blotter | no client calls it |"));
+}
+
+TEST_CASE("an inventory with no source glob set says so once and is not "
+    "written", "[codecs][route_inventory]") {
+    const auto settings = data(check_document(), inventory_path, {});
+    CHECK(tests::generate(codecs::route_inventory, tree(), settings).empty());
+    CHECK(tests::run(codecs::route_inventory, tree(), settings).findings ==
+        std::vector<tests::finding>{{".compass.org", 0, "route_inventory is "
+            "enabled but none of its paths are set, so it reads and writes "
+            "nothing: set one or more of the options bff_sources, "
+            "server_sources or client_sources in .compass.org"}});
 }

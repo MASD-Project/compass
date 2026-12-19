@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <initializer_list>
@@ -29,6 +30,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 #include "compass.codec/ops/data_tables.hpp"
 #include "compass.codec/types/corpus_view.hpp"
@@ -47,10 +49,63 @@ namespace co = compass::cpp::ops;
 namespace cw = compass::crosscheck::ops::curve;
 namespace vs = compass::crosscheck::ops::value_sets;
 
-constexpr std::string_view module_path =
-    "projects/ores.web/packages/bff/src/curve-sections.generated.ts";
-constexpr std::string_view sql_path = "projects/ores.sql/create/refdata/"
-    "refdata_curve_configuration_parts_validate_fn_create.sql";
+constexpr std::string_view codec_name = "curve_sections_wiring";
+
+constexpr std::uint32_t unconfigured = 1;
+
+constexpr std::array<ct::rule, 2> rules{{co::refusal_rules[0],
+    co::unconfigured_rule}};
+
+/**
+ * @brief The paths the codec reads and writes, from its options: the
+ * projection and the ORE schema the wiring is read from, and each file it
+ * writes. An output left empty is not written.
+ */
+struct paths {
+    std::string_view projection;
+    std::string_view schema;
+    std::string_view module;
+    std::string_view parts;
+    std::string_view header;
+    std::string_view source;
+    std::string_view columns;
+    std::string_view guard;
+    std::string_view drop;
+
+    [[nodiscard]] std::array<co::path_setting, 9> settings() const {
+        return {{{"projection", !projection.empty()},
+            {"schema", !schema.empty()},
+            {"typescript_module", !module.empty()},
+            {"parts_sql", !parts.empty()},
+            {"wiring_header", !header.empty()},
+            {"wiring_source", !source.empty()},
+            {"columns_sql", !columns.empty()},
+            {"guard_sql", !guard.empty()},
+            {"guard_drop_sql", !drop.empty()}}};
+    }
+};
+
+paths paths_of(const ct::corpus_view& v) {
+    return {.projection = v.option("projection"),
+        .schema = v.option("schema"),
+        .module = v.option("typescript_module"),
+        .parts = v.option("parts_sql"),
+        .header = v.option("wiring_header"),
+        .source = v.option("wiring_source"),
+        .columns = v.option("columns_sql"),
+        .guard = v.option("guard_sql"),
+        .drop = v.option("guard_drop_sql")};
+}
+
+/**
+ * @brief The first of @p outputs that is set, or empty for none.
+ */
+std::string_view first_set(std::initializer_list<std::string_view> outputs) {
+    const auto it = std::ranges::find_if(outputs, [](auto o) {
+        return !o.empty();
+    });
+    return it == outputs.end() ? std::string_view{} : *it;
+}
 
 constexpr std::string_view licence = R"(/** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
  *
@@ -411,12 +466,6 @@ std::string render_sql(const std::vector<cw::segment_kind>& kinds,
     return out;
 }
 
-constexpr std::string_view map_path = "projects/ores.sql/populate/refdata/"
-    "refdata_curve_configuration_columns_populate.sql";
-constexpr std::string_view guard_path = "projects/ores.sql/create/refdata/"
-    "refdata_curve_configuration_columns_validate_create.sql";
-constexpr std::string_view drop_path = "projects/ores.sql/drop/refdata/"
-    "refdata_curve_configuration_columns_validate_drop.sql";
 constexpr std::string_view trigger = "ores_refdata_curve_values_trg";
 
 constexpr std::string_view guard_licence = R"(/* -*- sql-product: postgres; tab-width: 4; indent-tabs-mode: nil -*-
@@ -745,11 +794,6 @@ const curve_section* section_of(std::string_view code) {
 }
 )CPP";
 
-constexpr std::string_view cpp_header_path = "projects/ores.http/refdata/"
-    "include/ores.http/routes/refdata/curve_section_wiring.hpp";
-constexpr std::string_view cpp_source_path = "projects/ores.http/refdata/"
-    "src/routes/refdata/curve_section_wiring.cpp";
-
 /**
  * @brief The widest braced initialiser the script keeps on one line.
  */
@@ -856,9 +900,24 @@ std::vector<std::string> cpp_section_tables(std::size_t index,
 }
 
 /**
- * @brief render_cpp: the gateway's wiring table, before clang-format.
+ * @brief The name the wiring's source includes the header at @p path
+ * by: its path after the last include/ directory, or its file name when
+ * it is under none.
  */
-std::string render_cpp(const std::vector<cw::section>& sections) {
+std::string include_of(std::string_view path) {
+    constexpr std::string_view include = "include/";
+    const auto at = path.rfind(include);
+    if (at != std::string_view::npos && (at == 0 || path[at - 1] == '/'))
+        return std::string(path.substr(at + include.size()));
+    return std::string(path.substr(path.rfind('/') + 1));
+}
+
+/**
+ * @brief render_cpp: the gateway's wiring table, before clang-format,
+ * including its header as @p include.
+ */
+std::string render_cpp(const std::vector<cw::section>& sections,
+    std::string_view include) {
     std::string tables;
     std::string rows;
     for (std::size_t i = 0; i < sections.size(); ++i) {
@@ -868,7 +927,7 @@ std::string render_cpp(const std::vector<cw::section>& sections) {
         rows += body.back() + ",\n";
     }
     return std::string(cpp_licence) +
-        "#include \"ores.http/routes/refdata/curve_section_wiring.hpp\"\n"
+        "#include \"" + std::string(include) + "\"\n"
         "#include <array>\n#include <span>\n#include <string_view>\n\n"
         "namespace ores::http::routes::refdata::wiring {\n\nnamespace {\n\n" +
         tables + "\nconstexpr std::array<curve_section, " +
@@ -882,37 +941,52 @@ std::string render_cpp(const std::vector<cw::section>& sections) {
  * or why not.
  */
 std::expected<vs::storage, std::string> storage_of(const ct::corpus_view& v) {
-    constexpr std::string_view codec = "curve_sections_wiring";
     const std::array needs{vs::entities_table};
-    const auto data = compass::codec::ops::tables_for(codec,
+    const auto data = compass::codec::ops::tables_for(codec_name,
         v.option(compass::codec::ops::data_option), needs);
     if (!data)
         return std::unexpected(data.error());
-    return vs::read_storage(v, *data, codec).transform_error(
+    return vs::read_storage(v, *data, codec_name).transform_error(
         [](const vs::unreadable& u) { return u.message; });
 }
 
 void run(const ct::corpus_view& v, ct::file_output& out) {
+    const auto p = paths_of(v);
+    if (co::report_unconfigured(out.refusals, unconfigured, codec_name,
+            p.settings(), co::setting_kind::option, ".compass.org"))
+        return;
+    const auto first = first_set({p.module, p.parts, p.header, p.source,
+        p.columns, p.drop, p.guard});
+    if (first.empty())
+        return;
     const auto refuse = [&](const std::string& why) {
-        co::refuse(out, module_path, why, "Correct the curve configuration "
+        co::refuse(out, first, why, "Correct the curve configuration "
             "projection or the ORE schema the reason names.");
     };
-    const auto projection = v.read_file(cw::projection_path);
-    const auto schema = v.read_file(cw::schema_path);
+    for (const auto& [name, value] : {std::pair{"projection", p.projection},
+             std::pair{"schema", p.schema}})
+        if (value.empty()) {
+            co::refuse(out, first, "the option " + std::string(name) +
+                " names no file to read the wiring from", "Set the option "
+                "in the codec's row of .compass.org.");
+            return;
+        }
+    const auto projection = v.read_file(p.projection);
+    const auto schema = v.read_file(p.schema);
     if (!projection || !schema) {
-        refuse("cannot read " + std::string(!projection ? cw::projection_path
-            : cw::schema_path));
+        refuse("cannot read " + std::string(!projection ? p.projection
+            : p.schema));
         return;
     }
     const auto declared = cw::leaves_of_schema(*schema);
     if (!declared) {
-        refuse("the schema " + std::string(cw::schema_path) + " names a "
+        refuse("the schema " + std::string(p.schema) + " names a "
             "type it does not declare");
         return;
     }
     const auto wired = cw::wiring(*projection, *declared);
     if (!wired) {
-        refuse("a section table of " + std::string(cw::projection_path) +
+        refuse("a section table of " + std::string(p.projection) +
             " cannot be read");
         return;
     }
@@ -927,14 +1001,28 @@ void run(const ct::corpus_view& v, ct::file_output& out) {
         refuse(co::listed(problems));
         return;
     }
-    out.files.add(module_path, render(wired->sections));
-    out.files.add(sql_path, render_sql(kinds, default_types));
-    out.files.add(cpp_header_path, std::string(cpp_licence) +
-        std::string(cpp_header));
-    out.files.add(cpp_source_path, render_cpp(wired->sections));
+    if (!p.source.empty() && p.header.empty()) {
+        co::refuse(out, p.source, "it includes the header the option "
+            "wiring_header names, and that option is not set", "Set "
+            "wiring_header in the codec's row of .compass.org.");
+        return;
+    }
+    if (!p.module.empty())
+        out.files.add(p.module, render(wired->sections));
+    if (!p.parts.empty())
+        out.files.add(p.parts, render_sql(kinds, default_types));
+    if (!p.header.empty())
+        out.files.add(p.header, std::string(cpp_licence) +
+            std::string(cpp_header));
+    if (!p.source.empty())
+        out.files.add(p.source, render_cpp(wired->sections,
+            include_of(p.header)));
+    const auto derived = first_set({p.columns, p.drop, p.guard});
+    if (derived.empty())
+        return;
     const auto columns = ops::curve_columns(v, wired->sections);
     if (!columns) {
-        co::refuse(out, map_path, "the curve configuration columns cannot be "
+        co::refuse(out, derived, "the curve configuration columns cannot be "
             "derived: a curve entity has no model with its :tablename:, or "
             "two entities share a table", "Give every curve entity a model "
             "with its own :tablename:.");
@@ -943,19 +1031,42 @@ void run(const ct::corpus_view& v, ct::file_output& out) {
     std::map<std::string, std::string> tables;
     for (const auto& c : *columns)
         tables.insert_or_assign(c.table, c.entity);
-    out.files.add(map_path, render_map(*columns));
-    out.files.add(drop_path, render_drop(tables));
+    if (!p.columns.empty())
+        out.files.add(p.columns, render_map(*columns));
+    if (!p.drop.empty())
+        out.files.add(p.drop, render_drop(tables));
+    if (p.guard.empty())
+        return;
     const auto names = storage_of(v);
     if (!names) {
-        co::refuse(out, guard_path, names.error(), "Name each role's entity "
+        co::refuse(out, p.guard, names.error(), "Name each role's entity "
             "in the check document's Value set entities table, and give that "
             "entity one model under a modeling/ directory.");
         return;
     }
-    out.files.add(guard_path, render_guard(tables, *names));
+    out.files.add(p.guard, render_guard(tables, *names));
 }
 
-constexpr std::array<ct::option, 3> options{{
+constexpr std::array<ct::option, 12> options{{
+    {"projection", "", "The path of the curve configuration projection the "
+        "wiring is read from. Required when any output is set."},
+    {"schema", "", "The path of the ORE schema (curveconfig.xsd) that "
+        "declares the leaves the projection reads. Required when any output "
+        "is set."},
+    {"typescript_module", "", "The path of the TypeScript module of the "
+        "curve screen's wiring; empty for none."},
+    {"parts_sql", "", "The path of the SQL script of the curve part "
+        "validators; empty for none."},
+    {"wiring_header", "", "The path of the gateway's C++ wiring header; "
+        "empty for none. The source includes it by its path after include/."},
+    {"wiring_source", "", "The path of the gateway's C++ wiring table; "
+        "empty for none. Needs wiring_header."},
+    {"columns_sql", "", "The path of the SQL seed of the curve "
+        "configuration columns; empty for none."},
+    {"guard_sql", "", "The path of the SQL script that creates the column "
+        "guard; empty for none."},
+    {"guard_drop_sql", "", "The path of the SQL script that drops the "
+        "column guard; empty for none."},
     {compass::codec::ops::data_option, "", "The tables of the check document "
         "whose Definition names curve_sections_wiring: its Value set entities "
         "table names the entities whose models name the tables and functions "
@@ -989,12 +1100,12 @@ std::vector<ct::formatter> formatters_of(const ct::option_values& o,
 
 const ct::descriptor curve_sections_wiring{
     .name = "curve_sections_wiring",
-    .version = 3,
+    .version = 4,
     .summary = "Writes the curve screen's column wiring and the curve part "
                "validators from the curve configuration projection.",
     .reads = ct::inputs::of_types({}),
     .options = options,
-    .rules = co::refusal_rules,
+    .rules = rules,
     .enabled_by_default = false,
     .run = ct::corpus_function<ct::file_output>{run},
     .formatters = formatters_of};

@@ -18,7 +18,7 @@ memories no rule cites are the candidates for the next checks.
 
 * Detail
 
-221 rules, 44 of which cite a memory or a document that states them. Of the 62 memories of this repository, 59 are cited by no rule.
+225 rules, 45 of which cite a memory or a document that states them. Of the 62 memories of this repository, 59 are cited by no rule.
 
 ** Rules
 
@@ -58,6 +58,7 @@ memories no rule cites are the candidates for the next checks.
 | =curve_parameter_paths= | stale_exemption | Every exemption explains some path of the artefact. |  |
 | =curve_parameter_paths= | unreadable_input | The schema declares the root element, and the exemptions read. |  |
 | =curve_sections_wiring= | refused | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |  |
+| =curve_sections_wiring= | unconfigured | An enabled codec whose paths come from its configuration is given at least one; given none, it reads and writes nothing, and says so. |  |
 | =entity_binary_types= | wire_mismatch | A generated row binds each column in the binary format its column's type defines, to a member its struct declares. |  |
 | =entity_binary_types= | unclassified | Every bound member and column has a type the check can place on the wire, or both are text. |  |
 | =entity_writes= | sql_writer | No SQL function but the purge writes an entity table with INSERT, UPDATE or DELETE. | =5724BDE2-7FA4-4667-9129-2D9DD7783AB2= |
@@ -146,6 +147,7 @@ memories no rule cites are the candidates for the next checks.
 | =parameter_value_sets= | value_check | No engine settings part states a value as a column check. |  |
 | =parameter_value_sets= | missing_file | Every file the override rules guard exists. |  |
 | =parameter_value_sets= | unreadable | Every table the value sets are resolved with is there and reads, and every entity it names has one model. |  |
+| =parameter_value_sets= | unconfigured | An enabled codec whose paths come from its configuration is given at least one; given none, it reads and writes nothing, and says so. |  |
 | =paste_block_symbols= | unresolved_name | Every name rooted at ores that a model's pasted C++ block spells is declared by a header of the tree. |  |
 | =paste_block_symbols= | nothing_to_check | The tree has a header, and its models a pasted block that spells a name rooted at ores. |  |
 | =pending_models= | refused | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |  |
@@ -168,11 +170,13 @@ memories no rule cites are the candidates for the next checks.
 | =required_sections= | missing_section | A document has every section its type requires. | [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][Document Types]] |
 | =rls_coverage= | missing_rls | A table with a tenant_id column enables row-level security in a create script (RLS_001). | =46AC210B-6BDF-49D2-BA47-35404AAEBA18= |
 | =rls_coverage= | missing_party_isolation | A table with a party_id column has a restrictive policy on party_id in a create script (RLS_002). | =46AC210B-6BDF-49D2-BA47-35404AAEBA18= |
+| =rls_coverage= | tenant_not_first_key | A table with a tenant_id column and a primary key begins the key with tenant_id, so a row's tenant is part of what identifies it (RLS_003). | =46AC210B-6BDF-49D2-BA47-35404AAEBA18= |
 | =rls_widenings= | system_tenant_widening | No row-level security policy lets a system-tenant session see every tenant's rows. | =C3D570EF-468D-427D-B355-30C0443BCDDF=, =5A5D6490-AF64-4AAF-8B3D-48EF3EDAF3D2=, =07177FE0-F0B9-44E8-B67C-CEAA6DCC696A= |
 | =route_auth= | route_without_auth | Every add_route call states its authentication position: auth_required, auth_optional or roles. |  |
 | =route_auth= | too_few_routes | The scan finds at least 20 add_route calls, so a pattern that stops matching fails rather than passes. |  |
 | =route_inventory= | refused | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |  |
 | =route_inventory= | unreadable | The check document gives every table and column the inventory is written from, and each row reads: a setting the codec has, a match it knows, a regex that compiles, a need it knows, and one row per key; and the configuration names the inventory's page. |  |
+| =route_inventory= | unconfigured | An enabled codec whose paths come from its configuration is given at least one; given none, it reads and writes nothing, and says so. |  |
 | =rule_identifiers= | unkeyed_section | No rule carries an identifier in a section the pages do not key. |  |
 | =rule_identifiers= | no_identifier | Every rule of a keyed section starts with its identifier. | =00BA1689-B060-4BD8-BC46-67034D663B7F= |
 | =rule_identifiers= | foreign_code | A rule's identifier carries its own page's code. |  |

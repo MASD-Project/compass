@@ -69,7 +69,7 @@ This page lists every check and generator compass runs on this repository, and t
 | =protocol_twins= | no | check | error | Reports each generated protocol header with no TypeScript twin. | built into compass |
 | =recipe_inventories= | no | generator | error | Writes the shell and HTTP recipe inventories. | built into compass |
 | =registry_exceptions= | no | check | error | Reports each accepted exception of the component registry that is not justified. | built into compass |
-| =rls_coverage= | no | check | error | Reports each table with tenant_id that does not enable row-level security, and each with party_id that has no restrictive party policy, as the er-diagram gate does. | built into compass |
+| =rls_coverage= | no | check | error | Reports each table with tenant_id that does not enable row-level security or whose primary key does not begin with tenant_id, and each with party_id that has no restrictive party policy, as the er-diagram gate does. | built into compass |
 | =rls_widenings= | no | check | error | Reports each row-level security policy that admits the system tenant to every tenant's rows. | built into compass |
 | =route_auth= | no | check | error | Reports each HTTP route registered with no authentication position. | built into compass |
 | =route_inventory= | no | generator | error | Writes the HTTP route inventory from the routes the BFF and ores.http register and the decisions, views, pairs and families of its check document. | built into compass |
@@ -373,6 +373,7 @@ Writes the curve screen's column wiring and the curve part validators from the c
 | Rule | Statement |
 |------+-----------|
 | =refused= | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |
+| =unconfigured= | An enabled codec whose paths come from its configuration is given at least one; given none, it reads and writes nothing, and says so. |
 | =drift= | Every file a codec generates holds what the codec generates from its inputs; nobody edits it by hand. |
 | =names_missing_file= | The header of every file a codec generates names only scripts the checkout holds. |
 
@@ -760,6 +761,7 @@ Reports every rule the parameter value sets break, from the same resolution the 
 | =value_check= | No engine settings part states a value as a column check. |
 | =missing_file= | Every file the override rules guard exists. |
 | =unreadable= | Every table the value sets are resolved with is there and reads, and every entity it names has one model. |
+| =unconfigured= | An enabled codec whose paths come from its configuration is given at least one; given none, it reads and writes nothing, and says so. |
 
 *** paste_block_symbols
 
@@ -857,7 +859,7 @@ Reports each accepted exception of the component registry that is not justified.
 
 *** rls_coverage
 
-Reports each table with tenant_id that does not enable row-level security, and each with party_id that has no restrictive party policy, as the er-diagram gate does.
+Reports each table with tenant_id that does not enable row-level security or whose primary key does not begin with tenant_id, and each with party_id that has no restrictive party policy, as the er-diagram gate does.
 
 - Kind: check.
 - Severity: error.
@@ -867,6 +869,7 @@ Reports each table with tenant_id that does not enable row-level security, and e
 |------+-----------|
 | =missing_rls= | A table with a tenant_id column enables row-level security in a create script (RLS_001). |
 | =missing_party_isolation= | A table with a party_id column has a restrictive policy on party_id in a create script (RLS_002). |
+| =tenant_not_first_key= | A table with a tenant_id column and a primary key begins the key with tenant_id, so a row's tenant is part of what identifies it (RLS_003). |
 
 *** rls_widenings
 
@@ -905,6 +908,7 @@ Writes the HTTP route inventory from the routes the BFF and ores.http register a
 |------+-----------|
 | =refused= | A generator writes its output only from inputs it can read and resolve; otherwise it says why and leaves the file it wrote before. |
 | =unreadable= | The check document gives every table and column the inventory is written from, and each row reads: a setting the codec has, a match it knows, a regex that compiles, a need it knows, and one row per key; and the configuration names the inventory's page. |
+| =unconfigured= | An enabled codec whose paths come from its configuration is given at least one; given none, it reads and writes nothing, and says so. |
 | =drift= | Every file a codec generates holds what the codec generates from its inputs; nobody edits it by hand. |
 | =names_missing_file= | The header of every file a codec generates names only scripts the checkout holds. |
 

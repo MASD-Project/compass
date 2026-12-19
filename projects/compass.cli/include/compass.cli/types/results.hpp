@@ -252,12 +252,15 @@ struct attribution {
  * the files whose rewrite deleted what may be code written by hand, which
  * generate warns of. changes says what produced each file it changed and
  * whether the change is the checkout's own or was already due at HEAD.
- * ms is the wall time of the whole command.
+ * refusals are the findings of the codecs that write files, from the last
+ * pass: each output a codec did not write, and why. ms is the wall time
+ * of the whole command.
  */
 struct generate_result {
     run_summary run;
     std::filesystem::path root;
     codec::io::sink_result sink;
+    std::vector<finding> refusals;
     std::vector<codec::io::hand_edit> hand_edits;
     attribution changes;
     std::uint32_t passes = 1;

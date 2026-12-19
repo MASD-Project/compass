@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :gates:checks:models:component:
 #+created: 2026-11-16
-#+updated: 2026-11-22
+#+updated: 2026-12-19
 
 This page is the component overview for =compass.crosscheck=, a simple
 component in the domain layer of the
@@ -275,7 +275,15 @@ because each reads one kind of artefact and writes another:
   pipes them through it. The value guard reads the element map's tables
   and calls the value set functions the models of the value set entities
   name, from the Value set entities table of the check document that also
-  names this codec; without it the codec refuses the guard alone.
+  names this codec; without it the codec refuses the guard alone. Every
+  path is an option of the codec's row: =projection= and =schema= it reads,
+  and =typescript_module=, =parts_sql=, =wiring_header=, =wiring_source=,
+  =columns_sql=, =guard_sql= and =guard_drop_sql= it writes. An output left
+  unset is not written; one set without =projection= or =schema= is
+  refused, naming the option. The source includes the header by the
+  header's path after =include/=. The curve column map finds each family
+  entity's table in its one model under a =modeling/= directory, as
+  =read_storage= finds the value set entities'.
 - *=route_inventory=.* =route-inventory= (=route_inventory.py --write=):
   =http_route_inventory.org=, every route the BFF and =ores.http=
   register, decided and paired by the seven tables of the project's check
@@ -286,8 +294,13 @@ because each reads one kind of artefact and writes another:
   literals of =route_classification.py= and =route_pairing.py=; nothing
   is read from the Python. A missing table or column, or a row that does
   not read (an unknown match or need, a regex that does not compile, a key
-  stated twice), is =unreadable=. The script's other =--check= verdicts
-  judge sources and are not ported.
+  stated twice), is =unreadable=. The sources are globs, options of the
+  codec's row: =bff_sources= the BFF's TypeScript, =server_sources= the C++
+  router registrations (a route's owner is the directory under the glob's
+  root), =client_sources= the client modules a composed view's caller is
+  looked up in, less those =client_outside= matches. A glob left unset is
+  a set of no files. The script's other =--check= verdicts judge sources
+  and are not ported.
 - *=ore_output_catalogue=.* =ore-output-catalogue=
   (=generate_output_catalogue.py=): the output catalogue data and the
   output formats page, from the output samples ORE ships, read with
@@ -415,7 +428,12 @@ calls the schema reader, and the mapper patterns of
   past the =Unread leaves allowed= table), the check's source rules
   =override_column=, =value_check= and =missing_file=, and =unreadable=, a
   table of the check document that is missing or a cell that does not
-  read. At 545cafca45 it reports one =unresolved= finding: the convention
+  read. The source rules read their files from three optional tables of
+  the check document: =Guarded override columns= (=path=, =column=),
+  =Files without value checks= (=path=) and =Retired override reads=
+  (=path=, =pattern=). A table that is not there states no rule. A =|= in a
+  pattern is written =\vert{}=, which the check document reader turns back
+  into =|=, since an org table cell cannot hold one. At 545cafca45 it reports one =unresolved= finding: the convention
   kind terms stop on =r.id=.
 
 The names the seeds and validators carry come from ORE Studio's models,
@@ -459,6 +477,16 @@ file a good run wrote. Every generator here declares that one rule,
 =unreadable=), =ore_value_sets= and =xml_bindings= (which adds
 =unreadable=). At 545cafca45 =ore_value_sets= refuses twice, the
 convention kind terms and the value set seed, both on =r.id=.
+
+A codec whose paths come only from its configuration declares
+=ops::unconfigured_rule= of =compass.cpp= beside its others:
+=curve_sections_wiring=, =route_inventory= and =parameter_value_sets=.
+Enabled with none of its paths set, it reads and writes nothing and
+reports one warning, through =ops::report_unconfigured=, that names the
+options of =.compass.org= or the tables of the check document to fill.
+With one set, the unset ones are silent: a project without a BFF leaves
+its options out. =compass generate= prints the findings of the codecs
+that write files, so a generate that writes nothing says why.
 
 Where a script reads a file with a strict UTF-8 decode and would stop on a
 file that is not UTF-8, these codecs read it with invalid bytes replaced,

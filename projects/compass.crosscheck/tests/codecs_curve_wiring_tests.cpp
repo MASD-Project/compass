@@ -20,6 +20,8 @@
 #include "compass.crosscheck/codecs/curve_sections_wiring.hpp"
 
 #include <string>
+#include <string_view>
+#include <vector>
 #include <catch2/catch_test_macros.hpp>
 #include "compass.crosscheck/ops/curve_wiring.hpp"
 #include "curve_fixture.hpp"
@@ -43,6 +45,42 @@ const std::string guard_path = "projects/ores.sql/create/refdata/"
     "refdata_curve_configuration_columns_validate_create.sql";
 const std::string drop_path = "projects/ores.sql/drop/refdata/"
     "refdata_curve_configuration_columns_validate_drop.sql";
+const std::string header_path = "projects/ores.http/refdata/include/"
+    "ores.http/routes/refdata/curve_section_wiring.hpp";
+const std::string source_path = "projects/ores.http/refdata/src/routes/"
+    "refdata/curve_section_wiring.cpp";
+const std::string projection_path =
+    "projects/ores.ore/core/src/domain/curve_configuration_projection.cpp";
+const std::string schema_path = "external/ore/xsd/curveconfig.xsd";
+
+/**
+ * @brief Every path option, set as ORE Studio sets it.
+ */
+const tests::options paths{{"projection", projection_path},
+    {"schema", schema_path}, {"typescript_module", module_path},
+    {"parts_sql", parts_path}, {"wiring_header", header_path},
+    {"wiring_source", source_path}, {"columns_sql", map_path},
+    {"guard_sql", guard_path}, {"guard_drop_sql", drop_path}};
+
+/**
+ * @brief @p settings with each of @p chosen, by default every path option.
+ */
+tests::options with_paths(tests::options settings,
+    const tests::options& chosen = paths) {
+    settings.insert(settings.end(), chosen.begin(), chosen.end());
+    return settings;
+}
+
+/**
+ * @brief paths without the option @p name.
+ */
+tests::options paths_without(std::string_view name) {
+    tests::options out;
+    for (const auto& o : paths)
+        if (o.first != name)
+            out.push_back(o);
+    return out;
+}
 
 const std::string sections_tail = R"ts(export const CURVE_SECTIONS: readonly CurveSectionWiring[] = [
     {
@@ -194,9 +232,8 @@ export function curveSectionOf(section: string): CurveSectionWiring | undefined 
 
 files tree() {
     files out{
-        {"projects/ores.ore/core/src/domain/curve_configuration_projection.cpp",
-            curve_projection},
-        {"external/ore/xsd/curveconfig.xsd", curve_schema},
+        {projection_path, curve_projection},
+        {schema_path, curve_schema},
         {"projects/ores.refdata/modeling/ores.refdata.yield_curve.org",
             tests::yield_curve_model},
         {"projects/ores.refdata/modeling/ores.refdata.default_curve.org",
@@ -207,12 +244,13 @@ files tree() {
 
 files generate(const files& t,
     const tests::value_sets_data& d = tests::value_sets_data{}) {
-    return tests::generate(codecs::curve_sections_wiring, t, d.settings());
+    return tests::generate(codecs::curve_sections_wiring, t,
+        with_paths(d.settings()));
 }
 
-tests::outcome run(const files& t) {
+tests::outcome run(const files& t, const tests::options& chosen = paths) {
     return tests::run(codecs::curve_sections_wiring, t,
-        tests::value_sets_data{}.settings());
+        with_paths(tests::value_sets_data{}.settings(), chosen));
 }
 
 void replace(std::string& text, const std::string& from,
@@ -356,10 +394,11 @@ TEST_CASE("the guard reads the tables and calls the functions the value "
         "value_set_code, v_value);") != std::string::npos);
     CHECK(guard.find("ores_reporting") == std::string::npos);
 
-    const auto out = tests::generate(codecs::curve_sections_wiring, t);
+    const auto out = tests::generate(codecs::curve_sections_wiring, t,
+        paths);
     CHECK_FALSE(out.contains(guard_path));
     CHECK(out.contains(map_path));
-    const auto r = tests::run(codecs::curve_sections_wiring, t);
+    const auto r = tests::run(codecs::curve_sections_wiring, t, paths);
     REQUIRE(r.findings.size() == 1);
     CHECK(std::get<0>(r.findings[0]) == guard_path);
 }
@@ -380,12 +419,12 @@ TEST_CASE("a list is filled to 80 columns as textwrap fills it",
 TEST_CASE("the gateway's wiring is the same table in C++, a row too wide "
     "for one line broken a value a line", "[codecs][curve_sections_wiring]") {
     const auto out = generate(tree());
-    const auto& header = out.at("projects/ores.http/refdata/include/"
-        "ores.http/routes/refdata/curve_section_wiring.hpp");
+    const auto& header = out.at(header_path);
     CHECK(header.starts_with("/* -*- mode: c++;"));
     CHECK(header.ends_with("\n#endif\n"));
-    const auto& source = out.at("projects/ores.http/refdata/src/routes/"
-        "refdata/curve_section_wiring.cpp");
+    const auto& source = out.at(source_path);
+    CHECK(source.contains("\n#include \"ores.http/routes/refdata/"
+        "curve_section_wiring.hpp\"\n"));
     CHECK(source.contains("constexpr std::array<curve_entity, 1> "
         "curve_entities_0{{\n    {\"yield_curve\", \"yield_curves\"},\n}};\n"));
     CHECK(source.contains("    {\"curve_definition\",\n"
@@ -396,4 +435,55 @@ TEST_CASE("the gateway's wiring is the same table in C++, a row too wide "
         "curve_section_table{{\n"));
     CHECK(source.ends_with("            return &section;\n"
         "    return nullptr;\n}\n\n}\n"));
+}
+
+TEST_CASE("an output whose option is unset is not written, and says "
+    "nothing", "[codecs][curve_sections_wiring]") {
+    const auto settings = with_paths(tests::value_sets_data{}.settings(),
+        paths_without("typescript_module"));
+    const auto out = tests::generate(codecs::curve_sections_wiring, tree(),
+        settings);
+    CHECK(out.size() == 6);
+    CHECK_FALSE(out.contains(module_path));
+    CHECK(out.contains(parts_path));
+    CHECK(run(tree(), paths_without("typescript_module")).findings.empty());
+}
+
+TEST_CASE("the source includes its header by its path after include/",
+    "[codecs][curve_sections_wiring]") {
+    auto chosen = paths_without("wiring_header");
+    chosen.emplace_back("wiring_header", "gateway/include/wiring/table.hpp");
+    const auto out = tests::generate(codecs::curve_sections_wiring, tree(),
+        with_paths(tests::value_sets_data{}.settings(), chosen));
+    REQUIRE(out.contains(source_path));
+    CHECK(out.at(source_path).contains("\n#include \"wiring/table.hpp\"\n"));
+}
+
+TEST_CASE("an output set without the projection or the schema is refused, "
+    "naming the option", "[codecs][curve_sections_wiring]") {
+    for (const std::string name : {"projection", "schema"}) {
+        CAPTURE(name);
+        const auto chosen = paths_without(name);
+        CHECK(tests::generate(codecs::curve_sections_wiring, tree(),
+            with_paths({}, chosen)).empty());
+        const auto r = run(tree(), chosen);
+        REQUIRE(r.findings.size() == 1);
+        CHECK(std::get<2>(r.findings[0]) == module_path + " is not "
+            "generated: the option " + name + " names no file to read the "
+            "wiring from");
+    }
+}
+
+TEST_CASE("with no path option set the codec reads and writes nothing, and "
+    "says so once", "[codecs][curve_sections_wiring]") {
+    const auto settings = tests::value_sets_data{}.settings();
+    CHECK(tests::generate(codecs::curve_sections_wiring, tree(), settings)
+        .empty());
+    CHECK(tests::run(codecs::curve_sections_wiring, tree(), settings)
+        .findings == std::vector<tests::finding>{{".compass.org", 0,
+            "curve_sections_wiring is enabled but none of its paths are set, "
+            "so it reads and writes nothing: set one or more of the options "
+            "projection, schema, typescript_module, parts_sql, wiring_header, "
+            "wiring_source, columns_sql, guard_sql or guard_drop_sql in "
+            ".compass.org"}});
 }

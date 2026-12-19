@@ -66,8 +66,9 @@ TEST_CASE("a generator whose inputs are missing writes nothing and says "
                 CHECK_THAT(std::get<2>(f),
                     ContainsSubstring("is not generated: "));
         } else {
-            REQUIRE(d.rules.size() == 2);
-            CHECK(d.rules[1].name == "unreadable");
+            for (std::size_t k = 1; k < d.rules.size(); ++k)
+                CHECK((d.rules[k].name == "unreadable" ||
+                    d.rules[k].name == "unconfigured"));
         }
     }
 }

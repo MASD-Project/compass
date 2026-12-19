@@ -347,6 +347,7 @@ void write_generate(std::ostream& out, std::ostream& err,
     const types::generate_result& r, bool all) {
     write_problems(err, r.run);
     write_lines(err, "output: ", r.sink.problems);
+    write_findings(err, r.refusals);
     for (const auto& h : r.hand_edits)
         err << std::format("compass: warning: {}:{}: generate deleted {} "
                            "line{} its output lacks, from \"{}\"; if they "
