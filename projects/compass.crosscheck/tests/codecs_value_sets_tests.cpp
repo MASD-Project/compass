@@ -49,6 +49,9 @@ const std::string utility = "projects/ores.sql/utility/";
 const std::string seed_path = "projects/ores.sql/populate/reporting/"
     "reporting_ore_parameter_value_sets_populate.sql";
 
+const std::string pair_model =
+    "projects/ores.analytics/modeling/ores.analytics.pricing_pair_setting.org";
+
 const std::string provenance = R"("reason": "r", "source": "authored",
     "source_ref": "x", "curator": "c", "date": "2026-11-17")";
 
@@ -312,13 +315,73 @@ TEST_CASE("an engine run setting draws its set, and one that states a "
         "the setting flagIt states the control options beside its set"));
 }
 
-TEST_CASE("a per-pair control in a guarded table is reported",
+TEST_CASE("a per-pair control in a guarded file is reported",
     "[value_sets]") {
     auto t = tree();
-    t["projects/ores.analytics/modeling/ores.analytics.pricing_pair_setting.org"] =
-        "* Columns\n** kind\n";
-    const auto found = tests::messages_of(run(t));
+    t[pair_model] = "* Columns\n** kind\n";
+    auto d = data();
+    d["Guarded override columns"] = {{pair_model, "kind"}};
+    const auto found = tests::messages_of(run(t, d));
     CHECK(has(found, "pricing_pair_setting.org: states the override column kind"));
+    CHECK_FALSE(has(tests::messages_of(run(t)), "override column"));
+}
+
+TEST_CASE("a value stated as a column check in a file of the table is "
+    "reported", "[value_sets]") {
+    auto t = tree();
+    const std::string script = "projects/ores.sql/create/fixings.sql";
+    t[script] = "create table x (\n    n int check (n >= 0)\n);\n";
+    auto d = data();
+    d["Files without value checks"] = {{script}};
+    const auto found = run(t, d).findings;
+    CHECK(std::ranges::count(found, tests::finding{script, 2, script +
+        ": states a value as a column check; the set states it"}) == 1);
+    CHECK_FALSE(has(tests::messages_of(run(t)), "column check"));
+}
+
+TEST_CASE("a read of a retired pair setting is found by the table's "
+    "pattern, a | in it an alternative", "[value_sets]") {
+    auto t = tree();
+    const std::string module = "projects/ores.web/packages/web/src/api.ts";
+    t[module] = "const k = row['kind'];\nconst o = row['options'];\n";
+    auto d = data();
+    d["Retired override reads"] = {{module, R"(row\['(kind|options)'\])"}};
+    const auto found = tests::messages_of(run(t, d));
+    CHECK(has(found, "api.ts: reads the retired pair setting kind"));
+    CHECK(has(found, "api.ts: reads the retired pair setting options"));
+}
+
+TEST_CASE("a file a rule names that the checkout lacks is reported, and a "
+    "rule nobody states reads nothing", "[value_sets]") {
+    auto d = data();
+    d["Retired override reads"] = {{"projects/gone.ts", "x"}};
+    CHECK(has(tests::messages_of(run(tree(), d)),
+        "projects/gone.ts: does not exist"));
+    CHECK_FALSE(has(tests::messages_of(run(tree())), "does not exist"));
+}
+
+TEST_CASE("with none of the override tables the gate says so once; with "
+    "one, the others are silent", "[value_sets]") {
+    auto d = data();
+    std::erase_if(d.tables, [](const auto& x) {
+        return x.name == "Guarded override columns" ||
+            x.name == "Files without value checks" ||
+            x.name == "Retired override reads";
+    });
+    const auto baseline = run(tree()).findings;
+    auto expected = baseline;
+    expected.emplace_back("compass/checks/value_sets.org", 0,
+        "parameter_value_sets is enabled but none of its paths are set, so "
+        "it reads and writes nothing: give one or more of the tables Guarded "
+        "override columns, Files without value checks or Retired override "
+        "reads in compass/checks/value_sets.org");
+    std::ranges::sort(expected);
+    auto found = run(tree(), d).findings;
+    std::ranges::sort(found);
+    CHECK(found == expected);
+    d.tables.push_back({.name = "Files without value checks",
+        .columns = {"path"}});
+    CHECK(run(tree(), d).findings == baseline);
 }
 
 TEST_CASE("the schema walk reaches a leaf under nested groups and an inline "
@@ -390,8 +453,7 @@ TEST_CASE("no check document, or one without a table, is one finding of "
     "the gate and a refusal of the generator, and the guarded files are "
     "still checked", "[value_sets]") {
     auto t = tree();
-    t["projects/ores.analytics/modeling/ores.analytics.pricing_pair_setting.org"] =
-        "* Columns\n** kind\n";
+    t[pair_model] = "* Columns\n** kind\n";
     const auto none = tests::run(codecs::parameter_value_sets, t);
     REQUIRE_FALSE(none.findings.empty());
     CHECK(none.findings[0] == tests::finding{
@@ -399,7 +461,13 @@ TEST_CASE("no check document, or one without a table, is one finding of "
         std::get<2>(none.findings[0])});
     CHECK(std::get<2>(none.findings[0]).starts_with("parameter_value_sets "
         "reads its data from a check document, and none gives it"));
-    CHECK(has(tests::messages_of(none), "states the override column kind"));
+    CHECK(has(tests::messages_of(none), "parameter_value_sets is enabled but "
+        "none of its paths are set"));
+
+    auto guarded = data();
+    guarded["Guarded override columns"] = {{pair_model, "kind"}};
+    CHECK(has(tests::messages_of(tests::run(codecs::parameter_value_sets, t,
+        guarded.without("List items"))), "states the override column kind"));
 
     const auto lacking = tests::run(codecs::parameter_value_sets, tree(),
         data().without("List items"));
@@ -419,7 +487,9 @@ TEST_CASE("no check document, or one without a table, is one finding of "
         "heading \"* Schema words\", which ore_value_sets reads"));
     CHECK(generate(tree(), [] {
         auto d = data();
-        d.tables.pop_back();
+        std::erase_if(d.tables, [](const auto& x) {
+            return x.name == "Value set entities";
+        });
         return d;
     }()).empty());
 }

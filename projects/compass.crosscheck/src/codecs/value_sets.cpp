@@ -19,10 +19,15 @@
  */
 #include "compass.crosscheck/codecs/value_sets.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
+#include <memory>
+#include <stdexcept>
 #include <set>
 #include <string>
 #include <string_view>
+#include <vector>
 #include "compass.codec/ops/data_tables.hpp"
 #include "compass.codec/types/corpus_view.hpp"
 #include "compass.cpp/ops/report.hpp"
@@ -39,6 +44,7 @@ namespace ct = compass::codec::types;
 namespace co = compass::cpp::ops;
 namespace pt = compass::platform::text;
 namespace vs = compass::crosscheck::ops::value_sets;
+namespace cops = compass::codec::ops;
 
 constexpr std::string_view data_fix = "Give the tables the message names.";
 constexpr std::string_view storage_fix = "Name each role's entity in the "
@@ -78,7 +84,7 @@ void write(const ct::corpus_view& v, ct::file_output& out) {
     out.files.add(map, vs::render_map(*r.rows, *names));
 }
 
-constexpr std::array<ct::rule, 11> rules{{
+constexpr std::array<ct::rule, 12> rules{{
     {"unresolved", "The value set curation resolves: every file reads, and "
         "no generator stops on it."},
     {"unlinked_parameter", "Every parameter a screen draws names a value "
@@ -97,7 +103,8 @@ constexpr std::array<ct::rule, 11> rules{{
         "check."},
     {"missing_file", "Every file the override rules guard exists."},
     {"unreadable", "Every table the value sets are resolved with is there "
-        "and reads, and every entity it names has one model."}}};
+        "and reads, and every entity it names has one model."},
+    co::unconfigured_rule}};
 
 std::uint32_t rule_of(std::string_view name) {
     for (std::uint32_t k = 0; k < rules.size(); ++k)
@@ -106,68 +113,144 @@ std::uint32_t rule_of(std::string_view name) {
     return 0;
 }
 
+constexpr std::array<std::string_view, 2> guarded_columns{"path", "column"};
+constexpr std::array<std::string_view, 1> unchecked_columns{"path"};
+constexpr std::array<std::string_view, 2> reads_columns{"path", "pattern"};
+
 /**
- * @brief The files check_parameter_value_sets.py guards against a per-pair
- * override, and the columns each must not state.
+ * @brief The tables of the check document that state the override rules
+ * check_parameter_value_sets.py kept as literals. Each is optional: a
+ * table that is not there states no rule.
+ */
+constexpr std::array<cops::table_need, 3> override_tables{{
+    {"Guarded override columns", guarded_columns},
+    {"Files without value checks", unchecked_columns},
+    {"Retired override reads", reads_columns}}};
+
+/**
+ * @brief A file guarded against a per-pair override, and the columns it
+ * must not state, in the order the table states them.
  */
 struct guarded {
-    std::string_view path;
-    std::array<std::string_view, 4> columns;
-    std::size_t count;
+    std::string path;
+    std::vector<std::string> columns;
 };
 
-constexpr std::array<guarded, 4> guarded_files{{
-    {"projects/ores.sql/create/analytics/analytics_pricing_pair_settings_create.sql",
-        {"kind", "options"}, 2},
-    {"projects/ores.analytics/modeling/ores.analytics.pricing_pair_setting.org",
-        {"kind", "options"}, 2},
-    {"projects/ores.sql/create/reporting/reporting_engine_settings_group_settings_create.sql",
-        {"kind", "options", "minimum", "maximum"}, 4},
-    {"projects/ores.reporting/modeling/ores.reporting.engine_settings_group_setting.org",
-        {"kind", "options", "minimum", "maximum"}, 4}}};
+/**
+ * @brief A file that must not read a retired pair setting, and the
+ * pattern that finds a read.
+ */
+struct retired_read {
+    std::string path;
+    std::string pattern;
+    std::shared_ptr<const pt::regex> compiled;
+};
 
-constexpr std::array<std::string_view, 6> no_value_checks{
-    "projects/ores.sql/create/reporting/reporting_engine_settings_fixings_create.sql",
-    "projects/ores.sql/create/reporting/reporting_engine_settings_building_create.sql",
-    "projects/ores.sql/create/reporting/reporting_engine_settings_execution_create.sql",
-    "projects/ores.reporting/modeling/ores.reporting.engine_settings_fixings.org",
-    "projects/ores.reporting/modeling/ores.reporting.engine_settings_building.org",
-    "projects/ores.reporting/modeling/ores.reporting.engine_settings_execution.org"};
+/**
+ * @brief The override rules, from the tables of override_tables; set
+ * names which of the tables are there.
+ */
+struct override_config {
+    std::vector<guarded> guarded_files;
+    std::vector<std::string> no_value_checks;
+    std::vector<retired_read> reads;
+    std::array<co::path_setting, 3> set{{{override_tables[0].name},
+        {override_tables[1].name}, {override_tables[2].name}}};
+    std::string source;
+};
 
-constexpr std::array<std::pair<std::string_view, std::string_view>, 2>
-    no_override_reads{{
-        {"projects/ores.web/packages/bff/src/pricing-engines.ts",
-            R"(row\['(kind|options)'\]|kindSchema)"},
-        {"projects/ores.web/packages/web/src/api/pricingEngines.ts",
-            R"(z\.enum\(\s*\[\s*'flag')"}}};
+/**
+ * @brief The override rules the data option of @p v states, reporting to
+ * @p out each table that lacks a column and each pattern that does not
+ * compile; neither states a rule.
+ */
+override_config override_config_of(const ct::corpus_view& v,
+    ct::diagnostic_table& out) {
+    override_config c;
+    const auto decoded = cops::decode_data_tables(v.option(cops::data_option));
+    c.source = decoded ? decoded->source
+                       : "compass/checks/parameter_value_sets.org";
+    if (!decoded)
+        return c;
+    const auto wrong = [&](std::uint32_t line, const std::string& what) {
+        co::report(out, c.source, 0, rule_of("unreadable"), c.source + ":" +
+            std::to_string(line) + ": " + what, data_fix);
+    };
+    std::array<const cops::data_table*, 3> tables{};
+    for (std::size_t k = 0; k < override_tables.size(); ++k) {
+        const auto* t = decoded->find(override_tables[k].name);
+        if (t == nullptr)
+            continue;
+        c.set[k].set = true;
+        const auto lacking = std::ranges::find_if(override_tables[k].columns,
+            [&](auto column) { return t->column(column) == t->columns.size(); });
+        if (lacking != override_tables[k].columns.end()) {
+            wrong(t->line, "the table \"" + t->name + "\" has no column " +
+                std::string(*lacking));
+            continue;
+        }
+        tables[k] = t;
+    }
+    if (const auto* t = tables[0])
+        for (const auto& row : t->rows) {
+            const auto& path = row[t->column("path")];
+            auto it = std::ranges::find(c.guarded_files, path,
+                &guarded::path);
+            if (it == c.guarded_files.end())
+                it = c.guarded_files.insert(it, guarded{path, {}});
+            it->columns.push_back(row[t->column("column")]);
+        }
+    if (const auto* t = tables[1])
+        for (const auto& row : t->rows)
+            c.no_value_checks.push_back(row[t->column("path")]);
+    if (const auto* t = tables[2])
+        for (std::size_t r = 0; r < t->rows.size(); ++r) {
+            const auto& row = t->rows[r];
+            retired_read x{row[t->column("path")], row[t->column("pattern")],
+                nullptr};
+            try {
+                x.compiled = std::make_shared<const pt::regex>(x.pattern);
+            } catch (const std::invalid_argument& e) {
+                wrong(t->row_lines[r], "the pattern of " + x.path +
+                    " does not compile: " + e.what());
+                continue;
+            }
+            c.reads.push_back(std::move(x));
+        }
+    return c;
+}
 
 void override_rules(const ct::corpus_view& v, ct::diagnostic_table& out) {
+    const auto c = override_config_of(v, out);
+    if (co::report_unconfigured(out, rule_of("unconfigured"),
+            "parameter_value_sets", c.set, co::setting_kind::table,
+            c.source))
+        return;
     const auto missing = [&](std::string_view path) {
         co::report(out, path, 0, rule_of("missing_file"), std::string(path) +
             ": does not exist", "Restore the file, or drop it from the rule.");
     };
-    for (const auto& g : guarded_files) {
+    for (const auto& g : c.guarded_files) {
         const auto bytes = v.read_file(g.path);
         if (!bytes) {
             missing(g.path);
             continue;
         }
-        for (std::size_t k = 0; k < g.count; ++k) {
-            const auto column = std::string(g.columns[k]);
+        for (const auto& column : g.columns) {
             auto at = bytes->find("\"" + column + "\"");
             if (at == std::string::npos)
                 at = bytes->find("** " + column);
             if (at == std::string::npos)
                 continue;
             co::report(out, g.path, static_cast<std::uint32_t>(at),
-                rule_of("override_column"), std::string(g.path) +
+                rule_of("override_column"), g.path +
                 ": states the override column " + column, "State the rule in "
                 "the setting's value set; a per-pair column has no place here.");
         }
     }
     static const pt::regex value_check(
         R"(check\s*\([^)]*(>=|<=|\bin\s*\(|\bbetween\b))", {.ignorecase = true});
-    for (const auto path : no_value_checks) {
+    for (const auto& path : c.no_value_checks) {
         const auto bytes = v.read_file(path);
         if (!bytes) {
             missing(path);
@@ -180,27 +263,26 @@ void override_rules(const ct::corpus_view& v, ct::diagnostic_table& out) {
             if (value_check.search(std::string_view(text).substr(start,
                     end - start)))
                 co::report(out, path, co::offset_of_line(*bytes, line),
-                    rule_of("value_check"), std::string(path) + ": states a "
+                    rule_of("value_check"), path + ": states a "
                     "value as a column check; the set states it", "Drop the "
                     "check and state the bound in the setting's value set.");
             start = end + 1;
         }
     }
-    for (const auto& [path, pattern] : no_override_reads) {
-        const auto bytes = v.read_file(path);
+    for (const auto& x : c.reads) {
+        const auto bytes = v.read_file(x.path);
         if (!bytes) {
-            missing(path);
+            missing(x.path);
             continue;
         }
-        const pt::regex re(pattern);
         std::set<std::string> seen;
-        for (const auto& m : re.find_all(*bytes)) {
+        for (const auto& m : x.compiled->find_all(*bytes)) {
             const auto column = std::string(m.groups() > 0 && m.matched(1)
                 ? m.group(1) : m.group());
             if (!seen.insert(column).second)
                 continue;
-            co::report(out, path, static_cast<std::uint32_t>(m.start()),
-                rule_of("override_column"), std::string(path) +
+            co::report(out, x.path, static_cast<std::uint32_t>(m.start()),
+                rule_of("override_column"), x.path +
                 ": reads the retired pair setting " + column, "Read the rule "
                 "from the setting's value set.");
         }
@@ -254,11 +336,16 @@ constexpr std::array<ct::option, 1> options{{
         "whose Definition names ore_value_sets and parameter_value_sets: the "
         "curation the value sets, the element map and the convention kind "
         "terms are resolved with, and the entities, by role, whose models "
-        "name the tables, functions, seeds and writer they are stored with."}}};
+        "name the tables, functions, seeds and writer they are stored with. "
+        "parameter_value_sets also reads the override rules from its "
+        "optional tables Guarded override columns (path, column), Files "
+        "without value checks (path) and Retired override reads (path, "
+        "pattern); a table that is not there states no rule, and a | in a "
+        "pattern is written \\vert{}."}}};
 
 const ct::descriptor ore_value_sets{
     .name = "ore_value_sets",
-    .version = 4,
+    .version = 5,
     .summary = "Writes the parameter value set seed, the ORE element map and "
                "its columns from one resolution of the value set curation.",
     .reads = ct::inputs::of_types({}),
@@ -269,7 +356,7 @@ const ct::descriptor ore_value_sets{
 
 const ct::descriptor parameter_value_sets{
     .name = "parameter_value_sets",
-    .version = 4,
+    .version = 5,
     .summary = "Reports every rule the parameter value sets break, from the "
                "same resolution the seed is written from.",
     .reads = ct::inputs::of_types({}),
