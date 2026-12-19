@@ -51,11 +51,8 @@ std::string listed(std::span<const std::string_view> names) {
     return out;
 }
 
-/**
- * @brief The models of @p entity: each file <anything>.<entity>.org
- * directly under a modeling/ directory of projects/. The listing is an
- * input of the unit, so a model moved, added or removed runs it again.
- */
+}
+
 std::vector<std::string_view> models_of(const ct::corpus_view& v,
     std::string_view entity) {
     auto out = v.list_files("projects/", "." + std::string(entity) + ".org");
@@ -63,8 +60,6 @@ std::vector<std::string_view> models_of(const ct::corpus_view& v,
         return !compass::cpp::ops::parent_of(p).ends_with("/modeling");
     });
     return out;
-}
-
 }
 
 const stored_entity& storage::operator[](role r) const {

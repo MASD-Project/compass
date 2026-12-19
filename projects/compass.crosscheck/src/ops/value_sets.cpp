@@ -47,6 +47,8 @@ constexpr std::string_view vocabulary_path =
 constexpr std::string_view utility = "projects/ores.sql/utility/";
 constexpr std::string_view xsd_dir = "external/ore/xsd/";
 constexpr std::string_view curve_schema = "curveconfig.xsd";
+constexpr std::string_view curve_projection =
+    "projects/ores.ore/core/src/domain/curve_configuration_projection.cpp";
 constexpr std::string_view convention_schema = "conventions.xsd";
 
 constexpr std::array<std::string_view, 4> catalogue_columns{"code", "name",
@@ -828,7 +830,8 @@ public:
 
     const std::vector<projection_column>& curve_rows() {
         if (!curve_rows_) {
-            auto rows = ops::curve_columns(v_);
+            auto rows = ops::curve_columns(v_, curve_projection,
+                std::string(xsd_dir) + std::string(curve_schema));
             if (!rows)
                 fail("the curve configuration columns cannot be derived; "
                     "generate_curve_column_guards.py reports why");

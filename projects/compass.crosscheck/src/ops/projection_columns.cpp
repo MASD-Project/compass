@@ -29,6 +29,7 @@
 #include <utility>
 #include "compass.codegen/ops/values.hpp"
 #include "compass.crosscheck/ops/curve_wiring.hpp"
+#include "compass.crosscheck/ops/value_sets.hpp"
 #include "compass.model/io/json.hpp"
 #include "compass.model/ops/builder.hpp"
 #include "compass.platform/text/regex.hpp"
@@ -319,13 +320,16 @@ std::string join(const std::vector<std::string>& parts, std::string_view sep) {
 }
 
 /**
- * @brief The :tablename: line of the entity's model, as
- * generate_curve_column_guards.py reads it.
+ * @brief The :tablename: line of the entity's one model, as
+ * generate_curve_column_guards.py reads it; nothing for no model or
+ * several.
  */
 std::optional<std::string> curve_table(const ct::corpus_view& v,
     std::string_view entity) {
-    const auto text = v.read_file(std::string(refdata_models) +
-        std::string(entity) + ".org");
+    const auto models = value_sets::models_of(v, entity);
+    if (models.size() != 1)
+        return std::nullopt;
+    const auto text = v.read_file(models.front());
     if (!text)
         return std::nullopt;
     std::string_view rest(*text);
@@ -407,9 +411,10 @@ std::optional<std::string> convention_table(const ct::corpus_view& v,
 }
 
 std::optional<std::vector<projection_column>> curve_columns(
-    const ct::corpus_view& v) {
-    const auto projection = v.read_file(cw::projection_path);
-    const auto schema = v.read_file(cw::schema_path);
+    const ct::corpus_view& v, std::string_view projection_path,
+    std::string_view schema_path) {
+    const auto projection = v.read_file(projection_path);
+    const auto schema = v.read_file(schema_path);
     if (!projection || !schema)
         return std::nullopt;
     const auto declared = cw::leaves_of_schema(*schema);

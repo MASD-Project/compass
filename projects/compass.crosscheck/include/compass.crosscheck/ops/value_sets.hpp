@@ -279,6 +279,14 @@ struct storage {
 };
 
 /**
+ * @brief The models of @p entity: each file <anything>.<entity>.org
+ * directly under a modeling/ directory of projects/. The listing is an
+ * input of the unit, so a model moved, added or removed runs it again.
+ */
+[[nodiscard]] std::vector<std::string_view> models_of(
+    const compass::codec::types::corpus_view& v, std::string_view entity);
+
+/**
  * @brief The storage the Value set entities table of @p data names: each
  * role's entity, found by name as the one model <anything>.<entity>.org
  * under a modeling/ directory of projects/. A role with no row, or an

@@ -51,15 +51,18 @@ struct projection_column {
 };
 
 /**
- * @brief generate_curve_column_guards.rows(), in order of code; nothing
- * where the script raises.
+ * @brief generate_curve_column_guards.rows(), from the projection at
+ * @p projection and the ORE schema at @p schema, in order of code;
+ * nothing where the script raises.
  */
 [[nodiscard]] std::optional<std::vector<projection_column>> curve_columns(
-    const compass::codec::types::corpus_view& v);
+    const compass::codec::types::corpus_view& v, std::string_view projection,
+    std::string_view schema);
 
 /**
  * @brief curve_columns over the sections of a wiring already computed,
- * which only the family entities' :tablename: lines are read for.
+ * which only the family entities' :tablename: lines are read for: each
+ * entity's one model under a modeling/ directory (value_sets::models_of).
  */
 [[nodiscard]] std::optional<std::vector<projection_column>> curve_columns(
     const compass::codec::types::corpus_view& v,

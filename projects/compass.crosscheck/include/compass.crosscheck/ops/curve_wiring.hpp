@@ -39,10 +39,6 @@
  */
 namespace compass::crosscheck::ops::curve {
 
-inline constexpr std::string_view projection_path =
-    "projects/ores.ore/core/src/domain/curve_configuration_projection.cpp";
-inline constexpr std::string_view schema_path =
-    "external/ore/xsd/curveconfig.xsd";
 inline constexpr std::string_view schema_name = "curveconfig.xsd";
 inline constexpr std::string_view definition_entity = "curve_definition";
 
