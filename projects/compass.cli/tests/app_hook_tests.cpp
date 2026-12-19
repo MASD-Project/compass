@@ -293,8 +293,10 @@ TEST_CASE("a generator that refuses after a good run is reported and keeps "
     const lines refused{header + ":1:ore_renderings_tables/refused"};
     CHECK(findings_of(hook(repo, json).out) == refused);
     CHECK(findings_of(check(repo).out) == refused);
-    CHECK(run({"generate", "-C", repo.checkout().generic_string(), "-j", "2"})
-        .status == 0);
+    const auto generated = run({"generate", "-C",
+        repo.checkout().generic_string(), "-j", "2"});
+    CHECK(generated.status == 0);
+    CHECK(findings_of(generated.err) == refused);
     CHECK(scoped_git_repo::read_file(repo.checkout() / header) == good);
 }
 

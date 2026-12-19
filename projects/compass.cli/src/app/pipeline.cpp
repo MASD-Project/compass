@@ -1408,6 +1408,14 @@ types::attribution attribution_of(const pipeline& p,
 
 }
 
+/**
+ * @brief Adds to @p out one finding per diagnostic of the run of @p p,
+ * located in the bytes of its document or file; with @p files_only, only
+ * those of the codecs that write files, which are their refusals.
+ */
+void add_findings(const pipeline& p, std::vector<types::finding>& out,
+    bool files_only = false);
+
 types::generate_result generate(const types::options& o) {
     const auto start = std::chrono::steady_clock::now();
     types::generate_result r;
@@ -1423,6 +1431,8 @@ types::generate_result generate(const types::options& o) {
         evaluate(p, o);
         format(p, o);
         persist(p, o.threads);
+        r.refusals.clear();
+        add_findings(p, r.refusals, true);
         if (p.summary.failed()) {
             add_pass(r.run, std::move(p.summary), r.passes);
             break;
@@ -1507,13 +1517,12 @@ types::diff_result diff(const types::options& o) {
     return r;
 }
 
-/**
- * @brief Adds to @p out one finding per diagnostic of the run of @p p,
- * located in the bytes of its document or file.
- */
-void add_findings(const pipeline& p, std::vector<types::finding>& out) {
+void add_findings(const pipeline& p, std::vector<types::finding>& out,
+    bool files_only) {
     for (std::size_t c = 0; c < p.codecs.size(); ++c) {
         const auto& d = p.codecs.codecs[c];
+        if (files_only && ct::output_of(d) != ct::output_kind::files)
+            continue;
         const auto& t = p.run.diagnostics[c];
         for (std::uint32_t i = 0; i < t.size(); ++i) {
             const ct::diagnostic_id id{i};
