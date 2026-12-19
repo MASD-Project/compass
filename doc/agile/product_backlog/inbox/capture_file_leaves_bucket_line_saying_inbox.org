@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID: 9E3FCD22-7149-43C1-A2BE-5C8AB1D8769E
+:END:
+#+title: Capture file leaves the bucket line saying inbox
+#+description: compass capture file moves a capture out of inbox/ but leaves its boilerplate line naming the *inbox* bucket, so the page states a wrong fact about itself; 116 pages under OreStudio's next/ still say inbox.
+#+type: capture
+#+level: cross
+#+filetags: :capture:backlog:
+#+created: 2026-12-17
+#+updated: 2026-12-17
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Reported by ORE Studio's session on 2026-12-17.
+=compass capture file <slug> next|deferred|discarded= moves the file
+from =inbox/= to the target bucket, and the index regenerates, but the
+page body keeps the line "This page is a capture in the *inbox* bucket
+of the product backlog". In ORE Studio's =main= today, 116 pages under
+=doc/agile/product_backlog/next/= still say *inbox*, 267 say *next*,
+and one says "*next* bucket ... triaged". The =deferred/= and
+=discarded/= buckets are likely the same; nobody has checked.
+
+Suggested shape: =capture file= rewrites the bucket word in that line
+as part of the move. A one-off sweep fixes the pages already moved, or
+a =compass-ng check= rule compares the line with the file's directory
+and reports the mismatch.
+
+* Why
+
+The page states a wrong fact about itself. A reviewer flagged it on
+ORE Studio PR #5749, where two pages were fixed by hand; the other
+pages wait for the next reviewer to trip on them.
+
+* References
+
+- ORE Studio PR #5749
+
+* See also
+
+-
