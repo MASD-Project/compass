@@ -55,6 +55,41 @@ void refuse(compass::codec::types::file_output& out, std::string_view output,
     std::string_view why, std::string_view fix);
 
 /**
+ * @brief The rule of a codec whose paths come only from its configuration:
+ * enabled with none of them set, it reads and writes nothing, and says so.
+ */
+inline constexpr compass::codec::types::rule unconfigured_rule{
+    "unconfigured", "An enabled codec whose paths come from its "
+    "configuration is given at least one; given none, it reads and writes "
+    "nothing, and says so."};
+
+/**
+ * @brief Where a codec's path settings live: options of its row in
+ * .compass.org, or tables of its check document.
+ */
+enum class setting_kind { option, table };
+
+/**
+ * @brief One path setting of a codec, and whether the configuration gives
+ * it.
+ */
+struct path_setting {
+    std::string_view name;
+    bool set = false;
+};
+
+/**
+ * @brief When none of @p settings is set, adds to @p out one warning of
+ * rule @p rule on @p where, the file the settings go in, naming @p codec
+ * and each setting, and returns true; otherwise adds nothing and returns
+ * false.
+ */
+bool report_unconfigured(compass::codec::types::diagnostic_table& out,
+    std::uint32_t rule, std::string_view codec,
+    std::span<const path_setting> settings, setting_kind kind,
+    std::string_view where);
+
+/**
  * @brief @p problems joined by "; ", for the reason of a refusal.
  */
 [[nodiscard]] std::string listed(std::span<const std::string> problems);
