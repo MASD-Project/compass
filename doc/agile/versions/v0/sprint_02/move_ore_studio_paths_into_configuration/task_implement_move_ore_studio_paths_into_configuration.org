@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :move_ore_studio_paths_into_configuration:sprint_02:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/read-the-bff-codecs-paths-from-configuration
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ compass-ng's binary names no path of ORE Studio's tree. Every path a codec reads
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:3D093812-01D3-4DC7-A20E-1DCC4749E495][Move ORE Studio's paths out of the binary into configuration]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
