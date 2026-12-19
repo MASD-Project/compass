@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID: D41B1030-7340-47DF-A1A0-D65E0F3D5B87
+:END:
+#+title: The ratchet excuses a finding main does not have
+#+description: check --ratchet reported 0 new diagnostics while check --codec route_inventory failed with route_inventory/unreadable, excusing the finding as present at the merge base although main had the tables whose absence caused it.
+#+type: capture
+#+level: cross
+#+filetags: :ratchet:check:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Reported by ORE Studio's session on 2026-12-19. On the BFF deletion
+branch, =compass-ng check --codec route_inventory= failed with
+=route_inventory/unreadable= (the branch had deleted the /Pairs/ and
+/Families/ tables), but =check --ratchet= reported 0 new diagnostics: it
+excused the finding as present at the merge base. Main has both tables,
+so the finding was not there.
+
+The reporting session's guess, not checked: the merge base is evaluated
+with the branch's configuration or check documents, which also make the
+codec stop. Reproduce it: delete a table a codec needs on a branch, then
+compare =check --ratchet= with =check --codec=.
+
+* Why
+
+The ratchet is the gate that lets a branch through. A gate that excuses
+a finding the branch introduced lets a regression land unseen. It also
+means the ratchet's base, not just this codec, may be read with the
+wrong configuration.
+
+* References
+
+- ORE Studio PR https://github.com/OreStudio/OreStudio/pull/5784, the BFF deletion on compass-ng v0.0.19
+- ORE Studio capture A830DBFA-0255-452A-8D68-EB3E1E633CC0
+
+* See also
+
+-

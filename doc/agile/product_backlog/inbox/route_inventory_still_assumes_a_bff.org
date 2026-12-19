@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: BA0019C8-6874-433C-971E-9D368DC8BBCC
+:END:
+#+title: route_inventory still assumes a BFF
+#+description: With bff_sources unset, route_inventory still requires the Pairs and Families tables, still writes the coverage and pairing sections and a BFF count, and no longer finds the caller of a composed view whose route has a parameter.
+#+type: capture
+#+level: cross
+#+filetags: :route_inventory:crosscheck:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Reported by ORE Studio's session on 2026-12-19, after deleting its BFF
+on compass-ng v0.0.19 with =bff_sources= unset.
+
+- The codec still requires the /Pairs/ and /Families/ tables of
+  =compass/checks/route_inventory.org=. ORE Studio's branch had deleted
+  them, so the codec stopped with =route_inventory/unreadable= and wrote
+  nothing. ORE Studio put both back with no rows.
+- The page still has the sections "The coverage" and "The pairing", and
+  "0 answered by the BFF".
+- A composed view whose route has a parameter, such as
+  =GET /api/reporting/configurations/{id}=, now reads "no client calls
+  it". The BFF's =:id= form of the route used to find the caller, so the
+  match of a parameterised route against the clients' calls is missing.
+
+Suggested shape: the two tables are optional, the BFF sections and count
+appear only when =bff_sources= is set, and a parameterised route matches
+a client call on its own.
+
+* Why
+
+v0.0.19 moved route_inventory's paths into options so that a project
+without a BFF can run it. Its tables and its page still assume one,
+which forces empty tables on the project and loses a caller the page
+used to show.
+
+* References
+
+- ORE Studio PR https://github.com/OreStudio/OreStudio/pull/5784, the BFF deletion on compass-ng v0.0.19
+- ORE Studio capture A830DBFA-0255-452A-8D68-EB3E1E633CC0
+
+* See also
+
+-
