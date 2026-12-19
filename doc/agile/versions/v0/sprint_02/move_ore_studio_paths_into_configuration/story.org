@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: 3D093812-01D3-4DC7-A20E-1DCC4749E495
+:END:
+#+title: Story: Move ORE Studio's paths out of the binary into configuration
+#+description: Codecs hard-code paths of ORE Studio's tree, so deleting a project there needs a compass-ng release. Read those paths from codec options and check-document tables instead, starting with the BFF paths that block ORE Studio's BFF deletion.
+#+type: story
+#+level: s2
+#+filetags: :codecs:configuration:sprint_02:v0:
+#+created: 2026-12-19
+#+updated: 2026-12-19
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+compass-ng's binary names no path of ORE Studio's tree. Every path a codec reads or writes comes from the codec's options in .compass.org or from a table of its check document, and a path nobody configures is neither read nor written. ORE Studio can delete a project with an edit in its own repository.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:B60924CC-92F3-47FD-9285-7A023412EA0B][Sprint 2]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-19                               |
+
+* Acceptance
+
+- curve_sections_wiring, parameter_value_sets and route_inventory hold no projects/ores path; with no option set they write and read nothing under packages/bff.
+- ORE Studio's tree with packages/bff deleted and the new rows in .compass.org passes compass-ng check with no finding from those codecs.
+- An inventory of the remaining hard-coded ORE Studio paths, with a task for each codec family.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:7E5C4081-FA49-450D-822F-5BB5EF19816D][Scaffold story: Move ORE Studio's paths out of the binary into configuration]] | DONE | 2026-12-19 | 2026-12-19 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:995B7A71-96FB-4FB8-8124-1B13FBA92EAA][Read the BFF-touching codecs' paths from configuration]] | BACKLOG | | | Initial task for: Move ORE Studio's paths out of the binary into configuration |
+
+* Decisions
+
+* Out of scope
+
+-

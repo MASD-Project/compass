@@ -57,7 +57,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 #+ATTR_HTML: :class hug-leading
 | Story | State | Start | End | Description |
 |-------+-------+-------+-----+-------------|
-|       |       |       |     |             |
+| [[id:3D093812-01D3-4DC7-A20E-1DCC4749E495][Move ORE Studio's paths out of the binary into configuration]] | BACKLOG | | | Codecs hard-code paths of ORE Studio's tree, so deleting a project there needs a compass-ng release. Read those paths from codec options and check-document tables instead, starting with the BFF paths that block ORE Studio's BFF deletion. |
 
 * Achievements
 
