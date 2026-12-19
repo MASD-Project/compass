@@ -2,7 +2,7 @@
 :ID: 995B7A71-96FB-4FB8-8124-1B13FBA92EAA
 :END:
 #+title: Task: Read the BFF-touching codecs' paths from configuration
-#+description: Initial task for: Move ORE Studio's paths out of the binary into configuration
+#+description: Read every path of curve_sections_wiring, parameter_value_sets and route_inventory from codec options or check-document tables, and warn when an enabled codec has none set.
 #+type: task
 #+level: s1
 #+filetags: :move_ore_studio_paths_into_configuration:sprint_02:v0:
@@ -26,24 +26,36 @@ compass-ng's binary names no path of ORE Studio's tree. Every path a codec reads
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:3D093812-01D3-4DC7-A20E-1DCC4749E495][Move ORE Studio's paths out of the binary into configuration]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-19                               |
 
 * Acceptance
 
 - curve_sections_wiring, parameter_value_sets and route_inventory hold no projects/ores path; with no option set they write and read nothing under packages/bff.
 - ORE Studio's tree with packages/bff deleted and the new rows in .compass.org passes compass-ng check with no finding from those codecs.
-- An inventory of the remaining hard-coded ORE Studio paths, with a task for each codec family.
+- An enabled codec with none of its paths set warns, naming the settings and the file they go in; one with some set stays silent.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Each codec reads its paths once, into one struct (=paths=,
+  =override_config=, =sources=), at the top of its run.
+- curve_sections_wiring: options =projection=, =schema=,
+  =typescript_module=, =parts_sql=, =wiring_header=, =wiring_source=,
+  =columns_sql=, =guard_sql=, =guard_drop_sql=. An unset output is not
+  written and gets no drift. An output without its inputs is refused.
+- parameter_value_sets: the check document's optional tables /Guarded
+  override columns/, /Files without value checks/ and /Retired override
+  reads/. A =|= in a pattern is written =\vert{}=.
+- route_inventory: glob options =bff_sources=, =server_sources=,
+  =client_sources= and =client_outside=.
+- A shared helper, =report_unconfigured=, gives the warning rule
+  =unconfigured=; later codecs call it when their paths move.
+- =generate= prints the findings of codecs that write files, so a
+  refusal or the warning is no longer silent there.
 
 * Measurements
 
@@ -57,9 +69,23 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| compass.crosscheck.tests | 675 assertions, 180 cases, all pass | =compass.crosscheck.tests= | ea7265c0 |
+| compass.cli.tests | 2763 assertions, 268 cases, all pass | =compass.cli.tests= | ea7265c0 |
+| ORE Studio, BFF present, with-BFF rows: files to write against 0.0.18 output | 1 (check_inventory.org gains the new rule) of 37182 | =compass diff= | ea7265c0 on ORE d9fc39225b |
+| ORE Studio, BFF deleted, without-BFF rows: findings of the four value-set, curve and route codecs after generate | 0 | =compass check --codec <codec>= | ea7265c0 on ORE d9fc39225b |
 
 * Notes
+
+- The installed 0.0.18 refuses the new options ("codec ... has no
+  option ..."). ORE Studio adds the rows in the same pull request that
+  raises its pin, and every worktree sharing one installed compass-ng
+  moves together. Its =check_inventory.org= regenerates in that pull
+  request too.
+- Still hard-coded, left to later tasks of the story: the value-set
+  resolution in =ops/value_sets.cpp= and =value_sets.hpp=,
+  =convention_kind_terms.cpp=, =projection_columns.cpp=, and the codecs
+  outside this task. The curve wiring's generated content still names
+  ORE Studio's namespace and scripts.
 
 * Test Scenarios
 
@@ -85,3 +111,9 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Done. The three codecs hold no path of ORE Studio's tree. On ORE
+Studio's main the new binary reproduces 0.0.18's output with the BFF
+present, and with =packages/bff= deleted these codecs report nothing and
+do not recreate it. The rows and tables ORE Studio needs are in the pull
+request description.

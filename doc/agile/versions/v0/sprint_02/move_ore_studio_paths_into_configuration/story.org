@@ -39,7 +39,7 @@ compass-ng's binary names no path of ORE Studio's tree. Every path a codec reads
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:7E5C4081-FA49-450D-822F-5BB5EF19816D][Scaffold story: Move ORE Studio's paths out of the binary into configuration]] | DONE | 2026-12-19 | 2026-12-19 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
-| [[id:995B7A71-96FB-4FB8-8124-1B13FBA92EAA][Read the BFF-touching codecs' paths from configuration]] | STARTED | 2026-12-19 | | Initial task for: Move ORE Studio's paths out of the binary into configuration |
+| [[id:995B7A71-96FB-4FB8-8124-1B13FBA92EAA][Read the BFF-touching codecs' paths from configuration]] | DONE | 2026-12-19 | 2026-12-19 | Initial task for: Move ORE Studio's paths out of the binary into configuration |
 
 * Decisions
 
